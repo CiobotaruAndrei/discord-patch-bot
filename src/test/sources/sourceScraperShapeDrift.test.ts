@@ -160,6 +160,5 @@ test("steam source tolerates storesearch JSON without items array", async () => 
   };
   const runtime = attachSteam.createSteamSource(context);
 
-  const items = await runtime.searchSteamGameByName("Counter-Strike 2", "USD");
-  assert.deepEqual(items, []);
+  assert.equal(await runtime.findSteamGame([], "Counter-Strike 2", "USD"), null);
 });

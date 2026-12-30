@@ -548,5 +548,6 @@
   "Schimbarea verificata nu a putut fi insemnata ca tratata": "The reviewed change could not be marked as handled",
   "Verificarea schimbarilor ratate nu s-a terminat; se reia la urmatorul ciclu": "The review of missed changes did not finish; it is retried on the next cycle",
   "Aprobarile nu au putut fi citite.": "The approvals could not be read.",
-  "Audit Log nu poate fi citit.": "The Audit Log cannot be read."
+  "Audit Log nu poate fi citit.": "The Audit Log cannot be read.",
+  "Cautarea pe Steam a esuat pentru {0}": "The Steam search failed for {0}"
 }

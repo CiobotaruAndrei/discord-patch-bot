@@ -713,7 +713,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 ### `src/features/future-release/commands/futureReleaseInteractionHandler.ts`
 
-- Gestioneaza `/future-release add`, `/future-release list`, `/future-release delete`, `/future-release start` si `/future-release stop`. `parseReleaseTimestamp` citeste datele numerice ca zi, luna, an; `manualReleaseDate` pastreaza data adminului pana cand Steam anunta ziua.
+- Gestioneaza `/future-release add`, `/future-release list`, `/future-release delete`, `/future-release start` si `/future-release stop`. `parseReleaseTimestamp` citeste datele numerice ca zi, luna, an; `manualReleaseDate` pastreaza data adminului pana cand Steam anunta ziua. `add` cauta jocul cu `findSteamGame`, retine `sourceAppId` si spune in raspuns ce joc va fi urmarit.
 - Pastreaza lista de maxim 20 jocuri viitoare si canalul configurat pentru notificarile future-release. `add` salveaza printr-un singur pipeline atomic (`saveFutureReleaseGame` cu `findOneAndUpdate` + `$cond`) care refuza al 21-lea joc in loc sa evacueze tacut; `list` afiseaza clar cand modulul e activ fara canal salvat, fara `<#undefined>`.
 
 ### `src/features/bot-status/commands/maintenanceInteractionHandler.ts`
@@ -1053,6 +1053,7 @@ Teste E2E:
 - `src/shared/slowOperationLog.ts` - `createSlowOperationLog` scrie in log operatiile peste prag, cel mult o data la 10 minute pentru aceeasi operatie.
 - `src/infra/mongo/commandTimings.ts` - `attachMongoCommandTimings` asculta evenimentele driverului imediat dupa conectare, inainte de migrari; nicio functie care interogheaza baza nu se masoara separat.
 - `src/infra/http/requestSourceLabel.ts` - `requestSourceLabel` transforma adresa intr-un nume din lista fixa; orice alt domeniu devine `altele`.
+- `src/sources/steam/index.ts` - `findSteamGame(games, query, currency)` este singurul drum de la un nume scris la un joc de pe Steam: intai jocurile urmarite de bot, apoi cautarea. Il folosesc comenzile, alertele personale si lansarile viitoare.
 - `src/sources/steam/steamGameChoice.ts` - `chooseBestSteamMatch` alege jocul din rezultatele cautarii Steam: intai titlul identic sau o editie a lui, apoi cuvintele cerute, in ordinea data de Steam; un numar de continuare care lipseste din titlu inseamna alt joc.
 - `src/sources/steam/steamLookupCache.ts` - `createSteamLookupCache` retine 5 minute cautarile si preturile Steam (cel mult 300 de fiecare) si uneste cererile identice simultane. Cine astepta o cerere esuata face propria cerere.
 - `loadSeenUpdates` (`seenRepository.ts`) + `dropSeenPending` (`updateNotificationPlanner.ts`) - scot din coada unui server update-urile deja anuntate, dintr-o singura citire. Doua instante tot nu pot trimite acelasi update: coada nu primeste de doua ori aceeasi noutate.

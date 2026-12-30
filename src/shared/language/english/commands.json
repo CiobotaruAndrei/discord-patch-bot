@@ -206,7 +206,7 @@
   "trebuie sa scrii numele jocului.": "you must type the name of the game.",
   "lista future-release poate avea maxim 20 de jocuri.": "the future-release list can have at most 20 games.",
   "lista future-release poate avea maxim 20 de jocuri (o comanda concurenta a ocupat ultimul loc).": "the future-release list can have at most 20 games (a concurrent command took the last slot).",
-  "`{0}` {1}.{2}": "`{0}` {1}.{2}",
+  "`{0}` {1}.{2}{3}": "`{0}` {1}.{2}{3}",
   "era deja in lista future-release; am actualizat datele lui": "was already in the future-release list; I updated its data",
   "a fost adaugat in lista future-release": "was added to the future-release list",
   "trebuie sa scrii numele jocului de sters.": "you must type the name of the game to delete.",
@@ -815,5 +815,9 @@
   "mesajul de blocare nu a putut fi trimis, deci canalul nu a fost blocat.": "the lock message could not be sent, so the channel was not locked.",
   "Starea surselor nu a putut fi citita acum. Incearca din nou peste cateva minute.": "The status of the sources could not be read right now. Try again in a few minutes.",
   "Istoricul nu a putut fi citit acum. Incearca din nou peste cateva minute.": "The history could not be read right now. Try again in a few minutes.",
-  "istoricul preturilor nu a putut fi citit acum; incredere redusa": "the price history could not be read right now; low confidence"
+  "istoricul preturilor nu a putut fi citit acum; incredere redusa": "the price history could not be read right now; low confidence",
+  " Nu l-am gasit inca pe Steam; notificarile il cauta din nou la fiecare verificare.": " I have not found it on Steam yet; the notifications look for it again at every check.",
+  " Pe Steam l-am gasit ca {0}, care este deja lansat. Daca asteptai alt joc, sterge-l si scrie numele complet.": " On Steam I found {0}, which is already released. If you were waiting for another game, remove it and write the full name.",
+  " Pe Steam urmaresc {0}.": " On Steam I am tracking {0}.",
+  " Steam nu raspunde acum; notificarile cauta jocul la urmatoarea verificare.": " Steam is not answering right now; the notifications will look for the game at the next check."
 }

@@ -15,8 +15,7 @@ function makeDeps(overrides: Partial<GameInfoLookupDeps> = {}): GameInfoLookupDe
     logger: (level, _context, message) => {
       if (level === "WARN") warnings.push(message);
     },
-    searchSteamGameByName: async () => [],
-    chooseBestSteamMatch: () => null,
+    findSteamGame: async () => null,
     fetchSteamPriceDetails: async () => null,
     getDealsCacheData: () => null,
     setDealsCache: () => {},
@@ -62,12 +61,11 @@ test("resolveSteam intoarce null fara match si detaliile cand Steam gaseste jocu
 
   const details = { name: "Joc Real" };
   const lookup = createGameInfoLookupService(makeDeps({
-    searchSteamGameByName: async () => [{ id: 42, name: "Joc Real" }],
-    chooseBestSteamMatch: items => items[0] ?? null,
+    findSteamGame: async () => ({ id: "42", name: "Joc Real" }),
     fetchSteamPriceDetails: async () => details
   }));
 
-  assert.deepEqual(await lookup.resolveSteam("joc real", "EUR"), { appId: 42, details });
+  assert.deepEqual(await lookup.resolveSteam("joc real", "EUR"), { appId: "42", details });
 });
 
 test("readFreshSnapshots pastreaza doar snapshot-urile proaspete si intoarce map gol fara sursa de snapshot", async () => {
@@ -102,17 +100,3 @@ test("readFreshSnapshots trece pe fetch live cu WARN cand citirea snapshot-urilo
   assert.equal(deps.warnings.length, 1);
 });
 
-test("resolveSteam recunoaste cheia unui joc din configuratie fara sa caute pe Steam", async () => {
-  const searched: string[] = [];
-  const asked: string[] = [];
-  const lookup = createGameInfoLookupService(makeDeps({
-    searchSteamGameByName: async query => { searched.push(query); return []; },
-    fetchSteamPriceDetails: async appId => { asked.push(String(appId)); return { name: "Dead by Daylight" }; }
-  }));
-
-  const found = await lookup.resolveSteam("dbd", "EUR", [{ key: "dbd", name: "Dead by Daylight", type: "steam", appId: "381210" }]);
-
-  assert.equal(found?.appId, "381210");
-  assert.deepEqual(asked, ["381210"]);
-  assert.deepEqual(searched, [], "`dbd` nu e un nume pe care cautarea Steam il gaseste");
-});

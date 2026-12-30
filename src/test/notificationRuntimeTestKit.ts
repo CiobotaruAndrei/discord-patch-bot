@@ -9,8 +9,7 @@ type UnusedRuntimeKey =
   | "GuildFutureReleaseModel"
   | "httpReq"
   | "safeCheerioLoad"
-  | "searchSteamGameByName"
-  | "chooseBestSteamMatch"
+  | "findSteamGame"
   | "fetchSteamPriceDetails"
   | "formatPrice"
   | "FETCH_CONCURRENCY"
@@ -55,8 +54,7 @@ export function unusedNotificationPorts(): Pick<NotificationsRuntimeDeps, Unused
     },
     httpReq: unused("httpReq"),
     safeCheerioLoad: unused("safeCheerioLoad"),
-    searchSteamGameByName: unused("searchSteamGameByName"),
-    chooseBestSteamMatch: unused("chooseBestSteamMatch"),
+    findSteamGame: unused("findSteamGame"),
     fetchSteamPriceDetails: unused("fetchSteamPriceDetails"),
     formatPrice: unused("formatPrice"),
     FETCH_CONCURRENCY: 1,

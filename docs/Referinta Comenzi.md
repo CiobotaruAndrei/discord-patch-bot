@@ -75,7 +75,7 @@ Total comenzi documentate: 187.
 | `/watchlist-game add` | Public, Ephemeral | Permite unui user sa propuna un joc nou pentru lista botului. Propunerea nu activeaza jocul automat. | `/watchlist-game add game:silksong` |
 | `/watchlist-game list` | Public, Ephemeral | Afiseaza jocurile propuse de useri pentru a fi adaugate in lista botului. | `/watchlist-game list numar:10` |
 | `/watchlist-game delete` | Admin runtime, Ephemeral | Sterge un joc din lista de propuneri watchlist-game. | `/watchlist-game delete game:silksong` |
-| `/future-release add` | Admin runtime, Ephemeral | Adauga un joc care urmeaza sa apara in lista future-release a serverului. Lista are maxim 20 de jocuri. | `/future-release add game:silksong release-date:2026 preorder-price:indisponibil` |
+| `/future-release add` | Admin runtime, Ephemeral | Adauga un joc care urmeaza sa apara in lista future-release a serverului. Lista are maxim 20 de jocuri. Raspunsul spune ce joc a gasit pe Steam. | `/future-release add game:silksong release-date:2026 preorder-price:indisponibil` |
 | `/future-release list` | Public | Afiseaza public jocurile future-release urmarite, data lansarii si pretul de preorder daca sunt salvate. | `/future-release list` |
 | `/future-release delete` | Admin runtime, Ephemeral | Sterge un joc din lista future-release. | `/future-release delete game:silksong` |
 | `/future-release start` | Admin runtime, Ephemeral | Configureaza canalul curent pentru notificarile future-release si marcheaza modulul activ pentru server. | `/future-release start` |

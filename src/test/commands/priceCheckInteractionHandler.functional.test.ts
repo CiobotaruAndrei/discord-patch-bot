@@ -40,8 +40,7 @@ test("/price-check compara Steam cu sursele externe si ignora Steam/entry-uri fa
     startCommandLog: () => status => { logStatuses.push(status || ""); },
     safeDefer: async () => undefined,
     safeEdit: async (_interaction, payload) => { replies.push(payload); return payload; },
-    searchSteamGameByName: async () => [{ id: "1245620", name: "Elden Ring" }],
-    chooseBestSteamMatch: items => items[0] ?? null,
+    findSteamGame: async () => ({ id: "1245620", name: "Elden Ring" }),
     fetchSteamPriceDetails: async () => ({
       name: "Elden Ring",
       is_free: false,

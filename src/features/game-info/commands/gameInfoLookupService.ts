@@ -4,15 +4,12 @@ import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../../sources/sourceTypes.js";
-import type { SteamAppDetailsSummary } from "../../../sources/sourceApis.js";
+import type { SteamAppDetailsSummary, SteamSourceApi } from "../../../sources/sourceApis.js";
 
 import type { GameConfig } from "../../../config/configTypes.js";
-import { findSteamGame } from "../../../config/gameCatalog.js";
 import { errorMessage } from "../../../shared/errors.js";
 
 export const PLAYER_COUNT_SNAPSHOT_FRESH_MS = 15 * 60_000;
-
-type SteamSearchCandidate = { id?: string | number; name?: string };
 
 export interface PlayerCountSnapshot {
   playerCount: number;
@@ -21,8 +18,7 @@ export interface PlayerCountSnapshot {
 
 export interface GameInfoLookupDeps {
   logger: LoggerFunction;
-  searchSteamGameByName(query: string, currency: string): Promise<SteamSearchCandidate[]>;
-  chooseBestSteamMatch(items: SteamSearchCandidate[], query: string, options?: { forceGameOnly?: boolean }): SteamSearchCandidate | null;
+  findSteamGame: SteamSourceApi["findSteamGame"];
   fetchSteamPriceDetails(appId: string | number, currency: string): Promise<SteamAppDetailsSummary | null>;
   readPlayerCountSnapshots?(appIds: readonly (string | number)[]): Promise<Map<string, { appId: string; gameKey: string; playerCount: number; fetchedAt: Date }>>;
   getDealsCacheData(currency: string): DealInfo[] | null;
@@ -34,7 +30,7 @@ export interface GameInfoLookupDeps {
 
 export function createGameInfoLookupService(deps: GameInfoLookupDeps) {
   const {
-    searchSteamGameByName, chooseBestSteamMatch, fetchSteamPriceDetails,
+    findSteamGame, fetchSteamPriceDetails,
     getDealsCacheData, setDealsCache, fetchDeals, getGuildSettings, DEFAULT_CURRENCY
   } = deps;
 
@@ -53,8 +49,7 @@ export function createGameInfoLookupService(deps: GameInfoLookupDeps) {
   }
 
   async function resolveSteam(query: string, currency: string, games: readonly GameConfig[] = []): Promise<{ appId: string | number; details: SteamAppDetailsSummary } | null> {
-    const best = await findSteamGame(games, query, async () =>
-      chooseBestSteamMatch(await searchSteamGameByName(query, currency), query, { forceGameOnly: true }));
+    const best = await findSteamGame(games, query, currency);
     if (!best?.id) return null;
     const details = await fetchSteamPriceDetails(best.id, currency);
     return details ? { appId: best.id, details } : null;

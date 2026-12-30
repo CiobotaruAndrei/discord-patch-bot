@@ -1,7 +1,7 @@
 import { matchesCommandAnywhere, readInteractionSource, subcommandOf } from "../../command-routing/commandMatch.js";
 import { findGameByName } from "../../../config/gameCatalog.js";
 import type { GameConfig } from "../../../config/configTypes.js";
-import type { SteamSearchItem } from "../../../sources/sourceTypes.js";
+import type { SteamSourceApi } from "../../../sources/sourceApis.js";
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { isValidPriceAlertThreshold } from "../../price-alerts/priceAlertRepository.js";
@@ -35,8 +35,7 @@ interface PersonalAlertInteraction {
 
 interface PersonalPriceAlertDeps {
   PersonalPriceAlertModel: PersonalPriceAlertModelLike;
-  searchSteamGameByName(query: string, currency: string): Promise<SteamSearchItem[]>;
-  chooseBestSteamMatch(items: SteamSearchItem[], query: string, options?: { forceGameOnly?: boolean }): SteamSearchItem | null;
+  findSteamGame: SteamSourceApi["findSteamGame"];
   getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   enforceCooldown(interaction: PersonalAlertInteraction, command: string): Promise<boolean>;
   safeDefer(interaction: PersonalAlertInteraction, ephemeral?: boolean): Promise<void>;
@@ -57,8 +56,8 @@ function buildCommandHandler(deps: PersonalPriceAlertDeps): CommandHandler<Perso
   async function watchedGame(query: string, currency: string, games: readonly GameConfig[]): Promise<WatchedGame | null> {
     const known = findGameByName(games, query);
     if (known) return { name: known.name, appId: known.appId, aliases: known.aliases };
-    const found = deps.chooseBestSteamMatch(await deps.searchSteamGameByName(query, currency), query, { forceGameOnly: true });
-    return found?.id && found.name ? { name: found.name, appId: String(found.id) } : null;
+    const found = await deps.findSteamGame(games, query, currency);
+    return found ? { name: found.name, appId: found.id } : null;
   }
 
   async function watch(userId: string, game: WatchedGame, threshold: number, currency: string): Promise<string> {
@@ -157,8 +156,8 @@ function buildCommandHandler(deps: PersonalPriceAlertDeps): CommandHandler<Perso
 export default { buildCommandHandler };
 
 export const PERSONAL_PRICE_ALERT_HANDLER_KEYS = [
-  "DEFAULT_CURRENCY", "PersonalPriceAlertModel", "chooseBestSteamMatch", "enforceCooldown", "formatPrice",
-  "getGuildSettings", "safeDefer", "safeEdit", "searchSteamGameByName"
+  "DEFAULT_CURRENCY", "PersonalPriceAlertModel", "enforceCooldown", "findSteamGame", "formatPrice",
+  "getGuildSettings", "safeDefer", "safeEdit"
 ] as const;
 
 export type PersonalPriceAlertKeysProof = Proven<ExactKeys<PersonalPriceAlertDeps, typeof PERSONAL_PRICE_ALERT_HANDLER_KEYS>>;

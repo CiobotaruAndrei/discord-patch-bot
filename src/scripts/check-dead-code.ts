@@ -11,6 +11,7 @@ const APP_ENTRIES = ["app/main.ts", "app/web.ts", "app/worker.ts"] as const;
 const REPLACED_PACKAGES = ["vendor/domutils-compat/index.ts"] as const;
 const TEST_API_FILE = path.join("scripts", "dead-code-test-api.json");
 const SCRIPT_REFERENCE = /scripts\/([A-Za-z][\w-]*)\.(?:js|ts)\b/g;
+const TEST_PROGRAM = /\bnode dist\/(test\/[\w/-]+)\.js(?=["\s])/g;
 
 const FORBIDDEN = {
   unreachable: "nu e folosit nicaieri",
@@ -38,6 +39,10 @@ export function referencedScripts(texts: Readonly<Record<string, string>>): stri
     }
   }
   return [...found].sort();
+}
+
+export function testProgramsIn(packageText: string): string[] {
+  return [...new Set([...packageText.matchAll(TEST_PROGRAM)].map(match => `${match[1]}.ts`))].sort();
 }
 
 function describe(finding: DeadCodeFinding, label: string): string {
@@ -82,11 +87,12 @@ function scriptEntries(root: string): string[] {
 function main(): void {
   const root = process.cwd();
   const isTest = (file: string): boolean => file.startsWith("test/");
+  const testPrograms = new Set(testProgramsIn(fs.readFileSync(path.join(root, "package.json"), "utf8")));
   const report = analyzeDeadCode(root, {
     packages: REPLACED_PACKAGES,
     entries: [...APP_ENTRIES, ...REPLACED_PACKAGES, ...scriptEntries(root)],
     isTest,
-    isTestEntry: file => isTest(file) && file.endsWith(".test.ts")
+    isTestEntry: file => isTest(file) && (file.endsWith(".test.ts") || testPrograms.has(file))
   });
   const problems = deadCodeProblems(report, parseTestApi(fs.readFileSync(path.join(root, TEST_API_FILE), "utf8")));
   if (problems.length > 0) {

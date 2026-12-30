@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { deadCodeProblems, parseTestApi, referencedScripts } from "../../scripts/check-dead-code.js";
+import { deadCodeProblems, parseTestApi, referencedScripts, testProgramsIn } from "../../scripts/check-dead-code.js";
 import { analyzeDeadCode } from "../../scripts/deadCodeAnalysis.js";
 
 import type { DeadCodeReport } from "../../scripts/deadCodeAnalysis.js";
@@ -184,4 +184,12 @@ test("un script care se numeste doar pe el insusi nu e considerat pornit de cine
     "package.json": "node dist/scripts/check-a.js && node scripts/build.ts",
     "scripts/check-b.ts": "Rulare: node dist/scripts/check-b.js"
   }), ["scripts/build.ts", "scripts/check-a.ts"]);
+});
+
+test("un program din folderul de teste pornit din package.json este folosit, unul nepornit nu", () => {
+  const packageText = JSON.stringify({ scripts: {
+    "canary:commands:prebuilt": "node dist/test/commandSimulation/askLiveSources.js",
+    "test:prebuilt": "node --test \"dist/test/**/*.test.js\""
+  } });
+  assert.deepEqual(testProgramsIn(packageText), ["test/commandSimulation/askLiveSources.ts"]);
 });

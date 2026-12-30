@@ -268,7 +268,7 @@ test("HTTP client module keeps TypeScript contracts after build", () => {
 
 test("Steam source module keeps TypeScript contracts after build", () => {
   expectAll(runtimeSource, [
-    defines("searchSteamGameByName"),
+    defines("findSteamGame"),
     defines("fetchSteamPriceDetails"),
     defines("extractOfferEndFromHtml"),
     defines("extractSteamOfferEndDate")

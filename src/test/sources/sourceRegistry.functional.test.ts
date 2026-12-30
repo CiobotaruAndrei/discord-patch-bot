@@ -33,8 +33,7 @@ const requiredKeys = [
   "fetchSteamReviewData",
   "enrichDealData",
   "fetchDeals",
-  "searchSteamGameByName",
-  "chooseBestSteamMatch",
+  "findSteamGame",
   "fetchSteamPriceDetails",
   "fetchSteamCurrentPlayers",
   "extractOfferEndFromHtml",
@@ -49,7 +48,7 @@ test("source registry compune explicit toate exporturile prin factory-urile real
   for (const key of requiredKeys) {
     assert.ok(registry[key] !== undefined, `registry expune ${key} dupa compunerea explicita (http -> steam -> updates -> deals)`);
   }
-  const functionKeys = ["cleanText", "httpReq", "searchSteamGameByName", "fetchSteamCurrentPlayers", "getLatestForAllGames", "fetchDeals", "dealHash"] as const;
+  const functionKeys = ["cleanText", "httpReq", "findSteamGame", "fetchSteamCurrentPlayers", "getLatestForAllGames", "fetchDeals", "dealHash"] as const;
   for (const fn of functionKeys) {
     assert.equal(typeof registry[fn], "function", `${fn} e o functie pe registry-ul compus`);
   }

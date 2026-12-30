@@ -1,7 +1,6 @@
 "use strict";
 
 import { ROMAN_SEQUELS, isSameGameOrEdition, matchGameTitle, normalizeGameTitle } from "../../shared/gameTitleMatching.js";
-import type { ChooseBestSteamMatchOptions } from "../sourceApis.js";
 import type { SteamSearchItem } from "../sourceTypes.js";
 
 const GAME_TYPES = new Set(["", "game", "app"]);
@@ -69,8 +68,7 @@ function titleCloseness(wanted: string, asked: readonly string[], name: string):
 
 export function chooseBestSteamMatch(
   items: SteamSearchItem[] | null | undefined,
-  query: string,
-  options: ChooseBestSteamMatchOptions = {}
+  query: string
 ): SteamSearchItem | null {
   const wanted = normalizeGameTitle(query);
   if (!Array.isArray(items) || !wanted) return null;
@@ -81,7 +79,7 @@ export function chooseBestSteamMatch(
   for (const item of items) {
     const name = normalizeGameTitle(item.name ?? "");
     const extra = namesExtra(name) || !GAME_TYPES.has(String(item.type ?? "").toLowerCase());
-    if (!name || (extra && !wantsExtra && options.forceGameOnly)) continue;
+    if (!name || (extra && !wantsExtra)) continue;
     const base = titleCloseness(wanted, asked, name);
     if (base === null) continue;
     const score = base + (extra === wantsExtra ? 0 : 0.5);

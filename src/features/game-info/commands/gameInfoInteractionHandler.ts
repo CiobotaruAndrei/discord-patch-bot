@@ -20,7 +20,7 @@ import type { PriceValue } from "../../../shared/currencyTypes.js";
 import type { GameConfig } from "../../../config/configTypes.js";
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { DealInfo, SteamReviewData } from "../../../sources/sourceTypes.js";
-import type { SteamAppDetailsSummary, SteamCurrentPlayersSummary, SteamLatestUpdateSizeSummary } from "../../../sources/sourceApis.js";
+import type { SteamAppDetailsSummary, SteamCurrentPlayersSummary, SteamLatestUpdateSizeSummary, SteamSourceApi } from "../../../sources/sourceApis.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import type { DiscordEmbed } from "./gameInfoEmbeds.js";
 import {
@@ -52,8 +52,6 @@ import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { isRefusal, refusal } from "../../../shared/commandReply.js";
 
-type SteamSearchCandidate = { id?: string | number; name?: string };
-
 type InteractionReplyPayload = string | {
   content?: string;
   embeds?: DiscordEmbed[];
@@ -72,8 +70,7 @@ interface GameInfoDeps {
   startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, string | number | boolean | null>) => CommandLogEnd;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: InteractionReplyPayload): Promise<object | null>;
-  searchSteamGameByName(query: string, currency: string): Promise<SteamSearchCandidate[]>;
-  chooseBestSteamMatch(items: SteamSearchCandidate[], query: string, options?: { forceGameOnly?: boolean }): SteamSearchCandidate | null;
+  findSteamGame: SteamSourceApi["findSteamGame"];
   fetchSteamPriceDetails(appId: string | number, currency: string): Promise<SteamAppDetailsSummary | null>;
   fetchSteamCurrentPlayers(appId: string | number): Promise<SteamCurrentPlayersSummary>;
   fetchSteamLatestUpdateSize(appId: string | number): Promise<SteamLatestUpdateSizeSummary>;
@@ -267,10 +264,10 @@ export default {
 
 export const GAME_INFO_HANDLER_KEYS = [
   "DEFAULT_CURRENCY",
-  "chooseBestSteamMatch",
   "enforceCooldown",
   "enrichDealData",
   "fetchDeals",
+  "findSteamGame",
   "fetchSteamCurrentPlayers",
   "fetchSteamLatestUpdateSize",
   "fetchSteamPriceDetails",
@@ -287,7 +284,6 @@ export const GAME_INFO_HANDLER_KEYS = [
   "safeCheerioLoad",
   "safeDefer",
   "safeEdit",
-  "searchSteamGameByName",
   "setDealsCache",
   "startCommandLog"
 ] as const;

@@ -71,7 +71,7 @@ export async function saveFutureReleaseGame(
   const record: FutureReleaseGameEntry = {
     ...entry,
     addedAt: dateNow(),
-    sourceAppId: "",
+    sourceAppId: entry.sourceAppId ?? "",
     ...PENDING_BASELINE
   };
   const updated = await GuildModel.findOneAndUpdate(

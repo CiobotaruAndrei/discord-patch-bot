@@ -1,7 +1,7 @@
 "use strict";
 
 import type { GameConfig } from "../../../config/configTypes.js";
-import { findSteamGame } from "../../../config/gameCatalog.js";
+import type { SteamSourceApi } from "../../../sources/sourceApis.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import type {
   AlwaysReplies,
@@ -29,12 +29,7 @@ export interface PriceSearchHandlerDeps {
   startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
   safeDefer: (interaction: DiscordInteraction) => Promise<unknown>;
   safeEdit: (interaction: DiscordInteraction, payload: unknown) => Promise<unknown | null>;
-  searchSteamGameByName: (query: string, currency: string) => Promise<Array<{ id?: string | number; name?: string }>>;
-  chooseBestSteamMatch: (
-    items: Array<{ id?: string | number; name?: string }>,
-    query: string,
-    options?: { forceGameOnly?: boolean }
-  ) => { id?: string | number } | null;
+  findSteamGame: SteamSourceApi["findSteamGame"];
   fetchSteamPriceDetails: (appId: string | number, currency: string) => Promise<SteamPriceData | null>;
   extractSteamOfferEndDate: (appId: string | number, currency: string) => Promise<string | null>;
   buildSteamPriceEmbed: (gameData: SteamPriceData, appId: string | number, offerEndDate: string | null, currency: string) => unknown;
@@ -45,7 +40,7 @@ export interface PriceSearchHandlerDeps {
 export function createPriceSearchHandler(deps: PriceSearchHandlerDeps) {
   const {
     enforceCooldown, startCommandLog, safeDefer, safeEdit,
-    searchSteamGameByName, chooseBestSteamMatch, fetchSteamPriceDetails,
+    findSteamGame, fetchSteamPriceDetails,
     extractSteamOfferEndDate, buildSteamPriceEmbed,
     getGuildSettings, DEFAULT_CURRENCY,
   } = deps;
@@ -61,8 +56,7 @@ export function createPriceSearchHandler(deps: PriceSearchHandlerDeps) {
     const currency = guild?.currency || DEFAULT_CURRENCY;
     await safeEdit(interaction, tr`Se incarca: *Caut pretul pe Steam pentru **${gameName}**...*`);
     try {
-      const bestMatch = await findSteamGame(games, gameName, async () =>
-        chooseBestSteamMatch(await searchSteamGameByName(gameName, currency), gameName, { forceGameOnly: true }));
+      const bestMatch = await findSteamGame(games, gameName, currency);
       if (!bestMatch?.id) {
         endLog("not_found");
         throw refusal(tr`Nu am gasit niciun rezultat pe Steam pentru "**${gameName}**".`);

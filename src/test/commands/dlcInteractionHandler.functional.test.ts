@@ -1,3 +1,4 @@
+import type { SteamGame } from "../../sources/sourceApis.js";
 import test from "node:test";
 import { textOf } from "../../shared/unknownValues.js";
 import { routeThrough } from "../commandChainTestKit.js";
@@ -52,8 +53,7 @@ function makeBaseDeps(replies: unknown[], cacheMap: DlcCache) {
     safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(payload); return null; },
     getGuildSettings: async () => ({ currency: "USD" }),
     DEFAULT_CURRENCY: "USD",
-    searchSteamGameByName: async () => [{ id: "730", name: "Counter-Strike 2", type: "game" }],
-    chooseBestSteamMatch: <T>(items: T[]) => items[0] ?? null,
+    findSteamGame: async (): Promise<SteamGame | null> => ({ id: "730", name: "Counter-Strike 2" }),
     fetchSteamPriceDetails: async () => ({ header_image: "https://example.test/cs2.jpg" }),
     getCurrencyConfig: () => ({ cc: "US", symbol: "$" }),
     httpReq: async () => ({ data: "<html></html>" }),
@@ -81,7 +81,7 @@ function makeBaseDeps(replies: unknown[], cacheMap: DlcCache) {
 test("dlc handler factory reports not-found when Steam search returns empty", async () => {
   const { interaction, replies } = makeDlcInteraction("starcraf");
   const deps = makeBaseDeps(replies, new Map());
-  deps.searchSteamGameByName = async () => [];
+  deps.findSteamGame = async () => null;
   const handlers = dlcHandler.createDlcInteractionHandler(deps);
 
   await showingRefusal(handlers.handleDlcInteraction(interaction), text => replies.push(text));

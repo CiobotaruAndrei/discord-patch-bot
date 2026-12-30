@@ -68,8 +68,8 @@ test("sourceRegistry expune utilele cross-cutting si functiile de sursa ca funct
     "cleanText", "truncate", "normalizeTitleForDedupe", "stableUpdateId", "normalizeUpdate",
     "levenshtein", "httpReq", "fetchWithProxy", "attachMetrics", "formatPrice",
     "fetchGameUpdate", "executeFetchWithCircuitBreaker", "getLatestForAllGames",
-    "fetchSteamReviewData", "enrichDealData", "fetchDeals", "searchSteamGameByName",
-    "chooseBestSteamMatch", "fetchSteamPriceDetails", "fetchSteamCurrentPlayers", "extractSteamOfferEndDate",
+    "fetchSteamReviewData", "enrichDealData", "fetchDeals", "findSteamGame",
+    "fetchSteamPriceDetails", "fetchSteamCurrentPlayers", "extractSteamOfferEndDate",
     "cleanEnrichedCache", "getEnrichedCacheSize"
   ]) {
     assert.equal(typeof (registry as Record<string, unknown>)[key], "function", `sourceRegistry.${key} e functie`);

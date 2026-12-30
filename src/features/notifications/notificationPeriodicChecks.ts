@@ -9,7 +9,7 @@ export function notificationPeriodicChecks(notifications: NotificationChecks): P
     { label: "checkForUpdates", queues: "fills", run: ({ client, games, shouldAbort }) => notifications.checkForUpdates(client, games, shouldAbort) },
     { label: "checkForDiscounts", queues: "fills", run: ({ client, shouldAbort }) => notifications.checkForDiscounts(client, shouldAbort) },
     { label: "checkForDlcs", minIntervalMs: HOURLY_CHECK_MS, run: ({ client, games, shouldAbort }) => notifications.checkForDlcs(client, games, shouldAbort) },
-    { label: "checkForFutureReleases", minIntervalMs: HOURLY_CHECK_MS, run: ({ client, shouldAbort }) => notifications.checkForFutureReleases(client, shouldAbort) },
+    { label: "checkForFutureReleases", minIntervalMs: HOURLY_CHECK_MS, run: ({ client, games, shouldAbort }) => notifications.checkForFutureReleases(client, games, shouldAbort) },
     { label: "checkForDailyDigests", queues: "reads", run: ({ client, games, shouldAbort }) => notifications.checkForDailyDigests(client, games, shouldAbort) },
     { label: "checkForYouTube", run: ({ client, shouldAbort }) => notifications.checkForYouTube(client, shouldAbort) }
   ];

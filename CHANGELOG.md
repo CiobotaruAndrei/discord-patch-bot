@@ -1,5 +1,8 @@
 # Changelog
 
+- **`/future-release add` spune ce joc a gasit pe Steam.** Te anunta si daca jocul este deja lansat, ca sa nu urmaresti din greseala altul. Daca nu exista inca pe Steam sau Steam nu raspunde, scrie asta si il cauta din nou la verificari.
+- **Un singur loc gaseste jocul dupa nume.** Sase parti din cod cautau si alegeau separat; lansarile viitoare nici nu se uitau in lista de jocuri a botului. Toate folosesc acum `findSteamGame`.
+- **Comenzile sunt verificate zilnic cu magazinele reale** (`npm run canary:commands`). Cincisprezece comenzi sunt date in simulator si raspunsul lor este comparat cu ce trebuie sa apara. Prinde un joc ales gresit sau recenzii numarate gresit, pe care testele cu surse simulate nu le vad.
 - **Cautarea dupa nume alege jocul potrivit de pe Steam.** Botul alegea titlul cel mai scurt: „skyrim" dadea un mod, „gothic" pe Gothic Clicker, „ori" pe Life Origins, „witcher 3" un editor, „stalker 2" un DLC. Acum conteaza titlul identic, apoi cuvintele cerute, in ordinea data de Steam. Sunt corectate `/price-check`, `/latest pret`, `/dlc`, `/game`, `/system requirements`, `/player-count game`, `/review-trend`, alertele personale de pret si lansarile viitoare.
 - **Un joc care nu exista inca pe Steam nu mai este inlocuit cu altul.** „grand theft auto vi" ajungea la Vice City, deci `/future-release` ar fi urmarit un joc deja lansat; „half life 3" si „resident evil 10" la fel. Minecraft si League of Legends, care nu se vand pe Steam, nu mai aduc pretul sau DLC-urile altui joc.
 - **Alegerea jocului de pe Steam nu mai are varianta in Rust.** Sunt cel mult zece rezultate de comparat, iar regula sta acum intr-un singur loc.

@@ -29,12 +29,12 @@ export const NOTIFICATION_RUNTIME_KEYS = [
   "OP_UPDATE_OPTS", "PENDING_DISCOUNTS_LIMIT", "PENDING_DISCOUNT_GRACE_CYCLES", "PENDING_DISCOUNT_MAX_ATTEMPTS",
   "PENDING_UPDATES_PER_GAME_LIMIT", "PENDING_UPDATE_MAX_AGE_MS", "PENDING_UPDATE_MAX_ATTEMPTS",
   "PRICE_ALERT_REARM_ABSENT_CYCLES", "PersonalPriceAlertModel", "SEEN_PER_GAME_LIMIT", "adminAlert", "buildDealEmbed", "buildUpdateEmbed",
-  "canSendEmbeds", "chooseBestSteamMatch", "dealHash", "dealPassesFilters", "decodePendingDiscountSnapshot",
+  "canSendEmbeds", "findSteamGame", "dealHash", "dealPassesFilters", "decodePendingDiscountSnapshot",
   "decodeUpdateFetchSnapshot", "enrichDealData", "env", "fetchDeals", "fetchSteamAppPrices", "fetchSteamPriceDetails",
   "formatPrice", "getDealsCacheData", "getLatestForAllGames", "httpReq", "loadFetchSnapshot", "logger", "mapToObject",
   "normalizeCurrencyKey", "normalizePendingDiscountArray", "normalizePendingUpdateArray",
   "readDealPriceHistory", "rotateAfter", "runConcurrent", "safeCheerioLoad",
-  "saveFetchSnapshot", "searchSteamGameByName", "setDealsCache", "setUpdatesCache", "toEntries",
+  "saveFetchSnapshot", "setDealsCache", "setUpdatesCache", "toEntries",
   "withMongoRetry"
 ] as const;
 

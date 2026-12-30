@@ -6,7 +6,8 @@ import type { GuildExistsModel, GuildWriteModel } from "../guild-config/guildDoc
 import { isOneOf } from "../../shared/unknownValues.js";
 import { FUTURE_RELEASE_THRESHOLD_DAYS } from "./futureReleaseNotifications.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
-import type { SteamSearchItem } from "../../sources/sourceTypes.js";
+import type { SteamSourceApi } from "../../sources/sourceApis.js";
+import type { GameConfig } from "../../config/configTypes.js";
 import type { FutureReleaseGameEntry } from "../guild-config/gameListSettingsTypes.js";
 import type { SteamAppDetailsSummary } from "../../sources/sourceApis.js";
 
@@ -60,8 +61,7 @@ export interface FutureReleaseNotificationServiceDeps {
   listSubscribedGuilds(): Promise<FutureReleaseGuildDoc[]>;
   logger: LoggerFunction;
   resolveOutboundChannel: ResolveOutboundChannel;
-  searchSteamGameByName(query: string, currency: string): Promise<SteamSearchItem[]>;
-  chooseBestSteamMatch(items: SteamSearchItem[], query: string, options?: { forceGameOnly?: boolean }): SteamSearchItem | null;
+  findSteamGame: SteamSourceApi["findSteamGame"];
   fetchSteamPriceDetails(appId: string | number, currency: string): Promise<SteamAppDetailsSummary | null>;
   DEFAULT_CURRENCY: string;
   withMongoRetry<T>(fn: () => Promise<T>, options?: { label?: string }): Promise<T>;
@@ -153,12 +153,10 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
   const { GuildModel, logger, resolveOutboundChannel } = deps;
   const clock = deps.now ?? dateNow;
 
-  async function fetchObservation(entry: FutureReleaseGameEntry, currency: string, at: Date): Promise<ObservationResult | null> {
+  async function fetchObservation(entry: FutureReleaseGameEntry, games: readonly GameConfig[], currency: string, at: Date): Promise<ObservationResult | null> {
     let appId = entry.sourceAppId?.trim() || "";
     if (!appId) {
-      const matches = await deps.searchSteamGameByName(entry.gameName, currency);
-      const best = deps.chooseBestSteamMatch(matches, entry.gameName, { forceGameOnly: true });
-      appId = best?.id == null ? "" : String(best.id);
+      appId = (await deps.findSteamGame(games, entry.gameName, currency))?.id ?? "";
       if (!appId) return { observation: manualObservation(entry) };
     }
     const details = await deps.fetchSteamPriceDetails(appId, currency);
@@ -177,7 +175,7 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
     };
   }
 
-  async function processGuild(client: NotificationDiscordClient, guild: FutureReleaseGuildDoc, shouldAbort?: (() => boolean) | null): Promise<void> {
+  async function processGuild(client: NotificationDiscordClient, guild: FutureReleaseGuildDoc, games: readonly GameConfig[], shouldAbort?: (() => boolean) | null): Promise<void> {
     const guildId = String(guild._id);
     const activationId = guild.futureReleaseActivationId?.trim();
     const channelId = guild.futureReleaseChannelId;
@@ -200,7 +198,7 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
       const at = clock();
       let observed: ObservationResult | null;
       try {
-        observed = await fetchObservation(entry, currency, at);
+        observed = await fetchObservation(entry, games, currency, at);
       } catch (error) {
         initializationComplete = initializationComplete && entry.baselineDone === true;
         logger("WARN", "CRON_FUTURE_RELEASE", `Sursa future-release a esuat pentru ${entry.gameName}`, error);
@@ -289,13 +287,13 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
     }
   }
 
-  async function checkForFutureReleases(client: NotificationDiscordClient, shouldAbort: (() => boolean) | null = null): Promise<void> {
+  async function checkForFutureReleases(client: NotificationDiscordClient, games: readonly GameConfig[], shouldAbort: (() => boolean) | null = null): Promise<void> {
     if (shouldAbort?.()) return;
     const guilds = await deps.listSubscribedGuilds();
     for (const guild of guilds) {
       if (shouldAbort?.()) return;
       try {
-        await inLanguage(guild.language, () => processGuild(client, guild, shouldAbort));
+        await inLanguage(guild.language, () => processGuild(client, guild, games, shouldAbort));
       } catch (error) {
         logger("WARN", "CRON_FUTURE_RELEASE", `Procesarea future-release a esuat pentru guild ${guild._id}`, error);
       }
