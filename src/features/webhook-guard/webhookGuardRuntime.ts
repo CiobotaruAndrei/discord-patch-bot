@@ -108,7 +108,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     return false;
   }
 
-  async function advanceSnapshot(channel: WebhookGuardChannel, corrected: boolean, unresolved: readonly WebhookChange[]): Promise<void> {
+  async function advanceSnapshot(channel: WebhookGuardChannel, corrected: boolean, expected: readonly WebhookSnapshotEntry[], reverted: readonly WebhookChange[], unresolved: readonly WebhookChange[]): Promise<void> {
     if (!corrected) {
       deps.logger?.("WARN", "WEBHOOK_GUARD", "Snapshotul NU avanseaza: o corectie a esuat, deci starea live nu e de incredere", {
         guildId: channel.guildId,
@@ -124,7 +124,10 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       });
       return;
     }
-    await capture(channel, undoChanges(verified, unresolved), unresolved.length > 0);
+    const restored = new Set(reverted.flatMap(change => change.kind === "delete" ? [change.webhookId] : []));
+    const notReviewed = diffWebhooks(expected, verified).filter(change => !restored.has(change.webhookId)
+      && !(change.kind === "create" && change.current?.creatorId === channel.selfBotId));
+    await capture(channel, undoChanges(verified, notReviewed), unresolved.length > 0);
   }
 
   async function revertChanges(channel: WebhookGuardChannel, changes: readonly WebhookChange[], accepted: readonly WebhookChange[]): Promise<number> {
@@ -269,8 +272,8 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       }).catch(failures.instead("recordAudit", undefined, channel.guildId));
       await report?.(failedHere);
     }
-    await advanceSnapshot(channel, failed === 0, unresolved);
     const reverted = refused.flatMap(entry => entry.changes);
+    await advanceSnapshot(channel, failed === 0, applyChanges(record.entries, accepted), reverted, unresolved);
     return { kind: "reverted", changes: reverted, corrected: reverted.length - failed, failed };
   }
 
