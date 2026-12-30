@@ -8,6 +8,7 @@ import type {
 import { errorMessage } from "../../../shared/errors.js";
 import { gameAliasRecord } from "../../guild-config/gameAliasService.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { savedYouTubeChannel } from "../../youtube/commands/followedYouTubeChannel.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 export type AutocompleteGame = { key: string; name: string; aliases?: readonly string[] } & Record<string, unknown>;
@@ -123,7 +124,8 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
     if (!interaction.guild) return [];
     try {
       const guild = await getGuildSettings(interaction.guild.id);
-      const youtubeChannelId = optionsOf(interaction, "youtube remove channel-route").textIfGiven("canal");
+      const typedChannel = optionsOf(interaction, "youtube remove channel-route").textIfGiven("canal") ?? "";
+      const youtubeChannelId = savedYouTubeChannel(guild?.youtubeChannels, typedChannel)?.channelId ?? typedChannel;
       const input = String(inputValue ?? "").toLowerCase().trim().slice(0, MAX_AUTOCOMPLETE_INPUT_LEN);
       const route = (guild?.youtubeChannelRoutes || []).find(item => item.channelId === youtubeChannelId);
       const routed = (route?.discordChannelIds || [])

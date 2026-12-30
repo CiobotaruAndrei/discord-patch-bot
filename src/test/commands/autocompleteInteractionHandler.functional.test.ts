@@ -294,6 +294,21 @@ test("/youtube channel-route remove sugereaza toate si rutele canalului ales", a
   );
 });
 
+test("/youtube remove channel-route arata rutele si cand canalul este scris dupa nume", async () => {
+  const { context } = makeContext({
+    getGuildSettings: async () => ({
+      youtubeChannels: [{ channelId: "UC123", channelName: "Canal Test" }],
+      youtubeChannelRoutes: [{ channelId: "UC123", discordChannelIds: ["123456789012345678"] }]
+    })
+  });
+  const { interaction, responses } = makeInteraction({
+    command: "youtube", group: "remove", sub: "channel-route",
+    focused: { name: "discord", value: "" }, guildId: "guild-1", strings: { canal: "canal test" }
+  });
+  await context.handleInteraction(interaction, GAMES);
+  assert.deepEqual(responses[0].map(choice => choice.value), ["toate", "123456789012345678"]);
+});
+
 test("/youtube title-filter remove sugereaza numai valorile configurate", async () => {
   const { context } = makeContext({
     getGuildSettings: async () => ({
