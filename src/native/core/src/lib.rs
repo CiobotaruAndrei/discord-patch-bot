@@ -1,8 +1,6 @@
-mod deals;
 mod executable;
 mod executable_heuristics;
 mod executable_types;
-mod fuzzy;
 mod hashing;
 mod inspection;
 mod inspection_archives;
@@ -21,7 +19,6 @@ mod msi_database;
 mod pdf_structure;
 mod listing_rank;
 mod text;
-mod types;
 mod updates;
 mod url_identity;
 mod chm_listing;
@@ -34,7 +31,6 @@ mod pdf_vector;
 mod visual;
 mod yara_rules;
 
-pub use deals::{deal_passes_filters, dedupe_and_rank_deals, DealCandidateData};
 pub use code_disassembly::{
   code_indicators, disassemble_code, disassembly_available, DecodedInstruction, DisassemblyLimits,
   DisassemblyOutcome, DisassemblyReport,
@@ -42,10 +38,9 @@ pub use code_disassembly::{
 pub use executable::{analyze_executable, executable_analysis_available, locate_code_region};
 pub use executable_heuristics::{analysis_blind_spots, looks_like_executable, shannon_entropy};
 pub use executable_types::{CodeRegion, ExecutableLimits, ExecutableOutcome, ExecutableReport, ExecutableSection};
-pub use fuzzy::find_game_keys;
 pub use hashing::{deal_hash, normalize_deal_state, stable_update_id};
 pub use listing_rank::{
-  extract_and_rank_listing_candidates, rank_listing_candidates, score_listing_candidate,
+  extract_and_rank_listing_candidates, score_listing_candidate,
   ListingAnchorData, RankedListingCandidate,
 };
 pub use magic::{inspect_magic, libmagic_available, MagicReport};
@@ -78,8 +73,7 @@ pub use pdf_structure::{
   PdfStructureLimits, PdfStructureOutcome, PdfStructureReport,
 };
 pub use text::{clean_text, levenshtein, normalize_title_for_dedupe};
-pub use types::{FuzzyMatch, GameCandidateData, ListingCandidateData};
-pub use updates::{extract_date_score, is_good_steam_article_url};
+pub use updates::extract_date_score;
 pub use pdf_vector::{collect_filled_rectangles, rasterize_filled_rectangles, VectorRaster, VectorRasterLimits};
 pub use visual::{
   embedded_jpeg_preview, iso_bmff_image_brand, looks_like_image, payload_looks_like_url, png_from_samples, scan_visual_codes, visual_analysis_available, VisualCode,
@@ -93,18 +87,6 @@ pub use yara_rules::{
 #[cfg(test)]
 mod tests {
   use super::*;
-
-  fn game(key: &str, name: &str, aliases: &[&str]) -> GameCandidateData {
-    GameCandidateData {
-      key: key.to_string(),
-      name: name.to_string(),
-      aliases: if aliases.is_empty() {
-        None
-      } else {
-        Some(aliases.iter().map(|a| a.to_string()).collect())
-      },
-    }
-  }
 
   #[test]
   fn levenshtein_known_distances() {
@@ -144,16 +126,6 @@ mod tests {
   }
 
   #[test]
-  fn deal_passes_filters_core_cases() {
-    assert!(deal_passes_filters(0.0, 0.0, "Steam", 50.0, true, true, 0.0, &[]));
-    assert!(!deal_passes_filters(0.0, 0.0, "Steam", 50.0, false, true, 0.0, &[]));
-    assert!(!deal_passes_filters(10.0, 5.0, "Steam", 20.0, true, true, 0.0, &[]));
-    assert!(deal_passes_filters(10.0, 50.0, "Steam", 20.0, true, true, 0.0, &["Steam".to_string()]));
-    assert!(!deal_passes_filters(10.0, 50.0, "Steam", 20.0, true, true, 0.0, &["Epic Games".to_string()]));
-    assert!(!deal_passes_filters(10.0, 50.0, "Steam", 20.0, true, true, 5.0, &[]));
-  }
-
-  #[test]
   fn clean_text_strips_tags_entities_and_whitespace() {
     assert_eq!(clean_text("<p>Hello&nbsp;world</p>"), "Hello world");
     assert_eq!(clean_text("a &amp; b &lt;c&gt; &quot;d&quot; &#39;e&#39;"), "a & b <c> \"d\" 'e'");
@@ -181,33 +153,11 @@ mod tests {
   }
 
   #[test]
-  fn is_good_steam_article_url_rules() {
-    assert!(is_good_steam_article_url("https://store.steampowered.com/news/1"));
-    assert!(!is_good_steam_article_url(""));
-    assert!(!is_good_steam_article_url("ftp://x"));
-    assert!(!is_good_steam_article_url("https://cdn.steamstatic.com/img.png"));
-    assert!(!is_good_steam_article_url("https://steamcdn-a.net/img.png"));
-  }
-
-  #[test]
   fn score_listing_candidate_counts_keywords_once_each() {
     let keywords = vec!["patch".to_string(), "notes".to_string(), "".to_string()];
     assert_eq!(score_listing_candidate("https://x.com/patch", "Patch notes", &keywords), 2);
     assert_eq!(score_listing_candidate("https://x.com", "nimic", &keywords), 0);
     assert_eq!(score_listing_candidate("https://x.com/patch", "patch", &[]), 0);
-  }
-
-  #[test]
-  fn rank_listing_candidates_orders_by_score_then_date_then_position() {
-    let candidates = vec![
-      ListingCandidateData { href: "https://x.com/old".to_string(), text: "nimic".to_string(), position: 0 },
-      ListingCandidateData { href: "https://x.com/2024-05-01/patch".to_string(), text: "patch".to_string(), position: 1 },
-      ListingCandidateData { href: "https://x.com/2024-06-01/patch".to_string(), text: "patch".to_string(), position: 2 },
-    ];
-    let order = rank_listing_candidates(&candidates, &["patch".to_string()]);
-    assert_eq!(order, vec![2, 1, 0]);
-    let no_keywords = rank_listing_candidates(&candidates, &[]);
-    assert_eq!(no_keywords, vec![2, 1, 0]);
   }
 
   fn anchor(href: &str, raw_text: &str) -> ListingAnchorData {
@@ -261,65 +211,6 @@ mod tests {
     let ranked = extract_and_rank_listing_candidates(&anchors, &["patch".to_string()], 0);
     assert_eq!(ranked.len(), 1);
     assert_eq!(ranked[0].href, "https://x.com/patch");
-  }
-
-  fn deal(title: &str, popularity_score: f64, fallback_id: &str) -> DealCandidateData {
-    DealCandidateData { title: title.to_string(), popularity_score, fallback_id: fallback_id.to_string() }
-  }
-
-  #[test]
-  fn dedupe_and_rank_deals_keeps_higher_popularity_and_sorts_desc() {
-    let deals = vec![
-      deal("Hades", 30.0, "a"),
-      deal("Celeste", 80.0, "b"),
-      deal("Hades\u{2122}", 90.0, "c"),
-      deal("Stardew Valley", 50.0, "d"),
-    ];
-    let order = dedupe_and_rank_deals(&deals, 0);
-    assert_eq!(order, vec![2, 1, 3], "Hades dedus la scorul mai mare (index 2), apoi sort desc: 90,80,50");
-  }
-
-  #[test]
-  fn dedupe_and_rank_deals_tie_keeps_first_seen_and_respects_max() {
-    let deals = vec![
-      deal("Hades", 50.0, "a"),
-      deal("Hades", 50.0, "b"),
-      deal("Celeste", 70.0, "c"),
-    ];
-    let order = dedupe_and_rank_deals(&deals, 2);
-    assert_eq!(order, vec![2, 0], "la scor egal se pastreaza prima aparitie (index 0), max_deals taie la 2");
-  }
-
-  #[test]
-  fn dedupe_and_rank_deals_empty_title_uses_fallback_id() {
-    let deals = vec![
-      deal("!!!", 10.0, "id-1"),
-      deal("@@@", 20.0, "id-2"),
-      deal("###", 5.0, "id-1"),
-    ];
-    let order = dedupe_and_rank_deals(&deals, 0);
-    assert_eq!(order, vec![1, 2], "titluri care se normalizeaza la gol -> cheie = fallback_id; id-1 suprascris de ultima aparitie (index 2), sort desc pe scor: 20, 5");
-  }
-
-  #[test]
-  fn dedupe_and_rank_deals_empty_input() {
-    assert_eq!(dedupe_and_rank_deals(&[], 5), Vec::<u32>::new());
-  }
-
-  #[test]
-  fn find_game_keys_exact_fuzzy_and_suggestion() {
-    let games = vec![
-      game("cs2", "Counter-Strike 2", &["csgo"]),
-      game("fortnite", "Fortnite", &[]),
-    ];
-    assert_eq!(find_game_keys("fortnite", &games, 100).game_key.as_deref(), Some("fortnite"));
-    assert_eq!(find_game_keys("CSGO", &games, 100).game_key.as_deref(), Some("cs2"));
-    assert_eq!(find_game_keys("fortnitr", &games, 100).game_key.as_deref(), Some("fortnite"));
-    let suggestion = find_game_keys("fortni", &games, 100);
-    assert!(suggestion.game_key.is_some() || suggestion.suggestion_key.is_some());
-    let none = find_game_keys("xyzqwv", &games, 100);
-    assert_eq!(none.game_key, None);
-    assert_eq!(none.suggestion_key, None);
   }
 
   #[test]

@@ -1,4 +1,3 @@
-import { findGameKeys } from "../native/fuzzy.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -53,23 +52,6 @@ test("sources/updates: fetchListingBasedUpdate arunca plain Error (nu SchemaDrif
       && !(err instanceof TestSchemaDriftError)
       && /Niciun articol/.test(err.message)
   );
-});
-
-test("native/fuzzy: findGameKeys cu input mixed-emoji nu crash", () => {
-  const games = [
-    { key: "cs2", name: "Counter-Strike 2", aliases: ["cs"] },
-    { key: "fortnite", name: "Fortnite", aliases: [] }
-  ];
-  const result = findGameKeys("\u{1F600}cs2", games, 50);
-  assert.ok(result, "trebuie sa returneze un obiect (gameKey/suggestionKey)");
-});
-
-test("native/fuzzy: findGameKeys trunchiaza input multi-codepoint (emoji) determinist", () => {
-  const games = [{ key: "cs2", name: "Counter-Strike 2", aliases: ["cs"] }];
-  const longEmoji = "\u{1F600}".repeat(40) + "cs2";
-  const first = findGameKeys(longEmoji, games, 10);
-  const second = findGameKeys(longEmoji, games, 10);
-  assert.deepEqual(first, second, "acelasi input → acelasi rezultat (codepoint-safe, fara crash)");
 });
 
 test("decodePendingDiscountSnapshot: accepta savings ca numar finit", () => {

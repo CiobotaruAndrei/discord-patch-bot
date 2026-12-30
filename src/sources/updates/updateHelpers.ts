@@ -1,6 +1,5 @@
 import type { GameConfig, GameSourceFallback } from "../../config/configTypes.js";
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
-import { extractDateScore as rustExtractDateScore, isGoodSteamArticleUrl as rustIsGoodSteamArticleUrl } from "../../native/fuzzy.js";
 
 type HttpResponse<T = unknown> = { data: T };type HttpReq = (
   method: string,
@@ -31,14 +30,6 @@ interface RssParserLike {
 
 function absoluteUrl(base: string | undefined, maybeRelative: string | undefined): string {
   try { return new URL(maybeRelative || "", base).href; } catch { return ""; }
-}
-
-function isGoodSteamArticleUrl(url: unknown): boolean {
-  return rustIsGoodSteamArticleUrl(url);
-}
-
-function extractDateScore(url: string): number {
-  return rustExtractDateScore(url);
 }
 
 const articleHrefRegexCache = new WeakMap<GameConfig, RegExp>();
@@ -75,8 +66,6 @@ function applyFallbackSource(game: GameConfig, fallback: GameSourceFallback): Ga
 
 export {
   absoluteUrl,
-  isGoodSteamArticleUrl,
-  extractDateScore,
   getArticleHrefRegex,
   sourceConcurrencyGroup,
   applyFallbackSource

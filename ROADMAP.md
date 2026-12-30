@@ -309,8 +309,8 @@ schimbarea configului trebuie sa fie atomica (un `/set games` nu trebuie sa lase
 
 ## CPU hot-paths in Rust
 
-Deja evaluat si **decis**: hot-path-urile CPU cu castig masurat (`levenshtein` ~1.9x,
-`dealHash` ~1.5x fata de fallback-ul TS, cu paritate de rezultat) raman in Rust. Outbox-ul
+Deja evaluat si **decis**: hot-path-urile CPU cu castig masurat (`dealHash` ~1.5x,
+`extractAndRankListingCandidates` ~2.3x fata de fallback-ul TS, cu paritate de rezultat) raman in Rust. Outbox-ul
 ramane in TypeScript fiindca e I/O-bound. Vezi `BENCHMARKS.md`.
 
 **Confirmat la review R7 (#14).** Reviewerul a cerut explicit ca Rust sa NU fie extins dincolo
@@ -323,12 +323,8 @@ masurabil mai bun pe zona respectiva).
 
 Benchmark-ul per-zona (`runAreaBenchmarks`, `BENCHMARKS.md`) a aratat ca `findGameKeys`,
 `buildAutocompleteChoices` si `dealPassesFilters` sunt mai lente in Rust decat in TS (overhead de
-marshaling NAPI al array-urilor de candidati / calcul trivial). Aceste trei functii au fost comutate
-pe **TS-primary**: wrapper-ele publice din `native/fuzzy.ts` apeleaza direct implementarea TypeScript,
-cu rezultat identic (paritate verificata). Variantele native raman expuse prin `getNativeFuzzy()` doar
-pentru benchmark/paritate. Daca vreodata devin hot-path si profilul Rust devine favorabil, pot fi
-re-comutate pe nativ (functia nativa exista inca). `buildAutocompleteChoices` a fost scoasa definitiv din Rust
-(~0.09x), cand autocomplete a trecut pe regula unica din `shared/gameTitleMatching.ts`.
+marshaling NAPI al array-urilor de candidati / calcul trivial). Botul le ruleaza doar in TypeScript, iar variantele Rust
+au fost sterse (30.12.2026): o functie nativa fara apelant trebuia tinuta la fel cu cea folosita, fara niciun castig.
 
 ## Catalog unic de comenzi — re-evaluat si respins din nou, cu garantii echivalente prin verificare (review runda 3, items 1 + 12)
 

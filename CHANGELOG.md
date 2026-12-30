@@ -1,5 +1,7 @@
 # Changelog
 
+- **Simulatorul foloseste raspunsuri adevarate ale magazinelor.** Pana acum orice joc cautat era Dead by Daylight, deci un joc ales gresit nu se vedea in teste. Raspunsurile Steam, Epic, GOG si YouTube sunt inregistrate (`npm run record:stores`), iar 15 comenzi sunt verificate pe ele la fiecare PR, fara internet.
+- **Functiile Rust pe care botul nu le mai chema au fost sterse**: `findGameKeys`, `dealPassesFilters`, `dedupeAndRankDeals`, `rankListingCandidates`, plus `levenshtein`, `isGoodSteamArticleUrl`, `extractDateScore` si `normalizeTitleForDedupe` ca functii expuse. Varianta TypeScript, cea folosita, sta langa codul care o cheama. Comportamentul botului nu se schimba.
 - **`/future-release add` spune ce joc a gasit pe Steam.** Te anunta si daca jocul este deja lansat, ca sa nu urmaresti din greseala altul. Daca nu exista inca pe Steam sau Steam nu raspunde, scrie asta si il cauta din nou la verificari.
 - **Un singur loc gaseste jocul dupa nume.** Sase parti din cod cautau si alegeau separat; lansarile viitoare nici nu se uitau in lista de jocuri a botului. Toate folosesc acum `findSteamGame`.
 - **Comenzile sunt verificate zilnic cu magazinele reale** (`npm run canary:commands`). Cincisprezece comenzi sunt date in simulator si raspunsul lor este comparat cu ce trebuie sa apara. Prinde un joc ales gresit sau recenzii numarate gresit, pe care testele cu surse simulate nu le vad.

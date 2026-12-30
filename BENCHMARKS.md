@@ -18,18 +18,7 @@ npm run benchmark          # scalare notificari (update-uri/reduceri) pe 100/500
 Cifrele de mai jos sunt orientative (masinile difera); ce conteaza este raportul si forma
 scalarii, nu valoarea absoluta.
 
-## 1. CPU hot-path: fuzzy matching (Rust vs TypeScript)
-
-`npm run benchmark:cpu` masoara `levenshtein` (folosit la fiecare cautare fuzzy de joc,
-peste toate jocurile urmarite) pe acelasi set de perechi, native vs fallback TS.
-
-Masuratoare reprezentativa (200.000 iteratii x 8 perechi):
-
-| Implementare | Apeluri/s | Note |
-| --- | --- | --- |
-| Rust native | ~2,38M | addonul NAPI |
-| TS fallback | ~1,26M | `levenshteinFallback` |
-| Speedup | ~1.9x | paritate native==TS: OK |
+## 1. CPU hot-path: TypeScript vs Rust
 
 ### Per zona: TS vs Rust (regula limbajului demonstrata cu date, nu doar respectata tehnic)
 
@@ -39,19 +28,19 @@ Masuratoare reprezentativa (100.000 iteratii; cifrele difera intre masini, conte
 
 | Zona (functie) | TS (apeluri/s) | Rust (apeluri/s) | Rust vs TS | Paritate |
 | --- | --- | --- | --- | --- |
-| `levenshtein` | ~1,27M | ~2,40M | **~1.9x** (Rust mai rapid) | OK |
+| `levenshtein` (functia expusa scoasa 30.12) | ~1,27M | ~2,40M | **~1.9x** (Rust mai rapid) | OK |
 | `dealHash` (hashing) | ~1,11M | ~1,70M | **~1.5x** (Rust mai rapid) | OK |
-| `findGameKeys` (fuzzy-match) | ~107k | ~76k | ~0.7x (Rust mai lent) | OK |
+| `findGameKeys` (varianta Rust scoasa 30.12) | ~107k | ~76k | ~0.7x (Rust mai lent) | OK |
 | `buildAutocompleteChoices` (varianta Rust scoasa 23.12) | ~1,15M | ~99k | ~0.09x (Rust mai lent) | OK |
-| `dealPassesFilters` | ~37M | ~3,1M | ~0.08x (Rust mai lent) | OK |
-| `rankListingCandidates` (listing-rank) | ~24k | ~30k | **~1.25x** (Rust mai rapid) | OK |
+| `dealPassesFilters` (varianta Rust scoasa 30.12) | ~37M | ~3,1M | ~0.08x (Rust mai lent) | OK |
+| `rankListingCandidates` (scoasa 30.12, inlocuita de listing-batch) | ~24k | ~30k | **~1.25x** (Rust mai rapid) | OK |
 | `extractAndRankListingCandidates` (listing-batch) | ~16k | ~37k | **~2.3x** (Rust mai rapid) | OK |
 | `selectLatestSteamPatchNote` (steam-patch, varianta Rust scoasa 23.12) | ~270k | ~21k | ~0.08x (Rust mai lent) | OK |
 | `chooseBestSteamMatch` (steam-match, varianta Rust scoasa 30.12) | ~33k | ~83k | **~2.5x** (Rust mai rapid) | OK |
-| `dedupeAndRankDeals` (deals-dedupe, 200 oferte) | ~40k | ~10k | ~0.26x (Rust mai lent) | OK |
+| `dedupeAndRankDeals` (deals-dedupe, 200 oferte, varianta Rust scoasa 30.12) | ~40k | ~10k | ~0.26x (Rust mai lent) | OK |
 
 Interpretare onesta: Rust castiga clar doar acolo unde calculul e dominant si argumentele sunt
-ieftine de trecut peste granita JS<->Rust — `levenshtein` (string-uri) si `dealHash` (SHA-256 pe string-uri;
+ieftine de trecut peste granita JS<->Rust — `dealHash` (SHA-256 pe string-uri;
 ~1.5x si dupa trecerea de la SHA-1 la SHA-256, cu paritate native==TS).
 Pentru `findGameKeys` si `buildAutocompleteChoices`, fiecare apel trece un **array de candidati**
 peste granita NAPI (marshaling), iar pentru `dealPassesFilters` calculul e trivial; in aceste
@@ -59,15 +48,10 @@ cazuri overhead-ul apelului nativ depaseste castigul, deci Rust e mai lent decat
 
 **Decizie:**
 
-- `levenshtein` si hashing-ul de dedupe (`dealHash` / `stableUpdateId`) **raman in Rust** — castig
-  masurat (~1.5–1.9x) + paritate; sunt si cele cu adevarat hot (fuzzy peste toate jocurile, hash la
-  fiecare update/reducere).
-- `rankListingCandidates` (ordonarea ancorelor unei pagini de listing) **trece in Rust** (~1.25x vs
-  fallback-ul TS, paritate verificata). Spre deosebire de `findGameKeys`/`buildAutocompleteChoices`,
-  aici marshaling-ul array-ului se amortizeaza: scanarea de data (byte-level) + sortarea se fac complet
-  nativ intr-un **singur** apel NAPI. Bonus algoritmic: codul vechi recalcula scorul + data in
-  comparatorul de sort (O(n log n) apeluri native pe ancora); acum se calculeaza o singura data per
-  ancora (O(n)) — castigul real fata de productia veche e mult peste 1.25x.
+- hashing-ul de dedupe (`dealHash` / `stableUpdateId`) **ramane in Rust** — castig masurat (~1.5x) + paritate, la
+  fiecare update/reducere. `levenshtein` ramane in nucleul Rust doar pentru adresele care imita un brand; nu mai este
+  expus catre TypeScript, fiindca nu il mai chema nimeni.
+- `rankListingCandidates` a fost inlocuita de `extractAndRankListingCandidates` si stearsa, in ambele limbaje.
 - `extractAndRankListingCandidates` (pipeline-ul complet de listing, Prioritate 1) **trece in Rust**
   (~2.3x vs fallback-ul TS, paritate verificata). Consolideaza intr-un **singur** apel NAPI intreg
   hot-path-ul CPU care inainte facea multe apeluri native mici per ancora: `cleanText` per ancora +
@@ -86,20 +70,16 @@ cazuri overhead-ul apelului nativ depaseste castigul, deci Rust e mai lent decat
   viteza ei nu conteaza, iar o a doua implementare in Rust ar fi trebuit doar tinuta la fel cu cea din TypeScript.
 - `buildAutocompleteChoices` a fost scoasa din Rust si din benchmark: pierdea de ~11 ori, iar autocomplete foloseste acum
   regula unica de titluri din `shared/gameTitleMatching.ts` (vezi `gameAutocompleteChoices.ts`).
-- `findGameKeys`, `dealPassesFilters`, `dedupeAndRankDeals` sunt acum
-  **TS-primary**: wrapper-ele publice din `native/fuzzy.ts` apeleaza direct implementarea TypeScript
-  (masurat mai rapida — Rust pierde pe marshaling-ul NAPI al array-urilor de candidati / calcul trivial),
-  iar rezultatul e identic (paritate verificata). Functiile native raman expuse prin `getNativeFuzzy()`
-  doar pentru benchmark si testele de paritate, dar nu mai sunt pe calea de productie. Astfel regula
-  limbajului e respectata in ambele sensuri: limbajul mai rapid pentru fiecare zona, demonstrat cu masuratori.
+- `findGameKeys`, `dealPassesFilters`, `dedupeAndRankDeals` sunt mai rapide in TypeScript si exista doar acolo, langa codul care le
+  foloseste (`gameKeyMatching.ts`, `filtersCore.ts`, `dealHelpers.ts`). Variantele Rust, `isGoodSteamArticleUrl`,
+  `extractDateScore` si `normalizeTitleForDedupe` ca functii expuse au fost sterse (30.12.2026): le mai chemau doar benchmark-ul si testele.
 - `dedupeAndRankDeals` (deduplicare + ordonare oferte, PDF Prioritate 4 „conditionat") **ramane TS**.
   Benchmark la 200 de oferte (dimensiune realista: Steam + Epic specials): Rust **~0.26x** vs fallback-ul
   TS, paritate OK. Calculul (normalize + dedup Map + sort) e trivial, iar marshaling-ul a 200 de obiecte
   string domina — exact conditia din PDF („se pastreaza varianta Rust numai daca avantajul ramane stabil
   la dimensiunile reale, nu doar la loturi artificiale foarte mari"). Castigul real vine tot din
   consolidare in TS: `dealHelpers.ts` nu mai apeleaza `normalizeTitleForDedupe` nativ per oferta
-  (N traversari NAPI), ci o singura functie TS `dedupeAndRankDealsIndex` (0 traversari) care intoarce
-  indecsii. Functia Rust `dedupe_and_rank_deals` + paritatea raman doar pentru benchmark/inregistrare.
+  (N traversari NAPI), ci grupeaza totul in TypeScript. Functia Rust a fost stearsa.
 - `selectLatestSteamPatchNote` (alegerea celui mai nou patch note dintr-un feed Steam de pana la 50 de
   stiri) merita o nota aparte: PDF-ul „Patru bucati concrete de trecut in Rust" il propunea drept
   Prioritate 2 (a colapsa multele apeluri native per stire — `isGoodSteamArticleUrl` +
@@ -1036,8 +1016,8 @@ pasul care are nevoie de biblioteca; scheletul si datele exista de acum.
 Pentru ca deciziile „ramane in Rust pentru ca e mai rapid" sa nu se erodeze tacut, exista un guard
 automat care leaga acest document de CI: `npm run benchmark:guard` (`scripts/benchmarkGuard.ts`), rulat
 in `ci.yml` dupa `npm run check` (cand addonul nativ e deja construit). Guard-ul masoara, best-of-N
-(`BENCH_GUARD_RUNS`, implicit 3), functiile hot-path pe care le pastram in Rust — `levenshtein`,
-`dealHash`, `stableUpdateId`, `rankListingCandidates`, `extractAndRankListingCandidates`
+(`BENCH_GUARD_RUNS`, implicit 3), functiile hot-path pe care le pastram in Rust —
+`dealHash`, `stableUpdateId`, `extractAndRankListingCandidates`
 si `inspectUntrustedContent` — fata de fallback-ul TS, si:
 
 - **esueaza** (`::error::`, exit 1) daca o functie hot-path e **mai lenta decat TS** sub pragul de esec
@@ -1045,7 +1025,7 @@ si `inspectUntrustedContent` — fata de fallback-ul TS, si:
   (regula limbajului: ramane doar daca e mai bun/eficient), deci trebuie mutata in TS sau investigata regresia;
 - **esueaza** daca paritatea native != TS (rezultate divergente) — bug de corectitudine, nu de viteza;
 - **avertizeaza** (`::warning::`, fara a pica) daca speedup-ul scade sub pragul asteptat documentat aici
-  (`levenshtein` < `1.4x`, `dealHash` < `1.2x`, `stableUpdateId` < `1.2x`, `rankListingCandidates` < `1.1x`, `extractAndRankListingCandidates` < `1.1x`, `inspectUntrustedContent` < `4x`), ca semnal ca avantajul Rust se erodeaza;
+  (`dealHash` < `1.2x`, `stableUpdateId` < `1.2x`, `extractAndRankListingCandidates` < `1.1x`, `inspectUntrustedContent` < `4x`), ca semnal ca avantajul Rust se erodeaza;
 - masoara pentru `inspectUntrustedContent` **alta metrica**, declarata explicit in raport
   (`metric`): reducerea blocarii event loop-ului (TS sincron / Rust `AsyncTask`), nu latenta
   secventiala — vezi sectiunea despre motorul batch asincron pentru de ce latenta secventiala ar fi

@@ -1,19 +1,16 @@
 use discord_patch_bot_logic as logic;
 use napi_derive::napi;
 
-use crate::shapes::{DealCandidate, ListingAnchor, ListingCandidate, RankedListingResult};
+#[napi(object)]
+pub struct ListingAnchor {
+  pub href: String,
+  pub raw_text: String,
+}
 
-#[napi]
-pub fn rank_listing_candidates(candidates: Vec<ListingCandidate>, keywords: Vec<String>) -> Vec<u32> {
-  let data: Vec<logic::ListingCandidateData> = candidates
-    .into_iter()
-    .map(|candidate| logic::ListingCandidateData {
-      href: candidate.href,
-      text: candidate.text,
-      position: candidate.position,
-    })
-    .collect();
-  logic::rank_listing_candidates(&data, &keywords)
+#[napi(object)]
+pub struct RankedListingResult {
+  pub href: String,
+  pub text: String,
 }
 
 #[napi]
@@ -30,17 +27,4 @@ pub fn extract_and_rank_listing_candidates(
     .into_iter()
     .map(|candidate| RankedListingResult { href: candidate.href, text: candidate.text })
     .collect()
-}
-
-#[napi]
-pub fn dedupe_and_rank_deals(candidates: Vec<DealCandidate>, max_deals: u32) -> Vec<u32> {
-  let data: Vec<logic::DealCandidateData> = candidates
-    .into_iter()
-    .map(|candidate| logic::DealCandidateData {
-      title: candidate.title,
-      popularity_score: candidate.popularity_score,
-      fallback_id: candidate.fallback_id,
-    })
-    .collect();
-  logic::dedupe_and_rank_deals(&data, max_deals as usize)
 }

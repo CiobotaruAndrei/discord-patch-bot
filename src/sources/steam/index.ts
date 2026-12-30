@@ -4,7 +4,6 @@ import type { CurrencyCode, CurrencyConfig } from "../../shared/currencyTypes.js
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import type { SteamSearchItem } from "../sourceTypes.js";
-import { levenshtein } from "../../native/fuzzy.js";
 import { catalogFor } from "../../config/gameCatalog.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SteamGame, SteamSourceApi, SteamAppDetailsSummary, SteamCurrentPlayersSummary, SteamLatestUpdateSizeSummary } from "../sourceApis.js";
@@ -193,7 +192,6 @@ function createSteamSource(deps: SteamSourceDeps): SteamSourceApi {
 
   return {
     findSteamGame,
-    levenshtein,
     fetchSteamPriceDetails,
     fetchSteamCurrentPlayers,
     fetchSteamLatestUpdateSize,

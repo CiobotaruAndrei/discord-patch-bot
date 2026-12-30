@@ -79,7 +79,6 @@ function makeDealsContext(httpReq: HttpReq) {
     logger() {},
     getCurrencyConfig: () => ({ cc: "US", symbol: "$", placement: "prefix" as const }),
     httpReq,
-    normalizeTitleForDedupe: (value: unknown) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(),
     trackInflight: <T>(map: Map<string, Promise<T>>, key: string, promise: Promise<T>) => {
       map.set(key, promise);
       promise.finally(() => {

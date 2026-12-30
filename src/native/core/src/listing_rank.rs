@@ -1,5 +1,4 @@
 use crate::text::clean_text;
-use crate::types::ListingCandidateData;
 use crate::updates::extract_date_score;
 use std::collections::HashSet;
 
@@ -90,29 +89,4 @@ pub fn extract_and_rank_listing_candidates(
     .take(limit)
     .map(|entry| RankedListingCandidate { href: entry.href, text: entry.text })
     .collect()
-}
-
-pub fn rank_listing_candidates(candidates: &[ListingCandidateData], keywords: &[String]) -> Vec<u32> {
-  let has_keywords = !keywords.is_empty();
-  let scores: Vec<(u32, f64)> = candidates
-    .iter()
-    .map(|candidate| {
-      let score = if has_keywords {
-        score_listing_candidate(&candidate.href, &candidate.text, keywords)
-      } else {
-        0
-      };
-      (score, extract_date_score(&candidate.href))
-    })
-    .collect();
-  let mut order: Vec<u32> = (0..candidates.len() as u32).collect();
-  order.sort_by(|&a, &b| {
-    let (ai, bi) = (a as usize, b as usize);
-    scores[bi]
-      .0
-      .cmp(&scores[ai].0)
-      .then_with(|| scores[bi].1.partial_cmp(&scores[ai].1).unwrap_or(std::cmp::Ordering::Equal))
-      .then_with(|| candidates[ai].position.cmp(&candidates[bi].position))
-  });
-  order
 }

@@ -59,7 +59,6 @@ export interface SteamLatestUpdateSizeSummary {
 
 export interface SteamSourceApi {
   findSteamGame: (games: readonly GameConfig[], query: string, currencyCode?: SourceCurrencyCode) => Promise<SteamGame | null>;
-  levenshtein: (a: string, b: string) => number;
   fetchSteamPriceDetails: (appId: string | number, currencyCode?: SourceCurrencyCode) => Promise<SteamAppDetailsSummary | null>;
   fetchSteamCurrentPlayers: (appId: string | number) => Promise<SteamCurrentPlayersSummary>;
   fetchSteamLatestUpdateSize: (appId: string | number) => Promise<SteamLatestUpdateSizeSummary>;
@@ -80,8 +79,6 @@ export interface DealsApi {
 
 export interface UpdatesApi {
   absoluteUrl: (base: string | undefined, maybeRelative: string | undefined) => string;
-  isGoodSteamArticleUrl: (url: unknown) => boolean;
-  extractDateScore: (url: string) => number;
   fetchSteamUpdate: (game: GameConfig) => Promise<NormalizedUpdate>;
   fetchListingBasedUpdate: (game: GameConfig) => Promise<NormalizedUpdate>;
   fetchFortniteUpdate: () => Promise<NormalizedUpdate>;

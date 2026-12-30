@@ -65,8 +65,8 @@ test("sourceRegistry expune exporturile named ca valori de tipul declarat", () =
 
 test("sourceRegistry expune utilele cross-cutting si functiile de sursa ca functii", () => {
   for (const key of [
-    "cleanText", "truncate", "normalizeTitleForDedupe", "stableUpdateId", "normalizeUpdate",
-    "levenshtein", "httpReq", "fetchWithProxy", "attachMetrics", "formatPrice",
+    "cleanText", "truncate", "stableUpdateId", "normalizeUpdate",
+    "httpReq", "fetchWithProxy", "attachMetrics", "formatPrice",
     "fetchGameUpdate", "executeFetchWithCircuitBreaker", "getLatestForAllGames",
     "fetchSteamReviewData", "enrichDealData", "fetchDeals", "findSteamGame",
     "fetchSteamPriceDetails", "fetchSteamCurrentPlayers", "extractSteamOfferEndDate",

@@ -155,7 +155,7 @@ de Rust. Alerta `NativeFallbackActive` se declanseaza cand metrica creste.
 1. Identifica functia care cade pe fallback direct din metrica per-functie:
    `bot_native_fallback_total{fn="..."}` (functiile inca native-primary, emise mereu ca serie
    stabila chiar la `0`: `extractAndRankListingCandidates`,
-   `isGoodSteamArticleUrl`, `extractDateScore`); agregatul e `sum(bot_native_fallback_total)`.
+   `inspectUntrustedContent`, `inspectMagic`, `scanYara`, `analyzeUrlHost`); agregatul e `sum(bot_native_fallback_total)`.
    Sau cauta in log-uri liniile `[NATIVE_FUZZY] Apelul nativ \`<functie>\` a esuat` (throttled la o
    data per minut per functie).
 2. Cea mai probabila cauza este un addon nativ invechit sau incompatibil (semnatura schimbata
@@ -247,6 +247,10 @@ Ruleaza in acelasi workflow, dupa canary-ul de surse, si dureaza cam 15 secunde.
 - YouTube si statusul Epic pot bloca serverele GitHub, deci pentru ele apare doar `::warning::`.
 - **Cand pica:** compara raspunsul din mesaj cu pagina magazinului. Daca jocul ales e altul, regula este in `sources/steam/steamGameChoice.ts`;
   daca magazinul si-a schimbat datele (un joc redenumit), se schimba intrebarea din `liveAnswers.ts`.
+
+Aceleasi intrebari ruleaza si la fiecare PR, fara internet, pe raspunsurile din `test/fixtures/recordedStoreResponses.json`
+(`recordedStores.integration.test.ts`). Cand botul face o cerere noua sau un magazin isi schimba formatul, inregistrarea se reface cu
+`npm run record:stores`: scrie fisierul doar daca toate raspunsurile sunt corecte si pastreaza numai campurile citite de bot.
 
 ## Migrari DB la boot (fail-fast)
 

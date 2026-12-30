@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runCpuBenchmark, levenshteinParityMismatches, runAreaBenchmarks, calibrateIterations } from "../../scripts/cpuBenchmark.js";
+import { runAreaBenchmarks, calibrateIterations } from "../../scripts/cpuBenchmark.js";
 import { runOutboxLoad, OutboxLoadModels } from "../../scripts/outboxLoadBenchmark.js";
 import { outboxJobDoc } from "../outboxJobTestKit.js";
 import type { OutboxJobDoc } from "../outboxJobTestKit.js";
@@ -45,25 +45,10 @@ function makeInMemoryModels(): OutboxLoadModels & { jobs: JobDoc[] } {
   return { outboxModel, sentModel, jobs };
 }
 
-test("cpuBenchmark: native si TS dau acelasi rezultat pentru levenshtein (paritate)", () => {
-  const mismatches = levenshteinParityMismatches();
-  assert.deepEqual(mismatches, [], "rezultatele native si TS trebuie sa fie identice");
-});
-
-test("cpuBenchmark: runCpuBenchmark intoarce metrici valide", () => {
-  const result = runCpuBenchmark(200);
-  assert.equal(result.iterations, 200);
-  assert.ok(result.ts.totalMs >= 0 && result.ts.callsPerSecond > 0, "TS masurat");
-  if (result.native) {
-    assert.ok(result.native.callsPerSecond > 0, "native masurat");
-    assert.ok(typeof result.speedup === "number");
-  }
-});
-
-test("cpuBenchmark: runAreaBenchmarks acopera fuzzy/hashing/deal-filters cu paritate native==TS", () => {
+test("cpuBenchmark: runAreaBenchmarks acopera fiecare zona ramasa in Rust cu paritate native==TS", () => {
   const results = runAreaBenchmarks(200);
   const areas = results.map(r => r.area);
-  for (const expected of ["fuzzy-match (findGameKeys)", "hashing (dealHash)", "deal-filters (dealPassesFilters)", "listing-batch (extractAndRankListingCandidates)", "deals-dedupe (dedupeAndRankDeals)"]) {
+  for (const expected of ["hashing (dealHash)", "hashing (stableUpdateId)", "listing-batch (extractAndRankListingCandidates)"]) {
     assert.ok(areas.includes(expected), `acopera zona ${expected}`);
   }
   for (const r of results) {

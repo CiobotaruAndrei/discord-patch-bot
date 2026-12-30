@@ -13,10 +13,8 @@ const DOMAIN_MODULES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["magic.rs", ["inspect_magic", "MagicReportJs"]],
   ["yara.rs", ["scan_yara", "load_yara_rules", "yara_ruleset_info"]],
   ["urls.rs", ["analyze_url_host", "BrandIdentityJs"]],
-  ["shapes.rs", ["GameCandidate", "ListingCandidate", "to_game_data"]],
-  ["text.rs", ["levenshtein", "clean_text", "stable_update_id", "deal_hash"]],
-  ["ranking.rs", ["rank_listing_candidates", "dedupe_and_rank_deals"]],
-  ["games.rs", ["find_game_keys"]]
+  ["text.rs", ["clean_text", "stable_update_id", "deal_hash"]],
+  ["ranking.rs", ["extract_and_rank_listing_candidates", "ListingAnchor"]]
 ];
 
 function read(file: string): string {
@@ -70,7 +68,7 @@ test("fiecare functie Rust expusa catre TypeScript are cineva care o apeleaza", 
   const exported = DOMAIN_MODULES.flatMap(([file]) =>
     [...read(file).matchAll(/#\[napi[^\]]*\]\s*(?:#\[[^\]]*\]\s*)*pub (?:async )?fn (\w+)/g)]
       .map(match => match[1].replace(/_(\w)/g, (_whole, letter: string) => letter.toUpperCase())));
-  assert.ok(exported.length >= 15, `extragerea exporturilor functioneaza (${exported.length} gasite)`);
+  assert.ok(exported.length >= 10, `extragerea exporturilor functioneaza (${exported.length} gasite)`);
 
   const callers = ["features", "infra", "native", "scripts", "shared", "sources", "app", "domain"]
     .flatMap(directory => loadModulesUnder([directory], file => !DECLARATION_ONLY.test(file)));

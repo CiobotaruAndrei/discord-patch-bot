@@ -24,7 +24,6 @@ interface DealsDeps {
   GOG_SPECIALS_LIMIT: number;
   MAX_DEALS: number;
   httpReq: HttpReq;
-  normalizeTitleForDedupe: (value: unknown) => string;
   trackInflight: TrackInflight;
   withInflightTimeout: WithInflightTimeout;
   extractOfferEndFromHtml: (html: unknown) => string | null;

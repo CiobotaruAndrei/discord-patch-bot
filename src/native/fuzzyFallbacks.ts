@@ -1,37 +1,7 @@
 import crypto from "crypto";
-import type { GameConfig } from "../config/configTypes.js";
-import type { DealFilterFields, DealFilterRules } from "./dealFilterTypes.js";
 import type { DealInfo } from "../sources/sourceTypes.js";
 
 export const HASH_VERSION = 2;
-
-export interface FuzzyMatchKeys {
-  gameKey: string | null;
-  suggestionKey: string | null;
-}
-
-function normalizeCommandText(value: unknown): string {
-  return String(value || "").toLowerCase().replace(/[-_]/g, " ").trim();
-}
-
-export function levenshteinFallback(a: string, b: string): number {
-  if (a.length === 0) return b.length;
-  if (b.length === 0) return a.length;
-  const row = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (let i = 0; i < a.length; i++) {
-    let prevDiag = row[0];
-    row[0] = i + 1;
-    for (let j = 0; j < b.length; j++) {
-      const prevAbove = row[j + 1];
-      const insertion = row[j] + 1;
-      const deletion = prevAbove + 1;
-      const substitution = prevDiag + (a[i] === b[j] ? 0 : 1);
-      row[j + 1] = Math.min(insertion, deletion, substitution);
-      prevDiag = prevAbove;
-    }
-  }
-  return row[b.length];
-}
 
 export function normalizeTitleForDedupeFallback(value: unknown): string {
   return String(value || "")
@@ -52,16 +22,7 @@ function scoreListingCandidateFallback(href: unknown, text: unknown, keywords: u
   return score;
 }
 
-export function isGoodSteamArticleUrlFallback(url: unknown): boolean {
-  const v = String(url || "").trim().toLowerCase();
-  if (!v) return false;
-  if (!v.startsWith("http")) return false;
-  if (v.includes("steamstatic")) return false;
-  if (v.includes("steamcdn")) return false;
-  return true;
-}
-
-export function extractDateScoreFallback(url: unknown): number {
+function extractDateScoreFallback(url: unknown): number {
   const u = String(url || "").toLowerCase();
   const dateAt = /(\d{4})[-/](\d{2})[-/](\d{2})/y;
   for (let start = 0; start + 10 <= u.length; start++) {
@@ -111,25 +72,6 @@ function normalizeDealStateFallback(deal: DealInfo): string {
   ].map(value => String(value).trim().toLowerCase()).join(":");
 }
 
-export function dealPassesFiltersFallback(deal: DealFilterFields, guild: DealFilterRules | null | undefined): boolean {
-  const minDisc = guild?.minDiscountPercent ?? 0;
-  const incFree = guild?.includeFreeGames !== false;
-  const incPaid = guild?.includePaidDiscounts !== false;
-  const maxPrice = Number(guild?.maxAbsolutePrice) || 0;
-  const enabledStores = Array.isArray(guild?.enabledStores) ? guild.enabledStores : [];
-
-  const salePriceNum = parseFloat(String(deal.salePrice));
-  const isFree = salePriceNum === 0;
-  const savingsNum = Number(deal.savings);
-
-  if (isFree && !incFree) return false;
-  if (!isFree && !incPaid) return false;
-  if (!isFree && (!Number.isFinite(savingsNum) || savingsNum < minDisc)) return false;
-  if (!isFree && maxPrice > 0 && Number.isFinite(salePriceNum) && salePriceNum > maxPrice) return false;
-  if (enabledStores.length > 0 && !enabledStores.includes(String(deal.store))) return false;
-  return true;
-}
-
 export function dealHashFallback(deal: DealInfo): string {
   let stableKey;
   if (deal.store === "Steam" && deal.steamAppID) {
@@ -141,79 +83,6 @@ export function dealHashFallback(deal: DealInfo): string {
     stableKey = `${deal.store}:${normalizeTitleForDedupeFallback(deal.title)}:${normalizeDealStateFallback(deal)}`;
   }
   return crypto.createHash("sha256").update(stableKey).digest("hex");
-}
-
-export function findGameKeysFallback(text: unknown, games: readonly GameConfig[], maxInput: number): FuzzyMatchKeys {
-  let search = normalizeCommandText(text);
-
-  const searchChars = Array.from(search);
-  if (searchChars.length > maxInput) {
-    search = searchChars.slice(0, maxInput).join("");
-  }
-  const searchLen = Array.from(search).length;
-
-  if (searchLen < 2) {
-    const exact = games.find(game => String(game.key).toLowerCase() === search);
-    return { gameKey: exact?.key || null, suggestionKey: null };
-  }
-
-  const candidates: Array<{ game: GameConfig; dist: number; isStartsWith: boolean; isIncludes: boolean }> = [];
-  for (const game of games) {
-    const identifiers = [
-      normalizeCommandText(game.key),
-      normalizeCommandText(game.name),
-      ...(Array.isArray(game.aliases) ? game.aliases.map(alias => normalizeCommandText(alias)) : [])
-    ];
-    if (identifiers.includes(search)) return { gameKey: game.key, suggestionKey: null };
-
-    let bestDistForGame = Infinity;
-    let isStartsWith = false;
-    let isIncludes = false;
-    for (const value of identifiers) {
-      if (value.startsWith(search)) isStartsWith = true;
-      if (value.includes(search)) isIncludes = true;
-      bestDistForGame = Math.min(bestDistForGame, levenshteinFallback(search, value));
-    }
-    candidates.push({ game, dist: bestDistForGame, isStartsWith, isIncludes });
-  }
-
-  candidates.sort((a, b) => {
-    if (a.isStartsWith !== b.isStartsWith) return a.isStartsWith ? -1 : 1;
-    if (a.dist !== b.dist) return a.dist - b.dist;
-    if (a.isIncludes !== b.isIncludes) return a.isIncludes ? -1 : 1;
-    return 0;
-  });
-
-  const best = candidates[0];
-  if (!best) return { gameKey: null, suggestionKey: null };
-
-  const dynamicThreshold = Math.max(1, Math.floor(searchLen * 0.3));
-  if (best.dist <= 1) return { gameKey: best.game.key, suggestionKey: null };
-  if (best.dist <= dynamicThreshold || best.isStartsWith || best.isIncludes) {
-    return { gameKey: null, suggestionKey: best.game.key };
-  }
-  return { gameKey: null, suggestionKey: null };
-}
-
-interface RankableListingCandidate {
-  href: string;
-  text: string;
-  position: number;
-}
-
-export function rankListingCandidatesFallback<T extends RankableListingCandidate>(candidates: T[], keywords: readonly string[]): T[] {
-  const hasKeywords = Array.isArray(keywords) && keywords.length > 0;
-  const scored = candidates.map(candidate => ({
-    candidate,
-    score: hasKeywords ? scoreListingCandidateFallback(candidate.href, candidate.text, keywords) : 0,
-    date: extractDateScoreFallback(candidate.href)
-  }));
-  scored.sort((a, b) => {
-    if (b.score !== a.score) return b.score - a.score;
-    if (b.date !== a.date) return b.date - a.date;
-    return a.candidate.position - b.candidate.position;
-  });
-  return scored.map(entry => entry.candidate);
 }
 
 export interface ListingAnchorInput {
@@ -253,33 +122,4 @@ export function extractAndRankListingCandidatesFallback(
   });
   const limit = maxResults > 0 ? maxResults : scored.length;
   return scored.slice(0, limit).map(entry => ({ href: entry.href, text: entry.text }));
-}
-
-export interface DealCandidateInput {
-  title?: unknown;
-  popularityScore?: unknown;
-  fallbackId?: unknown;
-}
-
-export function dedupeAndRankDealsIndexFallback(candidates: DealCandidateInput[], maxDeals: number): number[] {
-  const slotByKey = new Map<string, number>();
-  const kept: Array<{ originalIndex: number; score: number }> = [];
-  for (let index = 0; index < candidates.length; index++) {
-    const candidate = candidates[index];
-    const score = Number(candidate?.popularityScore) || 0;
-    const normalized = normalizeTitleForDedupeFallback(candidate?.title);
-    if (!normalized) {
-      const key = String(candidate?.fallbackId);
-      const slot = slotByKey.get(key);
-      if (slot === undefined) { slotByKey.set(key, kept.length); kept.push({ originalIndex: index, score }); }
-      else { kept[slot] = { originalIndex: index, score }; }
-      continue;
-    }
-    const slot = slotByKey.get(normalized);
-    if (slot === undefined) { slotByKey.set(normalized, kept.length); kept.push({ originalIndex: index, score }); }
-    else if (score > kept[slot].score) { kept[slot] = { originalIndex: index, score }; }
-  }
-  const order = kept.map((_, slot) => slot).sort((a, b) => kept[b].score - kept[a].score);
-  const limit = maxDeals > 0 ? Math.min(maxDeals, order.length) : order.length;
-  return order.slice(0, limit).map(slot => kept[slot].originalIndex);
 }

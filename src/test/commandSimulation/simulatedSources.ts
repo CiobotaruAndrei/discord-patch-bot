@@ -1,6 +1,9 @@
 import type { SourceRegistryApi } from "../../sources/sourceRegistryFactory.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { FetchResult, NormalizedUpdate, ValidatedDealInfo } from "../../sources/sourceTypes.js";
+import { catalogFor } from "../../config/gameCatalog.js";
+import { chooseBestSteamMatch } from "../../sources/steam/steamGameChoice.js";
+import { readRecording, recordedGames, type RecordedGame } from "./recordedResponses.js";
 import { dateNow, timeNow } from "../../shared/clock.js";
 
 const STORE_PAGE = "https://store.steampowered.com/app/381210";
@@ -10,8 +13,19 @@ const YOUTUBE_CHANNEL_ID = "UCxxxxxxxxxxxxxxxxxxxxxx";
 
 const YOUTUBE_FEED = `<?xml version="1.0"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom"><title>Canal de proba</title><yt:channelId>${YOUTUBE_CHANNEL_ID}</yt:channelId><author><name>Canal de proba</name><uri>https://www.youtube.com/channel/${YOUTUBE_CHANNEL_ID}</uri></author><entry><id>yt:video:aaaaaaaaaaa</id><yt:videoId>aaaaaaaaaaa</yt:videoId><yt:channelId>${YOUTUBE_CHANNEL_ID}</yt:channelId><title>Video</title><link rel="alternate" href="https://www.youtube.com/watch?v=aaaaaaaaaaa"/><published>2026-12-28T10:00:00+00:00</published><updated>2026-12-28T10:00:00+00:00</updated></entry></feed>`;
 
-function dlcPage(text: string): string {
-  return `<html><body><div class="apphub_AppName">Dead by Daylight</div><a class="game_area_dlc_row" href="https://store.steampowered.com/app/1"><div class="game_area_dlc_name">DLC de proba${text}</div><div class="game_area_dlc_price">9,99€</div></a></body></html>`;
+let games: readonly RecordedGame[] | undefined;
+
+function storeGames(): readonly RecordedGame[] {
+  return games ??= recordedGames(readRecording());
+}
+
+function storeGame(appId: string | number): RecordedGame | undefined {
+  return storeGames().find(game => game.id === String(appId));
+}
+
+function dlcPage(url: string, text: string): string {
+  const name = storeGame(/\/app\/(\d+)/.exec(url)?.[1] ?? "")?.name ?? "Joc de proba";
+  return `<html><body><div class="apphub_AppName">${name}</div><a class="game_area_dlc_row" href="https://store.steampowered.com/app/1"><div class="game_area_dlc_name">DLC de proba${text}</div><div class="game_area_dlc_price">9,99€</div></a></body></html>`;
 }
 
 function updateOf(game: GameConfig, text: string): NormalizedUpdate {
@@ -69,17 +83,24 @@ export function createSimulatedSources(real: SourceRegistryApi, condition: Sourc
     enrichDealData: async deal => deal,
     fetchSteamReviewData: async () => ({ totalReviews: 12_345, qualityPercent: 87, success: true }),
     fetchSteamAppPrices: async (appIds, currency) => dealsIn(currency ?? "EUR", text, [...appIds].length),
-    findSteamGame: async () => ({ id: "381210", name: "Dead by Daylight" }),
+    findSteamGame: async (tracked, query) => {
+      const known = catalogFor(tracked).byKeyOrAlias(query);
+      if (known) return known.appId ? { id: known.appId, name: known.name } : null;
+      const found = chooseBestSteamMatch(storeGames().map(({ id, name }) => ({ id, name, type: "app" })), query);
+      return found ? { id: String(found.id), name: String(found.name) } : null;
+    },
     fetchSteamCurrentPlayers: async appId => ({ appId: String(appId), success: true, playerCount: 54_321 }),
     fetchSteamLatestUpdateSize: async () => ({ size: null, title: null, publishedAt: null, sourceUrl: null }),
-    fetchSteamPriceDetails: async () => ({
-      name: `Dead by Daylight${text}`, type: "game", header_image: "https://cdn.akamai.steamstatic.com/x.jpg", platforms: { windows: true },
-      categories: [{ description: "Online Co-op" }, { description: "Cross-Platform Multiplayer" }],
-      pc_requirements: { minimum: `<strong>Minimum:</strong><br><ul><li>OS: Windows 10${text}</li><li>Storage: 50 GB</li></ul>`, recommended: `<ul><li>Memory: 8 GB${text}</li></ul>` },
-      price_overview: { currency: "EUR", initial: 1999, final: 999, discount_percent: 50, final_formatted: "9,99€", initial_formatted: "19,99€" }
-    }),
+    fetchSteamPriceDetails: async appId => {
+      const details = storeGame(appId)?.details;
+      if (!details || !longTexts) return details ?? null;
+      return {
+        ...details, name: `${details.name}${text}`,
+        pc_requirements: { minimum: `<strong>Minimum:</strong><br><ul><li>OS: Windows 10${text}</li><li>Storage: 50 GB</li></ul>`, recommended: `<ul><li>Memory: 8 GB${text}</li></ul>` }
+      };
+    },
     extractSteamOfferEndDate: async () => null,
-    httpReq: async (_method, url) => ({ data: /youtube/.test(url) ? YOUTUBE_FEED : dlcPage(text) }),
+    httpReq: async (_method, url) => ({ data: /youtube/.test(url) ? YOUTUBE_FEED : dlcPage(url, text) }),
     fetchWithProxy: sourceIsDown
   };
 }

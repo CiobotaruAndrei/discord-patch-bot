@@ -8,12 +8,8 @@ import * as metrics from "../../native/fuzzyFallbackMetrics.js";
 
 test("API-ul public din fuzzy re-exporta exact implementarile din modulele de domeniu (aceeasi referinta)", () => {
   assert.equal(fuzzy.HASH_VERSION, fallbacks.HASH_VERSION);
-  assert.equal(fuzzy.levenshteinFallback, fallbacks.levenshteinFallback);
   assert.equal(fuzzy.stableUpdateIdFallback, fallbacks.stableUpdateIdFallback);
-  assert.equal(fuzzy.dealPassesFiltersFallback, fallbacks.dealPassesFiltersFallback);
   assert.equal(fuzzy.dealHashFallback, fallbacks.dealHashFallback);
-  assert.equal(fuzzy.findGameKeysFallback, fallbacks.findGameKeysFallback);
-  assert.equal(fuzzy.rankListingCandidatesFallback, fallbacks.rankListingCandidatesFallback);
   assert.equal(fuzzy.ensureNativeFuzzy, bridge.ensureNativeFuzzy);
   assert.equal(fuzzy.getNativeFuzzy, bridge.getNativeFuzzy);
   assert.equal(fuzzy.isRustFuzzyAvailable, bridge.isRustFuzzyAvailable);
@@ -35,8 +31,4 @@ test("wrapper-ele publice si fallback-urile raman coerente pe un exemplu real", 
   const deal = { store: "Steam", steamAppID: "123", salePrice: "5", normalPrice: "10", savings: "50", title: "Joc" };
   assert.equal(typeof fuzzy.dealHash(deal), "string");
   assert.equal(fuzzy.dealHashFallback(deal), fallbacks.dealHashFallback(deal));
-  assert.deepEqual(
-    fuzzy.findGameKeys("minecraft", [{ key: "minecraft", name: "Minecraft" }], 64),
-    { gameKey: "minecraft", suggestionKey: null }
-  );
 });

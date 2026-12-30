@@ -6,8 +6,6 @@ const NATIVE_FALLBACK_LOG_THROTTLE_MS = 60_000;
 
 export const NATIVE_FALLBACK_FUNCTIONS = [
   "extractAndRankListingCandidates",
-  "isGoodSteamArticleUrl",
-  "extractDateScore",
   "inspectUntrustedContent",
   "inspectMagic",
   "scanYara",

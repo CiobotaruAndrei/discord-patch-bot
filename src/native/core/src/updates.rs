@@ -1,12 +1,3 @@
-pub fn is_good_steam_article_url(url: &str) -> bool {
-  let v = url.trim().to_lowercase();
-  if v.is_empty() { return false; }
-  if !v.starts_with("http") { return false; }
-  if v.contains("steamstatic") { return false; }
-  if v.contains("steamcdn") { return false; }
-  true
-}
-
 pub fn extract_date_score(url: &str) -> f64 {
   let bytes = url.as_bytes();
   if bytes.len() < 10 { return 0.0; }
