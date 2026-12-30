@@ -39,7 +39,7 @@ function review(situation: Situation, options: { covered?: { guardedSince: Date;
       return options.stateComplete ?? true;
     }],
     followUnguarded: async () => { done.push("follow"); return true; },
-    retrySanctions: async () => { done.push("sanctions"); return true; },
+    retryUnfinished: [async () => { done.push("sanctions"); return true; }],
     forgetSanctions: async () => { done.push("forget-sanctions"); },
     logger: () => undefined
   });

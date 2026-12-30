@@ -10,6 +10,7 @@ export function startAntiRaidAndStructureGuard(context: ProtectionContext): Gate
   const { approvals, protectedResources } = context;
   const structureGuard = createServerStructureGuardRuntime({
     retrySanctionLater: context.unfinishedSanctions.remember,
+    retryRefillLater: context.unfinishedRefills.remember,
     gate: {
       readSituation: context.moderationGuardGate.readSituation,
       consumeApproval: async (guildId, actorId, resourceId, action, resourceKind, change) =>

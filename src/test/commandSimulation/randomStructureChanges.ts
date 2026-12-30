@@ -40,6 +40,7 @@ interface Moderator {
 
 type Item = Record<string, unknown> & { id: string };
 
+const SLOWEST_ANSWER_MS = 15;
 const { owner, guild: guildId, target: plainMember } = SIMULATED_IDS;
 const ADMINISTRATOR = "8";
 const SEND_MESSAGES = String(PermissionFlagsBits.SendMessages);
@@ -367,7 +368,7 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
       if (!guilty && !holds(moderator)) report(step, "un om nevinovat si-a pierdut rolul");
       if (guilty && holds(moderator) && trouble !== "baza de date cazuta") report(step, "autorul nu a fost sanctionat");
     }
-    const stateKnown = trouble === "baza de date cazuta" || !NEEDS_SAVED_STATE.test(change.name);
+    const stateKnown = trouble === "baza de date cazuta" || trouble === "Discord cazut" || !NEEDS_SAVED_STATE.test(change.name);
     if (!permitted && stateKnown && !change.undone()) report(step, "schimbarea interzisa a ramas");
     if (permitted && !change.happened() && trouble !== "baza de date cazuta") report(step, "schimbarea permisa a fost anulata");
     if (permitted && change.happened()) change.accepted?.();
@@ -557,6 +558,7 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
   await runOwnerCommand(simulation, "set permission-request-channel", { canal: SIMULATED_IDS.channel });
   await runOwnerCommand(simulation, "start moderation-guard", {});
   structure.deliverAudit(() => pick(["before", "after", "late"]));
+  simulation.delayAnswers(() => Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * SLOWEST_ANSWER_MS));
   for (let action = 0; action < plan.actions && found.size === 0; action += 1) {
     await prepareServer();
     const kind = random();

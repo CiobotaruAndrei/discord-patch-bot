@@ -17,6 +17,7 @@ import { withPermissionChange } from "../resource-state/permissionChange.js";
 import { withRefusedUndone } from "./refusedChangeReversal.js";
 import { ROLE_OVERWRITE, withRaidLockdown } from "./raidLockdownView.js";
 import { renderIncident } from "./protectedResourceSanction.js";
+import type { RememberUnfinishedRefill } from "../resource-state/unfinishedRefills.js";
 import { refillRecreatedCategory, type CategoryRefill } from "../resource-state/recreatedCategory.js";
 import { auditEventsFor } from "../resource-state/changeEvidence.js";
 import { changeLimitedTo, type RememberPermittedChange } from "../anti-raid/permittedChanges.js";
@@ -72,6 +73,7 @@ export interface ProtectedResourceRuntimeDeps {
   rememberRecreated?: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
   logger?: LoggerFunction;
   retrySanctionLater?: RememberUnfinishedSanction;
+  retryRefillLater?: RememberUnfinishedRefill;
   now?: () => number;
 }
 

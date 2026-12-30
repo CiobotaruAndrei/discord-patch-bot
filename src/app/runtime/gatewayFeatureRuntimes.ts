@@ -43,10 +43,13 @@ export function createGatewayFeatureRuntimes(input: ProtectionInput): ActiveGate
     structure: structure.reviewMissedChanges,
     state: [resources.reviewMissedChanges, webhookGuardRuntime.reviewMissedChanges],
     followUnguarded: resources.reviewMissedChanges,
-    retrySanctions: guildId => retryUnfinishedSanctions(guildId, {
-      sanctions: context.unfinishedSanctions, sanctionServer: context.sanctionContext, publish: context.publishToRequestChannel,
-      logger: input.mongo.logger
-    }),
+    retryUnfinished: [
+      guildId => retryUnfinishedSanctions(guildId, {
+        sanctions: context.unfinishedSanctions, sanctionServer: context.sanctionContext, publish: context.publishToRequestChannel,
+        logger: input.mongo.logger
+      }),
+      guildId => context.unfinishedRefills.retry(guildId, { returnToCategory: context.returnToCategory, publish: context.publishToRequestChannel })
+    ],
     forgetSanctions: context.unfinishedSanctions.forget,
     logger: input.mongo.logger
   });

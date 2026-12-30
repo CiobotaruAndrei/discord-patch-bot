@@ -5,6 +5,7 @@ import type { createReputationEngine } from "../../../features/threat-inspection
 import { createRepeatedAlertNotices } from "../../../features/threat-inspection/repeatedNotices.js";
 import { recordServerAuditEntry } from "../../../features/admin-records/auditLogRepository.js";
 import { createPermissionRequestRepository } from "../../../features/moderation-guard/permissionRequestRepository.js";
+import { createUnfinishedRefills } from "../../../features/resource-state/unfinishedRefills.js";
 import { createUnfinishedSanctions } from "../../../features/moderation-guard/unfinishedSanctions.js";
 import { createModerationGuardGate } from "../../../features/permission-delegation/moderationGuardGate.js";
 import { createProtectedResourceRepository } from "../../../features/protected-resources/protectedResourceRepository.js";
@@ -14,6 +15,9 @@ import { createAntiRaidGatewayRuntime } from "../antiRaidGatewayRuntime.js";
 import { createModerationGuardAlerts } from "../moderationGuardAlerts.js";
 import { createHandledChanges } from "../../../features/change-review/handledChanges.js";
 import { createObservedStructureChanges } from "../observedStructureChanges.js";
+import { UNAPPROVED_STRUCTURE_REASON } from "../../../features/server-structure/serverStructureGuardRuntime.js";
+import { translated } from "../../../shared/language/botLanguage.js";
+import { createStructureRestorer } from "../structureRestorer.js";
 import { createOwnStructureChanges } from "../ownStructureChanges.js";
 import { createProtectionAlertPublisher } from "../protectionAlertPublisher.js";
 import { adaptSanctionServer } from "../sanctionActorAdapter.js";
@@ -56,12 +60,17 @@ export function createProtectionContext(input: ProtectionInput) {
     protectedResources,
     ownStructureChanges,
     observedStructureChanges: createObservedStructureChanges(),
+    unfinishedRefills: createUnfinishedRefills(),
     unfinishedSanctions: createUnfinishedSanctions(mongo.UnfinishedSanctionModel),
     handledChanges: createHandledChanges(mongo.AuditEntryClaimModel, logger),
     antiRaidRuntime,
     rememberRecreated,
     rememberPermitted: rememberPermitted.remember,
     observeOwnerChange: rememberPermitted,
+    returnToCategory: async (guildId: string, categoryId: string, channelIds: readonly string[]) => {
+      const guild = guildOf(guildId);
+      return guild ? createStructureRestorer(guild, ownStructureChanges, () => translated(UNAPPROVED_STRUCTURE_REASON), failures).returnToCategory(categoryId, channelIds) : null;
+    },
     publishToAdChannel: publisherFor("adAlertChannelId"),
     publishToRequestChannel,
     approvals: createPermissionRequestRepository(mongo.PermissionRequestModel, failures),

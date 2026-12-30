@@ -12,6 +12,7 @@ export function startProtectedResources(context: ProtectionContext): GatewayEven
   const signalStructureChange = structureRaidSignal(context);
   const runtime = createProtectedResourceRuntime({
     retrySanctionLater: context.unfinishedSanctions.remember,
+    retryRefillLater: context.unfinishedRefills.remember,
     ProtectedResourceModel: mongo.ProtectedResourceModel,
     guard: {
       readSituation: context.moderationGuardGate.readSituation,
