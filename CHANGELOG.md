@@ -1,5 +1,16 @@
 # Changelog
 
+- **`/sources status` nu mai spune "nu exista snapshot" cand baza de date nu raspunde.** Botul confunda o citire esuata cu lipsa datelor; acum spune ca starea nu a putut fi citita.
+- **Raportul saptamanal al operatorului nu mai scrie "Nicio sursa cu probleme" cand starea surselor nu a putut fi citita.** Raportul se reia la verificarea urmatoare.
+- **`/review-trend`, `/deal-score` si `/game overview` nu mai spun ca istoricul este prea scurt cand el nu a putut fi citit.**
+- **Panoul `/setup` nu se mai blocheaza dupa o singura eroare Discord.** Daca panoul nu putea arata ca lucreaza, modulele alese nu mai porneau si butoanele nu mai faceau nimic pana la o noua comanda `/setup`.
+- **Un test nou opreste pe rand fiecare citire si scriere facuta de fiecare comanda si de butoanele ei** (`test/commandSimulation/honestAnswers.ts`). Daca raspunsul arata la fel ca atunci cand totul merge, testul pica; cele cateva cazuri permise au motivul scris.
+- **Dupa un raid, canalele protejate raman la locul lor.** Anti-raid refacea corect ordinea, apoi protectia resurselor muta canalul inapoi dupa o pozitie salvata mai demult. In timpul raidului, de ordine se ocupa acum numai anti-raid.
+- **Permisiunea unui rol sters de owner nu mai este pusa la loc pe canalele protejate.** Botul credea ca lipseste din greseala.
+- **Un rol recreat dupa raid nu mai ajunge peste rolurile de administrare.** Dupa refacerea ordinii ramanea un pas vechi care il muta din nou.
+- **Un raspuns intarziat de la Discord nu mai transforma un timeout in ban.** Daca membrul nu putea fi citit pe moment, anti-raid credea ca mute-ul si timeout-ul sunt imposibile si trecea direct la ban; acum reia aceeasi treapta.
+- **Simularea anti-raid nu mai poate deveni reala din cauza bazei de date.** Setarile erau citite de mai multe ori pentru acelasi semnal; daca o citire esua, un server aflat doar in simulare putea primi sanctiuni reale, iar un bot de incredere putea fi tratat ca atacator.
+- **Daca baza de date nu raspunde exact la confirmarea raidului, serverul deja atacat nu mai devine referinta pentru refacere.** Starea salvata inainte de raid se citeste din nou la refacere si este folosita si cand inghetarea ei a esuat.
 - **O eroare din protectii nu mai trece nevazuta.** In aproape 250 de locuri, o citire sau o scriere esuata (Discord sau baza de date) era ignorata fara nicio urma. Botul continua la fel, dar scrie acum in jurnal ce operatie a esuat, pe ce server si de ce (`shared/failureLog.ts`). Raspunsurile obisnuite, ca un mesaj deja sters, apar doar la nivelul `DEBUG`. O verificare automata respinge erorile ignorate fara motiv scris.
 - **Un incident anti-raid care nu a putut fi salvat nu mai pare "deja deschis".** Botul confunda o baza de date cazuta cu un incident existent; acum scrie cauza in jurnal.
 - **`/stop daily-digest` nu mai pierde rezumatul aflat deja in coada.** Noutatile din el erau deja insemnate ca anuntate, deci nu mai ajungeau la nimeni daca rezumatul era oprit chiar inainte sa plece.

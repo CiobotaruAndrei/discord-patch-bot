@@ -63,6 +63,7 @@ export interface CommandSimulation {
   liftExpiredBans(): Promise<void>;
   bannedUsers(): readonly string[];
   failRequests(choose: ((path: string) => SimulatedFailure | null) | null): void;
+  forgetCachedSettings(): void;
   close(): Promise<void>;
 }
 
@@ -191,7 +192,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   async function submitOpenModals(activity: DiscordActivity, options: RunOptions): Promise<void> {
     for (const modal of activity.modals.splice(0)) {
       const components = recordsIn(modal.components).map(row => ({
-        type: 1, components: recordsIn(row.components).map(input => ({ type: 4, custom_id: input.custom_id, value: "text de proba" }))
+        type: 1, components: recordsIn(row.components).map(input => ({ type: 4, custom_id: input.custom_id, value: textOf(input.value) || "text de proba" }))
       }));
       receive("INTERACTION_CREATE", interactionPayload({ type: 5, data: { custom_id: modal.custom_id, components } }, options));
     }
@@ -267,6 +268,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     passTime: milliseconds => { passTime?.(milliseconds); },
     liftExpiredBans: () => expiredBans.liftExpired(client),
     bannedUsers: api.bannedUsers,
+    forgetCachedSettings: () => { commandRuntimeInput.mongo.invalidateGuildCache(SIMULATED_IDS.guild); },
     async runPeriodicChecks(shouldAbort = () => false) {
       const activity = api.startRecording();
       logged.length = 0;

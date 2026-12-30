@@ -4,8 +4,20 @@ import type { CommandSimulation, SimulatedCommand, SimulatedRun } from "./comman
 import { everydayValue } from "./optionValues.js";
 import { romanianText } from "./romanianWords.js";
 
-const RUN_LAST = /^(?:reset-config|stop anti-raid|delete |remove )/;
+const RUN_LAST = /^(?:reset-config|stop |delete |remove )/;
+const TURNS_ON = /^start /;
+const CHOOSES = /^set /;
 const CHANGES_LANGUAGE = "set language";
+
+function turn(path: string): number {
+  if (RUN_LAST.test(path)) return 3;
+  if (CHOOSES.test(path)) return 0;
+  return TURNS_ON.test(path) ? 1 : 2;
+}
+
+export function preparedFirst(commands: readonly SimulatedCommand[]): SimulatedCommand[] {
+  return [...commands].sort((left, right) => turn(left.path) - turn(right.path));
+}
 
 interface CommandRound {
   language: "ro" | "en";

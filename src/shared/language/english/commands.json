@@ -813,5 +813,8 @@
   "Atentie: {0}": "Warning: {0}",
   "comanda refuzata": "command refused",
   "pragurile NU au fost salvate. Valorile anterioare au ramas active.": "the thresholds were NOT saved. The previous values stayed active.",
-  "mesajul de blocare nu a putut fi trimis, deci canalul nu a fost blocat.": "the lock message could not be sent, so the channel was not locked."
+  "mesajul de blocare nu a putut fi trimis, deci canalul nu a fost blocat.": "the lock message could not be sent, so the channel was not locked.",
+  "Starea surselor nu a putut fi citita acum. Incearca din nou peste cateva minute.": "The status of the sources could not be read right now. Try again in a few minutes.",
+  "Istoricul nu a putut fi citit acum. Incearca din nou peste cateva minute.": "The history could not be read right now. Try again in a few minutes.",
+  "istoricul preturilor nu a putut fi citit acum; incredere redusa": "the price history could not be read right now; low confidence"
 }

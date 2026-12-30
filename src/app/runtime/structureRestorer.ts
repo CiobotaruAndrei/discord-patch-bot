@@ -98,10 +98,6 @@ export function createStructureRestorer(guild: unknown, ownChanges: OwnStructure
       return returnRoleToPlace(guild, live, saved.position, reason());
     },
 
-    async returnRole(roleId: string, position: number): Promise<boolean> {
-      return returnRoleToPlace(guild, liveResource("role", roleId), position, reason());
-    },
-
     async remove(kind: ResourceKind, resourceId: string, why: string = reason()): Promise<boolean> {
       const remove = asyncMethodOf(liveResource(kind, resourceId), "delete");
       if (!remove) return false;

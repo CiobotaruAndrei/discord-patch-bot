@@ -273,6 +273,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
             if (persistFetchSnapshot) await persistFetchSnapshot(`deals:${cur}`, deals).catch(failures.instead("persistFetchSnapshot", undefined));
           },
           loadSnapshot: loadFetchSnapshot,
+          onSnapshotUnreadable: error => failures.note("loadFetchSnapshot", error),
           maxSnapshotAgeMs: SNAPSHOT_FALLBACK_MAX_AGE_MS,
           invalidSnapshotItemPolicy: "reject-snapshot",
           onFallback: error => logger("WARN", CRON_CONTEXT, `Fetch reduceri esuat pentru ${cur}; folosesc snapshot-ul recent din event store`, transientErrorMessage(error))

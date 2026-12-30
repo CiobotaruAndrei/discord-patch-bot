@@ -4,7 +4,7 @@ import { PermissionFlagsBits } from "discord.js";
 
 import type { ProtectedOverwrite, ProtectedResourceSnapshot } from "../resource-state/resourceState.js";
 
-const ROLE_OVERWRITE = 0;
+export const ROLE_OVERWRITE = 0;
 const MEMBER_OVERWRITE = 1;
 const LOCKED = PermissionFlagsBits.SendMessages | PermissionFlagsBits.SendMessagesInThreads;
 const ALERTS = PermissionFlagsBits.ViewChannel | PermissionFlagsBits.SendMessages;

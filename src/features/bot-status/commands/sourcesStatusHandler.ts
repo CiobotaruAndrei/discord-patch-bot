@@ -19,6 +19,9 @@ import {
   type SourcesStatusEmbed
 } from "./sourcesStatusView.js";
 
+import { errorMessage } from "../../../shared/errors.js";
+import { tr } from "../../../shared/language/botLanguage.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption, PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
@@ -49,7 +52,10 @@ function createSourcesStatusHandler(deps: SourcesStatusDeps) {
       loadFetchSnapshot("updates"),
       loadDealsFetchSnapshots(),
       loadSourceHealth ? loadSourceHealth() : Promise.resolve([])
-    ]);
+    ]).catch((error: unknown) => {
+      endLog("error", { errorMsg: errorMessage(error) });
+      throw commandFailure(error, tr`Starea surselor nu a putut fi citita acum. Incearca din nou peste cateva minute.`);
+    });
     const healthSummary = loadSourceHealth ? summarizeSourceHealth(healthDocs) : null;
     const embed = buildSourcesStatusEmbed(games, updatesSnapshot, dealSnapshots, healthSummary);
     endLog("ok", { dealSnapshots: dealSnapshots.length, unhealthySources: healthSummary ? healthSummary.total - healthSummary.healthy : 0 });

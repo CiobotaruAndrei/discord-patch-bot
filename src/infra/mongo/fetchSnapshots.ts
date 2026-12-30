@@ -78,38 +78,28 @@ export function createFetchSnapshots(context: FetchSnapshotsContext) {
   };
 
   const loadFetchSnapshot: LoadFetchSnapshot = async (id) => {
-    try {
-      const doc = asFetchSnapshotDoc(await FetchSnapshotModel.findById(id).lean());
-      const fetchedAt = toValidDate(doc?.fetchedAt);
-      if (!doc || doc.payload == null || !fetchedAt) return null;
-      return { payload: doc.payload, fetchedAt };
-    } catch (err) {
-      logger("WARN", "FETCH_SNAPSHOT", `Nu am putut citi snapshot-ul ${id}`, errorText(err));
-      return null;
-    }
+    const doc = asFetchSnapshotDoc(await FetchSnapshotModel.findById(id).lean());
+    const fetchedAt = toValidDate(doc?.fetchedAt);
+    if (!doc || doc.payload == null || !fetchedAt) return null;
+    return { payload: doc.payload, fetchedAt };
   };
 
   const loadDealsFetchSnapshots: LoadDealsFetchSnapshots = async () => {
-    try {
-      const rawDocs = await FetchSnapshotModel
-        .find({ _id: { $regex: `^${DEALS_SNAPSHOT_PREFIX}` } })
-        .lean();
-      const docs = Array.isArray(rawDocs) ? rawDocs.map(asFetchSnapshotDoc) : [];
-      const out: LoadedDealsFetchSnapshot[] = [];
-      for (const doc of docs) {
-        const fetchedAt = toValidDate(doc?.fetchedAt);
-        if (!doc || doc.payload == null || !fetchedAt) continue;
-        out.push({
-          currency: doc._id.slice(DEALS_SNAPSHOT_PREFIX.length),
-          payload: doc.payload,
-          fetchedAt
-        });
-      }
-      return out;
-    } catch (err) {
-      logger("WARN", "FETCH_SNAPSHOT", "Nu am putut citi snapshot-urile de reduceri", errorText(err));
-      return [];
+    const rawDocs = await FetchSnapshotModel
+      .find({ _id: { $regex: `^${DEALS_SNAPSHOT_PREFIX}` } })
+      .lean();
+    const docs = Array.isArray(rawDocs) ? rawDocs.map(asFetchSnapshotDoc) : [];
+    const out: LoadedDealsFetchSnapshot[] = [];
+    for (const doc of docs) {
+      const fetchedAt = toValidDate(doc?.fetchedAt);
+      if (!doc || doc.payload == null || !fetchedAt) continue;
+      out.push({
+        currency: doc._id.slice(DEALS_SNAPSHOT_PREFIX.length),
+        payload: doc.payload,
+        fetchedAt
+      });
     }
+    return out;
   };
 
   return {

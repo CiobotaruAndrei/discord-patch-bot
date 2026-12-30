@@ -13,7 +13,7 @@ const PLAYER_COUNT_WINDOW_MS = 24 * 60 * 60_000;
 
 export type FreshSnapshot = { playerCount: number };
 
-export type ReviewTrendData = { review: SteamReviewData; analysis: ReviewTrendAnalysis | null };
+export type ReviewTrendData = { review: SteamReviewData; analysis: ReviewTrendAnalysis | null; historyUnreadable: boolean };
 
 type ReviewTrendPorts = {
   fetchReview: (appId: string | number) => Promise<SteamReviewData>;
@@ -30,13 +30,13 @@ export async function assembleReviewTrend(
   const review = await ports.fetchReview(appId);
   const now = ports.now();
   const history = ports.readHistory
-    ? await ports.readHistory(appId, new Date(now.getTime() - REVIEW_TREND_WINDOW_MS)).catch(() => [])
+    ? await ports.readHistory(appId, new Date(now.getTime() - REVIEW_TREND_WINDOW_MS)).catch(() => null)
     : [];
-  const older = selectHistoricalReviewSnapshot(history, now);
+  const older = selectHistoricalReviewSnapshot(history ?? [], now);
   const recent = review.success ? { totalReviews: review.totalReviews, qualityPercent: review.qualityPercent, at: now } : null;
   const analysis = analyzeReviewTrend(older, recent);
   if (ports.recordSnapshot) await ports.recordSnapshot(appId, query, review, now).catch(() => false);
-  return { review, analysis };
+  return { review, analysis, historyUnreadable: history === null };
 }
 
 export type PlayerCountData = {

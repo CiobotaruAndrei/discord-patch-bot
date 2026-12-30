@@ -13,6 +13,7 @@ interface NotificationFeedLoaderOptions<T> {
   loadSnapshot?: (id: string) => Promise<NotificationFeedSnapshot | null>;
   maxSnapshotAgeMs: number;
   onFallback: (error: unknown) => void;
+  onSnapshotUnreadable: (error: unknown) => void;
   createUnavailableError?: (error: unknown) => Error;
   invalidSnapshotItemPolicy?: "reject-snapshot" | "drop-invalid";
   now?: () => number;
@@ -25,7 +26,10 @@ export async function loadNotificationFeed<T>(options: NotificationFeedLoaderOpt
     return items;
   } catch (error: unknown) {
     const snapshot = options.loadSnapshot
-      ? await options.loadSnapshot(options.snapshotId).catch(() => null)
+      ? await options.loadSnapshot(options.snapshotId).catch((unreadable: unknown) => {
+        options.onSnapshotUnreadable(unreadable);
+        return null;
+      })
       : null;
     const fetchedAt = snapshot?.fetchedAt instanceof Date ? snapshot.fetchedAt.getTime() : Number.NaN;
     const ageMs = (options.now ?? timeNow)() - fetchedAt;

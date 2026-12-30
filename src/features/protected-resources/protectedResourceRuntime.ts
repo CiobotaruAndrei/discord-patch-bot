@@ -14,7 +14,7 @@ import type { ApprovedChange } from "../moderation-guard/permissionRequestReposi
 import { createProtectedResourceRepository } from "./protectedResourceRepository.js";
 import { acceptActions, diffSnapshot, withUntrackedFields } from "../resource-state/resourceState.js";
 import { withPermissionChange } from "../resource-state/permissionChange.js";
-import { withRaidLockdown } from "./raidLockdownView.js";
+import { ROLE_OVERWRITE, withRaidLockdown } from "./raidLockdownView.js";
 import { renderIncident } from "./protectedResourceSanction.js";
 import { refillRecreatedCategory, type CategoryRefill } from "../resource-state/recreatedCategory.js";
 import { auditEventsFor } from "../resource-state/changeEvidence.js";
@@ -54,6 +54,7 @@ export interface ProtectedResourceGuild extends SanctionServer, CategoryRefill {
   liveState?(resourceId: string): ProtectedResourceSnapshot | null;
   restoredState?(resourceId: string): ProtectedResourceSnapshot | null;
   hasChannel(channelId: string): boolean;
+  hasRole(roleId: string): boolean;
   restoreChannel(resourceId: string, snapshot: ProtectedResourceSnapshot): Promise<boolean>;
   restoreRole(resourceId: string, snapshot: ProtectedResourceSnapshot): Promise<boolean>;
   recreateChannel(snapshot: ProtectedResourceSnapshot): Promise<string | null>;
@@ -101,12 +102,18 @@ function leftByDeletedCategory(
     && !guild.hasChannel(before.parentId);
 }
 
-function withExistingParent(
-  guild: Pick<ProtectedResourceGuild, "hasChannel" | "reviewsMissedChange">,
-  record: ProtectedResourceRecord,
+function withExistingRoles(guild: Pick<ProtectedResourceGuild, "hasRole">, record: ProtectedResourceRecord): ProtectedResourceRecord {
+  const overwrites = record.snapshot.overwrites.filter(({ id, type }) => type !== ROLE_OVERWRITE || guild.hasRole(id));
+  return { ...record, snapshot: { ...record.snapshot, overwrites } };
+}
+
+function withExistingReferences(
+  guild: Pick<ProtectedResourceGuild, "hasChannel" | "hasRole" | "reviewsMissedChange">,
+  stored: ProtectedResourceRecord,
   before: ProtectedResourceSnapshot | null,
   live: ProtectedResourceSnapshot
 ): ProtectedResourceRecord {
+  const record = withExistingRoles(guild, stored);
   const usable = (parentId: string | null): boolean => parentId === null || guild.hasChannel(parentId);
   if (usable(record.snapshot.parentId)) return record;
   const parentId = before && usable(before.parentId) ? before.parentId : live.parentId;
@@ -288,9 +295,9 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     const leftByBot = decision?.actorId === null ? guild.restoredState?.(resourceId) ?? null : null;
     if (leftByBot && diffSnapshot(leftByBot, current).every(action => action === "reposition")) return { kind: "raid-active", corrected: false, restored: false };
 
-    const target = withUntrackedFields(expectedFor(current), current) ?? expectedFor(current);
+    const target = { ...(withUntrackedFields(expectedFor(current), current) ?? expectedFor(current)), position: current.position };
     const remaining = diffSnapshot(target, current);
-    if (remaining.length === 0 || onlyRepositioned(remaining)) {
+    if (remaining.length === 0) {
       if (decision) await escalateRefusedInRaid(deps.reportRaidActor, guild.id, decision, "protected-resource", failures);
       return { kind: "raid-active", corrected: false, restored: false };
     }
@@ -348,7 +355,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
         if (!record || record.deletedDuringRaidAt) return last;
         const live = guild.liveState?.(resourceId) ?? null;
         if (!live) return reviewDelete(guild, resourceId);
-        const { snapshot } = withExistingParent(guild, record, null, live);
+        const { snapshot } = withExistingReferences(guild, record, null, live);
         const step = missedChangeSteps(snapshot, live).find(({ about }) => !reviewed.has(about));
         if (!step) {
           if (reviewed.size === 0) await reviewUpdate(guild, resourceId, live, live);
@@ -377,7 +384,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     if (unreadable) return { kind: "guard-unavailable" };
     if (!stored) return { kind: "not-protected" };
     const { position } = live;
-    const known = withExistingParent(guild, stored, before, live);
+    const known = withExistingReferences(guild, stored, before, live);
     const shiftedEarlier = !guild.reviewsMissedChange && before !== null && position !== known.snapshot.position && before.position === position;
     const record = shiftedEarlier ? await followPosition(guild, known, position) : known;
     const followUntracked = async (): Promise<void> => {

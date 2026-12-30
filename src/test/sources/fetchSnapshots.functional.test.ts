@@ -93,6 +93,17 @@ test("fetchSnapshots: documentele raw cu fetchedAt invalid sunt ignorate", async
   assert.deepEqual(deals[0].payload, [{ id: "d2" }]);
 });
 
+test("fetchSnapshots: o citire esuata nu este prezentata drept lipsa datelor", async () => {
+  const unreadable = async (): Promise<never> => { throw new Error("baza de date nu raspunde"); };
+  const repo = createFetchSnapshots({
+    FetchSnapshotModel: { updateOne: async () => undefined, findById: () => ({ lean: unreadable }), find: () => ({ lean: unreadable }) },
+    withMongoRetry: async <T>(fn: () => Promise<T>) => fn(),
+    logger: () => undefined
+  });
+  await assert.rejects(() => repo.loadFetchSnapshot("updates"), /nu raspunde/);
+  await assert.rejects(() => repo.loadDealsFetchSnapshots(), /nu raspunde/);
+});
+
 test("UpdateService.checkForUpdates persista snapshot-ul 'updates' dupa fetch (lista completa)", async () => {
   const persistCalls: Array<{ id: string; payload: unknown }> = [];
   const guild = { _id: "g1", subscribed: true, notificationChannelId: "channel-1", seen: {}, pendingUpdates: {}, enabledGames: [] };

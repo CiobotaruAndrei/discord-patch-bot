@@ -21,7 +21,7 @@ export interface BaselineRecord {
 }
 
 export type BaselineChoice =
-  | { kind: "frozen-baseline"; snapshot: RaidSnapshot; ageMs: number }
+  | { kind: "saved-baseline"; snapshot: RaidSnapshot; ageMs: number }
   | { kind: "live-capture"; reason: string };
 
 export function chooseIncidentSnapshot(
@@ -30,9 +30,6 @@ export function chooseIncidentSnapshot(
   now: number
 ): BaselineChoice {
   if (!baseline) return { kind: "live-capture", reason: tr`nu exista niciun baseline salvat` };
-  if (!baseline.frozenAt) {
-    return { kind: "live-capture", reason: tr`baseline-ul nu a fost inghetat la primul semnal` };
-  }
 
   const capturedAt = baseline.snapshot.capturedAt.getTime();
   if (capturedAt > incidentStartedAt.getTime()) {
@@ -44,13 +41,13 @@ export function chooseIncidentSnapshot(
     return { kind: "live-capture", reason: tr`baseline-ul are ${Math.round(ageMs / 86_400_000)} zile, prea vechi ca referinta` };
   }
 
-  return { kind: "frozen-baseline", snapshot: baseline.snapshot, ageMs };
+  return { kind: "saved-baseline", snapshot: baseline.snapshot, ageMs };
 }
 
 export function describeBaselineChoice(choice: BaselineChoice): string {
-  if (choice.kind === "frozen-baseline") {
+  if (choice.kind === "saved-baseline") {
     const minutes = Math.max(1, Math.round(choice.ageMs / 60_000));
-    return tr`Recovery foloseste baseline-ul inghetat la primul semnal suspect (vechime ${minutes} min), `
+    return tr`Recovery foloseste starea salvata inainte de raid (vechime ${minutes} min), `
       + tr`deci resursele distruse inainte de confirmare pot fi recreate.`;
   }
   return tr`Recovery foloseste starea curenta a serverului ca referinta (${choice.reason}); `

@@ -15,6 +15,7 @@ interface MemberState {
   roleAddFails?: boolean;
   roleSilentlyDropped?: boolean;
   roleRemoveFails?: boolean;
+  readFails?: number;
 }
 
 function guildWith(options: {
@@ -68,7 +69,7 @@ function guildWith(options: {
     },
     channels: { cache: { get: () => undefined } },
     members: {
-      fetch: async () => ({
+      fetch: async () => state.readFails ? Promise.reject(Object.assign(new Error("Discord nu raspunde"), { status: state.readFails })) : ({
         roles: memberRoles,
         timeout: async (durationMs: number | null) => { state.timeoutUntil = durationMs === null ? null : NOW + durationMs; },
         get communicationDisabledUntilTimestamp() { return state.timeoutUntil; },
@@ -91,6 +92,20 @@ function guildWith(options: {
   const adapted = adaptRaidGuild(guild, "g1", async () => null, undefined, () => NOW, async () => undefined);
   return { adapted, state };
 }
+
+test("daca membrul nu poate fi citit fiindca Discord nu raspunde, treapta se reia, nu se sare la ban", async () => {
+  const setup = guildWith({ roles: [{ id: "role-muted", name: "Muted", position: 2 }], member: { readFails: 503 } });
+  for (const step of ["mute", "timeout"] as const) {
+    const { applied, temporary } = await setup.adapted.applySanction("raider", step, 60_000, "raid");
+    assert.deepEqual([applied, temporary], [false, true]);
+  }
+});
+
+test("un membru plecat de pe server este tratat ca negasit, nu ca o eroare trecatoare", async () => {
+  const setup = guildWith({ member: { readFails: 404 } });
+  const { applied, temporary } = await setup.adapted.applySanction("raider", "timeout", 60_000, "raid");
+  assert.deepEqual([applied, temporary], [false, undefined]);
+});
 
 test("mute fara rol Muted NU este raportat ca aplicat, ca scara sa poata escalada (F-29)", async () => {
   const setup = guildWith({ roles: [] });

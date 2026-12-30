@@ -34,6 +34,7 @@ test("review-trend: un istoric indisponibil nu opreste comanda", async () => {
     now: () => NOW
   });
   assert.equal(result.review.totalReviews, 100, "raspunsul curent ramane valid fara istoric");
+  assert.equal(result.historyUnreadable, true, "istoricul necitit nu este prezentat drept istoric prea scurt");
 });
 
 test("review-trend: o esuare a scrierii snapshot-ului nu anuleaza raspunsul deja calculat", async () => {

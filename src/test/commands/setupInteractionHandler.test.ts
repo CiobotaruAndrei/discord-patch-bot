@@ -6,7 +6,7 @@ import type { ComponentCollector, MessageComponentInteraction } from "../../feat
 import { listOf, recordOf, textOf } from "../../shared/unknownValues.js";
 import { subscriptionTestDeps } from "../subscriptionTestKit.js";
 
-async function openSetup(canSend = true) {
+async function openSetup(canSend = true, failedEdits = 0) {
   const { deps, calls } = subscriptionTestDeps({ _id: "g1", dlcSubscribed: true, dlcChannelId: "c1" });
   const panels: Record<string, unknown>[] = [];
   const refused: unknown[] = [];
@@ -18,6 +18,7 @@ async function openSetup(canSend = true) {
     },
     stop: () => undefined
   };
+  let editsToFail = failedEdits;
   const show = (payload: unknown) => { panels.push(recordOf(payload)); };
   const command = attachSetup.buildCommandHandler({
     ...deps,
@@ -27,7 +28,10 @@ async function openSetup(canSend = true) {
     COLLECTOR_TIMEOUT_MS: 60_000,
     safeEdit: async (_interaction: unknown, payload: unknown) => {
       show(payload);
-      return { edit: async (next: unknown) => show(next), createMessageComponentCollector: () => collector };
+      return { edit: async (next: unknown) => {
+        if (recordOf(next).components && textOf(JSON.stringify(next)).includes('"disabled":true') && editsToFail-- > 0) throw new Error("Discord 503");
+        show(next);
+      }, createMessageComponentCollector: () => collector };
     }
   });
   await command.handle({
@@ -55,6 +59,16 @@ test("/setup porneste modulul ales in canalul ales, cu rolul lui", async () => {
   assert.deepEqual(written[0], { notificationRoleId: "r1" });
   assert.equal(written[1].notificationChannelId, "c2");
   assert.match(setup.shown(), /Update-uri automate activate/);
+});
+
+test("/setup porneste modulul chiar daca panoul nu poate arata ca lucreaza, iar butoanele raman bune", async () => {
+  const setup = await openSetup(true, 1);
+  await setup.press("modules", ["updates"]);
+  await setup.press("start");
+  assert.match(setup.shown(), /Update-uri automate activate/);
+  await setup.press("modules", ["updates"]);
+  await setup.press("stop");
+  assert.match(setup.shown(), /Update-uri oprite/);
 });
 
 test("/setup nu reporneste un modul deja pornit in acelasi canal, dar il poate opri", async () => {

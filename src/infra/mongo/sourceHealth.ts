@@ -1,6 +1,5 @@
 "use strict";
 
-import type { LoggerFunction } from "../../shared/logging.js";
 import type { SourceHealthDoc } from "../../sources/sourceHealth.js";
 
 interface CircuitBreakerModelLike {
@@ -11,7 +10,6 @@ type LoadSourceHealth = () => Promise<SourceHealthDoc[]>;
 
 interface SourceHealthContext {
   CircuitBreakerModel: CircuitBreakerModelLike;
-  logger: LoggerFunction;
 }
 
 function toSourceHealthDoc(value: unknown): SourceHealthDoc | null {
@@ -27,19 +25,13 @@ function toSourceHealthDoc(value: unknown): SourceHealthDoc | null {
 }
 
 export function createSourceHealth(context: SourceHealthContext) {
-  const { CircuitBreakerModel, logger } = context;
+  const { CircuitBreakerModel } = context;
 
   const loadSourceHealth: LoadSourceHealth = async () => {
-    try {
-      const raw = await CircuitBreakerModel.find({}).lean();
-      return Array.isArray(raw)
-        ? raw.map(toSourceHealthDoc).filter((doc) => doc !== null)
-        : [];
-    } catch (err) {
-      logger("WARN", "SOURCE_HEALTH", "Nu am putut citi starea circuit breaker-elor de surse",
-        err instanceof Error ? err.message : String(err));
-      return [];
-    }
+    const raw = await CircuitBreakerModel.find({}).lean();
+    return Array.isArray(raw)
+      ? raw.map(toSourceHealthDoc).filter((doc) => doc !== null)
+      : [];
   };
 
   return { loadSourceHealth };

@@ -19,6 +19,7 @@ function harness(options: {
   approvedStructure?: boolean;
   trustedBots?: string[];
   guildIds?: readonly string[];
+  settingsReadable?: () => boolean;
 } = {}) {
   const model = raidIncidentStore();
   const incidents = createRaidIncidentRepository(model);
@@ -46,7 +47,7 @@ function harness(options: {
   const runtime = createAntiRaidRuntime({
     guildLanguages,
     RaidIncidentModel: model,
-    readGuildSettings: async () => ({ antiRaidTrustedBotIds: options.trustedBots ?? [], antiRaidThresholds: options.thresholds ?? null, antiRaidEnabled: options.enabled !== false, antiRaidDryRunEnabled: options.dryRun === true }),
+    readGuildSettings: async () => options.settingsReadable?.() === false ? Promise.reject(new Error("baza de date nu raspunde")) : ({ antiRaidTrustedBotIds: options.trustedBots ?? [], antiRaidThresholds: options.thresholds ?? null, antiRaidEnabled: options.enabled !== false, antiRaidDryRunEnabled: options.dryRun === true }),
     isGuildOwner: async (_guildId, actorId) => options.ownerId === actorId,
     consumeStructureApproval: async () => {
       approvalChecks += 1;
@@ -80,6 +81,17 @@ function message(overrides: Record<string, unknown> = {}) {
     ...overrides
   };
 }
+
+test("setarile citite pe sarite nu transforma simularea in sanctiuni reale si nu acuza un bot de incredere", async () => {
+  for (const [dryRun, trustedBots] of [[true, []], [false, ["u1"]]] as const) {
+    for (let failing = 0; failing < 12; failing += 1) {
+      let reads = 0;
+      const setup = harness({ dryRun, enabled: !dryRun, trustedBots: [...trustedBots], settingsReadable: () => { reads += 1; return reads !== failing; } });
+      for (let second = 0; second < 5; second += 1) await setup.runtime.observeMessage("g1", message({ bot: !dryRun, at: T0 + second * 1_000 }));
+      assert.deepEqual(setup.sanctions, [], `citirea ${failing} a esuat`);
+    }
+  }
+});
 
 test("un mesaj obisnuit nu deschide niciun incident", async () => {
   const setup = harness();
