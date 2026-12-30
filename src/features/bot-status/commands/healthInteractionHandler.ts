@@ -12,7 +12,6 @@ import type {
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import type { RedisStatus } from "../../../infra/redis/redisClient.js";
 
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { type DeferredText, msg, tr } from "../../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption, PartialInteractionGuildRef> & AlwaysReplies & {
@@ -156,17 +155,3 @@ export default {
   buildHealthEmbed,
   formatUptime
 };
-
-export const HEALTH_HANDLER_KEYS = [
-  "GuildModel",
-  "MessageFlags",
-  "enforceCooldown",
-  "getCacheSizes",
-  "logger",
-  "redis",
-  "safeDefer",
-  "safeEdit",
-  "startCommandLog"
-] as const;
-
-export type HealthKeysProof = Proven<ExactKeys<Parameters<typeof buildHealthCommandHandler>[0], typeof HEALTH_HANDLER_KEYS>>;

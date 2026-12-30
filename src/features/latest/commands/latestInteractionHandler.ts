@@ -18,7 +18,6 @@ import { createLatestUpdatesHandler } from "./latestUpdatesHandler.js";
 import { createLatestDealsHandler } from "./latestDealsHandler.js";
 import { createLatestSingleHandler } from "./latestSingleHandler.js";
 import { createPriceSearchHandler } from "./priceSearchHandler.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { refusal } from "../../../shared/commandReply.js";
 
@@ -55,7 +54,6 @@ function createLatestInteractionHandler(deps: LatestContextDeps) {
 function isLatestCommand(interaction: unknown): boolean {
   return matchesGuildCommand(interaction, "latest");
 }
-
 
 function buildLatestCommandHandler(target: LatestContext) {
   const handlers = createLatestInteractionHandler({
@@ -102,41 +100,3 @@ function buildLatestCommandHandler(target: LatestContext) {
 }
 
 export default { buildCommandHandler: buildLatestCommandHandler };
-
-export const LATEST_HANDLER_KEYS = [
-  "DEFAULT_CURRENCY",
-  "ITEMS_PER_PAGE",
-  "MAX_DEALS",
-  "buildDealEmbed",
-  "buildSteamPriceEmbed",
-  "buildUpdateEmbed",
-  "cache",
-  "dealPassesFilters",
-  "enforceCooldown",
-  "enrichDealData",
-  "executeFetchWithCircuitBreaker",
-  "extractSteamOfferEndDate",
-  "fetchDeals",
-  "findSteamGame",
-  "fetchSteamPriceDetails",
-  "findGameAndSuggestion",
-  "getDealsCacheData",
-  "getGuildSettings",
-  "getLatestForAllGames",
-  "getSystemTimes",
-  "getUpdatesCacheData",
-  "handlePagination",
-  "loadFetchSnapshot",
-  "logger",
-  "safeDefer",
-  "safeEdit",
-  "saveSystemTime",
-  "setDealsCache",
-  "setUpdatesCache",
-  "smoothTime",
-  "startCommandLog",
-  "decodePendingDiscountSnapshot",
-  "decodeUpdateFetchSnapshot"
-] as const;
-
-export type LatestKeysProof = Proven<ExactKeys<Parameters<typeof buildLatestCommandHandler>[0], typeof LATEST_HANDLER_KEYS>>;

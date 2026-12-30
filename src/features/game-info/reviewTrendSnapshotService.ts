@@ -4,7 +4,6 @@ import type { LoggerFunction } from "../../shared/logging.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SteamReviewData } from "../../sources/sourceTypes.js";
 import type { ReviewSnapshot } from "./reviewTrendAnalysis.js";
-import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 interface ReviewTrendLeanDoc {
   appId?: string;
@@ -127,14 +126,6 @@ export function createReviewTrendSnapshotService(deps: ReviewTrendSnapshotDeps) 
 
   return { recordReviewTrendSnapshot, readReviewTrendHistory, refreshReviewTrendSnapshots };
 }
-export const REVIEW_TREND_KEYS = [
-  "ReviewTrendSnapshotModel",
-  "fetchSteamReviewData",
-  "logger"
-] as const;
-
-export type ReviewTrendKeysProof = Proven<ExactKeys<Parameters<typeof createReviewTrendSnapshotService>[0], typeof REVIEW_TREND_KEYS>>;
-
 export function reviewTrendPeriodicCheck({ refreshReviewTrendSnapshots }: Pick<ReturnType<typeof createReviewTrendSnapshotService>, "refreshReviewTrendSnapshots">): PeriodicCheck {
   return { label: "refreshReviewTrendSnapshots", minIntervalMs: HOURLY_CHECK_MS, run: ({ games, shouldAbort }) => refreshReviewTrendSnapshots(games, shouldAbort) };
 }

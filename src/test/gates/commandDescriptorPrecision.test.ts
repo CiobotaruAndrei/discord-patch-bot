@@ -11,24 +11,6 @@ const descriptors = fs.readFileSync(
 );
 const registry = fs.readFileSync(path.join(srcRoot, "features", "command-registry", "commandRegistry.ts"), "utf8");
 
-test("descriptorul isi pastreaza domeniul in tip, nu il pierde printr-un cast", () => {
-  assert.match(
-    descriptors,
-    /export interface CommandHandlerDescriptor<D extends CommandHandlerDomain[^>]*> \{/,
-    "descriptorul e generic pe domeniu; altfel `build` primeste serviciile complete si orice handler poate " +
-      "atinge orice dependenta, indiferent ce declara domeniul lui"
-  );
-  assert.match(
-    descriptors,
-    /build\(context: CommandDomainDeps\[D\]\): InteractionRoute;/,
-    "semnatura lui build trebuie sa fie cea ingusta a domeniului, nu contextul global"
-  );
-  assert.ok(
-    !descriptors.includes("as CommandHandlerDescriptor[\"build\"]"),
-    "castul din `define` era exact locul unde se pierdea precizia castigata de `CommandDomainDeps`"
-  );
-});
-
 test("nu mai exista un ambalaj identitate intre descriptor si apel", () => {
   assert.ok(
     !descriptors.includes("buildNarrowCommandHandler"),
@@ -57,13 +39,13 @@ test("compozitia comenzilor e impartita pe domenii, nu o singura lista care le s
     assert.ok(importate.length > 0, `${name} nu importa niciun handler`);
     assert.ok(
       !text.includes("CommandAppServices"),
-      `${name} nu are voie sa vada serviciile complete; primeste define, care ii da doar dependintele domeniului`
+      `${name} nu are voie sa vada serviciile complete; fiecare comanda isi ia doar dependintele declarate, prin buildFromServices`
     );
   }
 
   assert.ok(
     !descriptors.match(/^import attach\w+ from/m),
-    "fisierul central nu mai importa handlere; el tine doar tipurile si `define`"
+    "fisierul central nu mai importa handlere; el tine doar tipul descriptorului si ordinea"
   );
 });
 
@@ -91,11 +73,11 @@ test("ordinea de dispatch ramane o constrangere explicita, nu un accident de ase
 
   const central = fs.readFileSync(path.join(srcRoot, "features", "command-registry", "commandHandlerDescriptors.ts"), "utf8");
   assert.ok(
-    central.indexOf("routingLeadingDescriptors(define)") < central.indexOf("coreDescriptors(define)"),
+    central.indexOf("...routingLeadingDescriptors()") < central.indexOf("...coreDescriptors()"),
     "pozitia capetelor de rutare trebuie sa se vada in compozitie, nu sa depinda de ordinea din interiorul unui modul"
   );
   assert.ok(
-    central.indexOf("routingTrailingDescriptors(define)") > central.indexOf("gamesDescriptors(define)"),
+    central.indexOf("...routingTrailingDescriptors()") > central.indexOf("...gamesDescriptors()"),
     "capatul de inchidere sta dupa toate domeniile"
   );
 });

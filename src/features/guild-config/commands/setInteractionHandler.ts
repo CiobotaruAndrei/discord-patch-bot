@@ -17,7 +17,6 @@ import { saveDiscountFilters } from "../../subscriptions/subscriptionStateReposi
 import { SET_PLAN_SUBCOMMANDS, buildSetUpdatePlan } from "./setUpdatePlan.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { isSecuritySetSubcommand } from "../../command-catalog/securitySubcommands.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
@@ -113,14 +112,3 @@ function buildSetCommandHandler(target: SetContext) {
 }
 
 export default { buildCommandHandler: buildSetCommandHandler };
-
-export const SET_HANDLER_KEYS = [
-  "GuildModel",
-  "SUPPORTED_CURRENCIES",
-  "getGuildSettings",
-  "logger",
-  "safeDefer",
-  "safeEdit"
-] as const;
-
-export type SetKeysProof = Proven<ExactKeys<Parameters<typeof buildSetCommandHandler>[0], typeof SET_HANDLER_KEYS>>;

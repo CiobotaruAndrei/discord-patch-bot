@@ -18,7 +18,6 @@ import {
 } from "../playerCountTimeAnalysis.js";
 import { PLAYER_COUNT_SNAPSHOT_FRESH_MS } from "../../game-info/commands/gameInfoLookupService.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { currentLanguage, tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { refusal } from "../../../shared/commandReply.js";
@@ -229,18 +228,3 @@ function buildPlayerCountAnalyticsHandler(target: PlayerCountAnalyticsDeps) {
 }
 
 export default { createPlayerCountAnalyticsHandler, buildCommandHandler: buildPlayerCountAnalyticsHandler };
-
-export const PLAYER_COUNT_HANDLER_KEYS = [
-  "enforceCooldown",
-  "fetchSteamCurrentPlayers",
-  "findGameAndSuggestion",
-  "getGuildSettings",
-  "readPlayerCountEndpoints",
-  "readPlayerCountHistory",
-  "readPlayerCountRecords",
-  "readPlayerCountSnapshots",
-  "safeDefer",
-  "safeEdit"
-] as const;
-
-export type PlayerCountKeysProof = Proven<ExactKeys<Parameters<typeof buildPlayerCountAnalyticsHandler>[0], typeof PLAYER_COUNT_HANDLER_KEYS>>;

@@ -30,7 +30,6 @@ import {
   type AuditBatchPage,
   type AuditBatchScheduler
 } from "../auditLogBatchDelivery.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { refusal } from "../../../shared/commandReply.js";
@@ -45,15 +44,13 @@ interface AuditLogDeps {
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
-  scheduleAuditBatch?: AuditBatchScheduler;
-  auditBatchIntervalMs?: number;
 }
 
 type AuditLogContext = AuditLogDeps;
 
 const BATCH_SIZE = 25;
 const MAX_BATCHES = 7;
-const DEFAULT_BATCH_INTERVAL_MS = 120000;
+const BATCH_INTERVAL_MS = 120000;
 
 const STOP_MESSAGES = {
   "no-follow-up": "Livrarea audit-log s-a oprit: follow-up indisponibil",
@@ -71,13 +68,8 @@ function offsetFromInteraction(interaction: DiscordInteraction): number {
   return Math.max(0, raw);
 }
 
-function createAuditLogInteractionHandler(deps: AuditLogDeps) {
+function createAuditLogInteractionHandler(deps: AuditLogDeps, scheduleAuditBatch: AuditBatchScheduler = defaultAuditBatchScheduler) {
   const { GuildAuditLogModel, safeDefer, safeEdit } = deps;
-  const scheduleAuditBatch = deps.scheduleAuditBatch ?? defaultAuditBatchScheduler;
-  const configuredBatchInterval = typeof deps.auditBatchIntervalMs === "number"
-    ? deps.auditBatchIntervalMs
-    : DEFAULT_BATCH_INTERVAL_MS;
-  const batchIntervalMs = Math.max(1, configuredBatchInterval);
   const activeDeliveries = new Map<string | DiscordInteraction, AuditBatchDelivery>();
 
   function deliveryKey(interaction: DiscordInteraction): string | DiscordInteraction {
@@ -124,7 +116,7 @@ function createAuditLogInteractionHandler(deps: AuditLogDeps) {
       header: tr`Interval ${range.label}`,
       batchSize: BATCH_SIZE,
       maxBatches: MAX_BATCHES,
-      intervalMs: batchIntervalMs,
+      intervalMs: BATCH_INTERVAL_MS,
       fetchPage: pageLoader(guildId, range, isCommand(interaction, "bot-log")),
       sendInitial: content => safeEdit(interaction, payloadOf(content)),
       sendFollowUp: typeof followUp === "function" ? content => followUp.call(interaction, payloadOf(content)) : null,
@@ -186,15 +178,3 @@ export default {
   serverLogLines,
   buildCommandHandler: buildAuditLogCommandHandler
 };
-
-export const AUDIT_LOG_HANDLER_KEYS = [
-  "GuildAuditLogModel",
-  "MessageFlags",
-  "auditBatchIntervalMs",
-  "logger",
-  "safeDefer",
-  "safeEdit",
-  "scheduleAuditBatch"
-] as const;
-
-export type AuditLogKeysProof = Proven<ExactKeys<Parameters<typeof buildAuditLogCommandHandler>[0], typeof AUDIT_LOG_HANDLER_KEYS>>;

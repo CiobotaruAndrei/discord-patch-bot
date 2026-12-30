@@ -29,7 +29,6 @@ import { isRecord, numberOrNull, recordOf, textOrNull } from "../../../shared/un
 import { protectedResourceLines } from "./protectedResourceMessages.js";
 import { deferEphemeralResponder, type EphemeralResponder } from "../../command-presentation/ephemeralResponder.js";
 import { sendTextPages } from "../../../shared/textPagination.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { isGuildOwnerOrGlobalCode } from "../../admin-access/adminAccessResolver.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
@@ -334,7 +333,3 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
 }
 
 export default { buildCommandHandler };
-
-export const PROTECTED_RESOURCE_HANDLER_KEYS = ["ProtectedResourceModel", "logger"] as const;
-
-export type ProtectedResourceKeysProof = Proven<ExactKeys<Parameters<typeof buildCommandHandler>[0], typeof PROTECTED_RESOURCE_HANDLER_KEYS>>;

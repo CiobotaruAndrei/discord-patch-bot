@@ -24,7 +24,6 @@ import { createModerationStore } from "../moderationStore.js";
 import { asyncMethodOf } from "../../../shared/objectMethods.js";
 import { memberOf } from "../../../shared/unknownValues.js";
 import { errorDetail, errorMessage } from "../../../shared/errors.js";
-import type { ExactKeys, Proven } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import type { GuildLanguageRunner } from "../../../shared/language/guildLanguage.js";
@@ -242,9 +241,3 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
 }
 
 export default { buildCommandHandler };
-
-export const MODERATION_APPEAL_HANDLER_KEYS = [
-  "GuildModel", "GuildModerationModel", "ModerationCaseModel", "MessageFlags", "getGuildSettings", "guildLanguages", "logger"
-] as const;
-
-export type ModerationAppealKeysProof = Proven<ExactKeys<AppealDeps, typeof MODERATION_APPEAL_HANDLER_KEYS>>;

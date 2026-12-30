@@ -10,7 +10,6 @@ import { buildYouTubeCommandDefinitions } from "./youtubeCommandDefinitions.js";
 import { buildModerationCommandDefinitions } from "./moderationCommandDefinitions.js";
 import { limitCommandOptions } from "./commandOptionLimits.js";
 import { addEnglishLocalizations } from "./slashLocalizations.js";
-import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 interface SlashCommandContext {
   SlashCommandBuilder: typeof import("discord.js").SlashCommandBuilder;
@@ -84,15 +83,3 @@ function createSlashCommandDefinitions(deps: SlashCommandDefinitionsDeps): Slash
 const slashCommandDefinitions = { createSlashCommandDefinitions };
 
 export default slashCommandDefinitions;
-
-export const SLASH_DEFINITIONS_KEYS = [
-  "PermissionsBitField",
-  "REST",
-  "Routes",
-  "SUPPORTED_CURRENCIES",
-  "SlashCommandBuilder",
-  "env",
-  "logger"
-] as const;
-
-export type SlashDefinitionsKeysProof = Proven<ExactKeys<Parameters<typeof createSlashCommandDefinitions>[0], typeof SLASH_DEFINITIONS_KEYS>>;

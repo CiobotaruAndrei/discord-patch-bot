@@ -11,7 +11,6 @@ import {
   MAX_PERSONAL_PRICE_ALERTS, createPersonalPriceAlertRepository, watchedGameKey,
   type PersonalPriceAlert, type PersonalPriceAlertModelLike, type WatchedGame
 } from "../personalPriceAlertRepository.js";
-import type { ExactKeys, Proven } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { currentLanguage, inLanguage, tr } from "../../../shared/language/botLanguage.js";
 import type { DiscordReplyPayload } from "../../command-routing/discordInteractionPorts.js";
@@ -154,10 +153,3 @@ function buildCommandHandler(deps: PersonalPriceAlertDeps): CommandHandler<Perso
 }
 
 export default { buildCommandHandler };
-
-export const PERSONAL_PRICE_ALERT_HANDLER_KEYS = [
-  "DEFAULT_CURRENCY", "PersonalPriceAlertModel", "enforceCooldown", "findSteamGame", "formatPrice",
-  "getGuildSettings", "safeDefer", "safeEdit"
-] as const;
-
-export type PersonalPriceAlertKeysProof = Proven<ExactKeys<PersonalPriceAlertDeps, typeof PERSONAL_PRICE_ALERT_HANDLER_KEYS>>;

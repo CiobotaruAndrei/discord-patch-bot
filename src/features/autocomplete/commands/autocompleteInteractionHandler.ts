@@ -21,7 +21,6 @@ import { contestableServerChoices } from "../../moderation/contestableSanctions.
 import { createModerationCaseRepository, type ModerationCaseModelLike } from "../../moderation/moderationCaseRepository.js";
 import { createPersonalPriceAlertRepository, type PersonalPriceAlertModelLike } from "../../personal-alerts/personalPriceAlertRepository.js";
 import { NOTIFICATION_TEMPLATE_SPECS } from "../../notification-templates/templateCatalog.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 
 type FocusedOption = { name?: string; value?: unknown };
 type DiscordInteraction = {
@@ -166,12 +165,3 @@ function buildAutocompleteCommandHandler(target: AutocompleteContext) {
 }
 
 export default { buildCommandHandler: buildAutocompleteCommandHandler };
-
-export const AUTOCOMPLETE_HANDLER_KEYS = [
-  "ModerationCaseModel",
-  "PersonalPriceAlertModel",
-  "getGuildSettings",
-  "logger"
-] as const;
-
-export type AutocompleteKeysProof = Proven<ExactKeys<Parameters<typeof buildAutocompleteCommandHandler>[0], typeof AUTOCOMPLETE_HANDLER_KEYS>>;

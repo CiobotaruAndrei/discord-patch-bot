@@ -1,11 +1,6 @@
-import { HELP_HANDLER_KEYS } from "../../command-help/commands/helpInteractionHandler.js";
-import { LATEST_HANDLER_KEYS } from "../../latest/commands/latestInteractionHandler.js";
-import { REPORT_HANDLER_KEYS } from "../../feedback/commands/reportInteractionHandler.js";
-import { SIMPLE_HANDLER_KEYS } from "../../bot-status/commands/simpleCommandsHandler.js";
-import { STATUS_HANDLER_KEYS } from "../../bot-status/commands/statusInteractionHandler.js";
-import { SUGGEST_COMMAND_HANDLER_KEYS } from "../../admin-records/commands/suggestCommandInteractionHandler.js";
 import { chatInputRoute } from "../../command-routing/commandHandler.js";
-import type { DefineDescriptor, AnyCommandHandlerDescriptor } from "../commandHandlerDescriptors.js";
+import type { CommandHandlerDescriptor } from "../commandHandlerDescriptors.js";
+import { buildFromServices } from "../../../shared/serviceComposition.js";
 import attachHelpInteractionHandler from "../../command-help/commands/helpInteractionHandler.js";
 import attachLatestInteractionHandler from "../../latest/commands/latestInteractionHandler.js";
 import attachReportInteractionHandler from "../../feedback/commands/reportInteractionHandler.js";
@@ -13,16 +8,13 @@ import attachSimpleCommandsHandler from "../../bot-status/commands/simpleCommand
 import attachStatusInteractionHandler from "../../bot-status/commands/statusInteractionHandler.js";
 import attachSuggestCommandInteractionHandler from "../../admin-records/commands/suggestCommandInteractionHandler.js";
 
-
-export function coreDescriptors(
-  define: DefineDescriptor
-): readonly AnyCommandHandlerDescriptor[] {
+export function coreDescriptors(): readonly CommandHandlerDescriptor[] {
   return [
-    define({ id: "suggest-command", needs: SUGGEST_COMMAND_HANDLER_KEYS, domain: "core", build: context => chatInputRoute(attachSuggestCommandInteractionHandler.buildCommandHandler(context)) }),
-    define({ id: "report", needs: REPORT_HANDLER_KEYS, domain: "core", build: context => chatInputRoute(attachReportInteractionHandler.buildCommandHandler(context)) }),
-    define({ id: "status", needs: STATUS_HANDLER_KEYS, domain: "core", build: context => chatInputRoute(attachStatusInteractionHandler.buildCommandHandler(context)) }),
-    define({ id: "latest", needs: LATEST_HANDLER_KEYS, domain: "core", build: context => chatInputRoute(attachLatestInteractionHandler.buildCommandHandler(context)) }),
-    define({ id: "simple", needs: SIMPLE_HANDLER_KEYS, domain: "core", build: context => chatInputRoute(attachSimpleCommandsHandler.buildCommandHandler(context)) }),
-    define({ id: "help", needs: HELP_HANDLER_KEYS, domain: "core", build: context => chatInputRoute(attachHelpInteractionHandler.buildCommandHandler(context)) }),
+    { id: "suggest-command", domain: "core", build: services => chatInputRoute(buildFromServices(attachSuggestCommandInteractionHandler.buildCommandHandler, services)) },
+    { id: "report", domain: "core", build: services => chatInputRoute(buildFromServices(attachReportInteractionHandler.buildCommandHandler, services)) },
+    { id: "status", domain: "core", build: services => chatInputRoute(buildFromServices(attachStatusInteractionHandler.buildCommandHandler, services)) },
+    { id: "latest", domain: "core", build: services => chatInputRoute(buildFromServices(attachLatestInteractionHandler.buildCommandHandler, services)) },
+    { id: "simple", domain: "core", build: services => chatInputRoute(buildFromServices(attachSimpleCommandsHandler.buildCommandHandler, services)) },
+    { id: "help", domain: "core", build: services => chatInputRoute(buildFromServices(attachHelpInteractionHandler.buildCommandHandler, services)) },
   ];
 }

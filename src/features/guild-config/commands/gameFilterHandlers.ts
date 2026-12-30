@@ -18,7 +18,6 @@ import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 
 import { findGameByKey, findGameByName } from "../../../config/gameCatalog.js";
 import { updatedDocument } from "../../../shared/persistenceOutcome.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
@@ -173,14 +172,3 @@ function buildGameFilterCommandHandler(target: GameFilterContext) {
 }
 
 export default { createGameFilterInteractionHandlers, buildCommandHandler: buildGameFilterCommandHandler };
-
-export const GAME_FILTER_HANDLER_KEYS = [
-  "GuildModel",
-  "MessageFlags",
-  "getGuildSettings",
-  "logger",
-  "safeDefer",
-  "safeEdit"
-] as const;
-
-export type GameFilterKeysProof = Proven<ExactKeys<Parameters<typeof buildGameFilterCommandHandler>[0], typeof GAME_FILTER_HANDLER_KEYS>>;

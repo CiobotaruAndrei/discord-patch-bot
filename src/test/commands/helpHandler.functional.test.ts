@@ -61,8 +61,8 @@ test("help handler installer intercepts only /help", async () => {
   const delegated: string[] = [];
   const context = {
     MessageFlags: { Ephemeral: 64 },
-    logger: () => undefined,
-    buildHelpEmbed: () => ({ title: "Help" })
+    EmbedBuilder: CapturingEmbedBuilder,
+    COLORS: { DARK: 0 }
   };
   const runtime = {
     handleInteraction: routeThrough(helpHandler.buildCommandHandler(context), async handledInteraction => {
@@ -77,7 +77,8 @@ test("help handler installer intercepts only /help", async () => {
     isChatInputCommand: () => true,
     reply: async () => undefined
   }, []);
-  assert.deepEqual(replies, [{ embeds: [{ title: "Help" }] }]);
+  assert.equal(replies.length, 1);
+  assert.ok(valueAt(replies[0], "embeds", 0) instanceof CapturingEmbedBuilder);
   assert.deepEqual(delegated, ["latest"]);
   assert.equal(result, "delegated");
 });
@@ -117,7 +118,8 @@ test("/help care nu poate construi meniul da eroarea mai departe", async () => {
   const { interaction, replies } = makeHelpInteraction();
   const handler = helpHandler.buildCommandHandler({
     MessageFlags: { Ephemeral: 64 },
-    buildHelpEmbed: () => { throw new Error("meniu indisponibil"); }
+    EmbedBuilder: class extends CapturingEmbedBuilder { override setTitle(): never { throw new Error("meniu indisponibil"); } },
+    COLORS: { DARK: 0 }
   });
   await assert.rejects(async () => await handler.handle(interaction, []), /meniu indisponibil/);
   assert.equal(replies.length, 0);

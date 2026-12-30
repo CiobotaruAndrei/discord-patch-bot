@@ -27,7 +27,6 @@ import { closestTitleMatches } from "../../../shared/gameTitleMatching.js";
 
 import { incompleteStoresNote } from "../../discount-notifications/discountRebaseline.js";
 import { errorMessage } from "../../../shared/errors.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
@@ -215,22 +214,3 @@ export default {
   scoreDeal,
   buildCommandHandler: buildDealScoreCommandHandler
 };
-
-export const DEAL_SCORE_HANDLER_KEYS = [
-  "DEFAULT_CURRENCY",
-  "MessageFlags",
-  "enforceCooldown",
-  "fetchDeals",
-  "formatPrice",
-  "getDealsCacheData",
-  "getGuildSettings",
-  "logger",
-  "readDealPriceHistory",
-  "recordDealPriceSnapshots",
-  "safeDefer",
-  "safeEdit",
-  "setDealsCache",
-  "startCommandLog"
-] as const;
-
-export type DealScoreKeysProof = Proven<ExactKeys<Parameters<typeof buildDealScoreCommandHandler>[0], typeof DEAL_SCORE_HANDLER_KEYS>>;

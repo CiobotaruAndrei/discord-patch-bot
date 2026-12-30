@@ -26,7 +26,6 @@ import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 
 import { findGameByName } from "../../../config/gameCatalog.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
@@ -154,13 +153,3 @@ export default {
   buildPriceAlertUpsertPipeline,
   buildCommandHandler: buildPriceAlertCommandHandler
 };
-
-export const PRICE_ALERT_HANDLER_KEYS = [
-  "GuildModel",
-  "SUPPORTED_CURRENCIES",
-  "getGuildSettings",
-  "safeDefer",
-  "safeEdit"
-] as const;
-
-export type PriceAlertKeysProof = Proven<ExactKeys<Parameters<typeof buildPriceAlertCommandHandler>[0], typeof PRICE_ALERT_HANDLER_KEYS>>;

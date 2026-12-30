@@ -15,7 +15,6 @@ import { quoteUntrusted } from "../../../shared/discordText.js";
 import { adAttemptLines, adDecisionMessage, adDecisionNotice, adRequestButtons, adRequestLines, staleAdRequestMessage } from "./adProtectionMessages.js";
 import { deferEphemeralResponder } from "../../command-presentation/ephemeralResponder.js";
 import { sendTextPages } from "../../../shared/textPagination.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import type { DiscordReplyPayload } from "../../command-routing/discordInteractionPorts.js";
 import { isGuildOwnerOrGlobalCode } from "../../admin-access/adminAccessResolver.js";
 import { tr } from "../../../shared/language/botLanguage.js";
@@ -204,7 +203,3 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
 }
 
 export default { buildCommandHandler };
-
-export const AD_PROTECTION_HANDLER_KEYS = ["AdRequestModel", "AdAttemptModel", "getGuildSettings", "fetchAttachmentBytes", "logger"] as const;
-
-export type AdKeysProof = Proven<ExactKeys<Parameters<typeof buildCommandHandler>[0], typeof AD_PROTECTION_HANDLER_KEYS>>;

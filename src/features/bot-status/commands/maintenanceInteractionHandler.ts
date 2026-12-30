@@ -21,7 +21,6 @@ import { createFailureLog } from "../../../shared/failureLog.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { timeNow } from "../../../shared/clock.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { type DeferredText, msg, tr, translated } from "../../../shared/language/botLanguage.js";
 import { technicalText } from "../../../shared/language/operatorText.js";
 
@@ -239,21 +238,3 @@ export default {
   MAINTENANCE_MODULES,
   buildCommandHandler: buildMaintenanceCommandHandler
 };
-
-export const MAINTENANCE_HANDLER_KEYS = [
-  "ChannelLockRecoveryModel",
-  "GuildConfigBackupModel",
-  "GuildDeadLetterModel",
-  "GuildYoutubeErrorModel",
-  "NewAccountAlertDeliveryModel",
-  "NotificationOutboxModel",
-  "enforceCooldown",
-  "getGuildSettings",
-  "getOutboxPaused",
-  "logger",
-  "safeDefer",
-  "safeEdit",
-  "startCommandLog"
-] as const;
-
-export type MaintenanceKeysProof = Proven<ExactKeys<Parameters<typeof buildMaintenanceCommandHandler>[0], typeof MAINTENANCE_HANDLER_KEYS>>;

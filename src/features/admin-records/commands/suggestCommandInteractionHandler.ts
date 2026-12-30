@@ -23,7 +23,6 @@ import { escapeInlineText, inlineCode, formatUserReference, NO_MENTIONS } from "
 import { validateUserText } from "../../../shared/userTextPolicy.js";
 
 import defaultRequireGuildAdminModule from "../../admin-access/adminPermissionGuard.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { notice, refusal, success } from "../../../shared/commandReply.js";
@@ -160,16 +159,3 @@ export default {
   createSuggestCommandInteractionHandler,
   buildCommandHandler: buildSuggestCommandHandler
 };
-
-export const SUGGEST_COMMAND_HANDLER_KEYS = [
-  "GuildAuditLogModel",
-  "GuildSuggestedCommandModel",
-  "MessageFlags",
-  "enforceCooldown",
-  "logger",
-  "requireGuildAdmin",
-  "safeDefer",
-  "safeEdit"
-] as const;
-
-export type SuggestCommandKeysProof = Proven<ExactKeys<Parameters<typeof buildSuggestCommandHandler>[0], typeof SUGGEST_COMMAND_HANDLER_KEYS>>;

@@ -25,7 +25,6 @@ import {
 
 import type { SecurityLogEntry, SecurityLogSource } from "../securityLogModel.js";
 import type { SecurityStatusInput } from "../securityStatusModel.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { listServerAuditEntries } from "../../admin-records/auditLogRepository.js";
 import { createRaidIncidentRepository } from "../../anti-raid/antiRaidIncidentRepository.js";
 import { createPermissionRequestRepository } from "../../moderation-guard/permissionRequestRepository.js";
@@ -227,17 +226,3 @@ export function buildCommandHandler(context: SecurityOverviewContext) {
 }
 
 export default { buildCommandHandler };
-
-export const SECURITY_OVERVIEW_HANDLER_KEYS = [
-  "GuildAuditLogModel",
-  "RaidIncidentModel",
-  "PermissionRequestModel",
-  "ProtectedResourceModel",
-  "RaidSnapshotModel",
-  "AdRequestModel",
-  "AdAttemptModel",
-  "getGuildSettings",
-  "logger"
-] as const;
-
-export type OverviewKeysProof = Proven<ExactKeys<Parameters<typeof buildCommandHandler>[0], typeof SECURITY_OVERVIEW_HANDLER_KEYS>>;

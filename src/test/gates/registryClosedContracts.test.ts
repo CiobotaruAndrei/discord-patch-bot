@@ -86,7 +86,7 @@ const NOTIFICATION_SERVICES = [
   ["discount-notifications", "discountNotificationService.ts"]
 ] as const;
 
-test("CommandRegistryContext si SourceRegistryApi sunt contracte inchise, fara index signature", () => {
+test("RequiredCommandRegistry si SourceRegistryApi sunt contracte inchise, fara index signature", () => {
   assert.equal(commandContextClosed, true, "contextul registrului de comenzi expune doar cheile declarate");
   assert.equal(sourceApiClosed, true, "API-ul registrului de surse expune doar cheile declarate");
   assert.deepEqual(
@@ -105,11 +105,11 @@ test("DI-ul handler-elor e verificat de TypeScript, nu simulat printr-un Proxy p
   assert.deepEqual(phantom, [], "fara cast fantoma `{} as Dependencies`: un cast dintr-un obiect gol ascunde o dependinta lipsa de TypeScript");
   const build = findMember(descriptors, "CommandHandlerDescriptor", "build");
   assert.ok(build, "descriptorul declara build");
-  assert.equal(build?.params.length, 1, "build primeste exact contextul domeniului");
+  assert.equal(build?.params.length, 1, "build primeste serviciile, din care comanda isi ia doar ce declara");
   assert.equal(
     build?.params[0]?.type,
-    "CommandDomainDeps[D]",
-    "descriptorul e generic pe domeniu, deci build cere exact dependintele domeniului lui: ingustarea nu se mai pierde la granita"
+    "CommandAppServices",
+    "serviciile sunt tipate; buildFromServices verifica fiecare dependinta a comenzii fata de ele"
   );
   assert.equal(build?.returnType, "InteractionRoute", "build intoarce o ruta care ingusteaza Interaction din discord.js prin garzile bibliotecii");
 });

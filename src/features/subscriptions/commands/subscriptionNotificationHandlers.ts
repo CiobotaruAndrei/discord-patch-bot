@@ -11,7 +11,6 @@ import { createDigestSubscriptionFamily } from "./digestSubscriptionFamily.js";
 import { createDlcSubscriptionFamily } from "./dlcSubscriptionFamily.js";
 import { createPlayerCountSubscriptionFamily } from "./playerCountSubscriptionFamily.js";
 
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { protectionSubcommandOf } from "../../command-catalog/securitySubcommands.js";
 
 export function createSubscriptionFamilies(deps: SubscriptionInteractionDeps) {
@@ -31,7 +30,6 @@ function createSubscriptionInteractionHandlers(deps: SubscriptionInteractionDeps
 export function isSubscriptionStartStop(interaction: unknown): boolean {
   return matchesGuildCommand(interaction, "start", "stop") && protectionSubcommandOf(receivedSubcommand(interaction)) === null;
 }
-
 
 function buildSubscriptionCommandHandler(target: SubscriptionContext) {
   const handlers = createSubscriptionInteractionHandlers({
@@ -71,30 +69,3 @@ function buildSubscriptionCommandHandler(target: SubscriptionContext) {
 }
 
 export default { createSubscriptionInteractionHandlers, buildCommandHandler: buildSubscriptionCommandHandler };
-
-export const SUBSCRIPTION_HANDLER_KEYS = [
-  "DEALS_HISTORY_LIMIT",
-  "DEFAULT_CURRENCY",
-  "GuildModel",
-  "PlayerCountWatchModel",
-  "OP_UPDATE_OPTS",
-  "canSendEmbeds",
-  "dealHash",
-  "fetchDeals",
-  "fetchSteamCurrentPlayers",
-  "formatUserError",
-  "getGuildSettings",
-  "getLatestForAllGames",
-  "listMissingChannelPerms",
-  "logger",
-  "makeActivationId",
-  "missingChannelPermsMessage",
-  "safeDefer",
-  "safeEdit",
-  "seedBaselineDlc",
-  "seedSeenDiscounts",
-  "seedSeenUpdates",
-  "setDealsCache"
-] as const;
-
-export type SubscriptionKeysProof = Proven<ExactKeys<Parameters<typeof buildSubscriptionCommandHandler>[0], typeof SUBSCRIPTION_HANDLER_KEYS>>;

@@ -15,7 +15,6 @@ import { MAX_ALIASES_PER_GAME, MAX_TOTAL_GAME_ALIASES, aliasOwner, countTotalGam
 import { validateUserText } from "../../../shared/userTextPolicy.js";
 import { addGameAlias, removeGameAlias, type GameAliasGuildModel } from "../gameAliasRepository.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { refusal, success } from "../../../shared/commandReply.js";
@@ -133,14 +132,3 @@ function buildCoverageAliasHandler(target: CoverageAliasDeps) {
 }
 
 export default { createCoverageAliasHandler, buildCommandHandler: buildCoverageAliasHandler };
-
-export const COVERAGE_ALIAS_HANDLER_KEYS = [
-  "GuildModel",
-  "findGameAndSuggestion",
-  "getGuildSettings",
-  "handlePagination",
-  "safeDefer",
-  "safeEdit"
-] as const;
-
-export type CoverageAliasKeysProof = Proven<ExactKeys<Parameters<typeof buildCoverageAliasHandler>[0], typeof COVERAGE_ALIAS_HANDLER_KEYS>>;

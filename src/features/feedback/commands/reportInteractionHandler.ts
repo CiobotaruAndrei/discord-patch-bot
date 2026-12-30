@@ -23,7 +23,6 @@ import { errorDetail } from "../../../shared/errors.js";
 import { containsExternalLink } from "../../moderation/moderationInputPolicy.js";
 
 import { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } from "discord.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr, type TextPerLanguage } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { failureText, refusal, success } from "../../../shared/commandReply.js";
@@ -251,22 +250,3 @@ function buildReportCommandHandler(target: ReportDeclaredKeysDeps) {
 }
 
 export default { createReportInteractionHandler, buildCommandHandler: buildReportCommandHandler };
-
-export const REPORT_HANDLER_KEYS = [
-  "MessageFlags",
-  "adminAlert",
-  "enforceCooldown",
-  "findGameAndSuggestion",
-  "handlePagination",
-  "listBugs",
-  "listComplaints",
-  "logger",
-  "removeBug",
-  "removeComplaint",
-  "safeDefer",
-  "safeEdit",
-  "saveBug",
-  "saveComplaint"
-] as const;
-
-export type ReportKeysProof = Proven<ExactKeys<Parameters<typeof buildReportCommandHandler>[0], typeof REPORT_HANDLER_KEYS>>;

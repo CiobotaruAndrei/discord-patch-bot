@@ -17,47 +17,24 @@ import { reportingFailures } from "../command-routing/commandFailure.js";
 import type { MaybePromise } from "../../shared/concurrentWork.js";
 type GuildGameFilter = Pick<GuildSettings, "enabledGames">;
 
-interface CommandRegistryContext {
-  cleanCache?: () => void;
-  getCacheSizes?: () => CommandCacheSizes;
-  setGlobalCacheTtl?: (ms: number) => void;
-  setUpdatesCache?: (data: FetchResult[] | null) => void;
-  setDealsCache?: (currency: unknown, data: DealInfo[]) => void;
-  periodicChecks?: readonly PeriodicCheck[];
-  drainOutbox?: (client: OutboxDiscordClient, shouldAbort?: () => boolean) => MaybePromise<DrainOutboxResult>;
-  buildOptimizedGameList?: <G extends { key: string }>(allGames: readonly G[], subscribedGuilds: readonly GuildGameFilter[]) => readonly G[];
-  registerSlashCommands?: (token: string, clientId: string) => Promise<void>;
-  buildSlashCommandDefinitions?: () => SlashCommandJson[];
-  handleInteraction?: (interaction: Interaction, games: readonly CommandGame[]) => Promise<unknown>;
-  buildHelpEmbed?: () => HelpEmbed;
-  findGameAndSuggestion?: (input: string, games: readonly GameConfig[]) => FindGameResult;
-  getFindGameCacheSize?: () => number;
-  clearFindGameCache?: () => void;
-  formatUserError?: (err: unknown, fallback: string, code?: string) => string;
-  canSendEmbeds?: (channel: unknown, botId: string) => boolean;
-}
-
-type RequiredCommandRegistryKey =
-  | "cleanCache"
-  | "getCacheSizes"
-  | "setGlobalCacheTtl"
-  | "setUpdatesCache"
-  | "setDealsCache"
-  | "periodicChecks"
-  | "drainOutbox"
-  | "buildOptimizedGameList"
-  | "registerSlashCommands"
-  | "buildSlashCommandDefinitions"
-  | "handleInteraction"
-  | "buildHelpEmbed"
-  | "findGameAndSuggestion"
-  | "getFindGameCacheSize"
-  | "clearFindGameCache"
-  | "formatUserError"
-  | "canSendEmbeds";
-
 type RequiredCommandRegistry = {
-  [K in RequiredCommandRegistryKey]: NonNullable<CommandRegistryContext[K]>;
+  cleanCache: () => void;
+  getCacheSizes: () => CommandCacheSizes;
+  setGlobalCacheTtl: (ms: number) => void;
+  setUpdatesCache: (data: FetchResult[] | null) => void;
+  setDealsCache: (currency: unknown, data: DealInfo[]) => void;
+  periodicChecks: readonly PeriodicCheck[];
+  drainOutbox: (client: OutboxDiscordClient, shouldAbort?: () => boolean) => MaybePromise<DrainOutboxResult>;
+  buildOptimizedGameList: <G extends { key: string }>(allGames: readonly G[], subscribedGuilds: readonly GuildGameFilter[]) => readonly G[];
+  registerSlashCommands: (token: string, clientId: string) => Promise<void>;
+  buildSlashCommandDefinitions: () => SlashCommandJson[];
+  handleInteraction: (interaction: Interaction, games: readonly CommandGame[]) => Promise<unknown>;
+  buildHelpEmbed: () => HelpEmbed;
+  findGameAndSuggestion: (input: string, games: readonly GameConfig[]) => FindGameResult;
+  getFindGameCacheSize: () => number;
+  clearFindGameCache: () => void;
+  formatUserError: (err: unknown, fallback: string, code?: string) => string;
+  canSendEmbeds: (channel: unknown, botId: string) => boolean;
 };
 
 import { mergeGuildGameAliases } from "../guild-config/gameAliasService.js";
@@ -76,7 +53,7 @@ function buildCommandHandlerList(ctx: CommandAppServices): { commandHandlers: In
   const descriptors = createCommandHandlerDescriptors();
   const built = descriptors.map(descriptor => ({
     descriptor,
-    handler: descriptor.id === "help" ? chatInputRoute(helpCommand) : descriptor.buildFrom(ctx)
+    handler: descriptor.id === "help" ? chatInputRoute(helpCommand) : descriptor.build(ctx)
   }));
   const commandHandlers: InteractionRoute[] = built.map(entry => reportingFailures(entry.handler, ctx));
   const commandOwners: CommandOwnerCandidate[] = built.map(entry => ({
