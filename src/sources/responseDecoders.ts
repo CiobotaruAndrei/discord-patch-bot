@@ -117,7 +117,7 @@ export interface EpicStoreElement {
 }
 
 export interface EpicGraphqlResponse {
-  data?: { Catalog?: { searchStore?: { elements?: EpicStoreElement[] | null } | null } | null } | null;
+  data?: { Catalog?: { searchStore?: { elements?: Array<EpicStoreElement | null> | null } | null } | null } | null;
 }
 
 export interface FortnitePost { slug?: string; title?: string; shareDescription?: string; date?: string; }
@@ -130,7 +130,7 @@ const EpicElementSchema = z.object({
   promotions: z.object({ promotionalOffers: z.array(z.object({ promotionalOffers: z.array(z.object({ endDate: z.string().nullable().optional() })).nullable().optional() })).nullable().optional() }).nullable().optional()
 }).passthrough();
 
-const EpicGraphqlResponseSchema = z.object({ data: z.object({ Catalog: z.object({ searchStore: z.object({ elements: z.array(EpicElementSchema).nullable().optional() }).nullable().optional() }).nullable().optional() }).nullable().optional() }).passthrough();
+const EpicGraphqlResponseSchema = z.object({ data: z.object({ Catalog: z.object({ searchStore: z.object({ elements: z.array(EpicElementSchema.nullable().catch(null)).nullable().optional() }).nullable().optional() }).nullable().optional() }).nullable().optional() }).passthrough();
 
 export function decodeEpicGraphqlResponse(value: unknown, onInvalid?: (issues: string) => void): EpicGraphqlResponse {
   const parsed = EpicGraphqlResponseSchema.safeParse(value);
@@ -160,6 +160,7 @@ const SteamReviewSchema = z.object({
 
 const SteamSpecialItemSchema = z.object({
   id: z.union([z.string(), z.number()]),
+  type: z.number().nullable().optional(),
   name: z.string().nullable().optional(),
   original_price: z.number().nullable().optional(),
   final_price: z.number().nullable().optional(),
@@ -170,8 +171,8 @@ const SteamSpecialItemSchema = z.object({
 }).passthrough();
 
 const SteamFeaturedCategoriesSchema = z.object({
-  specials: z.object({ items: z.array(SteamSpecialItemSchema).optional() }).optional()
-}).passthrough();
+  specials: z.object({ items: z.array(z.unknown()) })
+});
 
 const MinecraftManifestSchema = z.object({
   latest: z.object({ release: z.string().optional() }).optional(),
@@ -203,9 +204,16 @@ export function decodeSteamReviewResponse(value: unknown): z.infer<typeof SteamR
   return parsed.success ? parsed.data : {};
 }
 
-export function decodeSteamFeaturedCategories(value: unknown): z.infer<typeof SteamFeaturedCategoriesSchema> {
+export function decodeSteamSpecials(value: unknown): z.infer<typeof SteamSpecialItemSchema>[] {
   const parsed = SteamFeaturedCategoriesSchema.safeParse(value);
-  return parsed.success ? parsed.data : {};
+  if (!parsed.success) throw new Error("Raspuns Steam featuredcategories invalid");
+  const { items } = parsed.data.specials;
+  const readable = items.flatMap(item => {
+    const special = SteamSpecialItemSchema.safeParse(item);
+    return special.success ? [special.data] : [];
+  });
+  if (items.length && !readable.length) throw new Error("Nicio reducere Steam nu mai are forma asteptata");
+  return readable;
 }
 
 export function decodeMinecraftManifest(value: unknown): z.infer<typeof MinecraftManifestSchema> {

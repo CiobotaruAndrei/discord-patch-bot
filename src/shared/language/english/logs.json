@@ -517,6 +517,8 @@
   "Preturile din {0} nu au putut fi citite; alertele personale se verifica din nou la ciclul urmator": "Prices from {0} could not be read; personal alerts are checked again on the next cycle",
   "Raportul saptamanal nu a putut fi trimis; reincerc la urmatoarea verificare": "The weekly report could not be sent; retrying at the next check",
   "Raspuns GOG catalog invalid": "Invalid GOG catalog response",
+  "Raspuns Steam featuredcategories invalid": "Invalid Steam featuredcategories response",
+  "Nicio reducere Steam nu mai are forma asteptata": "No Steam discount has the expected shape any more",
   "Sanctiunea nu a putut fi inregistrata.": "The sanction could not be recorded.",
   "Un ban temporar expirat nu a putut fi ridicat; se reincearca peste o ora": "An expired temporary ban could not be lifted; retrying in one hour",
   "Utilizatorul nu poate primi mesaje private.": "The user cannot receive private messages.",

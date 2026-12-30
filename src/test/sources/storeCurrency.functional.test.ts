@@ -141,3 +141,21 @@ test("cand API-ul GraphQL Epic e blocat, jocurile gratuite vin din lista publica
   assert.equal(deals[0].partialStoreFeed, true, "lista de rezerva nu tine loc de raspuns complet Epic");
   assert.equal(decodePendingDiscountSnapshot(deals[0])?.partialStoreFeed, true, "marcajul ramane si dupa salvarea in snapshot");
 });
+
+test("pachetele Steam primesc linkul lor, iar o intrare stricata nu ascunde restul ofertelor", async () => {
+  const special = (id: number, type: number) => ({ id, type, name: `Oferta ${id}`, original_price: 5000 + id, final_price: 1000 + id, discount_percent: 80, currency: "USD" });
+  const { api, urls } = createSource({ featuredcategories: { specials: { items: [special(10, 0), special(20, 1), special(30, 2), { id: 40, name: { en: "stricat" } }] } } });
+  const deals = await api.fetchDeals({ currency: "USD" });
+  assert.deepEqual(deals.map(deal => [deal.id, deal.steamAppID, deal.link]).sort(), [
+    ["steam_10", 10, "https://store.steampowered.com/app/10"],
+    ["steam_bundle_30", null, "https://store.steampowered.com/bundle/30"],
+    ["steam_sub_20", null, "https://store.steampowered.com/sub/20"]
+  ]);
+  assert.equal(urls.filter(url => url.includes("GetAppReviews")).length, 1, "recenziile se cer doar pentru jocuri");
+});
+
+test("o oferta Epic stricata nu ascunde restul listei Epic", async () => {
+  const offer = (id: string, discountPrice: unknown) => ({ id, title: `Joc ${id}`, urlSlug: id, price: { totalPrice: { discountPrice, originalPrice: 4000, currencyCode: "USD" } } });
+  const { api } = createSource({ graphql: { data: { Catalog: { searchStore: { elements: [offer("bun", 1000), offer("stricat", "zece")] } } } } });
+  assert.deepEqual((await api.fetchDeals({ currency: "USD" })).map(deal => deal.id), ["epic_bun"]);
+});

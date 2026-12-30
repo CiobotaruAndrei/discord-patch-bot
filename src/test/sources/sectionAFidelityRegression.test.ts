@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { decodeEpicGraphqlResponse, decodeSteamFeaturedCategories } from "../../sources/responseDecoders.js";
+import { decodeEpicGraphqlResponse, decodeSteamSpecials } from "../../sources/responseDecoders.js";
 import { createEpicDeals } from "../../sources/deals/epicDeals.js";
 import { createSteamDeals } from "../../sources/deals/steamDeals.js";
 import { buildEndingDealsEmbed } from "../../features/game-info/commands/dealsEmbeds.js";
@@ -37,13 +37,13 @@ test("decodeEpicGraphqlResponse accepta campuri null fara sa arunce toata lista 
   assert.equal(elements[1]?.urlSlug, "game-two");
 });
 
-test("decodeSteamFeaturedCategories accepta preturi null fara sa invalideze lista", () => {
-  const decoded = decodeSteamFeaturedCategories({
+test("decodeSteamSpecials accepta preturi null fara sa invalideze lista", () => {
+  const decoded = decodeSteamSpecials({
     specials: {
       items: [{ id: 730, name: "CS2", original_price: null, final_price: null, discount_percent: null, header_image: null }]
     }
   });
-  assert.equal(decoded.specials?.items?.length, 1);
+  assert.equal(decoded.length, 1);
 });
 
 test("buildEndingDealsEmbed sorteaza ofertele dupa endsAt si dupa endDateStr DD.MM.YYYY", async () => {

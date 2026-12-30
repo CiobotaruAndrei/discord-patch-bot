@@ -93,3 +93,13 @@ test("notificarea de reducere arata cel mai mic pret vazut, pe scurt si detaliat
   assert.match(shown({ price: 1.99, isCurrent: true, days: 40 }, "detailed"), /Cel mai mic pret.*cel mai mic pret vazut de bot in ultimul an \(40 zile/);
   assert.doesNotMatch(shown(undefined, "detailed"), /mai mic pret/i);
 });
+
+test("un joc oferit gratuit fara pret cunoscut nu apare cu pret vechi 0", () => {
+  const deal = { title: "The Survivalists", store: "Epic Games", link: "https://store.epicgames.com/x", normalPrice: "0.00", salePrice: "0.00", savings: 100, currency: "RON" };
+  assert.equal(embeds.buildDealEmbed(deal, "compact").description, "**Epic Games** | **GRATUIT**\n[Apasa aici pentru link](https://store.epicgames.com/x)");
+  const detailed = embeds.buildDealEmbed(deal, "detailed");
+  assert.equal(detailed.description, "**Epic Games** il ofera gratuit!\n\n");
+  assert.deepEqual(detailed.fields.map(field => valueAt(field, "name")), ["Pret Nou", "Link"]);
+  const known = embeds.buildDealEmbed({ ...deal, normalPrice: "99.00" }, "compact");
+  assert.match(String(known.description), /~~99\.00 RON~~ -> \*\*GRATUIT\*\*/);
+});

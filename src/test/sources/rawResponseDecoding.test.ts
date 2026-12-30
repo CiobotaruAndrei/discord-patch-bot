@@ -7,9 +7,9 @@ import path from "path";
 import {
   decodeMinecraftManifest,
   decodeRobloxVersion,
-  decodeSteamFeaturedCategories,
   decodeSteamNewsResponse,
-  decodeSteamReviewResponse
+  decodeSteamReviewResponse,
+  decodeSteamSpecials
 } from "../../sources/responseDecoders.js";
 
 test("un raspuns cu forma gresita nu mai devine tacit un obiect intern", () => {
@@ -17,27 +17,28 @@ test("un raspuns cu forma gresita nu mai devine tacit un obiect intern", () => {
   assert.deepEqual(decodeMinecraftManifest({ latest: 42 }), {});
   assert.deepEqual(decodeRobloxVersion({ clientVersionUpload: 7 }), {});
   assert.deepEqual(decodeSteamNewsResponse({ appnews: { newsitems: "nu e lista" } }), {});
-  assert.deepEqual(decodeSteamFeaturedCategories({ specials: { items: [{ fara: "id" }] } }), {},
-    "un element fara `id` invalideaza lista; inainte castul il lasa sa treaca si abia mai tarziu producea nedefinit");
+  assert.throws(() => decodeSteamSpecials({ specials: { items: [{ fara: "id" }] } }), /forma asteptata/);
+  assert.deepEqual(decodeSteamSpecials({ specials: { items: [{ fara: "id" }, { id: 570 }] } }), [{ id: 570 }], "un element stricat nu le ia si pe celelalte");
 });
 
 test("un raspuns valid isi pastreaza campurile, inclusiv cele necunoscute", () => {
   const review = decodeSteamReviewResponse({ response: { query_summary: { total_reviews: 10, total_positive: 8 } }, extra: 1 });
   assert.equal(review.response?.query_summary?.total_reviews, 10);
 
-  const specials = decodeSteamFeaturedCategories({ specials: { items: [{ id: 570, name: "Dota", discount_percent: 50 }] } });
-  assert.equal(specials.specials?.items?.[0].discount_percent, 50);
+  const specials = decodeSteamSpecials({ specials: { items: [{ id: 570, name: "Dota", discount_percent: 50 }] } });
+  assert.equal(specials[0].discount_percent, 50);
 
   const news = decodeSteamNewsResponse({ appnews: { newsitems: [{ title: "Patch", url: "https://x.test" }] } });
   assert.equal(news.appnews?.newsitems?.[0].title, "Patch");
 });
 
 test("null si tipurile primitive nu mai trec drept raspuns", () => {
-  for (const decoder of [decodeSteamReviewResponse, decodeMinecraftManifest, decodeRobloxVersion, decodeSteamNewsResponse, decodeSteamFeaturedCategories]) {
+  for (const decoder of [decodeSteamReviewResponse, decodeMinecraftManifest, decodeRobloxVersion, decodeSteamNewsResponse]) {
     assert.deepEqual(decoder(null), {});
     assert.deepEqual(decoder("text"), {});
     assert.deepEqual(decoder(7), {});
   }
+  for (const value of [null, "text", 7, {}]) assert.throws(() => decodeSteamSpecials(value), /featuredcategories invalid/);
 });
 
 test("sursele nu mai transforma raspunsuri externe prin cast", () => {

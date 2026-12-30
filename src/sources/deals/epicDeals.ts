@@ -84,8 +84,9 @@ export function createEpicDeals(deps: EpicDealsDeps) {
         logger("WARN", "DEALS_FETCH", "Raspuns Epic GraphQL invalid la decodare", { issues });
       }).data?.Catalog?.searchStore?.elements || [];
       for (const item of epicElements) {
-        const priceInfo = item.price?.totalPrice;
+        const priceInfo = item?.price?.totalPrice;
         if (
+          !item ||
           !priceInfo ||
           typeof priceInfo.originalPrice !== "number" ||
           !Number.isFinite(priceInfo.originalPrice) ||
