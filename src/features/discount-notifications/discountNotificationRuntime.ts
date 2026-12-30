@@ -2,17 +2,14 @@
 
 import type { OutboundChannelResolver } from "../notification-outbox/outboxRuntimeFactory.js";
 import type { SeenServices } from "../seen-items/seenRuntimeFactory.js";
-import { createReportRollbackFailure, type RollbackReportDeps } from "../dead-letters/rollbackDeadLetters.js";
 
 import { transientErrorMessage } from "../notification-delivery/outboundChannel.js";
 import { createDiscountNotificationService, type DiscountNotificationServiceDeps } from "./discountNotificationService.js";
 
 type GeneratedDeps =
   | "persistFetchSnapshot"
-  | "reportRollbackFailure"
   | "resolveOutboundChannel"
-  | "claimSeenDiscount"
-  | "rollbackSeenDiscount"
+  | "canAnnounceDiscount"
   | "loadSeenDiscountHashes"
   | "seedSeenDiscounts"
   | "setSeenHashVersion"
@@ -21,7 +18,6 @@ type GeneratedDeps =
   | "processGuildPriceAlerts";
 
 export type DiscountNotificationRuntimeDeps = Omit<DiscountNotificationServiceDeps, GeneratedDeps>
-  & RollbackReportDeps
   & { saveFetchSnapshot?: DiscountNotificationServiceDeps["persistFetchSnapshot"] };
 
 export function createDiscountNotificationRuntime(
@@ -40,14 +36,13 @@ export function createDiscountNotificationRuntime(
     PENDING_DISCOUNTS_LIMIT, MAX_DEALS_PER_CYCLE, GUILD_PROCESS_CONCURRENCY
   } = deps;
   const {
-    claimSeenDiscount, rollbackSeenDiscount, seedSeenDiscounts, loadSeenDiscountHashes,
+    canAnnounceDiscount, seedSeenDiscounts, loadSeenDiscountHashes,
     disableDiscountsForChannelError, setSeenHashVersion
   } = seenRepository;
-  const reportRollbackFailure = createReportRollbackFailure(deps);
 
   return createDiscountNotificationService({
     GuildModel, GuildDeadLetterModel, logger, runConcurrent, resolveOutboundChannel,
-    claimSeenDiscount, rollbackSeenDiscount, loadSeenDiscountHashes, seedSeenDiscounts, setSeenHashVersion, disableDiscountsForChannelError, reportRollbackFailure,
+    canAnnounceDiscount, loadSeenDiscountHashes, seedSeenDiscounts, setSeenHashVersion, disableDiscountsForChannelError,
     transientErrorMessage,
     normalizePendingDiscountArray, decodePendingDiscountSnapshot,
     normalizeCurrencyKey, dealPassesFilters, dealHash,

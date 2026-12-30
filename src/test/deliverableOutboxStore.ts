@@ -1,5 +1,7 @@
 import { createOutboxRuntime } from "../features/notification-outbox/notificationOutbox.js";
 import { outboxJobDoc } from "./outboxJobTestKit.js";
+import { listOf } from "../shared/unknownValues.js";
+import { valueAt } from "./recordedValuePath.js";
 
 type OutboxRuntimeDeps = Parameters<typeof createOutboxRuntime>[0];
 type OutboxModelMock = OutboxRuntimeDeps["NotificationOutboxModel"];
@@ -23,6 +25,7 @@ export function makeStore() {
   const model: OutboxModelMock = {
     create: async (doc: Record<string, unknown>) => {
       if (jobs.some(job => job.dedupeKey === doc.dedupeKey && !["dead-lettered", "dropped"].includes(String(job.status)))) throw Object.assign(new Error("E11000"), { code: 11000 });
+      if (jobs.some(job => listOf(job.announces).some(announcement => listOf(doc.announces).includes(announcement)))) throw Object.assign(new Error("E11000"), { code: 11000 });
       const job = outboxJobDoc(`job-${++idCounter}`, doc); jobs.push(job);
       return job;
     },
@@ -43,6 +46,10 @@ export function makeStore() {
         if (update.$unset) for (const key of Object.keys(update.$unset)) delete job[key];
       }
       return { matchedCount: job ? 1 : 0, modifiedCount: job ? 1 : 0 };
+    },
+    distinct: async (_field, filter) => {
+      const asked = listOf(valueAt(filter, "announces", "$in"));
+      return jobs.flatMap(job => listOf(job.announces)).filter(announcement => asked.includes(announcement));
     },
     countDocuments: async () => jobs.filter(activeJob).length
   };

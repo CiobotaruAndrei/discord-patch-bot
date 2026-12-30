@@ -5,6 +5,7 @@ import { createYouTubeDeliveryExecutor } from "../../features/youtube/youtubeDel
 import { createYouTubeMetadataResolver } from "../../features/youtube/youtubeMetadataResolver.js";
 import { createDlcNotificationService } from "../../features/dlc/dlcNotificationService.js";
 import { createPlayerCountNotifier } from "../../features/player-count/playerCountNotifier.js";
+import { noneQueued } from "../outboundChannelTestKit.js";
 
 test("youtubeDeliveryExecutor: livrarea partiala multi-destinatie raporteaza succeededDestinations > 0", async () => {
   const warnings: string[] = [];
@@ -14,6 +15,7 @@ test("youtubeDeliveryExecutor: livrarea partiala multi-destinatie raporteaza suc
       abort: false,
       channel: {
         id: String(channelId || ""),
+        alreadyQueued: noneQueued,
         send: async () => {
           if (channelId === "dest-2") throw new Error("channel down");
         }
@@ -78,11 +80,10 @@ test("dlcNotificationService: un server cu dlcBaselineSeeded=true notifica primu
     },
     resolveOutboundChannel: async ({ channelId }) => ({
       abort: false,
-      channel: { id: String(channelId || "c-dlc"), send: async payload => { sent.push(payload); } }
+      channel: { id: String(channelId || "c-dlc"), alreadyQueued: noneQueued, send: async payload => { sent.push(payload); } }
     }),
     disableDlcForChannelError: async () => ({}),
-    claimSeenDlc: async () => ({ matchedCount: 1, upsertedCount: 1 }),
-    rollbackSeenDlc: async () => ({}),
+    canAnnounceDlc: async () => true,
     loadSeenDlcs: async () => [],
     seedSeenDlcs: async () => undefined,
     transientErrorMessage: err => String(err),
@@ -164,7 +165,7 @@ test("o alerta player-count netrimisa din cauza unei erori temporare elibereaza 
     releaseChange: async (record, claimed) => { released.push([record, claimed]); return true; }
   });
   await notifier.notifyPlayerCountChanges(
-    { channels: { fetch: async () => ({ id: "ch", send: async () => { throw new Error("Discord 503"); } }) } },
+    { channels: { fetch: async () => ({ id: "ch", alreadyQueued: noneQueued, send: async () => { throw new Error("Discord 503"); } }) } },
     { key: "cs2", name: "CS2", type: "steam", appId: "730" },
     15000,
     at

@@ -21,8 +21,8 @@ import { saveBaselinedGames, saveUpdateQueue, type SeenHashVersionField, type Up
 import { planActiveGameBaseline } from "../notification-cycle/activeGameBaseline.js";
 import type { SeenUpdateEntry } from "../seen-items/seenRepository.js";
 import { dropSeenPending, pendingCandidates, planPendingFailure, planRebaselineEntries, requeueFront, takeNextPending } from "./updateNotificationPlanner.js";
-import type { ReportRollbackFailure } from "../notification-delivery/rollbackReporter.js";
 import { loadNotificationFeed } from "../notification-cycle/notificationFeedLoader.js";
+import { announcedUpdate } from "../notification-delivery/announcements.js";
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "../notification-cycle/notificationCycle.js";
 import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
@@ -51,13 +51,11 @@ export interface UpdateNotificationServiceDeps {
   runConcurrent: RunConcurrent;
   resolveOutboundChannel: ResolveOutboundChannel;
 
-  claimSeenUpdate: (guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null, aliasIds?: readonly string[]) => Promise<WriteCounts>;
-  rollbackSeenUpdate: (guildId: string, gameKey: string, updateId: string, aliasIds?: readonly string[]) => Promise<WriteCounts>;
+  canAnnounceUpdate: (guildId: string, channelId: string, update: SeenUpdateEntry) => Promise<boolean>;
   seedSeenUpdates: (guildId: string, entries: SeenUpdateEntry[]) => Promise<void>;
   loadSeenUpdates: (guildId: string, candidates: readonly SeenUpdateEntry[]) => Promise<SeenUpdateEntry[]>;
   setSeenHashVersion: (guildId: string, field: SeenHashVersionField, version: number) => Promise<WriteCounts>;
   disableUpdatesForChannelError: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
-  reportRollbackFailure?: ReportRollbackFailure;
   transientErrorMessage: (err: unknown) => string;
 
   normalizePendingUpdateArray: (arr: unknown) => PendingUpdate[];
@@ -88,7 +86,7 @@ export interface UpdateNotificationService {
 export function createUpdateNotificationService(deps: UpdateNotificationServiceDeps): UpdateNotificationService {
   const {
     GuildModel, GuildDeadLetterModel, logger, runConcurrent, resolveOutboundChannel,
-    claimSeenUpdate, rollbackSeenUpdate, seedSeenUpdates, loadSeenUpdates, setSeenHashVersion, disableUpdatesForChannelError, reportRollbackFailure,
+    canAnnounceUpdate, seedSeenUpdates, loadSeenUpdates, setSeenHashVersion, disableUpdatesForChannelError,
     transientErrorMessage,
     normalizePendingUpdateArray, toEntries, rotateAfter, mapToObject,
     getLatestForAllGames, decodeUpdateFetchSnapshot, setUpdatesCache, persistFetchSnapshot, loadFetchSnapshot, buildUpdateEmbed,
@@ -98,7 +96,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
   } = deps;
 
   const cycleEnvironment: NotificationCycleEnvironment = {
-    logger, transientErrorMessage, reportRollbackFailure,
+    logger, transientErrorMessage,
     maxEmbedsPerMessage: DISCORD_EMBEDS_PER_MESSAGE
   };
 
@@ -177,6 +175,8 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
       }
     }
 
+    const seenEntryOf = ({ gameKey, item }: UpdateSelection): SeenUpdateEntry => ({ gameKey, updateId: item.id, publishedAt: item.timestamp, aliasIds: item.aliasIds });
+
     await runGuildNotificationCycle<UpdateSelection>(cycleEnvironment, {
       kind: NOTIFICATION_KIND,
       guildId: String(guild._id),
@@ -188,20 +188,15 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
         lastProcessedGameKey = selection.gameKey;
         return { gameKey: selection.gameKey, item: selection.item };
       },
-      identify: selection => ({
-        itemId: `${selection.gameKey}:${selection.item.id}`,
-        describe: `update-ul ${selection.gameKey}/${selection.item.id}`
-      }),
-      claim: selection => claimSeenUpdate(String(guild._id), channel.id, selection.gameKey, selection.item.id, selection.item.timestamp, selection.item.aliasIds),
+      describe: selection => `update-ul ${selection.gameKey}/${selection.item.id}`,
+      announces: ({ gameKey, item }) => [item.id, ...(item.aliasIds ?? [])].map(id => announcedUpdate(gameKey, id)),
+      canAnnounce: selection => canAnnounceUpdate(String(guild._id), channel.id, seenEntryOf(selection)),
+      markSeen: selections => seedSeenUpdates(String(guild._id), selections.map(seenEntryOf)),
       buildEmbed: selection => {
         const game = resultByGameKey.get(selection.gameKey)?.game || { name: selection.gameKey, key: selection.gameKey };
         return buildUpdateEmbed(game.name, selection.item, notificationMode);
       },
-      releaseClaim: selection => rollbackSeenUpdate(String(guild._id), selection.gameKey, selection.item.id, selection.item.aliasIds),
-      onClaimFailure: (selection, err) => {
-        requeueOrDeadLetter(selection, err);
-        logger("WARN", CRON_CONTEXT, `buildUpdateEmbed a esuat pentru ${selection.gameKey}/${selection.item.id}; claim-ul a fost dat inapoi`, transientErrorMessage(err));
-      },
+      onPrepareFailure: requeueOrDeadLetter,
       onSendFailure: (failed, err) => {
         for (let j = failed.length - 1; j >= 0; j--) requeueOrDeadLetter(failed[j], err);
       },

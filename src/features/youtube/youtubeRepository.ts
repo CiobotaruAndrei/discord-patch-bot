@@ -1,6 +1,5 @@
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { dateNow } from "../../shared/clock.js";
-import { isDuplicateKeyError } from "../../shared/errors.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { YouTubeChannelSubscription } from "../guild-config/youtubeSettingsTypes.js";
@@ -15,9 +14,8 @@ import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
 
 interface SeenYoutubeModelLike {
-  create(doc: object): Promise<object>;
+  find(filter: object, projection: object): { lean(): PromiseLike<Array<{ videoId?: string }>> };
   bulkWrite(operations: object[], options?: object): Promise<object>;
-  deleteOne(filter: object): Promise<object>;
   deleteMany(filter: object): Promise<object>;
 }
 
@@ -45,7 +43,7 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     logger
   } = deps;
 
-  async function seedSeenVideos(guildId: string, channelId: string, videos: YouTubeVideo[]): Promise<void> {
+  async function seedSeenVideos(guildId: string, channelId: string, videos: readonly Pick<YouTubeVideo, "videoId">[]): Promise<void> {
     const uniqueIds = Array.from(new Set(videos.map(video => video.videoId).filter(Boolean)));
     if (!uniqueIds.length) return;
     const operations = uniqueIds.map(videoId => ({
@@ -58,21 +56,10 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     await GuildSeenYoutubeModel.bulkWrite(operations, { ordered: false });
   }
 
-  async function claimVideo(guildId: string, channelId: string, videoId: string): Promise<boolean> {
-    try {
-      await GuildSeenYoutubeModel.create({ guildId, channelId, videoId, seenAt: dateNow() });
-      return true;
-    } catch (error) {
-      if (isDuplicateKeyError(error)) return false;
-      throw error;
-    }
-  }
-
-  async function rollbackVideo(guildId: string, channelId: string, videoId: string): Promise<void> {
-    await withMongoRetry(
-      () => GuildSeenYoutubeModel.deleteOne({ guildId, channelId, videoId }),
-      { label: "youtube:rollback" }
-    );
+  async function loadSeenVideoIds(guildId: string, channelId: string, videoIds: readonly string[]): Promise<ReadonlySet<string>> {
+    if (!videoIds.length) return new Set();
+    const docs = await GuildSeenYoutubeModel.find({ guildId, channelId, videoId: { $in: [...videoIds] } }, { videoId: 1 }).lean();
+    return new Set(docs.flatMap(doc => doc.videoId ?? []));
   }
 
   async function removeSeenChannel(guildId: string, channelId: string): Promise<void> {
@@ -165,8 +152,7 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
 
   return {
     seedSeenVideos,
-    claimVideo,
-    rollbackVideo,
+    loadSeenVideoIds,
     removeSeenChannel,
     recordChannelSuccess,
     recordChannelError,

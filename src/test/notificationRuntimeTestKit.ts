@@ -30,19 +30,17 @@ export function unusedNotificationPorts(): Pick<NotificationsRuntimeDeps, Unused
       findOneAndUpdate: unused("NotificationOutboxModel.findOneAndUpdate"),
       deleteOne: unused("NotificationOutboxModel.deleteOne"),
       updateOne: unused("NotificationOutboxModel.updateOne"),
-      countDocuments: unused("NotificationOutboxModel.countDocuments")
+      countDocuments: unused("NotificationOutboxModel.countDocuments"),
+      distinct: unused("NotificationOutboxModel.distinct")
     },
     NotificationOutboxSentModel: {
       exists: unused("NotificationOutboxSentModel.exists"),
       updateOne: unused("NotificationOutboxSentModel.updateOne")
     },
     GuildSeenYoutubeModel: {
-      create: unused("GuildSeenYoutubeModel.create"),
       bulkWrite: unused("GuildSeenYoutubeModel.bulkWrite"),
-      deleteOne: unused("GuildSeenYoutubeModel.deleteOne"),
       deleteMany: unused("GuildSeenYoutubeModel.deleteMany"),
-      find: unused("GuildSeenYoutubeModel.find"),
-      updateOne: unused("GuildSeenYoutubeModel.updateOne")
+      find: unused("GuildSeenYoutubeModel.find")
     },
     GuildYoutubeErrorModel: {
       create: unused("GuildYoutubeErrorModel.create"),

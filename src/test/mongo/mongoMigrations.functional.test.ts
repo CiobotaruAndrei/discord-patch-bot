@@ -327,7 +327,7 @@ function createFakeMigrationContext(overrides: FakeMigrationOverrides = {}) {
       if (name === "guildSecurity") return fakeCollection(guildSecurityCollection);
       if (name === "guildPlayerCountWatch") return fakeCollection(guildPlayerCountWatchCollection);
       if (name === "notificationOutbox") return fakeCollection([]);
-      if (name === "guildSeenDlc" || name === "operationJournal") return fakeCollection([]);
+      if (name === "guildSeenDlc" || name === "guildSeenYoutube" || name === "operationJournal") return fakeCollection([]);
       throw new Error(`Unexpected collection ${name}`);
     }
   };

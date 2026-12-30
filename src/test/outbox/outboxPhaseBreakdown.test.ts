@@ -19,6 +19,7 @@ function makeMockModels(): { models: OutboxLoadModels; calls: Record<string, num
       deleteOne: async () => { calls.deleteOne++; return { deletedCount: 1 }; },
       deleteMany: async () => undefined,
       updateOne: async () => ({ modifiedCount: 1 }),
+      distinct: async () => [],
       countDocuments: async () => 0
     },
     sentModel: {

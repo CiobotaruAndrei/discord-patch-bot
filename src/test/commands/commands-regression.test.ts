@@ -95,13 +95,12 @@ test("defines() detecteaza un simbol indiferent de forma declaratiei (function d
 
 test("notification queues keep the duplicate-prevention guardrails", () => {
   expectAll(commandsSource, [
-    defines("claimSeenUpdate"),
+    defines("canAnnounceUpdate"),
     /GuildSeenUpdateModel/,
     /upsert: true/,
-    /createdDocument/,
+    /alreadyQueued/,
     /updateId/,
-    defines("rollbackSeenUpdate"),
-    /rollbackSeenUpdate/,
+    defines("seedSeenUpdates"),
     /updatesInitializing/,
     /discountsInitializing/
   ]);

@@ -1,10 +1,8 @@
 "use strict";
 
-import type { LoggerFunction } from "../../shared/logging.js";
 import type { OutboundChannel } from "../notification-delivery/outboundChannel.js";
 import { packEmbedsByBudget, embedCharCost } from "../../shared/discordEmbedChunks.js";
 import { buildNotificationContent } from "../notification-templates/notificationTemplate.js";
-import { rollbackOrReport, type ReportRollbackFailure, type RollbackFailureContext } from "../notification-delivery/rollbackReporter.js";
 
 interface EmbedBatchSendInput<E> {
   channel: OutboundChannel;
@@ -14,17 +12,15 @@ interface EmbedBatchSendInput<E> {
   messageTemplate: string | null | undefined;
   roleId: string | null | undefined;
   maxEmbedsPerMessage: number;
-  rollbackEntry(entry: E): Promise<unknown>;
-  rollbackFailureContext(entry: E): RollbackFailureContext;
-  reportRollbackFailure?: ReportRollbackFailure;
-  logger: LoggerFunction;
+  announcesOf(entry: E): readonly string[];
+  onQueued(entries: readonly E[]): Promise<void>;
   onFailure(failed: E[], err: unknown): void;
 }
 
 export async function sendEmbedBatch<E>(input: EmbedBatchSendInput<E>): Promise<void> {
   const {
     channel, batch, embedOf, componentsOf, messageTemplate, roleId,
-    maxEmbedsPerMessage, rollbackEntry, rollbackFailureContext, reportRollbackFailure, logger, onFailure
+    maxEmbedsPerMessage, announcesOf, onQueued, onFailure
   } = input;
   const messageChunks = packEmbedsByBudget(batch, entry => embedCharCost(embedOf(entry)), { maxCount: maxEmbedsPerMessage });
   for (let ci = 0; ci < messageChunks.length; ci++) {
@@ -36,14 +32,11 @@ export async function sendEmbedBatch<E>(input: EmbedBatchSendInput<E>): Promise<
       Object.assign(sendPayload, buildNotificationContent(messageTemplate, { count: batch.length }, roleId || null));
     }
     try {
-      await channel.send(sendPayload);
+      await channel.send(sendPayload, { announces: [...new Set(chunk.flatMap(announcesOf))] });
     } catch (err: unknown) {
-      const failed = messageChunks.slice(ci).reduce<E[]>((acc, c) => { for (const entry of c) acc.push(entry); return acc; }, []);
-      for (const entry of failed) {
-        await rollbackOrReport(() => rollbackEntry(entry), logger, rollbackFailureContext(entry), reportRollbackFailure);
-      }
-      onFailure(failed, err);
+      onFailure(messageChunks.slice(ci).flat(), err);
       return;
     }
+    await onQueued(chunk);
   }
 }

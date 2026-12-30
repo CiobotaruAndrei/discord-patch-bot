@@ -190,7 +190,7 @@ test("/start reduceri baseline plus cron sends only the next unseen deal", async
   assert.equal(sentPayloads[0].embeds?.[0]?.dealId, "new-deal");
   assert.equal(sentPayloads[0].embeds?.[0]?.enriched, true);
   assert.ok(seenDiscountStore.keys().has("guild-1|old-deal"), "baseline-ul de la /start e seed-uit in colectia dedicata");
-  assert.ok(seenDiscountStore.keys().has("guild-1|new-deal"), "deal-ul nou trimis de cron e claim-uit in colectia dedicata");
+  assert.ok(seenDiscountStore.keys().has("guild-1|new-deal"), "deal-ul nou trimis de cron ramane marcat in colectia dedicata");
   assert.deepEqual(guild.pendingDiscounts, []);
   assert.equal(dealsCacheWrites.length, 2, "start reduceri should cache the baseline, then cron should refresh the deals cache");
   assert.deepEqual(

@@ -28,7 +28,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
   "/add price-alert": [
     ["Adauga sau actualizeaza o alerta care se declanseaza cand jocul ajunge la sau sub pragul ales, in valuta aleasa.",
       "/add price-alert salveaza regula tipata si pastreaza o singura regula per joc+valuta",
-      "price alert service revendica atomic si trimite o singura alerta sub prag"],
+      "price alert service trimite o singura alerta sub prag"],
     ["Alerta foloseste canalul configurat prin /start reduceri si se rearmeaza dupa ce pretul urca din nou peste prag.",
       "/price-alert list marcheaza livrarea activa cand reducerile au canal (audit #6)",
       "price alert service rearmeaza alerta dupa ce pretul urca peste prag"]
@@ -431,7 +431,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
     ["Alertele de pret, DLC, YouTube, player-count si future-release vin in continuare imediat.",
       "rezumatul zilnic amana doar update-urile si reducerile"],
     ["Ce nu incape intr-un mesaj ramane pentru ziua urmatoare.",
-      "rezumatul zilnic: ce nu incape ramane nerevendicat pentru a doua zi, iar mesajul respecta limita Discord"],
+      "rezumatul zilnic: ce nu incape ramane nemarcat pentru a doua zi, iar mesajul respecta limita Discord"],
     ["O zi fara noutati nu trimite nimic.",
       "rezumatul zilnic: o zi fara noutati marcheaza ziua si nu trimite nimic"],
     ["Daca ora aleasa a trecut deja, primul rezumat vine a doua zi.",

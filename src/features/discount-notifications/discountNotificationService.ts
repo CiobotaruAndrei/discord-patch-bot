@@ -20,10 +20,10 @@ import { deliversByDigest } from "../daily-digest/dailyDigestSchedule.js";
 import { persistGuildCycleState } from "../notification-cycle/notificationCycleRepository.js";
 import { saveBaselinedStores, saveDiscountQueue, type SeenHashVersionField } from "../subscriptions/subscriptionStateRepository.js";
 import { buildDealsHashIndex, planDiscountFailure, planPendingDiscounts } from "./discountNotificationPlanner.js";
-import type { ReportRollbackFailure } from "../notification-delivery/rollbackReporter.js";
 import { loadNotificationFeed } from "../notification-cycle/notificationFeedLoader.js";
 import { dealActionRows } from "../personal-alerts/dealActionRow.js";
 import { withLowestSeenPrice, type DealPricePoint } from "../game-info/dealPriceHistoryService.js";
+import { announcedDiscount } from "../notification-delivery/announcements.js";
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "../notification-cycle/notificationCycle.js";
 import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
@@ -50,13 +50,11 @@ export interface DiscountNotificationServiceDeps {
   runConcurrent: RunConcurrent;
   resolveOutboundChannel: ResolveOutboundChannel;
 
-  claimSeenDiscount: (guildId: string, channelId: string, hash: string) => Promise<WriteCounts>;
-  rollbackSeenDiscount: (guildId: string, hash: string) => Promise<WriteCounts>;
+  canAnnounceDiscount: (guildId: string, channelId: string, hash: string) => Promise<boolean>;
   loadSeenDiscountHashes: (guildId: string, candidateHashes?: string[]) => Promise<string[]>;
   seedSeenDiscounts: (guildId: string, hashes: string[]) => Promise<void>;
   setSeenHashVersion: (guildId: string, field: SeenHashVersionField, version: number) => Promise<WriteCounts>;
   disableDiscountsForChannelError: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
-  reportRollbackFailure?: ReportRollbackFailure;
   transientErrorMessage: (err: unknown) => string;
 
   normalizePendingDiscountArray: (arr: unknown) => PendingDiscount[];
@@ -103,7 +101,7 @@ export interface DiscountNotificationService {
 export function createDiscountNotificationService(deps: DiscountNotificationServiceDeps): DiscountNotificationService {
   const {
     GuildModel, GuildDeadLetterModel, logger, runConcurrent, resolveOutboundChannel,
-    claimSeenDiscount, rollbackSeenDiscount, loadSeenDiscountHashes, seedSeenDiscounts, setSeenHashVersion, disableDiscountsForChannelError, reportRollbackFailure,
+    canAnnounceDiscount, loadSeenDiscountHashes, seedSeenDiscounts, setSeenHashVersion, disableDiscountsForChannelError,
     transientErrorMessage,
     normalizePendingDiscountArray, decodePendingDiscountSnapshot,
     normalizeCurrencyKey, dealPassesFilters, dealHash,
@@ -115,7 +113,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
   } = deps;
 
   const cycleEnvironment: NotificationCycleEnvironment = {
-    logger, transientErrorMessage, reportRollbackFailure,
+    logger, transientErrorMessage,
     maxEmbedsPerMessage: DISCORD_ACTION_ROWS_PER_MESSAGE
   };
 
@@ -183,7 +181,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
     );
     if (deliversByDigest(guild)) return persistPending(pending, []);
 
-    const claimRetries: PendingDiscount[] = [];
+    const prepareRetries: PendingDiscount[] = [];
     const sendRetries: PendingDiscount[] = [];
     const deadLettered: DeadLetterEntry[] = [];
     const currency = guild.currency || DEFAULT_CURRENCY;
@@ -204,11 +202,10 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
       channel,
       limit: MAX_DEALS_PER_CYCLE,
       candidates: pending.filter(item => Boolean(item)),
-      identify: item => ({
-        itemId: item.hash,
-        describe: `reducerea ${item.hash}`
-      }),
-      claim: item => claimSeenDiscount(String(guild._id), channel.id, item.hash),
+      describe: item => `reducerea ${item.hash}`,
+      announces: item => [announcedDiscount(item.hash)],
+      canAnnounce: item => canAnnounceDiscount(String(guild._id), channel.id, item.hash),
+      markSeen: items => seedSeenDiscounts(String(guild._id), items.map(item => item.hash)),
       buildEmbed: async item => {
         const snapshot = item.snapshot;
         if (!snapshot) throw new Error(`PendingDiscount ${item.hash} fara snapshot valid`);
@@ -220,15 +217,14 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
         return buildDealEmbed(priced, notificationMode, currency);
       },
       buildComponents: items => dealActionRows(items.flatMap(item => item.snapshot ?? []), currency),
-      releaseClaim: item => rollbackSeenDiscount(String(guild._id), item.hash),
-      onClaimFailure: (item, err) => { retryOrDeadLetter(item, err, claimRetries); },
+      onPrepareFailure: (item, err) => { retryOrDeadLetter(item, err, prepareRetries); },
       onSendFailure: (failed, err) => {
         for (const item of failed) retryOrDeadLetter(item, err, sendRetries);
       },
       transientPolicy: "stop",
       messageTemplate: guild.discountMessageTemplate,
       roleId: guild.discountRoleId,
-      persist: outcome => persistPending([...claimRetries, ...outcome.unclaimed, ...sendRetries], deadLettered)
+      persist: outcome => persistPending([...prepareRetries, ...outcome.untouched, ...sendRetries], deadLettered)
     });
   }
 

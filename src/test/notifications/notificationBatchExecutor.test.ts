@@ -3,6 +3,8 @@ import { listOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
 import { sendEmbedBatch } from "../../features/notification-cycle/notificationBatchExecutor.js";
+import type { OutboundSendMeta } from "../../features/notification-delivery/outboundChannel.js";
+import { noneQueued } from "../outboundChannelTestKit.js";
 
 type Entry = { id: string; embed: { title: string } };
 
@@ -12,33 +14,32 @@ function makeEntries(count: number): Entry[] {
 
 function makeHarness(sendImpl?: (call: number) => Promise<unknown>) {
   const sends: Array<{ payload: Record<string, unknown> }> = [];
-  const rollbacks: string[] = [];
+  const queued: string[][] = [];
+  const announced: unknown[] = [];
   const transientCalls: Array<{ failedIds: string[]; err: unknown }> = [];
   const channel = {
     id: "channel-1",
-    send: async (payload: Record<string, unknown>) => {
+    alreadyQueued: noneQueued,
+    send: async (payload: Record<string, unknown>, meta?: OutboundSendMeta) => {
+      announced.push(meta?.announces);
       const call = sends.length;
       sends.push({ payload });
       if (sendImpl) return sendImpl(call);
       return { id: "msg" };
     }
   };
-  const run = (batch: Entry[], overrides: { roleId?: string | null; rollbackRejects?: boolean } = {}) => sendEmbedBatch<Entry>({
+  const run = (batch: Entry[]) => sendEmbedBatch<Entry>({
     channel,
     batch,
     embedOf: entry => entry.embed,
     messageTemplate: null,
-    roleId: overrides.roleId ?? "role-9",
+    roleId: "role-9",
     maxEmbedsPerMessage: 10,
-    rollbackEntry: entry => {
-      rollbacks.push(entry.id);
-      return overrides.rollbackRejects ? Promise.reject(new Error("rollback boom")) : Promise.resolve({});
-    },
-    rollbackFailureContext: entry => ({ guildId: "guild-1", kind: "update", itemId: entry.id }),
-    logger: () => undefined,
+    announcesOf: entry => [`anunt-${entry.id}`, "comun"],
+    onQueued: async entries => { queued.push(entries.map(entry => entry.id)); },
     onFailure: (failed, err) => { transientCalls.push({ failedIds: failed.map(entry => entry.id), err }); }
   });
-  return { run, sends, rollbacks, transientCalls };
+  return { run, sends, queued, announced, transientCalls };
 }
 
 test("sendEmbedBatch imparte pe chunk-uri de max N si pune content/mentiune doar pe primul mesaj", async () => {
@@ -51,26 +52,18 @@ test("sendEmbedBatch imparte pe chunk-uri de max N si pune content/mentiune doar
   assert.deepEqual(harness.sends[0].payload.allowedMentions, { roles: ["role-9"] });
   assert.equal(harness.sends[1].payload.content, undefined, "mesajele urmatoare nu repeta ping-ul");
   assert.deepEqual(listOf(harness.sends[0].payload.embeds)[0], { title: "Titlu 0" });
-  assert.deepEqual(harness.rollbacks, []);
+  assert.deepEqual(harness.queued.map(ids => ids.length), [10, 10, 5]);
+  assert.deepEqual(harness.announced[2], ["anunt-e20", "comun", "anunt-e21", "anunt-e22", "anunt-e23", "anunt-e24"], "fiecare mesaj spune exact ce anunta");
   assert.deepEqual(harness.transientCalls, []);
 });
 
-test("sendEmbedBatch la esec tranzitoriu face rollback pe TOATE chunk-urile ramase, cheama onFailure o data si se opreste", async () => {
+test("sendEmbedBatch la esec tranzitoriu nu confirma mesajul esuat si nici pe cele ramase, cheama onFailure o data si se opreste", async () => {
   const harness = makeHarness(call => call === 1 ? Promise.reject(new Error("ECONNRESET")) : Promise.resolve({}));
   await harness.run(makeEntries(25));
 
   assert.equal(harness.sends.length, 2, "dupa esecul mesajului 2 nu se mai trimite mesajul 3");
-  assert.equal(harness.rollbacks.length, 15, "chunk-ul esuat + cel netrimis primesc rollback");
-  assert.equal(harness.rollbacks[0], "e10", "rollback-ul incepe de la primul item al chunk-ului esuat");
+  assert.deepEqual(harness.queued.map(ids => ids[0]), ["e0"], "doar primul mesaj a ajuns in coada");
   assert.equal(harness.transientCalls.length, 1);
   assert.deepEqual(harness.transientCalls[0].failedIds.slice(0, 2), ["e10", "e11"]);
   assert.equal(harness.transientCalls[0].failedIds.length, 15);
-});
-
-test("sendEmbedBatch inghite erorile de rollback (best-effort) si tot raporteaza esecul tranzitoriu", async () => {
-  const harness = makeHarness(() => Promise.reject(new Error("ECONNRESET")));
-  await harness.run(makeEntries(3), { rollbackRejects: true });
-
-  assert.equal(harness.rollbacks.length, 3, "rollback-ul e incercat pentru fiecare item chiar daca arunca");
-  assert.equal(harness.transientCalls.length, 1);
 });

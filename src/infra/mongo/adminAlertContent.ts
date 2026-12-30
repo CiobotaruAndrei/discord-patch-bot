@@ -134,11 +134,6 @@ const FAMILY_GUIDANCE: Record<string, AdminAlertGuidance> = {
     severity: "warning",
     meaning: "O protectie a serverului a intervenit sau nu si-a putut termina interventia.",
     action: "Verifica in Audit Log-ul Discord autorul si resursa din mesaj, apoi ce rol sau permisiune a ramas. Istoricul protectiilor este in /security-log."
-  },
-  "rollback-failed": {
-    severity: "warning",
-    meaning: "Anularea (rollback) unei revendicari de deduplicare a esuat dupa o livrare nereusita (Mongo indisponibil sau eroare la scriere). Elementul ramane marcat ca vazut si NU va fi re-livrat automat.",
-    action: "Verifica disponibilitatea/latenta MongoDB. Pentru YouTube, continutul nerevendicat va fi reincercat automat; pentru alertele de pret, regula se va re-arma si re-declansa la urmatorul ciclu cand pretul ramane sub prag."
   }
 };
 

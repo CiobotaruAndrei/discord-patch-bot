@@ -1,8 +1,8 @@
-import type { GuildReadWriteModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
+import type { GuildExistsModel, GuildReadWriteModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { PriceAlertRule } from "../guild-config/notificationSettingsTypes.js";
 import { dateNow } from "../../shared/clock.js";
-import { matchedDocument, modifiedDocuments, type WriteCounts } from "../../shared/persistenceOutcome.js";
+import { modifiedDocuments } from "../../shared/persistenceOutcome.js";
 
 export type PriceAlertGuildModel = GuildReadWriteModel<Promise<{ priceAlerts?: PriceAlertRule[] } | null>>;
 
@@ -25,6 +25,7 @@ export function buildPriceAlertRule(game: GameConfig, threshold: number, currenc
     aliases: Array.isArray(game.aliases) ? game.aliases.map(String) : [],
     threshold,
     currency,
+    armedAt: dateNow(),
     triggeredAt: null,
     lastObservedPrice: null,
     lastObservedAt: null
@@ -99,7 +100,7 @@ function onlyAlert(alert: StoredAlertKey): { arrayFilters: Array<Record<string, 
   return { arrayFilters: [{ "alert.gameKey": alert.gameKey, "alert.currency": alert.currency }] };
 }
 
-const REARMED = { "priceAlerts.$[alert].triggeredAt": null };
+const rearmed = () => ({ "priceAlerts.$[alert].triggeredAt": null, "priceAlerts.$[alert].armedAt": dateNow() });
 
 export async function saveObservedPrice(
   GuildModel: GuildWriteModel,
@@ -115,7 +116,7 @@ export async function saveObservedPrice(
         "priceAlerts.$[alert].lastObservedPrice": price,
         "priceAlerts.$[alert].lastObservedAt": dateNow(),
         "priceAlerts.$[alert].absentCycles": 0,
-        ...(rearm ? REARMED : {})
+        ...(rearm ? rearmed() : {})
       }
     },
     onlyAlert(alert)
@@ -131,26 +132,29 @@ export async function saveAbsentCycles(
 ): Promise<void> {
   await GuildModel.updateOne(
     { _id: guildId },
-    { $set: { "priceAlerts.$[alert].absentCycles": absentCycles, ...(rearm ? REARMED : {}) } },
+    { $set: { "priceAlerts.$[alert].absentCycles": absentCycles, ...(rearm ? rearmed() : {}) } },
     onlyAlert(alert)
   );
 }
 
-export async function claimTriggeredAlert(
+function waitingAlert(alert: PriceAlertRule) {
+  return { $elemMatch: { gameKey: alert.gameKey, currency: alert.currency, threshold: alert.threshold, triggeredAt: null } };
+}
+
+export async function isAlertWaiting(GuildModel: GuildExistsModel, guildId: string, alert: PriceAlertRule): Promise<boolean> {
+  return Boolean(await GuildModel.exists({ _id: guildId, priceAlerts: waitingAlert(alert) }));
+}
+
+export async function markAlertTriggered(
   GuildModel: GuildWriteModel,
   guildId: string,
   alert: PriceAlertRule,
   price: number,
   store: string | undefined
-): Promise<Date | null> {
+): Promise<void> {
   const triggeredAt = dateNow();
-  const result = await GuildModel.updateOne(
-    {
-      _id: guildId,
-      priceAlerts: {
-        $elemMatch: { gameKey: alert.gameKey, currency: alert.currency, threshold: alert.threshold, triggeredAt: { $in: [null, triggeredAt] } }
-      }
-    },
+  await GuildModel.updateOne(
+    { _id: guildId, priceAlerts: waitingAlert(alert) },
     {
       $set: {
         "priceAlerts.$.triggeredAt": triggeredAt,
@@ -161,14 +165,4 @@ export async function claimTriggeredAlert(
       }
     }
   );
-  return matchedDocument(result) ? triggeredAt : null;
-}
-
-export function releaseTriggeredAlert(
-  GuildModel: GuildWriteModel,
-  guildId: string,
-  alert: StoredAlertKey,
-  options: Record<string, unknown>
-): Promise<WriteCounts> {
-  return GuildModel.updateOne({ _id: guildId }, { $set: REARMED }, { ...options, ...onlyAlert(alert) });
 }

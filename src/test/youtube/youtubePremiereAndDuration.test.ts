@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps, noPendingDeliveries } from "../youtubeServiceTestKit.js";
+import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps } from "../youtubeServiceTestKit.js";
 import { videoPassesYouTubeFilters } from "../../features/youtube/youtubeSource.js";
 import type { YouTubeVideoMetadata } from "../../features/youtube/youtubeTypes.js";
+import { noneQueued } from "../outboundChannelTestKit.js";
 
 const FILTERS = { excludeShorts: true, excludeLives: true, excludePremieres: true, minDurationSeconds: 61 };
 
@@ -25,18 +26,13 @@ function harness(pages: YouTubeVideoMetadata[], titleWords: string[] = []) {
     fetchYouTubeFeed: async () => [video],
     fetchYouTubeVideoMetadata: async () => { metadataCalls++; return pages.shift() ?? { durationSeconds: 300, isShort: false, isLive: false, isPremiere: false }; },
     videoPassesYouTubeFilters,
-    claimVideo: async (_guildId, _channelId, videoId) => {
-      if (seen.has(videoId)) return false;
-      seen.add(videoId);
-      return true;
-    },
-    rollbackVideo: async (_guildId, _channelId, videoId) => { seen.delete(videoId); },
-    pendingDeliveries: noPendingDeliveries,
+    loadSeenVideoIds: async () => seen,
+    seedSeenVideos: async (_guildId, _channelId, videos) => { for (const item of videos) seen.add(item.videoId); },
     recordChannelSuccess: async () => undefined,
     recordChannelError: async (_guildId, _channel, message) => { errors.push(message); },
     disableNotificationsForChannelError: async () => ({}),
     removeRouteForChannelError: async () => ({}),
-    resolveOutboundChannel: async () => ({ abort: false, channel: { id: "discord", send: async () => { sent++; return {}; } } }),
+    resolveOutboundChannel: async () => ({ abort: false, channel: { id: "discord", alreadyQueued: noneQueued, send: async () => { sent++; return {}; } } }),
     transientErrorMessage: error => String(error),
     youtubeBatchDelayMs: 0,
     now: () => new Date("2026-06-25T06:00:00.000Z"),

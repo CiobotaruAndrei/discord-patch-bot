@@ -59,6 +59,7 @@ const TERMINAL_E2E = ["delivered", "dead-lettered", "dropped"];
       }
       return { matchedCount: job ? 1 : 0, modifiedCount: job ? 1 : 0 };
     },
+    distinct: async () => [],
     countDocuments: async () => jobs.filter(isActiveE2E).length
   };
 
@@ -82,7 +83,8 @@ test("E2E outbox: cron -> enqueue -> drain -> delivery -> markSent -> job sters"
   const resolveOutboundChannel = createOutboundChannelResolver({
     logger: () => undefined,
     canSendEmbeds: () => true,
-    enqueueOutbox: runtime.enqueueOutbox
+    enqueueOutbox: runtime.enqueueOutbox,
+    queuedAnnouncements: runtime.queuedAnnouncements
   });
 
   const resolverClient = {

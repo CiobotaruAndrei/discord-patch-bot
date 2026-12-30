@@ -237,6 +237,7 @@ test("drainOutbox: esecul de marcare in istoric opreste drain-ul curent dupa job
       }
       return { matchedCount: 1, modifiedCount: 1 };
     },
+    distinct: async () => [],
     countDocuments: async () => 0
   };
   const sentModel: OutboxSentModelMock = {

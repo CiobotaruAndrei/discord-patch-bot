@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createFutureReleaseNotificationService } from "../../features/future-release/futureReleaseNotificationService.js";
 import { notificationKindForContext } from "../../shared/notificationKinds.js";
 import type { FutureReleaseGameEntry } from "../../features/guild-config/gameListSettingsTypes.js";
+import { noneQueued } from "../outboundChannelTestKit.js";
 
 const NOW = new Date("2026-07-18T00:00:00.000Z");
 
@@ -39,6 +40,7 @@ function harness(entry: FutureReleaseGameEntry, initializing = false, stillDeliv
       abort: false,
       channel: {
         id: "channel-1",
+        alreadyQueued: noneQueued,
         send: async (payload: Record<string, unknown>, meta?: { itemKey?: string }) => {
           sends.push({ payload, context, itemKey: meta?.itemKey });
         }
@@ -115,7 +117,7 @@ test("future-release nu finalizeaza initializarea cand sursa live nu raspunde", 
       futureReleaseGames: [{ gameName: "silksong", addedBy: "admin", addedAt: NOW, sourceAppId: "10", baselineDone: false }]
     }],
     logger: () => undefined,
-    resolveOutboundChannel: async () => ({ abort: false, channel: { id: "channel-1", send: async () => undefined } }),
+    resolveOutboundChannel: async () => ({ abort: false, channel: { id: "channel-1", alreadyQueued: noneQueued, send: async () => undefined } }),
     searchSteamGameByName: async () => [],
     chooseBestSteamMatch: () => null,
     fetchSteamPriceDetails: async () => null,
@@ -159,7 +161,7 @@ test("data exacta scrisa de admin ramane valabila cat timp Steam nu anunta ziua"
       GuildModel: { exists: async () => null, updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }) },
       listSubscribedGuilds: async () => [],
       logger: () => undefined,
-      resolveOutboundChannel: async () => ({ abort: false, channel: { id: "channel-1", send: async () => undefined } }),
+      resolveOutboundChannel: async () => ({ abort: false, channel: { id: "channel-1", alreadyQueued: noneQueued, send: async () => undefined } }),
       searchSteamGameByName: async () => [],
       chooseBestSteamMatch: () => null,
       fetchSteamPriceDetails: async () => ({ name: "Silksong", release_date: { coming_soon: true, date } }),

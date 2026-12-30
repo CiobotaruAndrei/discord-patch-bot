@@ -5,14 +5,11 @@ import type { SeenServices } from "../seen-items/seenRuntimeFactory.js";
 
 import { transientErrorMessage } from "../notification-delivery/outboundChannel.js";
 import { createUpdateNotificationService, type UpdateNotificationServiceDeps } from "./updateNotificationService.js";
-import { createReportRollbackFailure, type RollbackReportDeps } from "../dead-letters/rollbackDeadLetters.js";
 
 type GeneratedDeps =
   | "persistFetchSnapshot"
-  | "reportRollbackFailure"
   | "resolveOutboundChannel"
-  | "claimSeenUpdate"
-  | "rollbackSeenUpdate"
+  | "canAnnounceUpdate"
   | "seedSeenUpdates"
   | "loadSeenUpdates"
   | "setSeenHashVersion"
@@ -20,7 +17,6 @@ type GeneratedDeps =
   | "transientErrorMessage";
 
 export type UpdateNotificationRuntimeDeps = Omit<UpdateNotificationServiceDeps, GeneratedDeps>
-  & RollbackReportDeps
   & { saveFetchSnapshot?: UpdateNotificationServiceDeps["persistFetchSnapshot"] };
 
 export function createUpdateNotificationRuntime(
@@ -36,12 +32,11 @@ export function createUpdateNotificationRuntime(
     PENDING_UPDATE_MAX_AGE_MS, PENDING_UPDATE_MAX_ATTEMPTS, PENDING_UPDATES_PER_GAME_LIMIT,
     MAX_UPDATES_PER_CYCLE, GUILD_PROCESS_CONCURRENCY
   } = deps;
-  const { claimSeenUpdate, rollbackSeenUpdate, seedSeenUpdates, loadSeenUpdates, disableUpdatesForChannelError, setSeenHashVersion } = seenRepository;
-  const reportRollbackFailure = createReportRollbackFailure(deps);
+  const { canAnnounceUpdate, seedSeenUpdates, loadSeenUpdates, disableUpdatesForChannelError, setSeenHashVersion } = seenRepository;
 
   return createUpdateNotificationService({
     GuildModel, GuildDeadLetterModel, logger, runConcurrent, resolveOutboundChannel,
-    claimSeenUpdate, rollbackSeenUpdate, seedSeenUpdates, loadSeenUpdates, setSeenHashVersion, disableUpdatesForChannelError, reportRollbackFailure,
+    canAnnounceUpdate, seedSeenUpdates, loadSeenUpdates, setSeenHashVersion, disableUpdatesForChannelError,
     transientErrorMessage,
     normalizePendingUpdateArray, toEntries, rotateAfter, mapToObject,
     getLatestForAllGames, decodeUpdateFetchSnapshot, setUpdatesCache, persistFetchSnapshot: saveFetchSnapshot, loadFetchSnapshot, buildUpdateEmbed,

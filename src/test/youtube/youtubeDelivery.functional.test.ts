@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps, noPendingDeliveries } from "../youtubeServiceTestKit.js";
+import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps } from "../youtubeServiceTestKit.js";
+import { noneQueued, queueingChannel } from "../outboundChannelTestKit.js";
 
 const client = { user: { id: "bot" }, channels: { fetch: async () => null } };
 const guild = { _id: "g1", youtubeChannels: [channel], youtubeNotificationChannelId: "main", youtubeNotificationsEnabled: true };
@@ -8,7 +9,7 @@ const metadata = { durationSeconds: 120, isShort: false, isLive: false, isPremie
 
 function deliveryHarness(overrides: Partial<ServiceDeps> = {}) {
   const sentTitles: string[] = [];
-  const rolledBack: string[] = [];
+  const marked: string[] = [];
   const channelErrors: string[] = [];
   const service = createYouTubeNotificationService({
     listActiveGuilds: async () => [guild],
@@ -17,16 +18,15 @@ function deliveryHarness(overrides: Partial<ServiceDeps> = {}) {
     fetchYouTubeFeed: async () => [video],
     fetchYouTubeVideoMetadata: async () => metadata,
     videoPassesYouTubeFilters: () => true,
-    claimVideo: async () => true,
-    rollbackVideo: async (_guildId, _channelId, videoId) => { rolledBack.push(videoId); },
-    pendingDeliveries: noPendingDeliveries,
+    loadSeenVideoIds: async () => new Set(),
+    seedSeenVideos: async (_guildId, _channelId, videos) => { marked.push(...videos.map(item => item.videoId)); },
     recordChannelSuccess: async () => undefined,
     recordChannelError: async (_guildId, _channel, message) => { channelErrors.push(message); },
     disableNotificationsForChannelError: async () => ({}),
     removeRouteForChannelError: async () => ({}),
     resolveOutboundChannel: async () => ({
       abort: false,
-      channel: { id: "main", send: async payload => { sentTitles.push(...(payload.embeds ?? []).map(embed => String(embed.title))); return {}; } }
+      channel: { id: "main", alreadyQueued: noneQueued, send: async payload => { sentTitles.push(...(payload.embeds ?? []).map(embed => String(embed.title))); return {}; } }
     }),
     transientErrorMessage: error => String(error),
     GUILD_PROCESS_CONCURRENCY: 1,
@@ -35,30 +35,38 @@ function deliveryHarness(overrides: Partial<ServiceDeps> = {}) {
     now: () => new Date("2026-06-25T06:00:00.000Z"),
     ...overrides
   });
-  return { service, sentTitles, rolledBack, channelErrors };
+  return { service, sentTitles, marked, channelErrors };
 }
 
-test("YouTube: cand trimiterea esueaza, videoclipul revendicat este eliberat ca sa poata fi reincercat", async () => {
-  const { service, rolledBack } = deliveryHarness({
-    resolveOutboundChannel: async () => ({ abort: false, channel: { id: "main", send: async () => { throw new Error("Discord send esuat"); } } })
+test("YouTube: cand trimiterea esueaza, videoclipul ramane nemarcat ca sa poata fi reincercat", async () => {
+  const { service, marked } = deliveryHarness({
+    resolveOutboundChannel: async () => ({ abort: false, channel: { id: "main", alreadyQueued: noneQueued, send: async () => { throw new Error("Discord send esuat"); } } })
   });
   await service.checkForYouTube(client);
-  assert.deepEqual(rolledBack, [video.videoId]);
+  assert.deepEqual(marked, []);
 });
 
-test("YouTube: un rollback care esueaza este raportat, nu inghitit", async () => {
-  const reported: Array<{ kind: string; itemId: string; guildId: string }> = [];
+test("YouTube: un marcaj nesalvat dupa punerea in coada se completeaza la verificarea urmatoare, fara duplicat", async () => {
+  const sent: unknown[] = [];
+  const marked: string[] = [];
+  let markFails = true;
+  const channel = queueingChannel("main", async payload => { sent.push(payload); });
   const { service } = deliveryHarness({
-    resolveOutboundChannel: async () => ({ abort: false, channel: { id: "main", send: async () => { throw new Error("Discord send esuat"); } } }),
-    rollbackVideo: async () => { throw new Error("mongo down"); },
-    reportRollbackFailure: context => { reported.push({ kind: context.kind, itemId: context.itemId, guildId: context.guildId }); }
+    resolveOutboundChannel: async () => ({ abort: false, channel }),
+    seedSeenVideos: async (_guildId, _channelId, videos) => {
+      if (markFails && videos.length) throw new Error("bot oprit");
+      marked.push(...videos.map(item => item.videoId));
+    }
   });
+  await assert.rejects(service.checkForYouTube(client), /bot oprit/);
+  markFails = false;
   await service.checkForYouTube(client);
-  assert.deepEqual(reported, [{ kind: "youtube", itemId: video.videoId, guildId: "g1" }]);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(marked, [video.videoId]);
 });
 
 test("YouTube: un videoclip cu pagina defecta nu opreste livrarea celorlalte", async () => {
-  const { service, sentTitles, rolledBack, channelErrors } = deliveryHarness({
+  const { service, sentTitles, marked, channelErrors } = deliveryHarness({
     fetchYouTubeFeed: async () => [{ ...video, videoId: "badbadbad11", title: "Defect" }, { ...video, videoId: "goodgood111", title: "Bun" }],
     fetchYouTubeVideoMetadata: async item => {
       if (item.videoId === "badbadbad11") throw new Error("metadata HTML invalid");
@@ -67,7 +75,7 @@ test("YouTube: un videoclip cu pagina defecta nu opreste livrarea celorlalte", a
   });
   await service.checkForYouTube(client);
   assert.deepEqual(sentTitles, ["Bun"]);
-  assert.deepEqual(rolledBack, ["badbadbad11"]);
+  assert.deepEqual(marked, ["goodgood111"], "cel defect se reincearca");
   assert.equal(channelErrors.length, 1);
 });
 
@@ -92,9 +100,8 @@ test("YouTube livreaza automat cel mult 5 videoclipuri per lot, esalonate prin c
       isPremiere: false
     }),
     videoPassesYouTubeFilters: () => true,
-    claimVideo: async () => true,
-    rollbackVideo: async () => undefined,
-    pendingDeliveries: noPendingDeliveries,
+    loadSeenVideoIds: async () => new Set(),
+    seedSeenVideos: async () => undefined,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
@@ -103,6 +110,7 @@ test("YouTube livreaza automat cel mult 5 videoclipuri per lot, esalonate prin c
       abort: false,
       channel: {
         id: "main",
+        alreadyQueued: noneQueued,
         send: async (payload, meta) => {
           counts.push(payload.embeds?.length ?? 0);
           availableAt.push(meta?.availableAt?.getTime());

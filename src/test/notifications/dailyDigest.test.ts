@@ -13,6 +13,7 @@ import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { toEntries } from "../../domain/deals/filtersCore.js";
 import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../../features/notification-cycle/pendingQueueNormalization.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
+import { queueingChannel } from "../outboundChannelTestKit.js";
 import { makeDiscountDeps, makeUpdateDeps, noopDiscordClient, normalizedUpdate } from "../notificationServiceTestKit.js";
 
 const NOON = new Date("2026-12-28T10:00:00Z");
@@ -36,8 +37,8 @@ function digestGuild(overrides: Partial<GuildSettings> = {}): GuildSettings {
 
 function makeDigest(guild: GuildSettings, overrides: Partial<DailyDigestServiceDeps> = {}) {
   const sent: Record<string, unknown>[] = [];
-  const claimed: string[] = [];
-  const released: string[] = [];
+  const marked: string[] = [];
+  const queued = new Set<string>();
   const disabled: string[] = [];
   const writes: { filter: Record<string, unknown>; update: Record<string, unknown> }[] = [];
   const service = createDailyDigestService({
@@ -47,11 +48,11 @@ function makeDigest(guild: GuildSettings, overrides: Partial<DailyDigestServiceD
     },
     logger: () => undefined,
     runConcurrent: makeUpdateDeps().deps.runConcurrent,
-    resolveOutboundChannel: async ({ channelId }) => ({ abort: false, channel: { id: String(channelId), send: async payload => { sent.push(payload); } } }),
-    claimSeenUpdate: async (_guild, channelId, gameKey, id) => { claimed.push(`${channelId}/${gameKey}/${id}`); return { matchedCount: 1 }; },
-    rollbackSeenUpdate: async (_guild, gameKey, id) => { released.push(`${gameKey}/${id}`); return { matchedCount: 1 }; },
-    claimSeenDiscount: async (_guild, channelId, hash) => { claimed.push(`${channelId}/${hash}`); return { matchedCount: 1 }; },
-    rollbackSeenDiscount: async (_guild, hash) => { released.push(hash); return { matchedCount: 1 }; },
+    resolveOutboundChannel: async ({ channelId }) => ({ abort: false, channel: queueingChannel(String(channelId), async payload => { sent.push(payload); }, queued) }),
+    canAnnounceUpdate: async () => true,
+    seedSeenUpdates: async (_guild, entries) => { marked.push(...entries.map(entry => `${entry.gameKey}/${entry.updateId}`)); },
+    canAnnounceDiscount: async () => true,
+    seedSeenDiscounts: async (_guild, hashes) => { marked.push(...hashes); },
     disableDigestForChannelError: async (_guild, channelId) => { disabled.push(channelId); return { matchedCount: 1 }; },
     transientErrorMessage: err => String(err),
     normalizePendingUpdateArray, normalizePendingDiscountArray, toEntries,
@@ -61,7 +62,7 @@ function makeDigest(guild: GuildSettings, overrides: Partial<DailyDigestServiceD
     now: () => NOON,
     ...overrides
   });
-  return { sent, claimed, released, disabled, writes, run: () => service.checkForDailyDigests(noopDiscordClient, GAMES) };
+  return { sent, marked, queued, disabled, writes, run: () => service.checkForDailyDigests(noopDiscordClient, GAMES) };
 }
 
 test("rezumatul zilnic: update-uri si reduceri intr-un singur mesaj, cu ambele roluri si reducerile mari primele", async () => {
@@ -75,7 +76,7 @@ test("rezumatul zilnic: update-uri si reduceri intr-un singur mesaj, cu ambele r
   const [updates, deals] = listOf(message.embeds).map(recordOf);
   assert.equal(updates.description, "• **Counter-Strike 2** — [Patch nou](https://example.com/u1)");
   assert.match(String(deals.description), /^• \[Mare\]\(https:\/\/example\.com\/mare\) — \*\*5 EUR\*\* \(-80%\) — Epic\n• \[Mic\]/);
-  assert.deepEqual(digest.claimed, ["ch-updates/cs2/u1", "ch-deals/mare", "ch-deals/mic"], "revendicarile folosesc canalele abonamentelor, nu canalul rezumatului");
+  assert.deepEqual(digest.marked, ["cs2/u1", "mare", "mic"]);
   assert.deepEqual(digest.writes, [{
     filter: { _id: "g1", digestEnabled: true, digestChannelId: "ch-digest" },
     update: { $set: { digestLastSentDay: "2026-12-28" } }
@@ -103,27 +104,54 @@ test("rezumatul zilnic: un modul oprit sau un joc scos din watchlist nu apare", 
   const digest = makeDigest(digestGuild({ enabledGames: ["alt-joc"], discountsSubscribed: false }));
   await digest.run();
   assert.deepEqual(digest.sent, []);
-  assert.deepEqual(digest.claimed, []);
+  assert.deepEqual(digest.marked, []);
 });
 
 test("rezumatul zilnic: ce a fost deja trimis nu se repeta", async () => {
-  const digest = makeDigest(digestGuild(), { claimSeenDiscount: async () => ({ matchedCount: 0 }) });
+  const digest = makeDigest(digestGuild(), { canAnnounceDiscount: async () => false });
   await digest.run();
   assert.equal(listOf(digest.sent[0].embeds).length, 1);
   assert.equal(digest.sent[0].content, "**Rezumatul zilei 28.12.2026** <@&rol-u>", "rolul reducerilor nu e chemat degeaba");
 });
 
-test("rezumatul zilnic: o trimitere esuata elibereaza tot si lasa ziua netrimisa", async () => {
+test("rezumatul zilnic: o trimitere esuata nu marcheaza nimic si lasa ziua netrimisa", async () => {
   const digest = makeDigest(digestGuild(), {
-    resolveOutboundChannel: async () => ({ abort: false, channel: { id: "ch-digest", send: async () => { throw new Error("ECONNRESET"); } } })
+    resolveOutboundChannel: async () => ({ abort: false, channel: queueingChannel("ch-digest", async () => { throw new Error("ECONNRESET"); }) })
   });
   await digest.run();
-  assert.deepEqual(digest.released, ["cs2/u1", "mare", "mic"]);
+  assert.deepEqual(digest.marked, []);
   assert.deepEqual(digest.writes, []);
   assert.deepEqual(digest.disabled, []);
 });
 
-test("rezumatul zilnic: ce nu incape ramane nerevendicat pentru a doua zi, iar mesajul respecta limita Discord", async () => {
+test("rezumatul zilnic: daca botul s-a oprit dupa punerea in coada, verificarea urmatoare doar completeaza marcajele", async () => {
+  let stopped = true;
+  const marked: string[] = [];
+  const digest = makeDigest(digestGuild(), {
+    seedSeenUpdates: async (_guild, entries) => {
+      if (stopped) throw new Error("bot oprit");
+      marked.push(...entries.map(entry => entry.updateId));
+    }
+  });
+  await digest.run();
+  assert.deepEqual([digest.sent.length, digest.writes.length], [1, 0]);
+  stopped = false;
+  await digest.run();
+  assert.equal(digest.sent.length, 1, "ziua nu se trimite a doua oara");
+  assert.deepEqual([...marked, ...digest.marked], ["u1", "mare", "mic"]);
+  assert.equal(digest.writes.length, 1);
+});
+
+test("rezumatul zilnic: o noutate aparuta dupa punerea in coada asteapta rezumatul de maine", async () => {
+  const guild = digestGuild({ pendingUpdates: {} });
+  const digest = makeDigest(guild);
+  digest.queued.add("digest:2026-12-28").add("discount:mare");
+  await digest.run();
+  assert.equal(digest.sent.length, 0);
+  assert.deepEqual(digest.marked, ["mare"], "\"mic\" nu a fost anuntat, deci nu se marcheaza");
+});
+
+test("rezumatul zilnic: ce nu incape ramane nemarcat pentru a doua zi, iar mesajul respecta limita Discord", async () => {
   const pendingDiscounts = Array.from({ length: 60 }, (_, index) => ({
     hash: `h${index}`,
     snapshot: { title: `Joc ${index} ${"x".repeat(80)}`, link: `https://example.com/${"a".repeat(60)}${index}`, salePrice: 5, currency: "EUR", discountPercent: 50, store: "Steam" }
@@ -132,8 +160,8 @@ test("rezumatul zilnic: ce nu incape ramane nerevendicat pentru a doua zi, iar m
   await digest.run();
   const [embed] = listOf(digest.sent[0].embeds).map(recordOf);
   assert.ok(String(embed.description).length <= 2700);
-  assert.ok(digest.claimed.length > 5 && digest.claimed.length < 60);
-  assert.equal(recordOf(embed.footer).text, `Inca ${60 - digest.claimed.length} raman pentru rezumatul de maine.`);
+  assert.ok(digest.marked.length > 5 && digest.marked.length < 60);
+  assert.equal(recordOf(embed.footer).text, `Inca ${60 - digest.marked.length} raman pentru rezumatul de maine.`);
 });
 
 test("rezumatul zilnic: titlurile nu pot strica linkul si nu pot chema pe cineva", () => {
@@ -152,7 +180,7 @@ test("cu rezumatul pornit, verificarile de update-uri si reduceri doar strang, n
     { _id: "g1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2, ...stored },
     [{ game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-cs2" }), error: null }]
   );
-  assert.deepEqual([updates.sentPayloads.length, updates.claims.length], [0, 0]);
+  assert.deepEqual([updates.sentPayloads.length, updates.marked.length], [0, 0]);
   const pendingUpdates = recordOf(recordOf(recordOf(updates.updateOneCalls.at(-1)?.update).$set).pendingUpdates);
   assert.deepEqual(Object.keys(pendingUpdates).sort(), ["cs2", "fortnite"], "un update de ieri nu expira inainte de rezumat");
 
@@ -162,7 +190,7 @@ test("cu rezumatul pornit, verificarile de update-uri si reduceri doar strang, n
     { _id: "g1", discountsSubscribed: true, discountChannelId: "channel-d", seenHashVersionDiscounts: 2, pendingDiscounts: [], digestEnabled: true, digestChannelId: "ch-digest" },
     [{ id: "d1", title: "Joc" }]
   );
-  assert.deepEqual([discounts.sentPayloads.length, discounts.claims.length], [0, 0]);
+  assert.deepEqual([discounts.sentPayloads.length, discounts.marked.length], [0, 0]);
   const pendingDiscounts = listOf(recordOf(recordOf(discounts.updateOneCalls.at(-1)?.update).$set).pendingDiscounts);
   assert.deepEqual(pendingDiscounts.map(item => recordOf(item).hash), ["d1"]);
 });
@@ -174,7 +202,7 @@ test("dupa oprirea rezumatului, ce s-a strans pleaca imediat in canalele obisnui
     _id: "g1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2, enabledGames: [], ...stopped,
     pendingUpdates: { cs2: [{ id: "strans", title: "Strans", createdAt: new Date() }] }
   }, []);
-  assert.deepEqual(updates.claims, [{ guildId: "g1", gameKey: "cs2", updateId: "strans" }]);
+  assert.deepEqual(updates.marked, [{ guildId: "g1", gameKey: "cs2", updateId: "strans" }]);
   assert.equal(updates.sentPayloads.length, 1);
 });
 
@@ -187,16 +215,16 @@ test("un update vechi de peste 24 de ore, strans de rezumat, pleaca dupa oprirea
   }, []);
   const held = recordOf(recordOf(recordOf(collecting.updateOneCalls.at(-1)?.update).$set).pendingUpdates);
 
-  async function claimsAfterStop(cs2: unknown): Promise<string[]> {
+  async function sentAfterStop(cs2: unknown): Promise<string[]> {
     const stopped = makeUpdateDeps();
     await createUpdateNotificationService(stopped.deps).processGuildUpdates(noopDiscordClient, {
       ...guild, digestEnabled: false, digestChannelId: null, pendingUpdates: { cs2: normalizePendingUpdateArray(cs2) }
     }, []);
-    return stopped.claims.map(claim => claim.updateId);
+    return stopped.marked.map(mark => mark.updateId);
   }
 
-  assert.deepEqual(await claimsAfterStop(held.cs2), ["vechi"]);
-  assert.deepEqual(await claimsAfterStop([old]), [], "fara rezumat, limita obisnuita ramane");
+  assert.deepEqual(await sentAfterStop(held.cs2), ["vechi"]);
+  assert.deepEqual(await sentAfterStop([old]), [], "fara rezumat, limita obisnuita ramane");
   const guildPath = testMongoModels().GuildModel.schema.path("pendingUpdates.$*");
   assert.match(JSON.stringify(Object.keys(recordOf(recordOf(recordOf(guildPath).schema).paths))), /heldForDigestAt/, "campul nu se pierde la salvarea in baza de date");
 });

@@ -1,22 +1,21 @@
 "use strict";
 
+import type { SeenRepositoryDeps } from "../seen-items/seenRepository.js";
 import type { OutboundChannelResolver } from "../notification-outbox/outboxRuntimeFactory.js";
-import { createReportRollbackFailure, type RollbackReportDeps } from "../dead-letters/rollbackDeadLetters.js";
 
 import { transientErrorMessage } from "../notification-delivery/outboundChannel.js";
 import { createYouTubeSource, type YouTubeSourceDeps } from "./youtubeSource.js";
 import { createYouTubeRepository, type YouTubeRepositoryDeps } from "./youtubeRepository.js";
 import { createYouTubeNotificationService, type YouTubeNotificationServiceDeps } from "./youtubeNotificationService.js";
-import { createYouTubePendingDeliveries, type PendingDeliveryModelLike } from "./youtubePendingDeliveries.js";
 import { createYoutubeStateReader, type YoutubeSliceReaderModel, type YoutubeStateReaderDeps } from "./youtubeStateReader.js";
 
 export type YouTubeNotificationRuntimeDeps = Pick<YouTubeSourceDeps, "httpReq" | "safeCheerioLoad">
-  & Pick<YouTubeRepositoryDeps, "GuildYoutubeErrorModel" | "withMongoRetry">
+  & Pick<YouTubeRepositoryDeps, "GuildYoutubeErrorModel" | "logger" | "withMongoRetry">
   & Pick<YouTubeNotificationServiceDeps, "runConcurrent" | "GUILD_PROCESS_CONCURRENCY" | "FETCH_CONCURRENCY">
-  & RollbackReportDeps
+  & Pick<SeenRepositoryDeps, "adminAlert">
   & {
     GuildModel: YouTubeRepositoryDeps["GuildModel"] & YoutubeStateReaderDeps["guildModel"];
-    GuildSeenYoutubeModel: YouTubeRepositoryDeps["GuildSeenYoutubeModel"] & PendingDeliveryModelLike;
+    GuildSeenYoutubeModel: YouTubeRepositoryDeps["GuildSeenYoutubeModel"];
     GuildYoutubeStateModel: YoutubeSliceReaderModel;
   };
 
@@ -25,7 +24,6 @@ export function createYouTubeNotificationRuntime(
   resolveOutboundChannel: OutboundChannelResolver
 ) {
   const { logger, runConcurrent, GUILD_PROCESS_CONCURRENCY } = deps;
-  const reportRollbackFailure = createReportRollbackFailure(deps);
 
   const youtubeSource = createYouTubeSource({
     httpReq: deps.httpReq,
@@ -52,9 +50,8 @@ export function createYouTubeNotificationRuntime(
     fetchYouTubeFeed: youtubeSource.fetchYouTubeFeed,
     fetchYouTubeVideoMetadata: youtubeSource.fetchYouTubeVideoMetadata,
     videoPassesYouTubeFilters: youtubeSource.videoPassesYouTubeFilters,
-    claimVideo: youtubeRepository.claimVideo,
-    rollbackVideo: youtubeRepository.rollbackVideo,
-    pendingDeliveries: createYouTubePendingDeliveries(deps.GuildSeenYoutubeModel, deps.withMongoRetry),
+    loadSeenVideoIds: youtubeRepository.loadSeenVideoIds,
+    seedSeenVideos: youtubeRepository.seedSeenVideos,
     recordChannelSuccess: youtubeRepository.recordChannelSuccess,
     recordChannelError: youtubeRepository.recordChannelError,
     disableNotificationsForChannelError: youtubeRepository.disableNotificationsForChannelError,
@@ -62,8 +59,7 @@ export function createYouTubeNotificationRuntime(
     resolveOutboundChannel,
     transientErrorMessage,
     GUILD_PROCESS_CONCURRENCY,
-    FETCH_CONCURRENCY: deps.FETCH_CONCURRENCY,
-    reportRollbackFailure
+    FETCH_CONCURRENCY: deps.FETCH_CONCURRENCY
   });
 
   return { youtubeSource, youtubeRepository, youtubeService, youtubeStateReader };

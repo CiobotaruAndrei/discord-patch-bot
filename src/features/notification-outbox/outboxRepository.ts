@@ -2,8 +2,12 @@
 
 import { dateNow } from "../../shared/clock.js";
 import { isDuplicateKeyError } from "../../shared/errors.js";
-import type { EnqueueOutboxJobInput, OutboxJob, OutboxLeaseToken, OutboxRuntimeDeps } from "../notification-delivery/outboxTypes.js";
+import type { EnqueueOutboxJobInput, EnqueueOutcome, OutboxJob, OutboxLeaseToken, OutboxRuntimeDeps } from "../notification-delivery/outboxTypes.js";
 import { modifiedDocuments } from "../../shared/persistenceOutcome.js";
+
+function announcementKey(guildId: string, announcement: string): string {
+  return `${guildId}|${announcement}`;
+}
 
 const ACTIVE_STATUS_FILTER = { $or: [{ status: { $in: ["queued", "leased", "delivered-pending"] } }, { status: { $exists: false } }] };
 
@@ -33,7 +37,14 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
     return Boolean(await NotificationOutboxSentModel.exists({ dedupeKey }));
   }
 
-  async function insertJob(job: EnqueueOutboxJobInput, dedupeKey: string, at: Date): Promise<void> {
+  async function queuedAnnouncements(guildId: string, announces: readonly string[]): Promise<ReadonlySet<string>> {
+    if (!announces.length) return new Set();
+    const byKey = new Map(announces.map(announcement => [announcementKey(guildId, announcement), announcement]));
+    const found = await NotificationOutboxModel.distinct("announces", { announces: { $in: [...byKey.keys()] } });
+    return new Set(found.flatMap(key => byKey.get(String(key)) ?? []));
+  }
+
+  async function insertJob(job: EnqueueOutboxJobInput, dedupeKey: string, at: Date): Promise<EnqueueOutcome> {
     try {
       await NotificationOutboxModel.create({
         guildId: job.guildId,
@@ -43,13 +54,18 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
         attempts: 0,
         dedupeKey,
         ...(job.itemKey ? { itemKey: job.itemKey } : {}),
+        ...(job.announces?.length ? { announces: job.announces.map(announcement => announcementKey(job.guildId, announcement)) } : {}),
         manual: job.manual === true,
         createdAt: at,
         availableAt: job.availableAt && job.availableAt.getTime() > at.getTime() ? job.availableAt : at
       });
+      return "queued";
     } catch (err) {
-      if (isDuplicateKeyError(err)) return;
-      throw err;
+      if (!isDuplicateKeyError(err)) throw err;
+      const announces = job.announces ?? [];
+      const queued = await queuedAnnouncements(job.guildId, announces);
+      if (announces.some(announcement => !queued.has(announcement))) throw err;
+      return "queued";
     }
   }
 
@@ -182,6 +198,7 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
 
   return {
     alreadySent,
+    queuedAnnouncements,
     insertJob,
     markSent,
     claimNextJob,

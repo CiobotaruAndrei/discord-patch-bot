@@ -100,7 +100,6 @@ test("Mongo real: update-urile vazute se citesc prin index", async t => {
     GuildSeenDiscountModel: models.GuildSeenDiscountModel,
     GuildSeenUpdateModel: models.GuildSeenUpdateModel,
     GuildSeenDlcModel: models.GuildSeenDlcModel,
-    withMongoRetry: task => task(),
     SEEN_PER_GAME_LIMIT: 20, DEALS_HISTORY_LIMIT: 300, OP_UPDATE_OPTS: {}
   });
   assert.deepEqual(

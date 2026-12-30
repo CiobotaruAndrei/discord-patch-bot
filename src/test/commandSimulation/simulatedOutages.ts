@@ -4,7 +4,7 @@ import mongoose from "mongoose";
 import { neverAnswered, processStopped } from "./simulatedProcess.js";
 import type { SimulatedFailure } from "./simulatedDiscordApi.js";
 
-export type OutageKind = "baza de date" | "erori Discord" | "limitari Discord";
+export type OutageKind = "baza de date" | "erori Discord" | "limitari Discord" | "oprire brusca";
 
 export interface SimulatedOutages {
   during(kind: OutageKind, work: () => Promise<unknown>): Promise<void>;
@@ -16,13 +16,17 @@ const LOST_DATABASE_SHARE = 0.15;
 const LOST_ANSWER_SHARE = 0.5;
 const REFUSED_PATH_SHARE = 0.25;
 const LIMITED_REQUEST_SHARE = 0.2;
+const OPERATIONS_BEFORE_STOP = 260;
 const RETRY_AFTER_SECONDS = 0.02;
+
+const STOPPED = "botul simulat s-a oprit brusc";
 
 export function createSimulatedOutages(
   random: () => number,
   failRequests: (choose: ((path: string) => SimulatedFailure | null) | null) => void
 ): SimulatedOutages {
   let databaseLost = false;
+  let operationsLeft: number | null = null;
   for (const name of DATABASE_OPERATIONS) {
     const original: unknown = Reflect.get(mongoose.mongo.Collection.prototype, name);
     if (typeof original !== "function") throw new Error(`Operatia Mongo ${name} nu exista.`);
@@ -30,6 +34,10 @@ export function createSimulatedOutages(
       if (processStopped()) {
         if (name === "find") throw new Error("Procesul simulat s-a oprit.");
         return neverAnswered();
+      }
+      if (operationsLeft !== null && operationsLeft-- <= 0) {
+        if (name === "find") throw new Error(STOPPED);
+        return Promise.reject(new Error(STOPPED));
       }
       const lost = databaseLost && random() < LOST_DATABASE_SHARE;
       if (!lost) return Reflect.apply(original, this, args);
@@ -54,6 +62,10 @@ export function createSimulatedOutages(
     };
   }
 
+  function refusedOnceStopped(): SimulatedFailure | null {
+    return operationsLeft !== null && operationsLeft < 0 ? { status: 400, code: 0, message: STOPPED } : null;
+  }
+
   const limits = (): SimulatedFailure | null => random() < LIMITED_REQUEST_SHARE
     ? { status: 429, code: 0, message: "You are being rate limited.", retryAfterSeconds: RETRY_AFTER_SECONDS }
     : null;
@@ -61,11 +73,15 @@ export function createSimulatedOutages(
   return {
     async during(kind, work) {
       databaseLost = kind === "baza de date";
-      if (!databaseLost) failRequests(kind === "erori Discord" ? refusals() : limits);
+      if (kind === "oprire brusca") {
+        operationsLeft = Math.floor(random() * OPERATIONS_BEFORE_STOP);
+        failRequests(refusedOnceStopped);
+      } else if (!databaseLost) failRequests(kind === "erori Discord" ? refusals() : limits);
       try {
         await work();
       } finally {
         databaseLost = false;
+        operationsLeft = null;
         failRequests(null);
       }
     }

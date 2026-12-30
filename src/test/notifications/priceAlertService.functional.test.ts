@@ -7,6 +7,7 @@ import { cheapestMatchingDeal, dealMatchesPriceAlert } from "../../domain/deals/
 import { createPriceAlertService, numericPrice } from "../../features/price-alerts/priceAlertService.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import type { PriceAlertRule } from "../../features/guild-config/notificationSettingsTypes.js";
+import { queueingChannel } from "../outboundChannelTestKit.js";
 import { makeNotificationDiscordClient } from "../typedTestBuilders.js";
 
 const alert: PriceAlertRule = {
@@ -43,33 +44,29 @@ test("alerta de pret nu porneste pentru alt joc din serie, DLC sau alt appId", (
   }
 });
 
-function makeService(claimMatched = true, rearmAbsentCycles = 3) {
+function makeService(waiting = true, rearmAbsentCycles = 3) {
   const updates: Array<{ filter: Record<string, unknown>; update: Record<string, unknown>; options?: Record<string, unknown> }> = [];
   const sent: Array<Record<string, unknown>> = [];
+  const questions: unknown[] = [];
+  const queued = new Set<string>();
   const service = createPriceAlertService({
     GuildModel: {
       updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => {
         updates.push({ filter, update, options });
-        const serialized = JSON.stringify(filter);
-        return serialized.includes("$elemMatch")
-          ? { matchedCount: claimMatched ? 1 : 0, modifiedCount: claimMatched ? 1 : 0 }
-          : { matchedCount: 1, modifiedCount: 1 };
-      }
+        return { matchedCount: 1, modifiedCount: 1 };
+      },
+      exists: async (filter: unknown) => { questions.push(filter); return waiting ? { _id: "guild-1" } : null; }
     },
     logger: () => undefined,
     resolveOutboundChannel: async () => ({
       abort: false,
-      channel: {
-        id: "deals-channel",
-        send: async payload => { sent.push(recordOf(payload)); return { id: "message-1" }; }
-      }
+      channel: queueingChannel("deals-channel", async payload => { sent.push(recordOf(payload)); }, queued)
     }),
     disableDiscountsForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
-    rollbackTriggeredAlert: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     formatPrice: (value, currency) => `${value} ${currency}`,
     rearmAbsentCycles
   });
-  return { service, updates, sent };
+  return { service, updates, sent, questions, queued };
 }
 
 function guild(rule: PriceAlertRule): GuildSettings {
@@ -81,7 +78,7 @@ function guild(rule: PriceAlertRule): GuildSettings {
   };
 }
 
-test("price alert service revendica atomic si trimite o singura alerta sub prag", async () => {
+test("price alert service trimite o singura alerta sub prag", async () => {
   const { service, updates, sent } = makeService(true);
   const deals = new Map([["EUR", [{
     id: "deal-1",
@@ -98,37 +95,35 @@ test("price alert service revendica atomic si trimite o singura alerta sub prag"
   assert.match(JSON.stringify(sent[0]), /Alerta de pret: Elden Ring/);
   assert.ok(updates.some(call => JSON.stringify(call.filter).includes("$elemMatch")));
 });
-test("price alert: la esec de send urmat de esec de rollback, esecul e RAPORTAT (reportRollbackFailure), nu inghitit (R[Medium] #1)", async () => {
-  const reported: Array<{ guildId: string; kind: string; itemId: string }> = [];
-  const service = createPriceAlertService({
-    GuildModel: {
-      updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 })
-    },
-    logger: () => undefined,
-    resolveOutboundChannel: async () => ({
-      abort: false,
-      channel: {
-        id: "deals-channel",
-        send: async () => { throw new Error("discord 500 la send"); }
-      }
-    }),
-    disableDiscountsForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
-    rollbackTriggeredAlert: async () => { throw new Error("mongo indisponibil la rollback"); },
-    formatPrice: (value, currency) => `${value} ${currency}`,
-    rearmAbsentCycles: 3,
-    reportRollbackFailure: (context) => { reported.push(context); }
-  });
-  const deals = new Map([["EUR", [{
-    id: "deal-1", title: "Elden Ring", appId: "1245620", salePrice: 25, store: "Steam", link: "https://example.com/elden-ring"
-  }]]]);
 
-  await service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild(alert), deals);
-
-  assert.equal(reported.length, 1, "rollback-ul esuat dupa un send esuat e raportat ca alerta de admin, nu inghitit prin .catch(()=>undefined)");
-  assert.deepEqual(reported[0], { guildId: "guild-1", kind: "price-alert", itemId: "elden-ring:EUR" }, "contextul raportat identifica jocul si moneda alertei ramase marcate ca declansate");
+test("price alert: o alerta ajunsa in coada, dar nemarcata, nu mai pleaca a doua oara; rearmata, pleaca din nou", async () => {
+  const { service, updates, sent } = makeService();
+  const deals = new Map([["EUR", [{ title: "Elden Ring", appId: "1245620", salePrice: 25, store: "Steam" }]]]);
+  const armed = { ...alert, armedAt: new Date("2026-06-24T06:00:00Z") };
+  await service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild(armed), deals);
+  updates.length = 0;
+  await service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild(armed), deals);
+  assert.equal(sent.length, 1);
+  assert.ok(recordOf(updates[0].update.$set)["priceAlerts.$.triggeredAt"], "marcajul lipsa se completeaza");
+  await service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild({ ...armed, armedAt: new Date("2026-06-25T06:00:00Z") }), deals);
+  assert.equal(sent.length, 2, "acelasi pret, dar alerta a fost rearmata intre timp");
 });
 
-test("price alert service nu trimite daca alta instanta a revendicat deja alerta", async () => {
+test("price alert: o trimitere esuata lasa alerta armata", async () => {
+  const { updates } = makeService();
+  const service = createPriceAlertService({
+    GuildModel: { updateOne: async (filter, update) => { updates.push({ filter: recordOf(filter), update: recordOf(update) }); return {}; }, exists: async () => ({ _id: "guild-1" }) },
+    logger: () => undefined,
+    resolveOutboundChannel: async () => ({ abort: false, channel: queueingChannel("deals-channel", async () => { throw new Error("discord 500"); }) }),
+    disableDiscountsForChannelError: async () => ({}),
+    formatPrice: String,
+    rearmAbsentCycles: 3
+  });
+  await service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild(alert), new Map([["EUR", [{ title: "Elden Ring", appId: "1245620", salePrice: 25 }]]]));
+  assert.deepEqual(updates, []);
+});
+
+test("price alert service nu trimite daca alerta a fost declansata sau stearsa intre timp", async () => {
   const { service, sent } = makeService(false);
   const deals = new Map([["EUR", [{ title: "Elden Ring", appId: "1245620", salePrice: 25 }]]]);
 
@@ -246,15 +241,15 @@ test("price alert: o alerta care nu se poate evalua nu le pierde pe cele deja de
   const warnings: string[] = [];
   const service = createPriceAlertService({
     GuildModel: {
-      updateOne: async filter => {
+      updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }),
+      exists: async filter => {
         if (JSON.stringify(filter).includes("hades")) throw new Error("mongo indisponibil");
-        return { matchedCount: 1, modifiedCount: 1 };
+        return { _id: "guild-1" };
       }
     },
     logger: (_level, _context, message) => { warnings.push(message); },
-    resolveOutboundChannel: async () => ({ abort: false, channel: { id: "deals-channel", send: async payload => { sent.push(payload); return {}; } } }),
+    resolveOutboundChannel: async () => ({ abort: false, channel: queueingChannel("deals-channel", async payload => { sent.push(payload); }) }),
     disableDiscountsForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
-    rollbackTriggeredAlert: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     formatPrice: (value, currency) => `${value} ${currency}`,
     rearmAbsentCycles: 3
   });
@@ -269,11 +264,11 @@ test("price alert: o alerta care nu se poate evalua nu le pierde pe cele deja de
   assert.match(warnings.join(" "), /hades/);
 });
 
-test("price alert: revendicarea cere pragul evaluat, ca un prag schimbat intre timp sa nu porneasca alerta noua", async () => {
-  const { service, updates } = makeService(false);
+test("price alert: intrebarea finala cere pragul evaluat, ca un prag schimbat intre timp sa nu porneasca alerta noua", async () => {
+  const { service, questions } = makeService(false);
   const deals = new Map([["EUR", [{ id: "d1", title: "Elden Ring", appId: "1245620", salePrice: 25, store: "Steam", link: "https://example.com/1" }]]]);
   await service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild(alert), deals);
-  assert.equal(valueAt(updates[0].filter, "priceAlerts", "$elemMatch", "threshold"), alert.threshold);
+  assert.equal(valueAt(questions[0], "priceAlerts", "$elemMatch", "threshold"), alert.threshold);
 });
 
 test("alerta de pret nu se rearmeaza cat timp magazinul care a declansat-o nu raspunde", async () => {

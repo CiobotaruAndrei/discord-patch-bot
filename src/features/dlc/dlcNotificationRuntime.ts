@@ -2,7 +2,6 @@
 
 import type { OutboundChannelResolver } from "../notification-outbox/outboxRuntimeFactory.js";
 import type { SeenServices } from "../seen-items/seenRuntimeFactory.js";
-import { createReportRollbackFailure, type RollbackReportDeps } from "../dead-letters/rollbackDeadLetters.js";
 
 import { transientErrorMessage } from "../notification-delivery/outboundChannel.js";
 import { createDlcNotificationService, type DlcNotificationServiceDeps } from "./dlcNotificationService.js";
@@ -13,14 +12,14 @@ const DLC_FETCH_CONCURRENCY = 3;
 
 type ExternalDeps =
   | "GuildModel"
+  | "logger"
   | "runConcurrent"
   | "fetchSteamPriceDetails"
   | "DEFAULT_CURRENCY"
   | "GUILD_PROCESS_CONCURRENCY";
 
 export type DlcNotificationRuntimeDeps = Pick<DlcNotificationServiceDeps, ExternalDeps>
-  & Pick<DlcSourceDeps, "httpReq" | "safeCheerioLoad">
-  & RollbackReportDeps;
+  & Pick<DlcSourceDeps, "httpReq" | "safeCheerioLoad">;
 
 export function createDlcNotificationRuntime(
   deps: DlcNotificationRuntimeDeps,
@@ -31,20 +30,17 @@ export function createDlcNotificationRuntime(
     GuildModel, logger, runConcurrent, DEFAULT_CURRENCY,
     GUILD_PROCESS_CONCURRENCY, httpReq, safeCheerioLoad
   } = deps;
-  const { claimSeenDlc, rollbackSeenDlc, loadSeenDlcs, seedSeenDlcs, disableDlcForChannelError } = seenRepository;
-  const reportRollbackFailure = createReportRollbackFailure(deps);
+  const { canAnnounceDlc, loadSeenDlcs, seedSeenDlcs, disableDlcForChannelError } = seenRepository;
 
   return createDlcNotificationService({
     GuildModel,
     logger,
     runConcurrent,
     resolveOutboundChannel,
-    claimSeenDlc,
-    rollbackSeenDlc,
+    canAnnounceDlc,
     loadSeenDlcs,
     seedSeenDlcs,
     disableDlcForChannelError,
-    reportRollbackFailure,
     transientErrorMessage,
     fetchGameDlcs,
     fetchSteamPriceDetails: deps.fetchSteamPriceDetails,

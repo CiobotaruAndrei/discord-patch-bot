@@ -1,7 +1,7 @@
 "use strict";
 import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
-import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
+import type { GuildExistsModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { parseNonNegativePrice } from "../../shared/priceParsing.js";
 
 import { isForeignCurrencyDeal } from "../../domain/deals/comparablePrice.js";
@@ -11,8 +11,8 @@ import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { PriceAlertRule } from "../guild-config/notificationSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "../notification-delivery/outboundChannel.js";
-import { claimTriggeredAlert, saveAbsentCycles, saveObservedPrice } from "./priceAlertRepository.js";
-import { rollbackOrReport, type ReportRollbackFailure } from "../notification-delivery/rollbackReporter.js";
+import { isAlertWaiting, markAlertTriggered, saveAbsentCycles, saveObservedPrice } from "./priceAlertRepository.js";
+import { announcedPriceAlert } from "../notification-delivery/announcements.js";
 import { cheapestMatchingDeal, dealMatchesPriceAlert } from "../../domain/deals/priceAlertMatching.js";
 import { errorMessage } from "../../shared/errors.js";
 import { tr } from "../../shared/language/botLanguage.js";
@@ -26,21 +26,18 @@ type ResolveOutboundChannel = (options: {
 }) => Promise<ResolveOutboundChannelResult>;
 
 export interface PriceAlertServiceDeps {
-  GuildModel: GuildWriteModel;
+  GuildModel: GuildWriteModel & GuildExistsModel;
   logger: LoggerFunction;
   resolveOutboundChannel: ResolveOutboundChannel;
   disableDiscountsForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts>;
-  rollbackTriggeredAlert(guildId: string, alert: PriceAlertRule): Promise<WriteCounts>;
   formatPrice(value: PriceValue, currencyCode?: string | null): string;
   rearmAbsentCycles: number;
-  reportRollbackFailure?: ReportRollbackFailure;
 }
 
 interface TriggeredPriceAlert {
   alert: PriceAlertRule;
   deal: DealInfo;
   price: number;
-  triggeredAt: Date;
   embed: Record<string, unknown>;
 }
 
@@ -93,8 +90,7 @@ function splitIntoChunks<T>(items: T[], size: number): T[][] {
 export function createPriceAlertService(deps: PriceAlertServiceDeps) {
   const {
     GuildModel, logger, resolveOutboundChannel, disableDiscountsForChannelError,
-    rollbackTriggeredAlert, formatPrice, rearmAbsentCycles,
-    reportRollbackFailure
+    formatPrice, rearmAbsentCycles
   } = deps;
 
   const rearmThreshold = Math.max(1, Math.floor(rearmAbsentCycles) || 1);
@@ -135,15 +131,17 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
       await saveObservedPrice(GuildModel, guildId, alert, selected.price, false);
       return null;
     }
-    const triggeredAt = await claimTriggeredAlert(GuildModel, guildId, alert, selected.price, selected.deal.store);
-    if (!triggeredAt) return null;
+    if (!await isAlertWaiting(GuildModel, guildId, alert)) return null;
     return {
       alert,
       deal: selected.deal,
       price: selected.price,
-      triggeredAt,
       embed: buildPriceAlertEmbed(alert, selected.deal, selected.price, formatPrice)
     };
+  }
+
+  function markTriggered(guildId: string, { alert, deal, price }: TriggeredPriceAlert): Promise<void> {
+    return markAlertTriggered(GuildModel, guildId, alert, price, deal.store);
   }
 
   async function processGuildPriceAlerts(
@@ -173,11 +171,11 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
       context: "CRON_DISCOUNTS",
       disableFn: disableDiscountsForChannelError
     });
-    if (resolved.abort) {
-      for (const item of triggered) await rollbackOrReport(() => rollbackTriggeredAlert(guildId, item.alert), logger, { guildId, kind: "price-alert", itemId: `${item.alert.gameKey}:${item.alert.currency}` }, reportRollbackFailure);
-      return;
-    }
-    const chunks = splitIntoChunks(triggered, 10);
+    if (resolved.abort) return;
+    const queued = await resolved.channel.alreadyQueued(triggered.map(item => announcedPriceAlert(item.alert)));
+    const isQueued = (item: TriggeredPriceAlert): boolean => queued.has(announcedPriceAlert(item.alert));
+    for (const item of triggered.filter(isQueued)) await markTriggered(guildId, item);
+    const chunks = splitIntoChunks(triggered.filter(item => !isQueued(item)), 10);
     for (let index = 0; index < chunks.length; index++) {
       const chunk = chunks[index];
       const payload: Record<string, unknown> = { embeds: chunk.map(item => item.embed) };
@@ -186,10 +184,9 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
         payload.allowedMentions = { roles: [guild.discountRoleId] };
       }
       try {
-        await resolved.channel.send(payload);
+        await resolved.channel.send(payload, { announces: chunk.map(item => announcedPriceAlert(item.alert)) });
+        for (const item of chunk) await markTriggered(guildId, item);
       } catch (err: unknown) {
-        const failed = chunks.slice(index).flat();
-        for (const item of failed) await rollbackOrReport(() => rollbackTriggeredAlert(guildId, item.alert), logger, { guildId, kind: "price-alert", itemId: `${item.alert.gameKey}:${item.alert.currency}` }, reportRollbackFailure);
         logger("WARN", "PRICE_ALERT", `Trimiterea alertelor de pret a esuat pentru guild ${guildId}`, err);
         break;
       }

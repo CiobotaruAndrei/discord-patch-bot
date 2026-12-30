@@ -56,6 +56,7 @@ export function isDeliverableOutboxPayload(payload: unknown): boolean {
 
 export interface OutboxModelLike {
   create(doc: Record<string, unknown>): Promise<unknown>;
+  distinct(field: string, filter: MongoFilter): PromiseLike<unknown[]>;
   find(filter: MongoFilter): { sort(spec: unknown): { limit(count: number): { lean(): Promise<OutboxJob[]> } } };
   findOneAndUpdate(filter: MongoFilter, update: MongoUpdate, opts?: MongoQueryOptions): Promise<OutboxJob | null>;
   deleteOne(filter: MongoFilter): Promise<{ deletedCount?: number }>;
@@ -125,6 +126,7 @@ export interface EnqueueOutboxJobInput {
   kind: OutboxKind;
   payload: OutboxMessagePayload;
   itemKey?: string;
+  announces?: readonly string[];
   manual?: boolean;
   availableAt?: Date;
 }
@@ -133,5 +135,6 @@ export type EnqueueOutcome = "queued" | "already-sent";
 
 export interface OutboxRuntime {
   enqueueOutbox(job: EnqueueOutboxJobInput): Promise<EnqueueOutcome>;
+  queuedAnnouncements(guildId: string, announces: readonly string[]): Promise<ReadonlySet<string>>;
   drainOutbox(options: DrainOutboxOptions): Promise<DrainOutboxResult>;
 }

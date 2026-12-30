@@ -15,20 +15,14 @@ test("dlcSeenDedupKey: codificare structurala fara coliziuni pentru valori cu de
 
 type MongoCall = { filter: unknown; update: unknown; opts?: unknown };
 
-function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: string[]; seenUpdateInserted?: boolean; knownUpdateIds?: string[]; failingUpdateId?: string; seenDiscountsAt?: Date; seenRefreshFails?: boolean; latestPublishedAt?: Date; previousSeenError?: Error; guildSubscribed?: boolean; seenDlcInserted?: boolean; seenDlcKeys?: string[]; configuredChannel?: string }) {
+function makeFakeDeps(opts?: { seenHashes?: string[]; knownUpdateIds?: string[]; seenDiscountsAt?: Date; seenRefreshFails?: boolean; latestPublishedAt?: Date; previousSeenError?: Error; guildSubscribed?: boolean; seenDlcKeys?: string[]; configuredChannel?: string }) {
   const calls: MongoCall[] = [];
   const existsCalls: unknown[] = [];
   let updateOneCallCount = 0;
-  const retryAttempts: Array<number | undefined> = [];
-  const seenDiscountUpserts: MongoCall[] = [];
-  const seenDiscountDeletes: unknown[] = [];
   const seenDiscountRefreshes: MongoCall[] = [];
   const seenDiscountBulk: Array<{ ops: unknown[]; opts?: unknown }> = [];
   const seenDiscountFinds: unknown[] = [];
-  const seenUpdateUpserts: MongoCall[] = [];
-  const seenUpdateDeletes: unknown[] = [];
   const seenUpdateBulk: Array<{ ops: unknown[]; opts?: unknown }> = [];
-  const seenDlcUpserts: MongoCall[] = [];
   const seenDlcBulk: Array<{ ops: unknown[]; opts?: unknown }> = [];
   const seenDlcFinds: unknown[] = [];
   const adminAlerts: Array<{ kind: string; title: string; body: unknown; guildId?: string }> = [];
@@ -48,14 +42,6 @@ function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: stri
   };
 
   const GuildSeenDiscountModel = {
-    updateOne: async (filter: unknown, update: unknown, mongoOpts?: unknown) => {
-      seenDiscountUpserts.push({ filter, update, opts: mongoOpts });
-      return { upsertedCount: opts?.seenDiscountInserted === false ? 0 : 1 };
-    },
-    deleteOne: async (filter: unknown) => {
-      seenDiscountDeletes.push(filter);
-      return { deletedCount: 1 };
-    },
     updateMany: async (filter: unknown, update: unknown) => {
       seenDiscountRefreshes.push({ filter, update });
       if (opts?.seenRefreshFails) throw new Error("mongo down");
@@ -82,23 +68,14 @@ function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: stri
   };
 
   const GuildSeenUpdateModel = {
-    find: () => ({
+    find: (filter: unknown) => ({
       lean: async () => {
+        const asked = listOf(valueAt(filter, "updateId", "$in"));
+        if (asked.length) return (opts?.knownUpdateIds ?? []).filter(updateId => asked.includes(updateId)).map(updateId => ({ gameKey: "fortnite", updateId }));
         if (opts?.previousSeenError) throw opts.previousSeenError;
         return opts?.latestPublishedAt ? [{ publishedAt: opts.latestPublishedAt }] : [];
       }
     }),
-    updateOne: async (filter: unknown, update: unknown, mongoOpts?: unknown) => {
-      seenUpdateUpserts.push({ filter, update, opts: mongoOpts });
-      const updateId = String(valueAt(filter, "updateId"));
-      if (opts?.failingUpdateId === updateId) throw new Error("mongo down");
-      if (opts?.knownUpdateIds?.includes(updateId)) return { upsertedCount: 0 };
-      return { upsertedCount: opts?.seenUpdateInserted === false ? 0 : 1 };
-    },
-    deleteOne: async (filter: unknown) => {
-      seenUpdateDeletes.push(filter);
-      return { deletedCount: 1 };
-    },
     bulkWrite: async (ops: unknown[], mongoOpts?: unknown) => {
       seenUpdateBulk.push({ ops, opts: mongoOpts });
       return { upsertedCount: ops.length };
@@ -106,11 +83,6 @@ function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: stri
   };
 
   const GuildSeenDlcModel = {
-    updateOne: async (filter: unknown, update: unknown, mongoOpts?: unknown) => {
-      seenDlcUpserts.push({ filter, update, opts: mongoOpts });
-      return { upsertedCount: opts?.seenDlcInserted === false ? 0 : 1 };
-    },
-    deleteOne: async () => ({ deletedCount: 1 }),
     find: (filter: unknown, _projection?: unknown) => {
       seenDlcFinds.push(filter);
       return { lean: async () => (opts?.seenDlcKeys ?? []).map(dlcKey => ({ gameKey: "cs2", dlcKey })) };
@@ -121,17 +93,11 @@ function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: stri
     }
   };
 
-  const withMongoRetry = async <T>(fn: () => Promise<T>, options?: { label?: string; retries?: number }): Promise<T> => {
-    retryAttempts.push(options?.retries);
-    return fn();
-  };
-
   const repo = createSeenRepository({
     GuildModel: GuildModel as Parameters<typeof createSeenRepository>[0]["GuildModel"],
     GuildSeenDiscountModel: GuildSeenDiscountModel as Parameters<typeof createSeenRepository>[0]["GuildSeenDiscountModel"],
     GuildSeenUpdateModel: GuildSeenUpdateModel as Parameters<typeof createSeenRepository>[0]["GuildSeenUpdateModel"],
     GuildSeenDlcModel: GuildSeenDlcModel as Parameters<typeof createSeenRepository>[0]["GuildSeenDlcModel"],
-    withMongoRetry,
     SEEN_PER_GAME_LIMIT: 20,
     DEALS_HISTORY_LIMIT: 300,
     OP_UPDATE_OPTS: { strict: false },
@@ -140,25 +106,23 @@ function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: stri
     }
   });
 
-  return { repo, calls, existsCalls, retryAttempts, seenDiscountUpserts, seenDiscountDeletes, seenDiscountRefreshes, seenDiscountFinds, seenDiscountBulk, seenUpdateUpserts, seenUpdateDeletes, seenUpdateBulk, seenDlcUpserts, seenDlcBulk, seenDlcFinds, adminAlerts, count: () => updateOneCallCount };
+  return { repo, calls, existsCalls, seenDiscountRefreshes, seenDiscountFinds, seenDiscountBulk, seenUpdateBulk, seenDlcBulk, seenDlcFinds, adminAlerts, count: () => updateOneCallCount };
 }
 
-test("claimSeenDlc: guard read (exists dlcSubscribed) + upsert atomic ca singura scriere in colectia dedicata (audit, #12)", async () => {
-  const { repo, existsCalls, seenDlcUpserts } = makeFakeDeps();
-  const result = await repo.claimSeenDlc("g1", "ch-dlc", "cs2", "dlc-key-1");
-  assert.equal(result.matchedCount, 1, "DLC nou => matchedCount 1");
-  assert.deepEqual(existsCalls[0], { _id: "g1", dlcSubscribed: true, dlcChannelId: "ch-dlc", dlcInitializing: { $ne: true } });
-  assert.equal(seenDlcUpserts.length, 1);
-  assert.deepEqual(seenDlcUpserts[0].filter, { guildId: "g1", gameKey: "cs2", dlcKey: "dlc-key-1" });
-});
-
-test("claimSeenDlc: DLC deja vazut (upsertedCount=0) => matchedCount 0; guild nesubscris nu face upsert (audit, #12)", async () => {
-  const seen = makeFakeDeps({ seenDlcInserted: false });
-  assert.equal((await seen.repo.claimSeenDlc("g1", "ch-dlc", "cs2", "dlc-key-1")).matchedCount, 0);
-
-  const unsub = makeFakeDeps({ guildSubscribed: false });
-  assert.equal((await unsub.repo.claimSeenDlc("g1", "ch-dlc", "cs2", "dlc-key-1")).matchedCount, 0);
-  assert.equal(unsub.seenDlcUpserts.length, 0, "guild nesubscris nu atinge colectia de DLC");
+test("canAnnounce*: cere abonarea activa pe acelasi canal si fara linie de start in lucru, apoi intreaba daca noutatea e vazuta", async () => {
+  const kinds = [
+    { ask: (h: ReturnType<typeof makeFakeDeps>) => h.repo.canAnnounceUpdate("g1", "canal", { gameKey: "fortnite", updateId: "u" }), guard: { subscribed: true, notificationChannelId: "canal", updatesInitializing: { $ne: true } } },
+    { ask: (h: ReturnType<typeof makeFakeDeps>) => h.repo.canAnnounceDiscount("g1", "canal", "u"), guard: { discountsSubscribed: true, discountChannelId: "canal", discountsInitializing: { $ne: true } } },
+    { ask: (h: ReturnType<typeof makeFakeDeps>) => h.repo.canAnnounceDlc("g1", "canal", "cs2", "u"), guard: { dlcSubscribed: true, dlcChannelId: "canal", dlcInitializing: { $ne: true } } }
+  ];
+  for (const { ask, guard } of kinds) {
+    const fresh = makeFakeDeps();
+    assert.equal(await ask(fresh), true);
+    assert.deepEqual(fresh.existsCalls, [{ _id: "g1", ...guard }]);
+    assert.deepEqual([fresh.seenUpdateBulk, fresh.seenDiscountBulk, fresh.seenDlcBulk], [[], [], []], "intrebarea nu marcheaza nimic");
+    assert.equal(await ask(makeFakeDeps({ guildSubscribed: false })), false);
+    assert.equal(await ask(makeFakeDeps({ knownUpdateIds: ["u"], seenHashes: ["u"], seenDlcKeys: ["u"] })), false);
+  }
 });
 
 test("seedSeenDlcs face bulk upsert pentru baseline si deduplica intrarile; fara intrari valide nu atinge colectia (audit, #12)", async () => {
@@ -181,85 +145,6 @@ test("loadSeenDlcs intoarce perechile joc-DLC vazute de server, o singura citire
   const { repo, seenDlcFinds } = makeFakeDeps({ seenDlcKeys: ["a", "b"] });
   assert.deepEqual(await repo.loadSeenDlcs("g1"), [{ gameKey: "cs2", dlcKey: "a" }, { gameKey: "cs2", dlcKey: "b" }]);
   assert.deepEqual(seenDlcFinds, [{ guildId: "g1" }]);
-});
-
-test("claimSeenUpdate: guard read (exists) pe documentul guild + upsert ca singura scriere in colectie", async () => {
-  const { repo, calls, existsCalls, seenUpdateUpserts } = makeFakeDeps();
-
-  const result = await repo.claimSeenUpdate("g1", "ch1", "cs2", "u-99");
-
-  assert.equal(calls.length, 0, "claim-ul nu mai scrie pe documentul guild (fara stare partiala)");
-  assert.equal(existsCalls.length, 1, "guard-ul este un read (exists), nu un write");
-  const guard = recordOf(existsCalls[0]);
-  assert.equal(guard._id, "g1");
-  assert.equal(guard.subscribed, true);
-  assert.equal(guard.notificationChannelId, "ch1");
-  assert.deepEqual(guard.updatesInitializing, { $ne: true });
-
-  assert.equal(seenUpdateUpserts.length, 1, "seen-claim merge in colectia dedicata (singura scriere)");
-  const upsert = recordOf(seenUpdateUpserts[0]);
-  assert.deepEqual(upsert.filter, { guildId: "g1", gameKey: "cs2", updateId: "u-99" });
-  assert.equal(valueAt(upsert, "opts", "upsert"), true);
-  assert.equal(result.matchedCount, 1, "upsertedCount=1 -> claim nou");
-});
-
-test("claimSeenUpdate: update deja vazut (upsertedCount=0) intoarce matchedCount 0", async () => {
-  const { repo } = makeFakeDeps({ seenUpdateInserted: false });
-  const result = await repo.claimSeenUpdate("g1", "ch1", "cs2", "u-99");
-  assert.equal(result.matchedCount, 0);
-});
-
-test("claimSeenUpdate: guard nepotrivit (guild nesubscris) NU face upsert in colectie", async () => {
-  const { repo, seenUpdateUpserts } = makeFakeDeps({ guildSubscribed: false });
-  const result = await repo.claimSeenUpdate("g1", "ch1", "cs2", "u-99");
-  assert.equal(result.matchedCount, 0, "guard nepotrivit -> claim esuat");
-  assert.equal(seenUpdateUpserts.length, 0, "nu se atinge colectia daca guard-ul nu trece");
-});
-
-test("rollbackSeenUpdate sterge intrarea din colectia dedicata", async () => {
-  const { repo, calls, seenUpdateDeletes } = makeFakeDeps();
-
-  await repo.rollbackSeenUpdate("g1", "cs2", "u-99");
-
-  assert.equal(calls.length, 0, "rollback nu mai atinge documentul guild");
-  assert.equal(seenUpdateDeletes.length, 1);
-  assert.deepEqual(seenUpdateDeletes[0], { guildId: "g1", gameKey: "cs2", updateId: "u-99" });
-});
-
-test("claimSeenDiscount: guard read (exists) pe documentul guild + upsert ca singura scriere in colectia dedicata", async () => {
-  const { repo, calls, existsCalls, seenDiscountUpserts } = makeFakeDeps();
-
-  const result = await repo.claimSeenDiscount("g1", "ch-d", "hash-abc");
-
-  assert.equal(calls.length, 0, "claim-ul nu mai scrie pe documentul guild (fara stare partiala)");
-  assert.equal(existsCalls.length, 1, "guard-ul este un read (exists), nu un write");
-  const guard = recordOf(existsCalls[0]);
-  assert.equal(guard._id, "g1");
-  assert.equal(guard.discountsSubscribed, true);
-  assert.equal(guard.discountChannelId, "ch-d");
-  assert.deepEqual(guard.discountsInitializing, { $ne: true });
-
-  assert.equal(seenDiscountUpserts.length, 1, "seen-claim merge in colectia dedicata (singura scriere)");
-  const upsert = recordOf(seenDiscountUpserts[0]);
-  assert.deepEqual(upsert.filter, { guildId: "g1", dealHash: "hash-abc" });
-  assert.equal(valueAt(upsert, "opts", "upsert"), true);
-  assert.equal(result.matchedCount, 1, "upsertedCount=1 -> claim nou");
-});
-
-test("claimSeenDiscount: hash deja vazut (upsertedCount=0) intoarce matchedCount 0", async () => {
-  const { repo } = makeFakeDeps({ seenDiscountInserted: false });
-  const result = await repo.claimSeenDiscount("g1", "ch-d", "hash-abc");
-  assert.equal(result.matchedCount, 0, "deja in colectie -> nu retrimite");
-});
-
-test("rollbackSeenDiscount sterge intrarea din colectia dedicata", async () => {
-  const { repo, calls, seenDiscountDeletes } = makeFakeDeps();
-
-  await repo.rollbackSeenDiscount("g1", "hash-abc");
-
-  assert.equal(calls.length, 0, "rollback nu mai atinge documentul guild");
-  assert.equal(seenDiscountDeletes.length, 1);
-  assert.deepEqual(seenDiscountDeletes[0], { guildId: "g1", dealHash: "hash-abc" });
 });
 
 test("loadSeenDiscountHashes intoarce hash-urile vazute din colectie", async () => {
@@ -331,7 +216,7 @@ test("seedSeenDiscounts fara hash-uri valide nu atinge colectia", async () => {
 
 test("disableUpdatesForChannelError writes the error metadata and clears subscription state", async () => {
 
-  const { repo, calls, retryAttempts, adminAlerts } = makeFakeDeps();
+  const { repo, calls, adminAlerts } = makeFakeDeps();
 
   await repo.disableUpdatesForChannelError("g1", "ch1", "Missing Access");
 
@@ -343,7 +228,6 @@ test("disableUpdatesForChannelError writes the error metadata and clears subscri
   assert.equal(valueAt(setDoc, "updatesLastError", "message"), "Missing Access");
   assert.equal(valueAt(setDoc, "updatesLastError", "channelId"), "ch1");
   assert.ok(valueAt(setDoc, "updatesLastError", "at") instanceof Date);
-  assert.equal(retryAttempts.length, 0, "disable path does NOT need withMongoRetry");
   assert.deepEqual(adminAlerts.map(alert => ({ kind: alert.kind, guildId: alert.guildId })), [
     { kind: "discord:updates-channel-disabled", guildId: "g1" }
   ]);
@@ -380,21 +264,32 @@ test("o eroare pe canalul vechi nu opreste notificarile mutate intre timp pe alt
   }
 });
 
-test("claimSeenUpdate: un update publicat cu mult inaintea celui mai nou update cunoscut este retinut ca vazut, dar nu se anunta", async () => {
+test("canAnnounceUpdate: un update publicat cu mult inaintea celui mai nou cunoscut se retine ca vazut, dar nu se anunta", async () => {
   const day = 86_400_000;
   const latestPublishedAt = new Date(Date.now() - 10 * day);
   const older = new Date(Date.now() - 30 * day).toISOString();
   const newer = new Date(Date.now() - 9 * day).toISOString();
+  const ask = (h: ReturnType<typeof makeFakeDeps>, publishedAt: string) => h.repo.canAnnounceUpdate("g1", "ch1", { gameKey: "cs2", updateId: "u", publishedAt });
 
   const stale = makeFakeDeps({ latestPublishedAt });
-  assert.equal((await stale.repo.claimSeenUpdate("g1", "ch1", "cs2", "vechi", older)).matchedCount, 0);
-  assert.equal(stale.seenUpdateUpserts.length, 1);
-  assert.deepEqual(valueAt(stale.seenUpdateUpserts, 0, "update", "$setOnInsert", "publishedAt"), new Date(older));
+  assert.equal(await ask(stale, older), false);
+  assert.deepEqual(valueAt(stale.seenUpdateBulk, 0, "ops", 0, "updateOne", "update", "$setOnInsert", "publishedAt"), new Date(older));
+  assert.equal(await ask(makeFakeDeps({ latestPublishedAt }), newer), true);
+  assert.equal(await ask(makeFakeDeps({ latestPublishedAt }), ""), true);
+  assert.equal(await ask(makeFakeDeps(), older), true);
+  assert.equal(await ask(makeFakeDeps({ previousSeenError: new Error("mongo") }), older), true);
+});
 
-  assert.equal((await makeFakeDeps({ latestPublishedAt }).repo.claimSeenUpdate("g1", "ch1", "cs2", "nou", newer)).matchedCount, 1);
-  assert.equal((await makeFakeDeps({ latestPublishedAt }).repo.claimSeenUpdate("g1", "ch1", "cs2", "fara-data", "")).matchedCount, 1);
-  assert.equal((await makeFakeDeps().repo.claimSeenUpdate("g1", "ch1", "cs2", "primul", older)).matchedCount, 1);
-  assert.equal((await makeFakeDeps({ previousSeenError: new Error("mongo") }).repo.claimSeenUpdate("g1", "ch1", "cs2", "eroare", older)).matchedCount, 1);
+test("canAnnounceUpdate: articolul vazut deja sub identificatorul celeilalte surse nu se anunta, dar ii retine si identificatorul nou", async () => {
+  const idsOf = (h: ReturnType<typeof makeFakeDeps>) => listOf(valueAt(h.seenUpdateBulk, 0, "ops")).map(op => valueAt(op, "updateOne", "filter", "updateId"));
+  const article = { gameKey: "fortnite", updateId: "slug", aliasIds: ["hash-titlu", "slug"] };
+  const announced = makeFakeDeps({ knownUpdateIds: ["hash-titlu"] });
+  assert.equal(await announced.repo.canAnnounceUpdate("g1", "ch1", article), false);
+  assert.deepEqual(idsOf(announced), ["slug", "hash-titlu"]);
+  const fresh = makeFakeDeps();
+  assert.equal(await fresh.repo.canAnnounceUpdate("g1", "ch1", article), true);
+  await fresh.repo.seedSeenUpdates("g1", [article]);
+  assert.deepEqual(idsOf(fresh), ["slug", "hash-titlu"]);
 });
 
 test("seedSeenUpdates retine data publicarii, iar o data din viitor nu trece de momentul curent", async () => {
@@ -409,32 +304,6 @@ test("seedSeenUpdates retine data publicarii, iar o data din viitor nu trece de 
   assert.deepEqual(published(0), monthOld);
   assert.ok(Number(published(1)) <= Date.now());
   assert.equal(published(2), undefined);
-});
-
-test("claimSeenUpdate: acelasi articol vazut deja sub identificatorul celeilalte surse nu se anunta din nou", async () => {
-  const idsOf = (calls: MongoCall[]) => calls.map(call => valueAt(call, "filter", "updateId"));
-
-  const fresh = makeFakeDeps();
-  assert.equal((await fresh.repo.claimSeenUpdate("g1", "ch1", "fortnite", "slug", null, ["hash-titlu", "slug"])).matchedCount, 1);
-  assert.deepEqual(idsOf(fresh.seenUpdateUpserts), ["slug", "hash-titlu"], "ambii identificatori raman retinuti");
-
-  const announcedByFallback = makeFakeDeps({ knownUpdateIds: ["hash-titlu"] });
-  assert.equal((await announcedByFallback.repo.claimSeenUpdate("g1", "ch1", "fortnite", "slug", null, ["hash-titlu"])).matchedCount, 0);
-  assert.equal(announcedByFallback.seenUpdateDeletes.length, 0, "articolul ramane retinut si sub identificatorul nou");
-});
-
-test("claimSeenUpdate: o eroare la al doilea identificator elibereaza articolul pentru reincercare", async () => {
-  const { repo, seenUpdateDeletes } = makeFakeDeps({ failingUpdateId: "alias-2" });
-  await assert.rejects(repo.claimSeenUpdate("g1", "ch1", "fortnite", "slug", null, ["alias-1", "alias-2"]), /mongo down/);
-  assert.deepEqual(seenUpdateDeletes.map(filter => valueAt(filter, "updateId")), ["alias-1", "slug"]);
-});
-
-test("rollbackSeenUpdate si seedSeenUpdates acopera toti identificatorii articolului", async () => {
-  const { repo, seenUpdateDeletes, seenUpdateBulk } = makeFakeDeps();
-  await repo.rollbackSeenUpdate("g1", "fortnite", "slug", ["hash-titlu"]);
-  assert.deepEqual(seenUpdateDeletes.map(filter => valueAt(filter, "updateId")), ["hash-titlu", "slug"]);
-  await repo.seedSeenUpdates("g1", [{ gameKey: "fortnite", updateId: "slug", aliasIds: ["hash-titlu"] }]);
-  assert.deepEqual(seenUpdateBulk[0].ops.map(op => valueAt(op, "updateOne", "filter", "updateId")), ["slug", "hash-titlu"]);
 });
 
 test("o oferta inca activa nu este uitata: data ei se reinnoieste dupa 7 zile, inainte sa expire", async () => {

@@ -6,7 +6,6 @@ import {
   transientErrorMessage
 } from "../../features/notification-delivery/outboundChannel.js";
 import { notificationKindForContext } from "../../shared/notificationKinds.js";
-import type { NotificationKind } from "../../shared/notificationKinds.js";
 import type { EnqueueOutbox, OutboundChannel, OutboundChannelResolverDeps, ResolveOutboundChannelResult } from "../../features/notification-delivery/outboundChannel.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
@@ -22,6 +21,7 @@ function buildResolver(overrides: Partial<OutboundChannelResolverDeps> = {}) {
     },
     canSendEmbeds: () => true,
     enqueueOutbox: async () => "queued",
+    queuedAnnouncements: async () => new Set(),
     ...overrides
   });
   return { resolveOutboundChannel, captured };
@@ -142,7 +142,7 @@ test("resolveOutboundChannel: send pune mesajul in coada, nu il trimite direct",
   const enqueued: Array<{ guildId: string; channelId: string; kind: string; payload: unknown; manual?: boolean; availableAt?: Date }> = [];
   const enqueueOutbox: EnqueueOutbox = async (job) => {
     enqueued.push(job);
-    return "queued" as const;
+    return "queued";
   };
   const { resolveOutboundChannel } = buildResolver({ canSendEmbeds: () => true, enqueueOutbox });
   const { fn: disableFn } = makeDisableFnStub();
@@ -164,7 +164,7 @@ test("resolveOutboundChannel: send pune mesajul in coada, nu il trimite direct",
   await channel.send({ embeds: [{ t: 1 }] });
   assert.equal(directSends, 0, "nu trimite direct");
   assert.equal(enqueued.length, 1, "send-ul enqueue-uieste un job");
-  assert.deepEqual(enqueued[0], { guildId: "guild-9", channelId: "channel-9", kind: "discount", payload: { embeds: [{ t: 1 }] }, itemKey: undefined, manual: undefined, availableAt: undefined });
+  assert.deepEqual(enqueued[0], { guildId: "guild-9", channelId: "channel-9", kind: "discount", payload: { embeds: [{ t: 1 }] }, itemKey: undefined, announces: undefined, manual: undefined, availableAt: undefined });
 });
 
 test("resolveOutboundChannel: cu outbox activ si manual=true, jobul enqueued poarta manual:true (livrarea manuala supravietuieste lui /youtube notify off), R21 #2", async () => {
@@ -254,7 +254,7 @@ test("transientErrorMessage handles strings, errors, and weird inputs", () => {
 
 test("resolveOutboundChannel: notificarile DLC intra in outbox cu propriul tip, nu deghizate in update", async () => {
   const enqueued: Array<{ kind: string }> = [];
-  const enqueueOutbox = async (job: { guildId: string; channelId: string; kind: NotificationKind; payload: unknown; manual?: boolean; availableAt?: Date }) => {
+  const enqueueOutbox: EnqueueOutbox = async job => {
     enqueued.push(job);
     return "queued" as const;
   };

@@ -16,6 +16,7 @@ function casModel(doc: { _id: string; lockedBy: string; leaseVersion: number }):
     find: () => ({ sort: () => ({ limit: () => ({ lean: async () => [] }) }) }),
     deleteOne: async (filter: Record<string, unknown>) => ({ deletedCount: matchesLease(filter) ? 1 : 0 }),
     updateOne: async (filter: Record<string, unknown>) => ({ modifiedCount: matchesLease(filter) ? 1 : 0, matchedCount: matchesLease(filter) ? 1 : 0 }),
+    distinct: async () => [],
     countDocuments: async () => 0
   };
 }
@@ -49,6 +50,7 @@ test("drainOutbox: confirmarea livrarii (markDeliveryAccepted) care pierde compa
     find: () => ({ sort: () => ({ limit: () => ({ lean: async () => [] }) }) }),
     deleteOne: async () => ({ deletedCount: 0 }),
     updateOne: async () => ({ modifiedCount: 0, matchedCount: 0 }),
+    distinct: async () => [],
     countDocuments: async () => 0
   };
   const runtime = createOutboxRuntime({ NotificationOutboxModel: model, NotificationOutboxSentModel: sentModel, withMongoRetry: async <T>(fn: () => Promise<T>) => fn(), logger: () => undefined });
@@ -75,6 +77,7 @@ test("drainOutbox: finalizeDelivered care pierde compare-and-set-ul (dupa markDe
       const ok = update.$set?.status === "delivered-pending";
       return { modifiedCount: ok ? 1 : 0, matchedCount: ok ? 1 : 0 };
     },
+    distinct: async () => [],
     countDocuments: async () => 0
   };
   const runtime = createOutboxRuntime({ NotificationOutboxModel: model, NotificationOutboxSentModel: sentModel, withMongoRetry: async <T>(fn: () => Promise<T>) => fn(), logger: () => undefined });

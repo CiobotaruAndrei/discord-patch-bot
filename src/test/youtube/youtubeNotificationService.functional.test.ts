@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps, noPendingDeliveries } from "../youtubeServiceTestKit.js";
+import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps } from "../youtubeServiceTestKit.js";
+import { noneQueued } from "../outboundChannelTestKit.js";
 
 test("YouTube cron descarca un feed comun o singura data si livreaza per guild cu dedupe", async () => {
   const sent: Array<{ payload: unknown; meta: unknown }> = [];
-  const claims = new Set<string>();
+  const marked: string[] = [];
   let feedCalls = 0;
   const guilds = ["g1", "g2"].map(id => ({
     _id: id,
@@ -30,14 +31,8 @@ test("YouTube cron descarca un feed comun o singura data si livreaza per guild c
       isPremiere: false
     }),
     videoPassesYouTubeFilters: () => true,
-    claimVideo: async (guildId, _channelId, videoId) => {
-      const key = `${guildId}:${videoId}`;
-      if (claims.has(key)) return false;
-      claims.add(key);
-      return true;
-    },
-    rollbackVideo: async () => undefined,
-    pendingDeliveries: noPendingDeliveries,
+    loadSeenVideoIds: async () => new Set(),
+    seedSeenVideos: async (guildId, _channelId, videos) => { marked.push(...videos.map(item => `${guildId}:${item.videoId}`)); },
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
@@ -45,6 +40,7 @@ test("YouTube cron descarca un feed comun o singura data si livreaza per guild c
       abort: false,
       channel: {
         id: "discord",
+        alreadyQueued: noneQueued,
         send: async (payload, meta) => { sent.push({ payload, meta }); return {}; }
       }
     }),
@@ -59,7 +55,8 @@ test("YouTube cron descarca un feed comun o singura data si livreaza per guild c
   assert.equal(feedCalls, 1);
   assert.equal(sent.length, 2);
   assert.match(JSON.stringify(sent[0].payload), /Videoclip nou/);
-  assert.deepEqual(sent[0].meta, { availableAt: new Date("2026-06-25T06:00:00.000Z") }, "primul lot pleaca imediat");
+  assert.deepEqual(marked, ["g1:abcdefghijk", "g2:abcdefghijk"]);
+  assert.deepEqual(sent[0].meta, { availableAt: new Date("2026-06-25T06:00:00.000Z"), announces: ["youtube:UC1234567890123456789012:abcdefghijk:discord-g1"] }, "primul lot pleaca imediat");
 });
 
 test("YouTube cron descarca metadata HTML a unui videoclip o singura data per ciclu, chiar daca mai multe servere il urmaresc", async () => {
@@ -80,15 +77,14 @@ test("YouTube cron descarca metadata HTML a unui videoclip o singura data per ci
       return { durationSeconds: 120, isShort: false, isLive: false, isPremiere: false };
     },
     videoPassesYouTubeFilters: () => true,
-    claimVideo: async () => true,
-    rollbackVideo: async () => undefined,
-    pendingDeliveries: noPendingDeliveries,
+    loadSeenVideoIds: async () => new Set(),
+    seedSeenVideos: async () => undefined,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
     resolveOutboundChannel: async () => ({
       abort: false,
-      channel: { id: "discord", send: async () => ({}) }
+      channel: { id: "discord", alreadyQueued: noneQueued, send: async () => ({}) }
     }),
     transientErrorMessage: error => String(error),
     removeRouteForChannelError: async () => ({}),
@@ -102,7 +98,7 @@ test("YouTube cron descarca metadata HTML a unui videoclip o singura data per ci
 });
 
 test("YouTube cron marcheaza videoclipurile vazute fara livrare cand notificarile sunt oprite", async () => {
-  let claims = 0;
+  let marked = 0;
   let resolves = 0;
   const service = createYouTubeNotificationService({
     listActiveGuilds: async () => [{
@@ -122,9 +118,8 @@ test("YouTube cron marcheaza videoclipurile vazute fara livrare cand notificaril
       isPremiere: false
     }),
     videoPassesYouTubeFilters: () => true,
-    claimVideo: async () => { claims++; return true; },
-    rollbackVideo: async () => undefined,
-    pendingDeliveries: noPendingDeliveries,
+    loadSeenVideoIds: async () => new Set(),
+    seedSeenVideos: async (_guildId, _channelId, videos) => { marked += videos.length; },
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
@@ -137,12 +132,12 @@ test("YouTube cron marcheaza videoclipurile vazute fara livrare cand notificaril
     FETCH_CONCURRENCY: 1
   } satisfies ServiceDeps);
   await service.checkForYouTube({ user: { id: "bot" }, channels: { fetch: async () => null } });
-  assert.equal(claims, 1);
+  assert.equal(marked, 1);
   assert.equal(resolves, 0);
 });
 
-test("YouTube cron face rollback daca pierde lock-ul dupa claim si inainte de livrare", async () => {
-  const rolledBack: string[] = [];
+test("YouTube cron nu trimite si nu marcheaza daca pierde lock-ul inainte de livrare", async () => {
+  const marked: string[] = [];
   let abortChecks = 0;
   let sends = 0;
   const service = createYouTubeNotificationService({
@@ -157,9 +152,8 @@ test("YouTube cron face rollback daca pierde lock-ul dupa claim si inainte de li
       isPremiere: false
     }),
     videoPassesYouTubeFilters: () => true,
-    claimVideo: async () => true,
-    rollbackVideo: async (_guildId, _channelId, videoId) => { rolledBack.push(videoId); },
-    pendingDeliveries: noPendingDeliveries,
+    loadSeenVideoIds: async () => new Set(),
+    seedSeenVideos: async (_guildId, _channelId, videos) => { marked.push(...videos.map(item => item.videoId)); },
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
@@ -167,6 +161,7 @@ test("YouTube cron face rollback daca pierde lock-ul dupa claim si inainte de li
       abort: false,
       channel: {
         id: "discord",
+        alreadyQueued: noneQueued,
         send: async () => { sends++; return {}; }
       }
     }),
@@ -188,12 +183,12 @@ test("YouTube cron face rollback daca pierde lock-ul dupa claim si inainte de li
     new Map([[channel.channelId, { videos: [video], error: "" }]]),
     () => ++abortChecks >= 3
   );
-  assert.deepEqual(rolledBack, [video.videoId]);
+  assert.deepEqual(marked, []);
   assert.equal(sends, 0);
 });
 
-test("YouTube cron NU face rollback la un videoclip livrat partial pe rute (A reuseste, B esueaza) ca sa nu re-livreze duplicat pe A", async () => {
-  const rolledBack: string[] = [];
+test("YouTube cron nu marcheaza un videoclip livrat doar pe o parte din rute, ca ruta ramasa sa il primeasca", async () => {
+  const marked: string[] = [];
   const sentTo: string[] = [];
   const service = createYouTubeNotificationService({
     listActiveGuilds: async () => [],
@@ -202,9 +197,8 @@ test("YouTube cron NU face rollback la un videoclip livrat partial pe rute (A re
     fetchYouTubeFeed: async () => [video],
     fetchYouTubeVideoMetadata: async () => ({ durationSeconds: 120, isShort: false, isLive: false, isPremiere: false }),
     videoPassesYouTubeFilters: () => true,
-    claimVideo: async () => true,
-    rollbackVideo: async (_guildId, _channelId, videoId) => { rolledBack.push(videoId); },
-    pendingDeliveries: noPendingDeliveries,
+    loadSeenVideoIds: async () => new Set(),
+    seedSeenVideos: async (_guildId, _channelId, videos) => { marked.push(...videos.map(item => item.videoId)); },
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
@@ -212,6 +206,7 @@ test("YouTube cron NU face rollback la un videoclip livrat partial pe rute (A re
       abort: false,
       channel: {
         id: String(options.channelId),
+        alreadyQueued: noneQueued,
         send: async () => {
           if (options.channelId === "discord-B") throw new Error("rate limited");
           sentTo.push(String(options.channelId));
@@ -239,7 +234,7 @@ test("YouTube cron NU face rollback la un videoclip livrat partial pe rute (A re
     () => false
   );
   assert.deepEqual(sentTo, ["discord-A"], "ruta A a primit livrarea");
-  assert.deepEqual(rolledBack, [], "videoclipul livrat partial (A da, B nu) pastreaza claim-ul seen ca sa nu spameze infinit ruta A");
+  assert.deepEqual(marked, []);
 });
 
 test("YouTube cron imparte embed-urile si dupa bugetul Discord de caractere", async () => {
@@ -266,9 +261,8 @@ test("YouTube cron imparte embed-urile si dupa bugetul Discord de caractere", as
       isPremiere: false
     }),
     videoPassesYouTubeFilters: () => true,
-    claimVideo: async () => true,
-    rollbackVideo: async () => undefined,
-    pendingDeliveries: noPendingDeliveries,
+    loadSeenVideoIds: async () => new Set(),
+    seedSeenVideos: async () => undefined,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
@@ -276,6 +270,7 @@ test("YouTube cron imparte embed-urile si dupa bugetul Discord de caractere", as
       abort: false,
       channel: {
         id: "discord",
+        alreadyQueued: noneQueued,
         send: async payload => {
           const embeds = (payload as { embeds?: object[] }).embeds || [];
           sentCounts.push(embeds.length);
@@ -307,7 +302,7 @@ test("YouTube cron imparte embed-urile si dupa bugetul Discord de caractere", as
 });
 
 test("YouTube cron pastreaza videoclipurile recente nevazute pana la prima activare", async () => {
-  let claims = 0;
+  let marked = 0;
   const service = createYouTubeNotificationService({
     listActiveGuilds: async () => [{
           _id: "g1",
@@ -326,9 +321,8 @@ test("YouTube cron pastreaza videoclipurile recente nevazute pana la prima activ
       isPremiere: false
     }),
     videoPassesYouTubeFilters: () => true,
-    claimVideo: async () => { claims++; return true; },
-    rollbackVideo: async () => undefined,
-    pendingDeliveries: noPendingDeliveries,
+    loadSeenVideoIds: async () => new Set(),
+    seedSeenVideos: async (_guildId, _channelId, videos) => { marked += videos.length; },
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
@@ -341,7 +335,7 @@ test("YouTube cron pastreaza videoclipurile recente nevazute pana la prima activ
     now: () => new Date("2026-06-25T06:00:00.000Z")
   } satisfies ServiceDeps);
   await service.checkForYouTube({ user: { id: "bot" }, channels: { fetch: async () => null } });
-  assert.equal(claims, 0);
+  assert.equal(marked, 0);
 });
 
 test("YouTube cron foloseste exclusiv rutele speciale si sablonul personalizat", async () => {
@@ -359,9 +353,8 @@ test("YouTube cron foloseste exclusiv rutele speciale si sablonul personalizat",
       isPremiere: false
     }),
     videoPassesYouTubeFilters: () => true,
-    claimVideo: async () => true,
-    rollbackVideo: async () => undefined,
-    pendingDeliveries: noPendingDeliveries,
+    loadSeenVideoIds: async () => new Set(),
+    seedSeenVideos: async () => undefined,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
@@ -372,6 +365,7 @@ test("YouTube cron foloseste exclusiv rutele speciale si sablonul personalizat",
         abort: false,
         channel: {
           id: String(args.channelId),
+          alreadyQueued: noneQueued,
           send: async payload => { payloads.push(payload); return {}; }
         }
       };
@@ -418,16 +412,15 @@ test("YouTube cron aplica filtrul inclusiv de titlu", async () => {
       isPremiere: false
     }),
     videoPassesYouTubeFilters: () => true,
-    claimVideo: async () => true,
-    rollbackVideo: async () => undefined,
-    pendingDeliveries: noPendingDeliveries,
+    loadSeenVideoIds: async () => new Set(),
+    seedSeenVideos: async () => undefined,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
     removeRouteForChannelError: async () => ({}),
     resolveOutboundChannel: async () => ({
       abort: false,
-      channel: { id: "main", send: async () => { sends++; return {}; } }
+      channel: { id: "main", alreadyQueued: noneQueued, send: async () => { sends++; return {}; } }
     }),
     transientErrorMessage: error => String(error),
     GUILD_PROCESS_CONCURRENCY: 1,
@@ -450,10 +443,9 @@ test("YouTube cron aplica filtrul inclusiv de titlu", async () => {
   assert.equal(sends, 0);
 });
 
-test("YouTube cron: NU revendica si NU descarca metadata pentru un canal recent fara destinatie (verificarea destinatiei e inainte de claim/prepare, R20 #1)", async () => {
+test("YouTube cron: nu marcheaza si nu descarca metadata pentru un canal recent fara destinatie", async () => {
   let metadataCalls = 0;
-  let claimCalls = 0;
-  let rollbacks = 0;
+  let marked = 0;
   let sends = 0;
   const service = createYouTubeNotificationService({
     listActiveGuilds: async () => [],
@@ -462,14 +454,13 @@ test("YouTube cron: NU revendica si NU descarca metadata pentru un canal recent 
     fetchYouTubeFeed: async () => [video],
     fetchYouTubeVideoMetadata: async () => { metadataCalls++; return { durationSeconds: 120, isShort: false, isLive: false, isPremiere: false }; },
     videoPassesYouTubeFilters: () => true,
-    claimVideo: async () => { claimCalls++; return true; },
-    rollbackVideo: async () => { rollbacks++; },
-    pendingDeliveries: noPendingDeliveries,
+    loadSeenVideoIds: async () => new Set(),
+    seedSeenVideos: async (_guildId, _channelId, videos) => { marked += videos.length; },
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
     removeRouteForChannelError: async () => ({}),
-    resolveOutboundChannel: async () => ({ abort: false, channel: { id: "x", send: async () => { sends++; return {}; } } }),
+    resolveOutboundChannel: async () => ({ abort: false, channel: { id: "x", alreadyQueued: noneQueued, send: async () => { sends++; return {}; } } }),
     transientErrorMessage: error => String(error),
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1,
@@ -491,7 +482,6 @@ test("YouTube cron: NU revendica si NU descarca metadata pentru un canal recent 
   );
 
   assert.equal(metadataCalls, 0, "niciun fetch de metadata pentru un canal fara destinatie");
-  assert.equal(claimCalls, 0, "videoclipul recent nu mai e revendicat-apoi-rollback-uit cand nu exista destinatie");
-  assert.equal(rollbacks, 0, "nimic de anulat: nu s-a revendicat nimic");
+  assert.equal(marked, 0);
   assert.equal(sends, 0, "nicio livrare");
 });

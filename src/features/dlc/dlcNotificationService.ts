@@ -13,7 +13,7 @@ import { planDlcCandidates, buildDlcEmbed, collectBaselineDlcEntries, type DlcCa
 import { planActiveGameBaseline } from "../notification-cycle/activeGameBaseline.js";
 import { saveBaselinedDlcGames, saveFirstDlcBaseline } from "../subscriptions/subscriptionStateRepository.js";
 import type { SeenDlcEntry } from "../seen-items/seenDlcKeys.js";
-import type { ReportRollbackFailure } from "../notification-delivery/rollbackReporter.js";
+import { announcedDlc } from "../notification-delivery/announcements.js";
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "../notification-cycle/notificationCycle.js";
 import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
 import { resolveWatchedGames } from "../player-count/playerCountWatchlist.js";
@@ -49,12 +49,10 @@ export interface DlcNotificationServiceDeps {
   logger: LoggerFunction;
   runConcurrent: RunConcurrent;
   resolveOutboundChannel: ResolveOutboundChannel;
-  claimSeenDlc: (guildId: string, channelId: string, gameKey: string, dlcKey: string) => Promise<WriteCounts>;
-  rollbackSeenDlc: (guildId: string, gameKey: string, dlcKey: string) => Promise<WriteCounts>;
+  canAnnounceDlc: (guildId: string, channelId: string, gameKey: string, dlcKey: string) => Promise<boolean>;
   loadSeenDlcs: (guildId: string) => Promise<SeenDlcEntry[]>;
   seedSeenDlcs: (guildId: string, entries: Array<{ gameKey: string; dlcKey: string }>) => Promise<void>;
   disableDlcForChannelError: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
-  reportRollbackFailure?: ReportRollbackFailure;
   transientErrorMessage: (err: unknown) => string;
   fetchGameDlcs: (deps: DlcSourceDeps, appId: string | number, currencyCode?: string) => Promise<FetchGameDlcsOutcome>;
   fetchSteamPriceDetails: (appId: string | number, currencyCode?: string) => Promise<SteamAppDetailsSummary | null>;
@@ -82,7 +80,7 @@ interface FetchedDlcs {
 export function createDlcNotificationService(deps: DlcNotificationServiceDeps): DlcNotificationService {
   const {
     GuildModel, logger, runConcurrent, resolveOutboundChannel,
-    claimSeenDlc, rollbackSeenDlc, loadSeenDlcs, seedSeenDlcs, disableDlcForChannelError, reportRollbackFailure,
+    canAnnounceDlc, loadSeenDlcs, seedSeenDlcs, disableDlcForChannelError,
     transientErrorMessage,
     fetchGameDlcs, fetchSteamPriceDetails, dlcSource,
     DEFAULT_CURRENCY, MAX_DLCS_PER_CYCLE, DLC_FETCH_CONCURRENCY,
@@ -90,7 +88,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
   } = deps;
 
   const cycleEnvironment: NotificationCycleEnvironment = {
-    logger, transientErrorMessage, reportRollbackFailure,
+    logger, transientErrorMessage,
     maxEmbedsPerMessage: DISCORD_EMBEDS_PER_MESSAGE
   };
 
@@ -179,13 +177,11 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
       channel,
       limit: MAX_DLCS_PER_CYCLE,
       candidates,
-      identify: candidate => ({
-        itemId: `${candidate.gameKey}:${candidate.dlc.dlcKey}`,
-        describe: `DLC ${candidate.dlc.dlcKey} pentru ${candidate.gameKey}`
-      }),
-      claim: candidate => claimSeenDlc(guildId, channel.id, candidate.gameKey, candidate.dlc.dlcKey),
-      buildEmbed: candidate => buildDlcEmbed(candidate),
-      releaseClaim: candidate => rollbackSeenDlc(guildId, candidate.gameKey, candidate.dlc.dlcKey)
+      describe: candidate => `DLC ${candidate.dlc.dlcKey} pentru ${candidate.gameKey}`,
+      announces: candidate => [announcedDlc(candidate.gameKey, candidate.dlc.dlcKey)],
+      canAnnounce: candidate => canAnnounceDlc(guildId, channel.id, candidate.gameKey, candidate.dlc.dlcKey),
+      markSeen: sent => seedSeenDlcs(guildId, sent.map(({ gameKey, dlc }) => ({ gameKey, dlcKey: dlc.dlcKey }))),
+      buildEmbed: candidate => buildDlcEmbed(candidate)
     });
   }
 

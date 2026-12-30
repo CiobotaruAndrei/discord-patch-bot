@@ -2,7 +2,7 @@ import type { LoggerFunction } from "../../shared/logging.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { errorMessage, errorCode } from "../../shared/errors.js";
-import type { EnqueueOutcome, OutboxMessagePayload } from "./outboxTypes.js";
+import type { OutboxMessagePayload, OutboxRuntime } from "./outboxTypes.js";
 import { notificationKindForContext, DEFAULT_NOTIFICATION_KIND } from "../../shared/notificationKinds.js";
 import type { NotificationKind } from "../../shared/notificationKinds.js";
 import { tr } from "../../shared/language/botLanguage.js";
@@ -39,10 +39,12 @@ interface ResolveOutboundChannelArgs {
 export interface OutboundSendMeta {
   availableAt?: Date;
   itemKey?: string;
+  announces?: readonly string[];
 }
 
 export interface OutboundChannel {
   id: string;
+  alreadyQueued(announces: readonly string[]): Promise<ReadonlySet<string>>;
   send(payload: OutboxMessagePayload, meta?: OutboundSendMeta): Promise<unknown>;
 }
 
@@ -50,19 +52,27 @@ export type ResolveOutboundChannelResult =
   | { abort: true; channel: null }
   | { abort: false; channel: OutboundChannel };
 
-export type EnqueueOutbox = (job: { guildId: string; channelId: string; kind: NotificationKind; payload: OutboxMessagePayload; itemKey?: string; manual?: boolean; availableAt?: Date }) => Promise<EnqueueOutcome>;
+export type EnqueueOutbox = OutboxRuntime["enqueueOutbox"];
 
 export interface OutboundChannelResolverDeps {
   logger: LoggerFunction;
   canSendEmbeds(channel: unknown, botId: string): boolean;
   enqueueOutbox: EnqueueOutbox;
+  queuedAnnouncements: OutboxRuntime["queuedAnnouncements"];
 }
 
-function outboxChannel(channelId: string, guildId: string, kind: NotificationKind, enqueueOutbox: EnqueueOutbox, manual?: boolean): OutboundChannel {
+function outboxChannel(
+  channelId: string,
+  guildId: string,
+  kind: NotificationKind,
+  { enqueueOutbox, queuedAnnouncements }: Pick<OutboundChannelResolverDeps, "enqueueOutbox" | "queuedAnnouncements">,
+  manual?: boolean
+): OutboundChannel {
   return {
     id: channelId,
+    alreadyQueued: announces => queuedAnnouncements(guildId, announces),
     send: async (payload: OutboxMessagePayload, meta?: OutboundSendMeta) =>
-      enqueueOutbox({ guildId, channelId, kind, payload, itemKey: meta?.itemKey, manual, availableAt: meta?.availableAt })
+      enqueueOutbox({ guildId, channelId, kind, payload, itemKey: meta?.itemKey, announces: meta?.announces, manual, availableAt: meta?.availableAt })
   };
 }
 
@@ -86,7 +96,7 @@ async function disableSafely(disableFn: DisableChannelFn, guildId: string, chann
   await Promise.resolve(disableFn(guildId, channelId, message)).catch(() => null);
 }
 
-export function createOutboundChannelResolver({ logger, canSendEmbeds, enqueueOutbox }: OutboundChannelResolverDeps) {
+export function createOutboundChannelResolver({ logger, canSendEmbeds, enqueueOutbox, queuedAnnouncements }: OutboundChannelResolverDeps) {
   return async function resolveOutboundChannel({
     client,
     guild,
@@ -133,6 +143,6 @@ export function createOutboundChannelResolver({ logger, canSendEmbeds, enqueueOu
     }
 
     const kind = notificationKindForContext(context) ?? DEFAULT_NOTIFICATION_KIND;
-    return { channel: outboxChannel(channelId, String(guild._id), kind, enqueueOutbox, manual), abort: false };
+    return { channel: outboxChannel(channelId, String(guild._id), kind, { enqueueOutbox, queuedAnnouncements }, manual), abort: false };
   };
 }

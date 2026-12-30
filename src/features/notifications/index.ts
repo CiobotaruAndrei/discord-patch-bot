@@ -64,9 +64,9 @@ function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
     futureReleaseService
   } = createNotificationDispatchServices(deps, resolveOutboundChannel, seenRepository);
   const {
-    claimSeenUpdate, rollbackSeenUpdate, seedSeenUpdates, disableUpdatesForChannelError,
-    claimSeenDiscount, rollbackSeenDiscount, seedSeenDiscounts, disableDiscountsForChannelError,
-    claimSeenDlc, rollbackSeenDlc, seedSeenDlcs, loadSeenDlcs, disableDlcForChannelError
+    canAnnounceUpdate, seedSeenUpdates, disableUpdatesForChannelError,
+    canAnnounceDiscount, seedSeenDiscounts, disableDiscountsForChannelError,
+    canAnnounceDlc, seedSeenDlcs, loadSeenDlcs, disableDlcForChannelError
   } = seenRepository;
 
   function afterRecovering<Args extends unknown[]>(kind: SubscriptionKind, check: (...args: Args) => Promise<void>) {
@@ -81,22 +81,19 @@ function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
     isPermanentDiscordError,
     transientErrorMessage,
     resolveOutboundChannel,
-    claimSeenUpdate,
-    rollbackSeenUpdate,
+    canAnnounceUpdate,
     seedSeenUpdates,
     disableUpdatesForChannelError,
     processGuildUpdates: updateService.processGuildUpdates,
     buildOptimizedGameList: updateService.buildOptimizedGameList,
     checkForUpdates: afterRecovering("updates", updateService.checkForUpdates),
-    claimSeenDiscount,
-    rollbackSeenDiscount,
+    canAnnounceDiscount,
     seedSeenDiscounts,
     disableDiscountsForChannelError,
     processGuildDiscounts: discountService.processGuildDiscounts,
     processGuildPriceAlerts: priceAlertService.processGuildPriceAlerts,
     checkForDiscounts: afterRecovering("discounts", discountService.checkForDiscounts),
-    claimSeenDlc,
-    rollbackSeenDlc,
+    canAnnounceDlc,
     seedSeenDlcs,
     loadSeenDlcs,
     disableDlcForChannelError,
