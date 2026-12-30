@@ -78,6 +78,7 @@ test("drainOutbox: livrarea reusita inregistreaza dedupeKey in istoricul de trim
   const job: OutboxJob = { _id: "j1", guildId: "g1", channelId: "c1", kind: "update", payload: {}, attempts: 0, dedupeKey: "k1" };
   const { runtime, finalized, sentKeys } = makeRuntime([job]);
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: true }),
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 50
@@ -92,6 +93,7 @@ test("drainOutbox: job cu dedupeKey deja in istoric -> nu re-trimite (recovery d
   const { runtime, finalized } = makeRuntime([job], ["k1"]);
   let delivered = 0;
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => { delivered++; return { ok: true }; },
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 50

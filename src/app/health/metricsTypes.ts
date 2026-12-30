@@ -22,7 +22,6 @@ export interface BotMetrics {
   outboxOldestJobAgeSeconds: number;
   outboxFutureScheduledJobs: number;
   outboxLockAcquireFailures: number;
-  outboxPauseCheckFailures: number;
   outboxRecoveryDuplicates: number;
   outboxRecoveryFetches: number;
   outboxRecoveryFailures: number;

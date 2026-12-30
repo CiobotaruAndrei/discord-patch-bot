@@ -24,7 +24,7 @@ interface GuildSettingsContext {
   env: Pick<RuntimeEnv, "GUILD_CACHE_TTL_MS" | "GUILD_CACHE_MAX_SIZE">;
   GuildModel: GuildSettingsModelLike;
   guildSettingsBus: GuildSettingsEventBus;
-  guildSlices?: readonly GuildSliceSource[];
+  guildSlices: readonly GuildSliceSource[];
 }
 
 export function createGuildSettings({ env, GuildModel, guildSettingsBus, guildSlices = [] }: GuildSettingsContext) {

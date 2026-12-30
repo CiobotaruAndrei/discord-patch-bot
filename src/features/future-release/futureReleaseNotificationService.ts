@@ -65,7 +65,7 @@ export interface FutureReleaseNotificationServiceDeps {
   fetchSteamPriceDetails(appId: string | number, currency: string): Promise<SteamAppDetailsSummary | null>;
   DEFAULT_CURRENCY: string;
   withMongoRetry<T>(fn: () => Promise<T>, options?: { label?: string }): Promise<T>;
-  adminAlert?: ChannelLossAlert;
+  adminAlert: ChannelLossAlert;
   now?: () => Date;
 }
 

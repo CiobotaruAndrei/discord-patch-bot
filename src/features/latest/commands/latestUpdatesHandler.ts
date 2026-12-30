@@ -37,7 +37,7 @@ export interface LatestUpdatesHandlerDeps extends CommandReplies<unknown, Intera
   getUpdatesCacheData: () => UpdateRecord[] | null;
   setUpdatesCache: (data: UpdateRecord[]) => void;
   getLatestForAllGames: (games: readonly GameConfig[]) => Promise<UpdateRecord[]>;
-  loadFetchSnapshot?: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
+  loadFetchSnapshot: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
   decodeUpdateFetchSnapshot: (item: unknown) => FetchResult | null;
   getSystemTimes: () => Promise<{ all?: number }>;
   saveSystemTime: (key: string, value: number) => Promise<unknown>;
@@ -88,7 +88,7 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
     await safeDefer(interaction);
 
     const tryLoadUpdatesSnapshot = async (): Promise<{ data: UpdateRecord[]; ageMin: number } | null> => {
-      const snapshot = loadFetchSnapshot ? await loadFetchSnapshot("updates").catch(failures.instead("loadFetchSnapshot", null)) : null;
+      const snapshot = await loadFetchSnapshot("updates").catch(failures.instead("loadFetchSnapshot", null));
       const ageMs = snapshot ? timeNow() - new Date(snapshot.fetchedAt).getTime() : Number.POSITIVE_INFINITY;
       const valid = snapshot && Array.isArray(snapshot.payload) && ageMs <= SNAPSHOT_FALLBACK_MAX_AGE_MS
         ? snapshot.payload.flatMap(item => { const result = decodeUpdateFetchSnapshot(item); return result ? [result] : []; })

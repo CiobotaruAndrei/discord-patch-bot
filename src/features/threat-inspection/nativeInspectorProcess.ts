@@ -30,8 +30,8 @@ export type SpawnInspector = (command: string, args: string[], options: { stdio:
 interface InspectorDeps {
   binaryPath: string;
   spawnProcess?: SpawnInspector;
-  logger?: LoggerFunction;
-  metrics?: InspectorMetricRecorder;
+  logger: LoggerFunction;
+  metrics: InspectorMetricRecorder;
   requestTimeoutMs?: number;
   maxRestarts?: number;
   now?: () => number;
@@ -222,7 +222,7 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
   let onBroken: ((failure: string) => void) | null = null;
 
   const log = (level: LogLevel, message: string, meta?: unknown): void => {
-    deps.logger?.(level, "NATIVE-INSPECTOR", message, meta);
+    deps.logger(level, "NATIVE-INSPECTOR", message, meta);
   };
 
   const failActive = (failure: string): void => {
@@ -340,10 +340,10 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
       onReady = (state: boolean): void => {
         sandboxed = state;
         if (state) {
-          deps.metrics?.sandboxApplied(true);
+          deps.metrics.sandboxApplied(true);
         } else {
           log("WARN", "Procesul de inspectie ruleaza FARA filtru de syscall pe aceasta platforma");
-          deps.metrics?.sandboxApplied(false);
+          deps.metrics.sandboxApplied(false);
         }
         resolveStart(state);
       };
@@ -355,7 +355,7 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
       spawned.on("error", error => { rejectStart(error); });
       spawned.on("exit", (code, signal) => {
         if (onBroken) {
-          deps.metrics?.processKilled();
+          deps.metrics.processKilled();
           log("ERROR", "Procesul de inspectie a fost oprit in timpul unui job; verdictul ramane neconfirmat", { code, signal });
           failActive(`procesul de inspectie s-a oprit (cod ${code}, semnal ${signal})`);
           return;
@@ -402,14 +402,14 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
         dispose();
         restarts += 1;
         recentRestarts.push(now());
-        deps.metrics?.processRestarted(restarts);
+        deps.metrics.processRestarted(restarts);
         if (restartBudgetSpent()) {
           log("ERROR", "Procesul de inspectie a fost repornit prea des; verdictul ramane neconfirmat", { restarts });
         }
         finish({ report: null, sandboxed: current, failure });
       };
       const timer = setTimeout(() => {
-        deps.metrics?.scanTimedOut();
+        deps.metrics.scanTimedOut();
         restart(`inspectia a depasit ${requestTimeoutMs} ms`);
       }, requestTimeoutMs);
 

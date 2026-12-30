@@ -1,5 +1,7 @@
 # Changelog
 
+- **Pauza livrarii notificarilor a fost scoasa.** Nicio comanda nu o mai putea porni sau opri, dar botul o citea din baza de date la fiecare livrare si putea sari peste ea daca citirea esua. Au plecat si linia „drenare outbox” din `/maintenance`, metrica `bot_outbox_pause_check_failures` cu alerta ei si `NOTIFICATION_OUTBOX_GLOBAL_ADMIN_IDS`. Opriri partiale: `/stop` pe fiecare modul.
+- **Dependintele date mereu nu mai sunt optionale.** In jur de 165 erau scrise cu `?`, deci una uitata la legare oprea in tacere o functie; acum opreste compilarea. Au disparut si circa 140 de verificari care nu puteau fi niciodata adevarate. Un test nou (`optionalDependencies.test.ts`) cere un motiv scris pentru fiecare dependinta optionala ramasa.
 - **Un webhook mutat fara aprobare revine mereu in canalul lui.** Daca botul termina intai verificarea canalului nou si il stergea de acolo, lua propria stergere drept motiv al disparitiei din canalul vechi si nu il mai punea la loc. La fel, un webhook creat de cineva si mutat de altcineva putea fi pus pe seama celui gresit.
 - **Canalele ramase in afara unei categorii recreate sunt puse la loc si mai tarziu.** O eroare Discord in acel moment le lasa fara categorie, iar adminii trebuiau sa le mute singuri. Botul mai incearca o ora, muta doar canalele care sunt tot fara categorie si spune pe care le-a pus la loc.
 - **Simularea amesteca ordinea raspunsurilor Discord**, ca doua verificari pornite deodata sa se termine de fiecare data altfel. Asa au fost gasite cele doua probleme de mai sus.

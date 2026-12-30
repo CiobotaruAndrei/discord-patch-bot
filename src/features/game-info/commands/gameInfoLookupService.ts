@@ -21,7 +21,7 @@ export interface GameInfoLookupDeps extends GuildSettingsReader {
   logger: LoggerFunction;
   findSteamGame: SteamSourceApi["findSteamGame"];
   fetchSteamPriceDetails(appId: string | number, currency: string): Promise<SteamAppDetailsSummary | null>;
-  readPlayerCountSnapshots?(appIds: readonly (string | number)[]): Promise<Map<string, { appId: string; gameKey: string; playerCount: number; fetchedAt: Date }>>;
+  readPlayerCountSnapshots(appIds: readonly (string | number)[]): Promise<Map<string, { appId: string; gameKey: string; playerCount: number; fetchedAt: Date }>>;
   getDealsCacheData(currency: string): DealInfo[] | null;
   setDealsCache(currency: string, deals: DealInfo[]): void;
   fetchDeals(opts: { currency: string }): Promise<DealInfo[]>;
@@ -50,7 +50,6 @@ export function createGameInfoLookupService(deps: GameInfoLookupDeps) {
   }
 
   async function readFreshSnapshots(appIds: readonly string[]): Promise<Map<string, PlayerCountSnapshot>> {
-    if (typeof deps.readPlayerCountSnapshots !== "function") return new Map();
     try {
       const snapshots = await deps.readPlayerCountSnapshots(appIds);
       const fresh = new Map<string, PlayerCountSnapshot>();

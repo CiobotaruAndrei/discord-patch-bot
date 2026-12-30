@@ -1,3 +1,5 @@
+import { inertRuntimeModels } from "../app/inertRuntimeModels.js";
+import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -13,6 +15,16 @@ test("activarea alertelor de conturi noi revine la false daca scanarea initiala 
   const writes: Array<Record<string, unknown> | readonly Record<string, unknown>[]> = [];
   const responses: unknown[] = [];
   const handler = securityInteractionHandler.buildCommandHandler({
+    logger: () => undefined,
+    NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
+    PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
+    RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
+    AdRequestModel: inertRuntimeModels().AdRequestModel,
+    AdAttemptModel: inertRuntimeModels().AdAttemptModel,
+    OperationJournalModel: createOperationJournalTestModel(),
+    captureRaidBaseline: async () => true,
+    captureWebhookBaseline: async () => true,
     GuildModel: {
       updateOne: async (_filter, update) => {
         writes.push(update);
@@ -83,6 +95,15 @@ test("/start new-account-alerts: un membru deja alertat (claim esueaza) NU e re-
     }
   };
   const handler = securityInteractionHandler.buildCommandHandler({
+    logger: () => undefined,
+    ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
+    PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
+    RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
+    AdRequestModel: inertRuntimeModels().AdRequestModel,
+    AdAttemptModel: inertRuntimeModels().AdAttemptModel,
+    OperationJournalModel: createOperationJournalTestModel(),
+    captureRaidBaseline: async () => true,
+    captureWebhookBaseline: async () => true,
     GuildModel: { updateOne: async () => ({ modifiedCount: 1 }) },
     getGuildSettings: async () => ({ newAccountAlertChannelId: "security", newAccountAlertsEnabled: false }),
     safeDefer: async () => undefined,
@@ -120,6 +141,16 @@ test("/start new-account-alerts: un membru deja alertat (claim esueaza) NU e re-
 test("purge explica limita Discord de 14 zile si cate mesaje au fost omise", async () => {
   const responses: string[] = [];
   const handler = securityInteractionHandler.buildCommandHandler({
+    logger: () => undefined,
+    NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
+    PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
+    RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
+    AdRequestModel: inertRuntimeModels().AdRequestModel,
+    AdAttemptModel: inertRuntimeModels().AdAttemptModel,
+    OperationJournalModel: createOperationJournalTestModel(),
+    captureRaidBaseline: async () => true,
+    captureWebhookBaseline: async () => true,
     GuildModel: { updateOne: async () => ({ modifiedCount: 1 }) },
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
@@ -171,6 +202,16 @@ test("lock-channel restaureaza permisiunea Discord daca persistenta esueaza", as
     permissionsFor: () => ({ has: () => true })
   };
   const handler = securityInteractionHandler.buildCommandHandler({
+    logger: () => undefined,
+    NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
+    PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
+    RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
+    AdRequestModel: inertRuntimeModels().AdRequestModel,
+    AdAttemptModel: inertRuntimeModels().AdAttemptModel,
+    OperationJournalModel: createOperationJournalTestModel(),
+    captureRaidBaseline: async () => true,
+    captureWebhookBaseline: async () => true,
     GuildModel: {
       updateOne: async () => {
         throw new Error("mongo unavailable");
@@ -226,6 +267,16 @@ test("doua /lock-channel pornite deodata blocheaza canalul o singura data si tin
     permissionsFor: () => ({ has: () => true })
   };
   const handler = securityInteractionHandler.buildCommandHandler({
+    logger: () => undefined,
+    NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
+    PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
+    RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
+    AdRequestModel: inertRuntimeModels().AdRequestModel,
+    AdAttemptModel: inertRuntimeModels().AdAttemptModel,
+    OperationJournalModel: createOperationJournalTestModel(),
+    captureRaidBaseline: async () => true,
+    captureWebhookBaseline: async () => true,
     GuildModel: {
       updateOne: async (_filter, update) => {
         await pause();
@@ -285,6 +336,16 @@ function lockRollbackScenario(options: {
     permissionsFor: () => ({ has: () => true })
   };
   const handler = securityInteractionHandler.buildCommandHandler({
+    logger: () => undefined,
+    NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
+    PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
+    RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
+    AdRequestModel: inertRuntimeModels().AdRequestModel,
+    AdAttemptModel: inertRuntimeModels().AdAttemptModel,
+    OperationJournalModel: createOperationJournalTestModel(),
+    captureRaidBaseline: async () => true,
+    captureWebhookBaseline: async () => true,
     GuildModel: { updateOne: async () => { throw new Error("mongo unavailable"); } },
     getGuildSettings: async () => {
       if (options.settingsUnavailable) throw new Error("mongo indisponibil");
@@ -387,6 +448,16 @@ test("/lock-channel trimite anuntul de blocare cu send legat de canal, nu detasa
     permissionsFor: () => ({ has: () => true })
   };
   const handler = securityInteractionHandler.buildCommandHandler({
+    logger: () => undefined,
+    NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
+    PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
+    RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
+    AdRequestModel: inertRuntimeModels().AdRequestModel,
+    AdAttemptModel: inertRuntimeModels().AdAttemptModel,
+    OperationJournalModel: createOperationJournalTestModel(),
+    captureRaidBaseline: async () => true,
+    captureWebhookBaseline: async () => true,
     GuildModel: { updateOne: async () => ({ modifiedCount: 1 }) },
     getGuildSettings: async () => ({ lockedChannelIds: [], lockedChannelPermissions: [] }),
     safeDefer: async () => undefined,
@@ -425,6 +496,16 @@ test("setarea unui canal de alerta este refuzata daca lipseste o permisiune obli
   let writes = 0;
   const responses: unknown[] = [];
   const handler = securityInteractionHandler.buildCommandHandler({
+    logger: () => undefined,
+    NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
+    PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
+    RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
+    AdRequestModel: inertRuntimeModels().AdRequestModel,
+    AdAttemptModel: inertRuntimeModels().AdAttemptModel,
+    OperationJournalModel: createOperationJournalTestModel(),
+    captureRaidBaseline: async () => true,
+    captureWebhookBaseline: async () => true,
     GuildModel: {
       updateOne: async () => {
         writes++;
@@ -466,6 +547,16 @@ test("/start moderation-guard refuza activarea cand botului ii lipsesc View Audi
   const writes: Array<Record<string, unknown>> = [];
   const responses: string[] = [];
   const handler = securityInteractionHandler.buildCommandHandler({
+    logger: () => undefined,
+    NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
+    PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
+    RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
+    AdRequestModel: inertRuntimeModels().AdRequestModel,
+    AdAttemptModel: inertRuntimeModels().AdAttemptModel,
+    OperationJournalModel: createOperationJournalTestModel(),
+    captureRaidBaseline: async () => true,
+    captureWebhookBaseline: async () => true,
     GuildModel: { updateOne: async (_filter, update: Record<string, unknown>) => { writes.push(update); return { modifiedCount: 1 }; } },
     getGuildSettings: async () => ({ moderationGuardEnabled: false, permissionRequestChannelId: "security" }),
     safeDefer: async () => undefined,
@@ -495,6 +586,16 @@ test("/start moderation-guard refuza activarea cand botului ii lipsesc View Audi
 test("/start moderation-guard porneste cand botul are toate permisiunile si pozitia (audit, F-02)", async () => {
   const writes: Array<Record<string, unknown>> = [];
   const handler = securityInteractionHandler.buildCommandHandler({
+    logger: () => undefined,
+    NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
+    PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
+    RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
+    AdRequestModel: inertRuntimeModels().AdRequestModel,
+    AdAttemptModel: inertRuntimeModels().AdAttemptModel,
+    OperationJournalModel: createOperationJournalTestModel(),
+    captureRaidBaseline: async () => true,
+    captureWebhookBaseline: async () => true,
     GuildModel: { updateOne: async (_filter, update: Record<string, unknown>) => { writes.push(update); return { modifiedCount: 1 }; } },
     getGuildSettings: async () => ({ moderationGuardEnabled: false, permissionRequestChannelId: "security" }),
     safeDefer: async () => undefined,
@@ -521,6 +622,15 @@ test("/start moderation-guard porneste cand botul are toate permisiunile si pozi
 test("/stop moderation-guard pastreaza poarta activa daca anularea aprobarilor esueaza", async () => {
   const responses: string[] = [];
   const handler = securityInteractionHandler.buildCommandHandler({
+    logger: () => undefined,
+    NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
+    RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
+    AdRequestModel: inertRuntimeModels().AdRequestModel,
+    AdAttemptModel: inertRuntimeModels().AdAttemptModel,
+    OperationJournalModel: createOperationJournalTestModel(),
+    captureRaidBaseline: async () => true,
+    captureWebhookBaseline: async () => true,
     GuildModel: { updateOne: async () => { throw new Error("mongo unavailable"); } },
     PermissionRequestModel: permissionRequestStore(),
     getGuildSettings: async () => ({ moderationGuardEnabled: true, permissionRequestChannelId: "security" }),
@@ -554,6 +664,16 @@ test("/lock-channel refuza cand botului ii lipsesc permisiunile efective in cana
     permissionsFor: () => ({ has: (flag: bigint) => flag === PermissionFlagsBits.ViewChannel })
   };
   const handler = securityInteractionHandler.buildCommandHandler({
+    logger: () => undefined,
+    NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
+    PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
+    RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
+    AdRequestModel: inertRuntimeModels().AdRequestModel,
+    AdAttemptModel: inertRuntimeModels().AdAttemptModel,
+    OperationJournalModel: createOperationJournalTestModel(),
+    captureRaidBaseline: async () => true,
+    captureWebhookBaseline: async () => true,
     GuildModel: { updateOne: async () => ({ modifiedCount: 1 }) },
     getGuildSettings: async () => ({ lockedChannelIds: [], lockedChannelPermissions: [] }),
     safeDefer: async () => undefined,
@@ -590,6 +710,16 @@ test("/lock-channel nu atinge nici Mongo, nici permisiunile daca mesajul obligat
     send: async () => { throw new Error("delivery failed"); }
   };
   const handler = securityInteractionHandler.buildCommandHandler({
+    logger: () => undefined,
+    NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
+    PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
+    RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
+    AdRequestModel: inertRuntimeModels().AdRequestModel,
+    AdAttemptModel: inertRuntimeModels().AdAttemptModel,
+    OperationJournalModel: createOperationJournalTestModel(),
+    captureRaidBaseline: async () => true,
+    captureWebhookBaseline: async () => true,
     GuildModel: { updateOne: async (_filter, update) => { writes.push(update); return { modifiedCount: 1 }; } },
     getGuildSettings: async () => ({ lockedChannelIds: [], lockedChannelPermissions: [] }),
     safeDefer: async () => undefined,
@@ -616,6 +746,16 @@ test("/purge refuza cand botului ii lipsesc permisiunile efective in canal (Mana
   let bulkCalls = 0;
   const responses: string[] = [];
   const handler = securityInteractionHandler.buildCommandHandler({
+    logger: () => undefined,
+    NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
+    PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
+    RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
+    AdRequestModel: inertRuntimeModels().AdRequestModel,
+    AdAttemptModel: inertRuntimeModels().AdAttemptModel,
+    OperationJournalModel: createOperationJournalTestModel(),
+    captureRaidBaseline: async () => true,
+    captureWebhookBaseline: async () => true,
     GuildModel: { updateOne: async () => ({ modifiedCount: 1 }) },
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,

@@ -56,12 +56,12 @@ export interface ServerStructureGuardDeps {
     resourceId: string,
     change: { surface: StructureSurface; action: string; actorId: string | null; approvalChecked: boolean }
   ) => Promise<unknown>;
-  isProtectedResource?: (guildId: string, resourceId: string) => Promise<boolean>;
-  reportRaidActor?: ReportRaidActor;
-  rememberRecreated?: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
-  logger?: LoggerFunction;
-  retrySanctionLater?: RememberUnfinishedSanction;
-  retryRefillLater?: RememberUnfinishedRefill;
+  isProtectedResource: (guildId: string, resourceId: string) => Promise<boolean>;
+  reportRaidActor: ReportRaidActor;
+  rememberRecreated: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
+  logger: LoggerFunction;
+  retrySanctionLater: RememberUnfinishedSanction;
+  retryRefillLater: RememberUnfinishedRefill;
 }
 
 export type StructureGuardOutcome =
@@ -98,11 +98,11 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
   ): Promise<StructureRollbackOutcome> {
     const outcome = await executeStructureRollback(guild, kind, resourceId, snapshot, translated(UNAPPROVED_STRUCTURE_REASON), failures);
     if (outcome.recreatedId) {
-      await deps.rememberRecreated?.(guild.id, resourceId, outcome.recreatedId).catch(failures.instead("rememberRecreated", undefined, guild.id));
+      await deps.rememberRecreated(guild.id, resourceId, outcome.recreatedId).catch(failures.instead("rememberRecreated", undefined, guild.id));
       if (kind === "channelDelete") await refillRecreatedCategory(guild, resourceId, outcome.recreatedId, deps);
     }
     if (!outcome.verified) {
-      deps.logger?.("ERROR", "STRUCTURE_GUARD", "Revenirea structurii nu s-a confirmat", {
+      deps.logger("ERROR", "STRUCTURE_GUARD", "Revenirea structurii nu s-a confirmat", {
         guildId: guild.id,
         kind,
         resourceId,
@@ -209,12 +209,12 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     creationRefused: boolean
   ): Promise<StructureGuardOutcome> {
     const deleted = kind === "channelDelete" || kind === "roleDelete";
-    const protectionCheck = deleted && deps.isProtectedResource
+    const protectionCheck = deleted
       ? deps.isProtectedResource(guild.id, resourceId).catch(failures.instead("isProtectedResource", false, guild.id))
       : Promise.resolve(false);
     const { mode } = await readGuardState(deps.gate, guild.id, failures);
     if (mode === "unreadable") {
-      deps.logger?.("ERROR", "STRUCTURE_GUARD", "Setarile guard-ului nu au putut fi citite; modificarea de structura nu a fost verificata", {
+      deps.logger("ERROR", "STRUCTURE_GUARD", "Setarile guard-ului nu au putut fi citite; modificarea de structura nu a fost verificata", {
         guildId: guild.id,
         resourceId,
         change: kind

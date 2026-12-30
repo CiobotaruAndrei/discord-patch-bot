@@ -18,7 +18,7 @@ type GeneratedDeps =
   | "processGuildPriceAlerts";
 
 export type DiscountNotificationRuntimeDeps = Omit<DiscountNotificationServiceDeps, GeneratedDeps>
-  & { saveFetchSnapshot?: DiscountNotificationServiceDeps["persistFetchSnapshot"] };
+  & { saveFetchSnapshot: DiscountNotificationServiceDeps["persistFetchSnapshot"] };
 
 export function createDiscountNotificationRuntime(
   deps: DiscountNotificationRuntimeDeps,

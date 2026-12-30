@@ -85,6 +85,7 @@ function clientWith(child: FakeChild, overrides: Partial<Parameters<typeof creat
   const client = createNativeInspectorClient({
     binaryPath: "native-inspector",
     spawnProcess,
+    logger: () => undefined,
     metrics: createMetricRecorders(collected).inspector,
     requestTimeoutMs: 80,
     ...overrides
@@ -258,6 +259,8 @@ test("FrameReader respinge buffer stdout peste limita, text prea lung si semnatu
 test("nativeInspectorProcess opreste repornirile dupa maxRestarts si nu lasa apeluri agatate la stop", async () => {
   let spawns = 0;
   const inspector = createNativeInspectorClient({
+    logger: () => undefined,
+    metrics: createMetricRecorders(createMetrics()).inspector,
     binaryPath: "/fake/inspector",
     maxRestarts: 0,
     requestTimeoutMs: 50,

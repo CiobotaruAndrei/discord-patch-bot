@@ -67,8 +67,8 @@ export interface UpdateNotificationServiceDeps {
   getLatestForAllGames: (games: readonly GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<UpdateFetchResult[]>;
   decodeUpdateFetchSnapshot: (item: unknown) => UpdateFetchResult | null;
   setUpdatesCache: (data: UpdateFetchResult[]) => void;
-  persistFetchSnapshot?: (id: string, payload: unknown) => Promise<void>;
-  loadFetchSnapshot?: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
+  persistFetchSnapshot: (id: string, payload: unknown) => Promise<void>;
+  loadFetchSnapshot: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
   buildUpdateEmbed: (gameName: string, latest: EmbeddableUpdate, mode: NotificationMode) => NotificationEmbed;
 
   PENDING_UPDATE_MAX_AGE_MS: number;
@@ -257,7 +257,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
         const allNull = results.length > 0 && results.every(result => result.latest == null);
         if (allNull) return;
         if (optimizedGames.length === games.length) setUpdatesCache(results);
-        if (persistFetchSnapshot) await persistFetchSnapshot("updates", results).catch(failures.instead("persistFetchSnapshot", undefined));
+        await persistFetchSnapshot("updates", results).catch(failures.instead("persistFetchSnapshot", undefined));
       },
       loadSnapshot: loadFetchSnapshot,
       onSnapshotUnreadable: error => failures.note("loadFetchSnapshot", error),

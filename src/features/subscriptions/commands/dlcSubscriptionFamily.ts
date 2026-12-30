@@ -29,7 +29,7 @@ export function createDlcSubscriptionFamily(deps: SubscriptionInteractionDeps): 
       const watched = resolveWatchedGames(settings?.enabledGames, games);
       let pendingGames: readonly string[] = [];
       const outcome = await service.startDlc(guildId, channel.id, async () => {
-        if (deps.seedBaselineDlc) pendingGames = await deps.seedBaselineDlc(guildId, watched);
+        pendingGames = await deps.seedBaselineDlc(guildId, watched);
       }, activeSubscriptionChannel({ subscribed: settings?.dlcSubscribed, channelId: settings?.dlcChannelId, initializing: settings?.dlcInitializing }));
       if (outcome.status === "superseded") {
         return safeEdit(interaction, tr`Activarea DLC a fost intrerupta de o comanda stop/start mai noua. Ruleaza din nou /start dlc daca mai vrei activarea.`);

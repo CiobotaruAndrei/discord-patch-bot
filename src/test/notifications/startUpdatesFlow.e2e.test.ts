@@ -67,6 +67,9 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
   const updatesCache: unknown[] = [];
   const GuildSeenUpdateModel = createSeenCollection(["guildId", "gameKey", "updateId"]);
   const context: FlowDeps = {
+    adminAlert: async () => undefined,
+    loadFetchSnapshot: async () => null,
+    saveFetchSnapshot: async () => undefined,
     ...unusedNotificationPorts(),
     NotificationOutboxModel: outbox.model,
     NotificationOutboxSentModel: outbox.sentModel,

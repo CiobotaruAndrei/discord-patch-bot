@@ -15,9 +15,9 @@ const EVERYDAY_DISCORD_ANSWERS: ReadonlySet<number> = new Set([
   UNKNOWN_MESSAGE, UNKNOWN_MEMBER, UNKNOWN_USER, UNKNOWN_INTERACTION, DIRECT_MESSAGES_CLOSED
 ]);
 
-export function createFailureLog(logger: LoggerFunction | undefined, scope: string): FailureLog {
+export function createFailureLog(logger: LoggerFunction, scope: string): FailureLog {
   function note(operation: string, error: unknown, guildId?: string | null): void {
-    logger?.(
+    logger(
       EVERYDAY_DISCORD_ANSWERS.has(Number(errorCode(error))) ? "DEBUG" : "WARN",
       scope,
       "O operatie a esuat; se continua fara rezultatul ei",

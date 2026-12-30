@@ -7,6 +7,7 @@ async function refill(leftOut: string[], publishFails = false) {
   const published: string[] = [];
   const logs: string[] = [];
   await refillRecreatedCategory({ id: "g1", refillCategory: async () => leftOut }, "veche", "noua", {
+    retryRefillLater: () => undefined,
     publish: async (_guildId, message) => {
       if (publishFails) throw new Error("Discord indisponibil");
       published.push(message);

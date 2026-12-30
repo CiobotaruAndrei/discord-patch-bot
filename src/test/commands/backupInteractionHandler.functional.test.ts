@@ -1,3 +1,4 @@
+import { sequentialRunner } from "../../shared/transactionPort.js";
 import test from "node:test";
 import { backupFieldsOf } from "../configBackupTestKit.js";
 import { isRecord } from "../../shared/unknownValues.js";
@@ -133,6 +134,7 @@ function makeHarness(
   const auditDocs: GuildAuditLogRecord[] = [];
   const { model: backupModel, docs: backupDocs } = makeBackupModel(initialBackups);
   const handler = installBackup.createBackupInteractionHandler({
+    transactionRunner: sequentialRunner,
     GuildModel: {
       updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown> | Record<string, unknown>[], options?: Record<string, unknown>) => {
         calls.push({ filter, update, options });
@@ -253,6 +255,7 @@ test("/backup load: daca scrierea de restore esueaza, NIMIC nu e restaurat si co
   const auditDocs: GuildAuditLogRecord[] = [];
   const { model: backupModel } = makeBackupModel([PROD_BACKUP]);
   const handler = installBackup.createBackupInteractionHandler({
+    transactionRunner: sequentialRunner,
     GuildModel: {
       updateOne: async () => {
         writes++;

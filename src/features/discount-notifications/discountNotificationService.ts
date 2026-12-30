@@ -68,8 +68,8 @@ export interface DiscountNotificationServiceDeps {
   fetchSteamAppPrices: (appIds: readonly string[], currency: string) => Promise<DealInfo[]>;
   getDealsCacheData: (currency: string) => DealInfo[] | null;
   setDealsCache: (currency: string, deals: DealInfo[]) => void;
-  persistFetchSnapshot?: (id: string, payload: unknown) => Promise<void>;
-  loadFetchSnapshot?: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
+  persistFetchSnapshot: (id: string, payload: unknown) => Promise<void>;
+  loadFetchSnapshot: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
   enrichDealData: (deal: DealInfo, currency: string) => Promise<DealInfo>;
   readDealPriceHistory: (deal: DealInfo, fallbackCurrency: string, since: Date) => Promise<DealPricePoint[]>;
   buildDealEmbed: (deal: DealInfo, mode: NotificationMode, currency: string) => NotificationEmbed;
@@ -270,7 +270,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
           decodeItem: decodePendingDiscountSnapshot,
           persistFresh: async deals => {
             setDealsCache(cur, deals);
-            if (persistFetchSnapshot) await persistFetchSnapshot(`deals:${cur}`, deals).catch(failures.instead("persistFetchSnapshot", undefined));
+            await persistFetchSnapshot(`deals:${cur}`, deals).catch(failures.instead("persistFetchSnapshot", undefined));
           },
           loadSnapshot: loadFetchSnapshot,
           onSnapshotUnreadable: error => failures.note("loadFetchSnapshot", error),

@@ -32,7 +32,7 @@ export interface LatestDealsHandlerDeps extends CommandReplies<unknown, Interact
   getDealsCacheData: (currency: string) => DealInfo[] | null;
   setDealsCache: (currency: string, deals: DealInfo[]) => void;
   fetchDeals: (opts: { currency: string }) => Promise<DealInfo[]>;
-  loadFetchSnapshot?: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
+  loadFetchSnapshot: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
   decodePendingDiscountSnapshot: (snapshot: unknown) => ValidatedDealInfo | null;
   enrichDealData: (deal: DealInfo, currency: string) => Promise<DealInfo>;
   dealPassesFilters: (deal: DealInfo, guild: GuildSettings | null) => boolean;
@@ -80,7 +80,7 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
     let snapshotAgeMin: number | null = null;
     if (!deals) {
       const tryLoadSnapshot = async (): Promise<{ deals: DealInfo[]; ageMin: number } | null> => {
-        const snapshot = loadFetchSnapshot ? await loadFetchSnapshot(`deals:${currency}`).catch(failures.instead("loadFetchSnapshot", null)) : null;
+        const snapshot = await loadFetchSnapshot(`deals:${currency}`).catch(failures.instead("loadFetchSnapshot", null));
         const ageMs = snapshot ? timeNow() - new Date(snapshot.fetchedAt).getTime() : Number.POSITIVE_INFINITY;
         const validDeals = snapshot && Array.isArray(snapshot.payload) && ageMs <= SNAPSHOT_FALLBACK_MAX_AGE_MS
           ? snapshot.payload.flatMap(item => { const deal = decodePendingDiscountSnapshot(item); return deal ? [deal] : []; })

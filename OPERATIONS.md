@@ -533,7 +533,7 @@ Daca livrarile sunt incetinite de rate-limit:
 
 ## Diagnostic per server: `/maintenance`
 
-`/maintenance` (ephemeral, admin) genereaza un raport de sanatate per guild din `buildMaintenanceReport`. Pe langa outbox, dead-letter, pauza de drenare, backup-ul de configuratie si erorile YouTube, raportul verifica un **inventar declarativ de module** (`MAINTENANCE_MODULES`): fiecare modul are un camp de activare, un camp de canal si, optional, un camp de ultima eroare. Un modul activ fara canalul configurat apare la linia `canale notificari`, iar linia `notificari` semnaleaza `ATENTIE` doar cand niciun modul din inventar nu este activ.
+`/maintenance` (ephemeral, admin) genereaza un raport de sanatate per guild din `buildMaintenanceReport`. Pe langa outbox, dead-letter, backup-ul de configuratie si erorile YouTube, raportul verifica un **inventar declarativ de module** (`MAINTENANCE_MODULES`): fiecare modul are un camp de activare, un camp de canal si, optional, un camp de ultima eroare. Un modul activ fara canalul configurat apare la linia `canale notificari`, iar linia `notificari` semnaleaza `ATENTIE` doar cand niciun modul din inventar nu este activ.
 
 Inventarul acopera: update-uri (`subscribed`/`notificationChannelId`/`updatesLastError`), reduceri (`discountsSubscribed`/`discountChannelId`/`discountsLastError`), YouTube (`youtubeNotificationsEnabled`/`youtubeNotificationChannelId`), future-release (`futureReleaseSubscribed`/`futureReleaseChannelId`), DLC (`dlcSubscribed`/`dlcChannelId`/`dlcLastError`), rezumat zilnic (`digestEnabled`/`digestChannelId`/`digestLastError`), player-count (`playerCountSubscribed`/`playerCountChannelId`), alerte cont nou (`newAccountAlertsEnabled`/`newAccountAlertChannelId`), protectie amenintari (`threatProtectionEnabled`/`threatAlertChannelId`) si protectie adaugare boti (`botAddProtectionEnabled`/`botAddAlertChannelId`). La adaugarea unui modul nou de notificare/protectie, extinde inventarul cu o singura intrare, ca `/maintenance` sa nu ramana in urma fata de comportamentul real.
 
@@ -632,7 +632,7 @@ array) — un astfel de job nu ar putea fi livrat niciodata si altfel ar consuma
 validarea e strict structurala, regulile Discord (embeds goale etc.) raman ale pasului `deliver`.
 
 Joburile `queued` si `leased` au TTL de 7 zile pe `createdAt`. Ca sa nu fie sterse **tacut** de TTL
-daca raman blocate (ex. outbox dezactivat/pe pauza mult timp, worker oprit), un sweep la fiecare
+daca raman blocate (ex. worker-ul de livrare oprit mult timp), un sweep la fiecare
 drenare muta in dead-letter numai aceste stari mai vechi decat `NOTIFICATION_OUTBOX_MAX_AGE_MS`
 (implicit 6 zile, inainte de TTL), cu motivul `expired-near-ttl`, si incrementeaza
 `bot_outbox_expired`. Starea `delivered-pending` este exclusa atat din sweep, cat si din TTL:

@@ -106,7 +106,6 @@ export interface MongoContextLike {
   guildSettingsBus: GuildSettingsEventBus;
   operatorActivity: OperatorActivityStore;
   setAdminAlertDiscordClient(client: DiscordClientLike | null): void;
-  getOutboxPaused: () => Promise<boolean>;
   runMigrations: (logger: MongoContextLike["logger"]) => Promise<{ applied: number[] }>;
   requestContext: RequestContextLike;
   loadFetchSnapshot: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
@@ -203,9 +202,9 @@ export interface SharedRuntimeDeps {
   mongo: MongoContextLike & ModerationMongoModels;
   commands: CommandRuntime;
   scrapers: ScraperRuntime;
-  recoverOperationJournal?: () => Promise<{ recovered: number; failed: number }>;
-  startOperationJournalRecovery?: () => void;
-  stopOperationJournalRecovery?: () => Promise<void>;
+  recoverOperationJournal: () => Promise<{ recovered: number; failed: number }>;
+  startOperationJournalRecovery: () => void;
+  stopOperationJournalRecovery: () => Promise<void>;
 }
 
 export interface GatewayCapabilities {

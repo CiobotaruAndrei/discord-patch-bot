@@ -8,7 +8,7 @@ interface ProtectionAlertPublisherDeps {
   readChannelId(guildId: string): Promise<string | null | undefined>;
   fetchChannel(channelId: string): Promise<unknown>;
   reportUndelivered(guildId: string, body: string, subject: string): Promise<unknown>;
-  logger?: LoggerFunction;
+  logger: LoggerFunction;
 }
 
 const SUBJECT_MAX_CHARS = 80;
@@ -30,9 +30,9 @@ export function createProtectionAlertPublisher(deps: ProtectionAlertPublisherDep
     try {
       return await deliver(guildId, body);
     } catch (error: unknown) {
-      deps.logger?.("WARN", "PROTECTION_ALERT", "Alerta unei protectii nu a ajuns in canalul ei", { guildId, error: errorMessage(error) });
+      deps.logger("WARN", "PROTECTION_ALERT", "Alerta unei protectii nu a ajuns in canalul ei", { guildId, error: errorMessage(error) });
       await deps.reportUndelivered(guildId, tr`${body}\n\nCanalul protectiei nu a putut fi folosit: ${errorMessage(error)}`, protectionAlertSubject(body)).catch((reportError: unknown) => {
-        deps.logger?.("WARN", "PROTECTION_ALERT", "Nici administratorii nu au putut fi anuntati despre alerta nelivrata", { guildId, error: errorMessage(reportError) });
+        deps.logger("WARN", "PROTECTION_ALERT", "Nici administratorii nu au putut fi anuntati despre alerta nelivrata", { guildId, error: errorMessage(reportError) });
       });
       throw error;
     }

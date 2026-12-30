@@ -97,7 +97,7 @@ interface OperationJournalRuntimeDeps {
   GuildDeadLetterModel?: Pick<DeadLetterModelLike, "deleteMany">;
   PlayerCountWatchModel?: GuildRecordsCleanupModelLike;
   approvalModels?: readonly ApprovalCancellationModel[];
-  transactionRunner?: TransactionRunner;
+  transactionRunner: TransactionRunner;
   logger: LoggerFunction;
 }
 

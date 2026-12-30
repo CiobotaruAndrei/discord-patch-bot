@@ -39,8 +39,8 @@ interface DealScoreDeps extends CommandReplies<unknown>, CommandCooldown, Comman
   getDealsCacheData(currency: string): DealInfo[] | null;
   setDealsCache(currency: string, deals: DealInfo[]): void;
   fetchDeals(opts: { currency: string }): Promise<DealInfo[]>;
-  recordDealPriceSnapshots?(deals: readonly DealInfo[], fallbackCurrency: string, at?: Date): Promise<number>;
-  readDealPriceHistory?(deal: DealInfo, fallbackCurrency: string, since: Date): Promise<DealPricePoint[]>;
+  recordDealPriceSnapshots(deals: readonly DealInfo[], fallbackCurrency: string, at?: Date): Promise<number>;
+  readDealPriceHistory(deal: DealInfo, fallbackCurrency: string, since: Date): Promise<DealPricePoint[]>;
   formatPrice(value: PriceValue, currencyCode?: string | null): string;
   DEFAULT_CURRENCY: string;
   MessageFlags: { Ephemeral: number };
@@ -121,21 +121,17 @@ export async function selectBestDeal(
 ): Promise<{ deal: DealInfo; scored: ReturnType<typeof scoreDeal> } | null> {
   const matches = closestDealCandidates(deals, query);
   if (!matches.length) return null;
-  if (port.recordDealPriceSnapshots) {
-    await port.recordDealPriceSnapshots(matches, currency).catch(error => {
-      port.logger("WARN", "DEAL_PRICE_HISTORY", "Snapshot-urile curente nu au putut fi salvate", error);
-    });
-  }
+  await port.recordDealPriceSnapshots(matches, currency).catch(error => {
+    port.logger("WARN", "DEAL_PRICE_HISTORY", "Snapshot-urile curente nu au putut fi salvate", error);
+  });
   const candidates = await Promise.all(matches.map(async deal => {
     let history: DealPriceHistorySummary | null = summarizeDealPriceHistory([]);
-    if (port.readDealPriceHistory) {
-      try {
-        const points = await port.readDealPriceHistory(deal, currency, new Date(timeNow() - 365 * 86_400_000));
-        history = summarizeDealPriceHistory(points);
-      } catch (error) {
-        port.logger("WARN", "DEAL_PRICE_HISTORY", "Istoricul pretului nu a putut fi citit", error);
-        history = null;
-      }
+    try {
+      const points = await port.readDealPriceHistory(deal, currency, new Date(timeNow() - 365 * 86_400_000));
+      history = summarizeDealPriceHistory(points);
+    } catch (error) {
+      port.logger("WARN", "DEAL_PRICE_HISTORY", "Istoricul pretului nu a putut fi citit", error);
+      history = null;
     }
     return { deal, scored: scoreDeal(deal, currency, history) };
   }));

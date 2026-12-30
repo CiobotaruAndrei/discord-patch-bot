@@ -16,7 +16,7 @@ test("lifecycle-ul curata doar sanctiunile expirate", async () => {
       calls.push({ kind: "many", filter, update });
       return { modifiedCount: 1 };
     }
-  });
+  }, () => undefined);
 
   await runtime.cleanupExpired();
 
@@ -37,7 +37,7 @@ test("reconcilierea pastreaza sanctiunea Discord activa, elimina stale si rezolv
     }),
     findOneAndUpdate: async () => null,
     updateOne: async (_filter, update) => { writes.push(update); return { modifiedCount: 1 }; }
-  });
+  }, () => undefined);
   const members = [
     { id: "both", communicationDisabledUntil: new Date(now + 60_000) },
     { id: "valid", communicationDisabledUntil: new Date(now + 60_000) },
@@ -82,7 +82,7 @@ test("un membru sanctionat care paraseste serverul ramane in evidenta, fiindca t
     findOne: async () => ({ moderationTimeouts: [active], moderationMutes: [] }),
     findOneAndUpdate: async () => null,
     updateOne: async (_filter, update) => { writes.push(update); return { modifiedCount: 1 }; }
-  });
+  }, () => undefined);
   const guild = { id: "guild-1", members: { fetch: async () => ({ values: () => [{ id: "altcineva", communicationDisabledUntil: null }].values() }) } };
 
   assert.equal(await runtime.reconcileClient({ guilds: { cache: { values: () => [guild].values() } } }), 0);
@@ -97,7 +97,7 @@ test("un timeout dat in timpul reconcilierii ramane in evidenta", async () => {
     findOne: async () => ({ moderationTimeouts: [...saved] }),
     findOneAndUpdate: async () => null,
     updateOne: async (_filter, update) => { if (JSON.stringify(update).includes('"nou"')) writes.push(update); return { modifiedCount: 1 }; }
-  });
+  }, () => undefined);
   const fetchMembers = async () => {
     saved.push(record);
     return { values: () => [{ id: "nou", communicationDisabledUntil: null }].values() };

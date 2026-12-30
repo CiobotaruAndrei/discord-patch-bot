@@ -69,6 +69,7 @@ function harness(options: {
 
   const logged: string[] = [];
   const deps: MassModerationDeps = {
+    retrySanctionLater: async () => undefined,
     MassModerationModel: options.claimFails
       ? { findOne: filter => model.findOne(filter), updateOne: async (filter, update, settings) => {
         if (filter.$or) throw new Error("Mongo picat");

@@ -29,10 +29,10 @@ export interface ReputationEngineDetails {
 
 interface ReputationEngineDeps {
   env: ReputationEngineEnv;
-  httpReq?: ReputationHttpRequest;
-  logger?: LoggerFunction;
-  onDetails?: (details: ReputationEngineDetails) => void;
-  onFailure?: (reason: string) => void;
+  httpReq: ReputationHttpRequest;
+  logger: LoggerFunction;
+  onDetails: (details: ReputationEngineDetails) => void;
+  onFailure: (reason: string) => void;
 }
 
 export interface ReputationEngineStatus {
@@ -90,9 +90,9 @@ function normalizeBoundVerdict(value: unknown, expectedSha256: string): Reputati
 
 export function createReputationEngine(deps: ReputationEngineDeps): ReputationScan | null {
   const status = resolveReputationEngineStatus(deps.env);
-  if (!status.configured || !deps.httpReq) {
-    if (deps.env.THREAT_REPUTATION_URL && !status.configured) {
-      deps.logger?.("WARN", "THREAT_REPUTATION", "Motorul de reputatie e prezent dar invalid; protectia ramane doar euristica", status.reason);
+  if (!status.configured) {
+    if (deps.env.THREAT_REPUTATION_URL) {
+      deps.logger("WARN", "THREAT_REPUTATION", "Motorul de reputatie e prezent dar invalid; protectia ramane doar euristica", status.reason);
     }
     return null;
   }
@@ -123,11 +123,11 @@ export function createReputationEngine(deps: ReputationEngineDeps): ReputationSc
         headers
       }, 0);
       if (typeof response.status === "number" && response.status >= 400) {
-        deps.onFailure?.("http-status");
+        deps.onFailure("http-status");
         return "unknown";
       }
       const verdict = normalizeBoundVerdict(response.data, contentSha256);
-      deps.onDetails?.({
+      deps.onDetails({
         verdict,
         signature: readEngineText(response.data, "signature"),
         engineVersion: readEngineText(response.data, "engineVersion"),
@@ -137,8 +137,8 @@ export function createReputationEngine(deps: ReputationEngineDeps): ReputationSc
       });
       return verdict;
     } catch (err) {
-      deps.onFailure?.("transport");
-      deps.logger?.("WARN", "THREAT_REPUTATION", "Apel esuat catre motorul de reputatie; verdict unknown", err);
+      deps.onFailure("transport");
+      deps.logger("WARN", "THREAT_REPUTATION", "Apel esuat catre motorul de reputatie; verdict unknown", err);
       return "unknown";
     }
   };

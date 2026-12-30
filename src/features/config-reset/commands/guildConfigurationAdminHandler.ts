@@ -50,7 +50,7 @@ interface GuildConfigurationAdminDeps extends CommandReplies<InteractionPayload>
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "deleteMany">;
   GuildDeadLetterModel: Pick<DeadLetterModelLike, "deleteMany">;
   OperationJournalModel: OperationJournalModelLike;
-  transactionRunner?: TransactionRunner;
+  transactionRunner: TransactionRunner;
   PlayerCountWatchModel: { deleteMany(filter: Record<string, unknown>): Promise<unknown> };
   PermissionRequestModel: ApprovalCancellationModel;
   AdRequestModel: ApprovalCancellationModel;

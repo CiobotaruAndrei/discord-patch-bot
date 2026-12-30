@@ -1,3 +1,5 @@
+import { inertRuntimeModels } from "../app/inertRuntimeModels.js";
+import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -38,6 +40,15 @@ async function server() {
     lockedChannelPermissions: locked ? [{ channelId: locked.id, sendMessages: locked.previous }] : []
   });
   const handler = securityInteractionHandler.buildCommandHandler({
+    logger: () => undefined,
+    NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
+    PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
+    AdRequestModel: inertRuntimeModels().AdRequestModel,
+    AdAttemptModel: inertRuntimeModels().AdAttemptModel,
+    OperationJournalModel: createOperationJournalTestModel(),
+    captureRaidBaseline: async () => true,
+    captureWebhookBaseline: async () => true,
     GuildModel: {
       updateOne: async (_filter, update) => {
         const previous = valueAt(update, 0, "$set", "lockedChannelPermissions", "$concatArrays", 1, "$cond", 2, 0, "sendMessages");
@@ -67,7 +78,7 @@ async function server() {
     id: "g1",
     roles: { everyone: { id: "g1" } },
     channels: { cache: { get: () => channel } }
-  }), "g1", settings);
+  }), "g1", settings, () => undefined);
 
   return { incidents, id, run, raidGuild, replies, sendMessages: () => sendMessages };
 }

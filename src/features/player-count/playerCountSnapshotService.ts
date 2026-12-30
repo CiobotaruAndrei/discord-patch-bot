@@ -30,12 +30,12 @@ import type { PlayerCountWatchCleanupModel, PlayerCountWatchModelLike, PlayerCou
 interface PlayerCountSnapshotDeps {
   PlayerCountSnapshotModel: PlayerCountSnapshotModelLike;
   PlayerCountWatchModel: PlayerCountWatchModelLike & PlayerCountWatchCleanupModel;
-  PlayerCountHistoryModel?: PlayerCountHistoryModelLike;
-  PlayerCountRecordModel?: PlayerCountRecordModelLike;
-  GuildModel?: GuildModelLike;
+  PlayerCountHistoryModel: PlayerCountHistoryModelLike;
+  PlayerCountRecordModel: PlayerCountRecordModelLike;
+  GuildModel: GuildModelLike;
   fetchSteamCurrentPlayers(appId: string | number): Promise<SteamCurrentPlayersLike>;
   logger: LoggerFunction;
-  adminAlert?: ChannelLossAlert;
+  adminAlert: ChannelLossAlert;
 }
 
 interface PlayerCountRefreshResult {

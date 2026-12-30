@@ -89,7 +89,7 @@ function guildWith(options: {
     })
   });
 
-  const adapted = adaptRaidGuild(guild, "g1", async () => null, undefined, () => NOW, async () => undefined);
+  const adapted = adaptRaidGuild(guild, "g1", async () => null, () => undefined, () => NOW, async () => undefined);
   return { adapted, state };
 }
 

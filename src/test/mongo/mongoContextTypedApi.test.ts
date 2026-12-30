@@ -20,9 +20,6 @@ export type _OutboxDocNotAny = Expect<IsAny<ModelDoc<Mod["collections"]["Notific
 export type _CacheSizeIsNumberFn = Expect<
   Mod["guildCache"]["getGuildCacheSize"] extends () => number ? (number extends ReturnType<Mod["guildCache"]["getGuildCacheSize"]> ? true : false) : false
 >;
-export type _OutboxPausedIsBoolPromiseFn = Expect<
-  Mod["systemState"]["getOutboxPaused"] extends () => Promise<boolean> ? true : false
->;
 export type _ActiveLocksIsMap = Expect<
   Mod["locks"]["activeLocks"] extends Map<string, unknown> ? true : false
 >;
@@ -40,7 +37,7 @@ const FUNCTION_KEYS = {
   migrations: ["runMigrations"],
   snapshots: ["saveFetchSnapshot", "loadFetchSnapshot", "loadDealsFetchSnapshots"],
   sources: ["CircuitBreakerModel", "loadSourceHealth"],
-  systemState: ["getSystemTimes", "saveSystemTime", "getOutboxPaused", "setOutboxPaused", "saveSourceAnswer", "loadSourceActivity"],
+  systemState: ["getSystemTimes", "saveSystemTime", "saveSourceAnswer", "loadSourceActivity"],
   guildCache: ["getGuildSettings", "invalidateGuildCache", "cleanGuildCache", "getGuildCacheSize"]
 } as const;
 

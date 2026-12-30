@@ -25,6 +25,7 @@ test("o sanctiune intrerupta de Discord este tinuta minte si terminata mai tarzi
   const state = { down: true, held: true };
   const kept: UnfinishedSanction[] = [];
   const outcome = await sanctionRefusedChange(refused, {
+    logger: () => undefined,
     guildId: "g1", scope: "TEST", reason: "motiv", server: server(state), retryLater: async (_guildId, sanction) => { kept.push(sanction); }
   });
   assert.deepEqual(kept, [{ actorId: "mod-1", reason: "motiv" }]);
@@ -50,9 +51,9 @@ test("o sanctiune intrerupta de Discord este tinuta minte si terminata mai tarzi
 });
 
 test("o sanctiune terminata sau una care nu se poate salva nu promite o reluare", async () => {
-  const finished = await sanctionRefusedChange(refused, { guildId: "g1", scope: "TEST", reason: "motiv", server: server({ down: false, held: true }), retryLater: async () => assert.fail("nu era nevoie") });
+  const finished = await sanctionRefusedChange(refused, { logger: () => undefined, guildId: "g1", scope: "TEST", reason: "motiv", server: server({ down: false, held: true }), retryLater: async () => assert.fail("nu era nevoie") });
   assert.equal(finished.retriedLater, false);
-  const unsaved = await sanctionRefusedChange(refused, { guildId: "g1", scope: "TEST", reason: "motiv", server: server({ down: true, held: true }), retryLater: async () => { throw new Error("Mongo"); } });
+  const unsaved = await sanctionRefusedChange(refused, { logger: () => undefined, guildId: "g1", scope: "TEST", reason: "motiv", server: server({ down: true, held: true }), retryLater: async () => { throw new Error("Mongo"); } });
   assert.doesNotMatch(describeSanctionOutcome(unsaved), /24 de ore/);
 });
 

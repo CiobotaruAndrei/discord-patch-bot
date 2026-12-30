@@ -35,7 +35,7 @@ interface OutboxDeliveryDeps {
   outboxDedupeMarker: (dedupeKey: string) => string;
   personalAlerts: Pick<PersonalAlertRecipient, "finish" | "pause">;
   recoveryVerify: boolean;
-  recoveryStrict?: boolean;
+  recoveryStrict: boolean;
   historyLimit?: number;
 }
 

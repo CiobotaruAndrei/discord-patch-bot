@@ -1,3 +1,5 @@
+import { inertModel } from "../app/inertRuntimeModels.js";
+import { inertRuntimeModels } from "../app/inertRuntimeModels.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -51,7 +53,7 @@ class PrototypeChatInputInteraction {
 
 test("dupa codul global, comanda autorizata ramane o comanda de server: metodele si getterii de pe prototip nu se pierd", async () => {
   const interaction = new PrototypeChatInputInteraction();
-  const authorized = await promptGlobalAccessCode({ accessCodeAttempts: createAccessCodeAttempts(), env: { BOT_SENSITIVE_USER_IDS: [], BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } }, interaction);
+  const authorized = await promptGlobalAccessCode({ GuildModel: inertModel, GuildAuditLogModel: inertRuntimeModels().GuildAuditLogModel, adminAlert: async () => undefined, accessCodeAttempts: createAccessCodeAttempts(), env: { BOT_SENSITIVE_USER_IDS: [], BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } }, interaction);
   assert.ok(authorized, "codul corect autorizeaza comanda");
   assert.equal(authorized.globalAccessCodeAuthorized, true);
   const route = readInteractionSource(authorized);
@@ -63,7 +65,7 @@ test("dupa codul global, comanda autorizata ramane o comanda de server: metodele
 
 test("dupa codul global, raspunsurile comenzii pleaca prin modal si starea deferred/replied o urmeaza", async () => {
   const interaction = new PrototypeChatInputInteraction();
-  const authorized = await promptGlobalAccessCode({ accessCodeAttempts: createAccessCodeAttempts(), env: { BOT_SENSITIVE_USER_IDS: [], BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } }, interaction);
+  const authorized = await promptGlobalAccessCode({ GuildModel: inertModel, GuildAuditLogModel: inertRuntimeModels().GuildAuditLogModel, adminAlert: async () => undefined, accessCodeAttempts: createAccessCodeAttempts(), env: { BOT_SENSITIVE_USER_IDS: [], BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } }, interaction);
   assert.ok(authorized);
   const submit = interaction.submit;
   assert.ok(submit);
@@ -77,7 +79,7 @@ test("dupa codul global, raspunsurile comenzii pleaca prin modal si starea defer
 
 test("dupa codul global, interaction.reply() face fallback la followUp() cand modalul a raspuns deja", async () => {
   const interaction = new PrototypeChatInputInteraction();
-  const authorized = await promptGlobalAccessCode({ accessCodeAttempts: createAccessCodeAttempts(), env: { BOT_SENSITIVE_USER_IDS: [], BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } }, interaction);
+  const authorized = await promptGlobalAccessCode({ GuildModel: inertModel, GuildAuditLogModel: inertRuntimeModels().GuildAuditLogModel, adminAlert: async () => undefined, accessCodeAttempts: createAccessCodeAttempts(), env: { BOT_SENSITIVE_USER_IDS: [], BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } }, interaction);
   assert.ok(authorized);
   const submit = interaction.submit;
   assert.ok(submit);
@@ -88,7 +90,7 @@ test("dupa codul global, interaction.reply() face fallback la followUp() cand mo
 
 test("ferestrele deschise dinainte nu ocolesc blocarea dupa prea multe coduri gresite", async () => {
   const accessCodeAttempts = createAccessCodeAttempts();
-  const target = { accessCodeAttempts, env: { BOT_SENSITIVE_USER_IDS: [], BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } };
+  const target = { GuildModel: inertModel, GuildAuditLogModel: inertRuntimeModels().GuildAuditLogModel, adminAlert: async () => undefined, accessCodeAttempts, env: { BOT_SENSITIVE_USER_IDS: [], BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } };
   const interaction = new PrototypeChatInputInteraction();
   const openModal = interaction.showModal.bind(interaction);
   interaction.showModal = async modal => {
@@ -102,7 +104,7 @@ test("ferestrele deschise dinainte nu ocolesc blocarea dupa prea multe coduri gr
 test("fara cod global configurat, comanda este refuzata direct, fara o fereastra care nu poate accepta niciun cod", async () => {
   for (const env of [{ BOT_SENSITIVE_USER_IDS: [] }, { BOT_SENSITIVE_USER_IDS: [], BOT_GLOBAL_ACCESS_CODE_HASH: "change_me", BOT_GLOBAL_ACCESS_CODE: "change_me" }]) {
     const interaction = new PrototypeChatInputInteraction();
-    assert.equal(await promptGlobalAccessCode({ accessCodeAttempts: createAccessCodeAttempts(), env }, interaction), null);
+    assert.equal(await promptGlobalAccessCode({ GuildModel: inertModel, GuildAuditLogModel: inertRuntimeModels().GuildAuditLogModel, adminAlert: async () => undefined, accessCodeAttempts: createAccessCodeAttempts(), env }, interaction), null);
     assert.equal(interaction.submit, null, "fereastra pentru cod nu se deschide");
     assert.deepEqual(interaction.originalCalls, ["reply"]);
   }

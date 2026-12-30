@@ -1,3 +1,8 @@
+import { createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
+import { inertRuntimeModels } from "../app/inertRuntimeModels.js";
+import { silentFailures } from "../silentFailures.js";
+import { createAdProtectionRepository } from "../../features/ad-protection/adProtectionRepository.js";
+import { createRaidIncidentRepository } from "../../features/anti-raid/antiRaidIncidentRepository.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -324,6 +329,8 @@ test("celelalte protectii nu cer un incident anti-raid ca sa se opreasca (F-25)"
 test("cablarea reala citeste incidentul activ al serverului, nu o stare presupusa (F-25)", async () => {
   const queried: string[] = [];
   const actions = protectionStopActions("anti-raid", "g1", {
+    guardRequests: createPermissionRequestRepository(inertRuntimeModels().PermissionRequestModel, silentFailures),
+    adRequests: createAdProtectionRepository(inertRuntimeModels().AdRequestModel, inertRuntimeModels().AdAttemptModel),
     raidIncidents: moduleContext<Parameters<typeof protectionStopActions>[2]["raidIncidents"]>({
       active: async (guildId: string) => {
         queried.push(guildId);
@@ -338,15 +345,15 @@ test("cablarea reala citeste incidentul activ al serverului, nu o stare presupus
   assert.deepEqual(queried, ["g1"], "verificarea se face pe serverul comenzii");
 });
 
-test("fara acces la incidente, oprirea anti-raid se refuza in loc sa presupuna ca e liber (F-25)", async () => {
-  const actions = protectionStopActions("anti-raid", "g1", { disableProtection: async () => undefined });
+test("cand incidentele nu pot fi citite, oprirea anti-raid esueaza in loc sa presupuna ca e liber (F-25)", async () => {
+  const actions = protectionStopActions("anti-raid", "g1", { guardRequests: createPermissionRequestRepository(inertRuntimeModels().PermissionRequestModel, silentFailures), adRequests: createAdProtectionRepository(inertRuntimeModels().AdRequestModel, inertRuntimeModels().AdAttemptModel), raidIncidents: createRaidIncidentRepository({ ...inertRuntimeModels().RaidIncidentModel, findOne: () => { throw new Error("mongo cazut"); } }), disableProtection: async () => undefined });
 
-  assert.match(await actions.readStopRefusal() ?? "", /nu e disponibila/, "o baza de date inaccesibila nu e o dovada ca nu exista raid");
+  await assert.rejects(actions.readStopRefusal(), /mongo cazut/, "o baza de date inaccesibila nu e o dovada ca nu exista raid");
 });
 
 test("subcomenzile care nu sunt anti-raid nu consulta deloc incidentele (F-25)", async () => {
   for (const sub of ["moderation-guard", "ad-protection", "anti-raid-dry-run", "new-account-alerts"] as const) {
-    const actions = protectionStopActions(sub, "g1", { disableProtection: async () => undefined });
+    const actions = protectionStopActions(sub, "g1", { guardRequests: createPermissionRequestRepository(inertRuntimeModels().PermissionRequestModel, silentFailures), adRequests: createAdProtectionRepository(inertRuntimeModels().AdRequestModel, inertRuntimeModels().AdAttemptModel), raidIncidents: createRaidIncidentRepository(inertRuntimeModels().RaidIncidentModel), disableProtection: async () => undefined });
     assert.equal(actions.needsActiveIncident, false, `${sub} nu depinde de un incident anti-raid`);
     assert.equal(await actions.readStopRefusal(), null);
   }

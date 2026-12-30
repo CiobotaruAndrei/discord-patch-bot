@@ -7,6 +7,7 @@ import { createProtectionAlertPublisher, protectionAlertSubject } from "../../ap
 function setup(options: { channelId?: string | null; channel?: unknown; settingsFail?: boolean }) {
   const undelivered: string[] = [];
   const publish = createProtectionAlertPublisher({
+    logger: () => undefined,
     readChannelId: async () => {
       if (options.settingsFail) throw new Error("Mongo picat");
       return options.channelId ?? null;
@@ -44,7 +45,7 @@ test("o alerta care nu are unde ajunge este raportata ca esec si pleaca spre adm
 
 test("alertOwner din adaptorul anti-raid nu declara livrata o alerta fara canal in cache", async () => {
   const guild = { id: "g1", channels: { cache: new Map<string, unknown>() } };
-  const port = adaptRaidGuild(guild, "g1", async () => ({ antiRaidAlertChannelId: "sters" }));
+  const port = adaptRaidGuild(guild, "g1", async () => ({ antiRaidAlertChannelId: "sters" }), () => undefined);
 
   await assert.rejects(port.alertOwner("interventie"), /nu este accesibil/);
   await assert.rejects(port.publish("raid confirmat"), /nu este accesibil/);

@@ -86,10 +86,10 @@ export type SecurityEnvSlice = {
 };
 
 export type AdminCommandGuardContext = {
-  GuildModel?: GuildModelLike;
-  GuildAuditLogModel?: AdminGuardAuditModel;
+  GuildModel: GuildModelLike;
+  GuildAuditLogModel: AdminGuardAuditModel;
   env: SecurityEnvSlice;
-  adminAlert?: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
+  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
 };
 
 export type AccessCodeContext = AdminCommandGuardContext & { accessCodeAttempts: AccessCodeAttempts };

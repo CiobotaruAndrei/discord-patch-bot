@@ -39,6 +39,7 @@ function harness(options: { warnings: number; limit: number; banFails?: boolean;
     bans: { fetch: async () => ({ reason: discordReason }) }
   };
   const warn = createAutomaticWarning({
+    logger: () => undefined,
     GuildModel,
     ModerationCaseModel: store,
     readGuild: () => guild,

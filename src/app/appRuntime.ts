@@ -79,7 +79,7 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
     startOutboxWorker: schedulers?.outboxWorker.start,
     role: composition.role,
     moderationLifecycleRuntime,
-    eventModules: gateway.eventModules
+    eventModules: gateway.eventModules ?? []
   });
   registerMongoEvents({ mongoose, logger, errorMessage });
 
@@ -216,4 +216,4 @@ function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
   }
 }
 
-export { createAppRuntime, createWebRuntime, createWorkerRuntime, createSchedulers, connectMongoWithRetry, hydrateStartupCaches, createBootSequence };
+export { createAppRuntime, createWebRuntime, createWorkerRuntime, connectMongoWithRetry, hydrateStartupCaches, createBootSequence };

@@ -3,7 +3,6 @@
 import { type FailureLog } from "../../shared/failureLog.js";
 import { AuditLogEvent } from "discord.js";
 
-import { timeNow } from "../../shared/clock.js";
 import type { OwnStructureChanges } from "./ownStructureChanges.js";
 import { PROCESSED_AUDIT_ENTRY_LIMIT, rememberBounded } from "../../shared/boundedMemory.js";
 import type { ProtectedResourceType } from "../../features/protected-resources/protectedResourceTypes.js";
@@ -24,7 +23,7 @@ const RESTORE_REASON = msg("Protectie resurse: resursa protejata este readusa la
 interface AuditCorrelationDeps {
   claimAuditEntry?: (guildId: string, entryId: string) => Promise<boolean>;
   wait?: (ms: number) => Promise<void>;
-  tracker?: ChangeTracker;
+  tracker: ChangeTracker;
   missed?: MissedChangeSearch;
 }
 
@@ -37,9 +36,9 @@ export function adaptProtectedResourceGuild(
   guildId: string,
   ownChanges: OwnStructureChanges,
   failures: FailureLog,
-  eventTime: number = timeNow(),
-  processedAuditEntries: Set<string> = new Set(),
-  correlation: AuditCorrelationDeps = {}
+  eventTime: number,
+  processedAuditEntries: Set<string>,
+  correlation: AuditCorrelationDeps
 ): ProtectedResourceGuild {
   const restorer = createStructureRestorer(guild, ownChanges, () => translated(RESTORE_REASON), failures);
 
@@ -50,7 +49,7 @@ export function adaptProtectedResourceGuild(
         guild, types: events, wait: correlation.wait,
         concerns: entry => entry.targetId === resourceId && mayHaveCaused(entry, actions, after, before) && (!onlyMoved || movedToPosition(entry, after.position))
       }, correlation.missed);
-      correlation.tracker?.found(author?.entryId ?? null);
+      correlation.tracker.found(author?.entryId ?? null);
       return author;
     }
     const author = await findChangeAuthor({
@@ -66,7 +65,7 @@ export function adaptProtectedResourceGuild(
         : true;
       if (!fresh) return null;
       rememberBounded(processedAuditEntries, author.id, PROCESSED_AUDIT_ENTRY_LIMIT);
-      correlation.tracker?.found(author.id);
+      correlation.tracker.found(author.id);
     }
     return foundAuthor(author);
   }

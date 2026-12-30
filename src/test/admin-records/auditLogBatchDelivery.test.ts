@@ -42,6 +42,7 @@ function harness(pages: AuditBatchPage[], overrides: Partial<AuditBatchDeliveryD
       scheduled = task;
       return { cancel: () => { scheduled = null; } };
     },
+    onCompleted: () => undefined,
     onStopped: (reason, batchNumber) => { stops.push({ reason, batchNumber }); },
     ...overrides
   };

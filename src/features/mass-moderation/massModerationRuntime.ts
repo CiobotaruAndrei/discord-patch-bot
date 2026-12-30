@@ -37,8 +37,8 @@ export interface MassModerationDeps {
   gate: MassModerationGate;
   publish: (guildId: string, message: string) => Promise<unknown>;
   recordAudit: (guildId: string, entry: { userId: string; action: string; details: string }) => Promise<void>;
-  logger?: LoggerFunction;
-  retrySanctionLater?: RememberUnfinishedSanction;
+  logger: LoggerFunction;
+  retrySanctionLater: RememberUnfinishedSanction;
   now?: () => number;
 }
 
@@ -142,7 +142,7 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
     const current = new Date(now());
     const { mode } = await readGuardState(deps.gate, guild.id, failures);
     if (mode === "unreadable") {
-      deps.logger?.("ERROR", "MASS_MODERATION", "Setarile guard-ului nu au putut fi citite; sanctiunea de moderare nu a fost numarata", {
+      deps.logger("ERROR", "MASS_MODERATION", "Setarile guard-ului nu au putut fi citite; sanctiunea de moderare nu a fost numarata", {
         guildId: guild.id,
         targetId: input.targetId,
         action: input.action
@@ -182,21 +182,21 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
       return { kind: "allowed-approval", requestId: decision.approval.map(entry => entry._id).join(",") };
     }
     if (!decision.approvalReadable) {
-      deps.logger?.("ERROR", "MASS_MODERATION", "Aprobarile nu au putut fi citite; autorul nu a fost sanctionat", { guildId: guild.id, actorId });
+      deps.logger("ERROR", "MASS_MODERATION", "Aprobarile nu au putut fi citite; autorul nu a fost sanctionat", { guildId: guild.id, actorId });
       await deps.publish(guild.id, [
         tr`<@${actorId}> a moderat in masa (${describeWindow(events)}), dar aprobarile nu au putut fi citite.`,
         tr`Nicio sanctiune nu a fost aplicata si niciun ban nu a fost ridicat; ownerul verifica daca lotul era aprobat.`
       ].join("\n")).catch(failures.instead("publish", undefined, guild.id));
       return { kind: "approval-unreadable" };
     }
-    deps.logger?.("WARN", "MASS_MODERATION", "Lotul nu e acoperit complet de aprobari; nicio aprobare nu a fost consumata", {
+    deps.logger("WARN", "MASS_MODERATION", "Lotul nu e acoperit complet de aprobari; nicio aprobare nu a fost consumata", {
       guildId: guild.id,
       actorId,
       lot: describeSlices(slices)
     });
 
     const claimed = await windows.claimSanction(guild.id, actorId, current).catch((error: unknown) => {
-      deps.logger?.("ERROR", "MASS_MODERATION", "Sanctiunea nu a putut fi marcata; se aplica oricum, fiindca lotul nu are aprobare", {
+      deps.logger("ERROR", "MASS_MODERATION", "Sanctiunea nu a putut fi marcata; se aplica oricum, fiindca lotul nu are aprobare", {
         guildId: guild.id,
         actorId,
         error: errorMessage(error)

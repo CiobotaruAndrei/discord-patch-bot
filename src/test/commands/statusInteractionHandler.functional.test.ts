@@ -36,6 +36,9 @@ type StatusDeps = {
   safeEdit: (interaction: object, payload: unknown) => Promise<null>;
   findGameAndSuggestion: (text: unknown, games: GameLike[]) => FindGameResult;
   fetchGameStatus: (game: GameLike) => Promise<unknown>;
+  fetchGameStatusSummary: (game: GameLike) => Promise<never>;
+  getGuildSettings: () => Promise<null>;
+  handlePagination: () => Promise<void>;
 };
 
 function makeBaseDeps(replies: unknown[], logs: Array<{ level: string; context: string }>) {
@@ -50,7 +53,10 @@ function makeBaseDeps(replies: unknown[], logs: Array<{ level: string; context: 
       const game = games.find((g) => g.key === String(text || ""));
       return { game: game || null, suggestion: null };
     },
-    fetchGameStatus: async () => ({ title: "Status" })
+    fetchGameStatus: async () => ({ title: "Status" }),
+    fetchGameStatusSummary: async () => { throw new Error("neasteptat"); },
+    getGuildSettings: async () => null,
+    handlePagination: async () => undefined
   };
   return { deps, endCalls: () => endCalls };
 }
@@ -114,6 +120,7 @@ test("status installer intercepts only /status and delegates everything else", a
 test("status watchlist izoleaza esecul unui joc si pastreaza lista publica", async () => {
   const replies: unknown[] = [];
   const handlers = statusHandler.createStatusInteractionHandler({
+    handlePagination: async () => undefined,
     logger: () => undefined,
     enforceCooldown: async () => true,
     startCommandLog: () => () => undefined,

@@ -1,3 +1,5 @@
+import { createMetricRecorders } from "../../app/health/metricRecorders.js";
+import { createMetrics } from "../../app/health/metrics.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -33,12 +35,13 @@ function zipWith(name: string, payload: Buffer): Buffer {
 
 test("binarul real produce acelasi verdict ca parserul TypeScript pentru acelasi continut", { skip: missing }, async () => {
   const router = createIsolatedInspectionRouter({
+    logger: () => undefined,
     setting: "on",
     platform: process.platform,
     production: false,
     binaryPath: binary,
     processCount: 1,
-    createClient: path => createNativeInspectorClient({ binaryPath: path, requestTimeoutMs: 15_000 })
+    createClient: path => createNativeInspectorClient({ logger: () => undefined, metrics: createMetricRecorders(createMetrics()).inspector, binaryPath: path, requestTimeoutMs: 15_000 })
   });
   const archive = zipWith("instaleaza.exe", Buffer.from("MZ" + "\u0000".repeat(64), "latin1"));
 
@@ -56,12 +59,13 @@ test("binarul real produce acelasi verdict ca parserul TypeScript pentru acelasi
 
 test("procesul real serveste mai multe atasamente unul dupa altul, fara sa amestece verdictele", { skip: missing }, async () => {
   const router = createIsolatedInspectionRouter({
+    logger: () => undefined,
     setting: "on",
     platform: process.platform,
     production: false,
     binaryPath: binary,
     processCount: 2,
-    createClient: path => createNativeInspectorClient({ binaryPath: path, requestTimeoutMs: 15_000 })
+    createClient: path => createNativeInspectorClient({ logger: () => undefined, metrics: createMetricRecorders(createMetrics()).inspector, binaryPath: path, requestTimeoutMs: 15_000 })
   });
   const curat = zipWith("citeste.txt", Buffer.from("doar text", "utf8"));
   const suspect = zipWith("payload.exe", Buffer.from("MZ" + "\u0000".repeat(64), "latin1"));

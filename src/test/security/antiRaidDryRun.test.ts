@@ -1,3 +1,7 @@
+import { createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
+import { inertRuntimeModels } from "../app/inertRuntimeModels.js";
+import { silentFailures } from "../silentFailures.js";
+import { createAdProtectionRepository } from "../../features/ad-protection/adProtectionRepository.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -27,6 +31,8 @@ test("/stop anti-raid-dry-run inchide simularea si elibereaza activeKey (F-28)",
   let disabled = false;
 
   const actions = protectionStopActions("anti-raid-dry-run", "g1", {
+    guardRequests: createPermissionRequestRepository(inertRuntimeModels().PermissionRequestModel, silentFailures),
+    adRequests: createAdProtectionRepository(inertRuntimeModels().AdRequestModel, inertRuntimeModels().AdAttemptModel),
     raidIncidents: repository,
     disableProtection: async () => { disabled = true; }
   });
@@ -44,6 +50,8 @@ test("dupa oprirea simularii, un incident real se poate deschide (F-28)", async 
   const { repository } = await openDryRun(model);
 
   await protectionStopActions("anti-raid-dry-run", "g1", {
+    guardRequests: createPermissionRequestRepository(inertRuntimeModels().PermissionRequestModel, silentFailures),
+    adRequests: createAdProtectionRepository(inertRuntimeModels().AdRequestModel, inertRuntimeModels().AdAttemptModel),
     raidIncidents: repository,
     disableProtection: async () => undefined
   }).stopAtomically();
@@ -59,6 +67,8 @@ test("simularea inchisa ramane in istoric, deci apare in /security-log (F-28)", 
   const { repository, incident } = await openDryRun(model);
 
   await protectionStopActions("anti-raid-dry-run", "g1", {
+    guardRequests: createPermissionRequestRepository(inertRuntimeModels().PermissionRequestModel, silentFailures),
+    adRequests: createAdProtectionRepository(inertRuntimeModels().AdRequestModel, inertRuntimeModels().AdAttemptModel),
     raidIncidents: repository,
     disableProtection: async () => undefined
   }).stopAtomically();
@@ -74,6 +84,8 @@ test("oprirea fara nicio simulare activa o spune, in loc sa pretinda ca a inchis
   const repository = createRaidIncidentRepository(raidIncidentStore());
 
   const note = await protectionStopActions("anti-raid-dry-run", "g1", {
+    guardRequests: createPermissionRequestRepository(inertRuntimeModels().PermissionRequestModel, silentFailures),
+    adRequests: createAdProtectionRepository(inertRuntimeModels().AdRequestModel, inertRuntimeModels().AdAttemptModel),
     raidIncidents: repository,
     disableProtection: async () => undefined
   }).stopAtomically();

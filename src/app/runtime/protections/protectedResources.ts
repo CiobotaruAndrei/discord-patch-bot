@@ -1,3 +1,4 @@
+import { timeNow } from "../../../shared/clock.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
 import { createProtectedResourceRuntime } from "../../../features/protected-resources/protectedResourceRuntime.js";
 import type { GatewayEventModule } from "../../lifecycle/gatewayEvents/gatewayEventModule.js";
@@ -41,7 +42,7 @@ export function startProtectedResources(context: ProtectionContext): GatewayEven
       let complete = true;
       for (const record of await context.protectedResources.list(guildId)) {
         const tracker = trackChanges(context.handledChanges, guildId);
-        const adapted = adaptProtectedResourceGuild(guild, guildId, context.ownStructureChanges, failures, undefined, undefined, {
+        const adapted = adaptProtectedResourceGuild(guild, guildId, context.ownStructureChanges, failures, timeNow(), new Set(), {
           tracker, missed: { since: Math.max(since, record.addedAt.getTime()), settled: entryIds => context.handledChanges.settled(guildId, entryIds) }
         });
         const outcome = await runtime.reviewMissedChanges(adapted, record);

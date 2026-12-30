@@ -31,7 +31,7 @@ function refillsWith(answers: Array<ReturnedChannels | null | Error>, publishes:
 
 test("canalele care nu au putut fi puse la loc sunt incercate din nou, doar cele ramase", async () => {
   const run = refillsWith([null, { returned: ["c1"], leftOut: ["c2"] }, { returned: ["c2"], leftOut: [] }]);
-  await refillRecreatedCategory({ id: "g1", refillCategory: async () => ["c1", "c2"] }, "veche", "noua", { publish: async () => undefined, retryRefillLater: run.refills.remember });
+  await refillRecreatedCategory({ id: "g1", refillCategory: async () => ["c1", "c2"] }, "veche", "noua", { logger: () => undefined, publish: async () => undefined, retryRefillLater: run.refills.remember });
 
   assert.deepEqual([await run.retry(), await run.retry(), await run.retry(), await run.retry()], [false, false, true, true]);
   assert.deepEqual(run.asked, [["c1", "c2"], ["c1", "c2"], ["c2"]]);

@@ -34,16 +34,16 @@ const BOT_ADD_SANCTION_REASON =
   msg("Protectie moderation-guard: bot adaugat fara aprobare; rolurile ridicate ale solicitantului au fost retrase");
 
 export interface BotAddSecurityRuntimeDeps extends GuildSettingsReader {
-  PermissionRequestModel?: PermissionRequestModelLike;
-  isRaidConfirmed?: (guildId: string) => Promise<boolean>;
+  PermissionRequestModel: PermissionRequestModelLike;
+  isRaidConfirmed: (guildId: string) => Promise<boolean>;
   client: SecurityClient;
   GuildModel: BotObservationModelLike;
   GuildAuditLogModel: GuildAuditLogModelLike;
-  claimNewAccountAlert?: (guildId: string, userId: string) => Promise<NewAccountAlertClaim | null>;
-  sanctionContext?: (guildId: string) => Promise<SanctionServer | null>;
-  logger?: LoggerFunction;
-  retrySanctionLater?: RememberUnfinishedSanction;
-  metrics?: SecurityMetricRecorder;
+  claimNewAccountAlert: (guildId: string, userId: string) => Promise<NewAccountAlertClaim | null>;
+  sanctionContext: (guildId: string) => Promise<SanctionServer | null>;
+  logger: LoggerFunction;
+  retrySanctionLater: RememberUnfinishedSanction;
+  metrics: SecurityMetricRecorder;
   now?: () => number;
   wait?: (ms: number) => Promise<void>;
 }
@@ -51,9 +51,7 @@ export interface BotAddSecurityRuntimeDeps extends GuildSettingsReader {
 export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
   const failures = createFailureLog(deps.logger, "BOT_ADD");
   const now = deps.now ?? timeNow;
-  const approvals = deps.PermissionRequestModel
-    ? createPermissionRequestRepository(deps.PermissionRequestModel, failures)
-    : null;
+  const approvals = createPermissionRequestRepository(deps.PermissionRequestModel, failures);
   const wait = deps.wait ?? waitFor;
 
   async function beginBotObservation(
@@ -102,9 +100,8 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
   }
 
   async function enforceBotAdd(member: GuildMemberEvent, botId: string, steps: StepFailures, notify: (payload: unknown) => Promise<void>): Promise<void> {
-    if (!approvals) return;
     const guildId = String(member.guild?.id ?? "");
-    if (deps.isRaidConfirmed && await deps.isRaidConfirmed(guildId).catch(failures.instead("isRaidConfirmed", false, guildId))) return;
+    if (await deps.isRaidConfirmed(guildId).catch(failures.instead("isRaidConfirmed", false, guildId))) return;
 
     const currentTime = now();
     const requesterId = await findBotRequester(member, botId, currentTime, wait);
@@ -149,7 +146,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
         reason: translated(BOT_ADD_SANCTION_REASON),
         logger: deps.logger,
       retryLater: deps.retrySanctionLater,
-        server: await deps.sanctionContext?.(guildId).catch(failures.instead("sanctionContext", null, guildId)) ?? null
+        server: await deps.sanctionContext(guildId).catch(failures.instead("sanctionContext", null, guildId)) ?? null
       });
       const sanctionLine = describeSanctionOutcome(sanction);
       const sanctionDetail = `sanctiune=${sanction.attempted ? "aplicata" : "neincercata"}; retrase=${sanction.removed.length}; blocate=${sanction.blocked.length}; ramase=${sanction.failed.length}; verificata=${sanction.verified}`;
@@ -167,7 +164,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
         }));
         return;
       }
-      deps.metrics?.botAddBlocked();
+      deps.metrics.botAddBlocked();
       await notify({
         content: tr`${owner.prefix}:shield: Bot neaprobat eliminat. Bot: ${tag} (${botId}). Solicitant audit: ${requesterId ? `<@${requesterId}>` : tr`nedetectat dupa reincercari`}.\n${sanctionLine}`,
         allowedMentions: owner.allowedMentions
@@ -212,8 +209,8 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
     if (!settings) return;
     if (user.bot) return handleBotAdd(member, settings, user.id);
     if (!settings.newAccountAlertsEnabled || !settings.newAccountAlertChannelId || !isRecentAccount(user.createdTimestamp, new Date(now()))) return;
-    const claim = deps.claimNewAccountAlert ? await deps.claimNewAccountAlert(guildId, user.id) : null;
-    if (deps.claimNewAccountAlert && !claim) return;
+    const claim = await deps.claimNewAccountAlert(guildId, user.id);
+    if (!claim) return;
     const channel = await alertChannel(deps, settings.newAccountAlertChannelId);
     const createdText = typeof user.createdTimestamp === "number" ? discordMoment(new Date(user.createdTimestamp)) : tr`necunoscuta`;
     const joinedText = typeof member.joinedTimestamp === "number" ? discordMoment(new Date(member.joinedTimestamp)) : tr`necunoscuta`;
@@ -229,7 +226,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
       });
     }, failures);
     if (outcome === "undetermined") {
-      deps.logger?.("ERROR", "NEW_ACCOUNT_ALERT", "Alerta cont nou trimisa, dar starea nu a putut fi persistata deloc (nedeterminata); claim-ul ramane blocat pana la reconciliere si NU se retrimite", { guildId, userId: user.id });
+      deps.logger("ERROR", "NEW_ACCOUNT_ALERT", "Alerta cont nou trimisa, dar starea nu a putut fi persistata deloc (nedeterminata); claim-ul ramane blocat pana la reconciliere si NU se retrimite", { guildId, userId: user.id });
     }
   }
 

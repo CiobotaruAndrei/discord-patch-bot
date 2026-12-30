@@ -8,7 +8,7 @@ import { inspectUntrustedContentFallback, type InspectionLimits, type Inspection
 
 interface UntrustedContentInspectionDeps {
   isolated: IsolatedInspectionRouter | null;
-  coverageGaps?: CoverageGapRecorder;
+  coverageGaps: CoverageGapRecorder;
 }
 
 export type InspectContent = (
@@ -40,8 +40,8 @@ function readInspectionReport(report: NativeInspectionReport): InspectionReport 
 
 export function createUntrustedContentInspection({ isolated, coverageGaps }: UntrustedContentInspectionDeps): UntrustedContentInspection {
   function withCoverageGaps(report: InspectionReport): InspectionReport {
-    if (typeof report.uninspectableFormat === "string") coverageGaps?.uninspectableFormat(report.uninspectableFormat);
-    for (const spot of report.analysisBlindSpots ?? []) coverageGaps?.analysisBlindSpot(String(spot));
+    if (typeof report.uninspectableFormat === "string") coverageGaps.uninspectableFormat(report.uninspectableFormat);
+    for (const spot of report.analysisBlindSpots ?? []) coverageGaps.analysisBlindSpot(String(spot));
     return report;
   }
 

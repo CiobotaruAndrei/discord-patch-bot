@@ -48,6 +48,9 @@ function harness(options: {
   const requests = createPermissionRequestRepository(approvals, silentFailures);
 
   const deps: ServerStructureGuardDeps = {
+    reportRaidActor: async () => undefined,
+    retrySanctionLater: async () => undefined,
+    retryRefillLater: () => undefined,
     gate: {
       readSituation: async () => ({
         guardEnabled: options.guardEnabled ?? true,

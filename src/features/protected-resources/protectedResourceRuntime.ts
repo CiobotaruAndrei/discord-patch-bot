@@ -67,13 +67,13 @@ export interface ProtectedResourceRuntimeDeps {
   ProtectedResourceModel: ProtectedResourceModelLike;
   guard: ProtectedResourceGuardGate;
   publish(guildId: string, body: string): Promise<unknown>;
-  signalAntiRaid?: (guildId: string, resourceId: string, change: { surface: "channel" | "role"; actorId: string | null }) => Promise<unknown>;
-  reportRaidActor?: ReportRaidActor;
-  rememberPermitted?: RememberPermittedChange;
-  rememberRecreated?: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
-  logger?: LoggerFunction;
-  retrySanctionLater?: RememberUnfinishedSanction;
-  retryRefillLater?: RememberUnfinishedRefill;
+  signalAntiRaid: (guildId: string, resourceId: string, change: { surface: "channel" | "role"; actorId: string | null }) => Promise<unknown>;
+  reportRaidActor: ReportRaidActor;
+  rememberPermitted: RememberPermittedChange;
+  rememberRecreated: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
+  logger: LoggerFunction;
+  retrySanctionLater: RememberUnfinishedSanction;
+  retryRefillLater: RememberUnfinishedRefill;
   now?: () => number;
 }
 
@@ -164,7 +164,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     try {
       return { record: await repository.read(guildId, resourceId), unreadable: false };
     } catch (error: unknown) {
-      deps.logger?.("WARN", "PROTECTED_RESOURCE", "Nu s-a putut verifica daca resursa este protejata; modificarea nu a fost evaluata", {
+      deps.logger("WARN", "PROTECTED_RESOURCE", "Nu s-a putut verifica daca resursa este protejata; modificarea nu a fost evaluata", {
         guildId,
         resourceId,
         error: error instanceof Error ? error.message : String(error)
@@ -176,7 +176,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
   async function gateOpen(guildId: string, resourceId: string): Promise<EnforcementOutcome | null> {
     const { mode } = await readGuardState(deps.guard, guildId, failures);
     if (mode === "unreadable") {
-      deps.logger?.("ERROR", "PROTECTED_RESOURCE", "Setarile guard-ului nu au putut fi citite; modificarea resursei protejate nu a fost verificata", { guildId, resourceId });
+      deps.logger("ERROR", "PROTECTED_RESOURCE", "Setarile guard-ului nu au putut fi citite; modificarea resursei protejate nu a fost verificata", { guildId, resourceId });
       return { kind: "guard-unavailable" };
     }
     if (mode === "off") return { kind: "guard-off" };
@@ -258,7 +258,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     after: ProtectedResourceSnapshot | null
   ): Promise<void> {
     if (outcome.kind !== "allowed-approval" || (after && !before)) return;
-    await deps.rememberPermitted?.(guild.id, {
+    await deps.rememberPermitted(guild.id, {
       at: new Date(guild.eventTime ?? now()),
       kind: record.type === "role" ? "role" : "channel",
       resourceId: record.resourceId,
@@ -311,7 +311,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     if (restored) await repository.markRestored(guild.id, resourceId, new Date(now())).catch(failures.instead("repository.markRestored", false, guild.id));
 
     if (!restored) {
-      deps.logger?.("ERROR", "PROTECTED_RESOURCE", "Corectia in raid a esuat; snapshotul ramane neschimbat", {
+      deps.logger("ERROR", "PROTECTED_RESOURCE", "Corectia in raid a esuat; snapshotul ramane neschimbat", {
         guildId: guild.id,
         resourceId,
         actions: [...actions]
@@ -463,7 +463,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
 
   async function signalDeletion(guildId: string, record: ProtectedResourceRecord, actorId: string | null): Promise<void> {
     const surface = record.type === "role" ? "role" : "channel";
-    await deps.signalAntiRaid?.(guildId, record.resourceId, { surface, actorId }).catch(failures.instead("signalAntiRaid", undefined, guildId));
+    await deps.signalAntiRaid(guildId, record.resourceId, { surface, actorId }).catch(failures.instead("signalAntiRaid", undefined, guildId));
   }
 
   async function reviewDelete(guild: ProtectedResourceGuild, resourceId: string): Promise<EnforcementOutcome> {
@@ -513,10 +513,10 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     let stillProtected = true;
     if (recreatedId) {
       stillProtected = await repository.rebind(guild.id, resourceId, recreatedId, new Date(now())).then(rebound => rebound !== null, failures.instead("repository.rebind", false, guild.id));
-      await deps.rememberRecreated?.(guild.id, resourceId, recreatedId).catch(failures.instead("rememberRecreated", undefined, guild.id));
+      await deps.rememberRecreated(guild.id, resourceId, recreatedId).catch(failures.instead("rememberRecreated", undefined, guild.id));
       if (record.type === "category") await refillRecreatedCategory(guild, resourceId, recreatedId, deps);
     } else {
-      deps.logger?.("WARN", "PROTECTED_RESOURCE", "Resursa protejata nu a putut fi recreata din snapshot", {
+      deps.logger("WARN", "PROTECTED_RESOURCE", "Resursa protejata nu a putut fi recreata din snapshot", {
         guildId: guild.id,
         resourceId
       });

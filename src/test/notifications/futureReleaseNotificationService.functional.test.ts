@@ -33,6 +33,7 @@ function harness(entry: FutureReleaseGameEntry, initializing = false, stillDeliv
     }
   };
   const service = createFutureReleaseNotificationService({
+    adminAlert: async () => undefined,
     GuildModel,
     listSubscribedGuilds: async () => [guild],
     logger: () => undefined,
@@ -101,6 +102,7 @@ test("future-release nu finalizeaza initializarea cand sursa live nu raspunde", 
     baselineDone: false
   }, true);
   const failing = createFutureReleaseNotificationService({
+    adminAlert: async () => undefined,
     GuildModel: {
       exists: async () => ({ _id: "guild-1" }),
       updateOne: async () => {
@@ -156,6 +158,7 @@ test("oprirea data in timpul ciclului opreste livrarea, iar starea nu avanseaza"
 test("data exacta scrisa de admin ramane valabila cat timp Steam nu anunta ziua", async () => {
   const observe = async (date: string, entry: Partial<FutureReleaseGameEntry>) => {
     const observed = await createFutureReleaseNotificationService({
+      adminAlert: async () => undefined,
       GuildModel: { exists: async () => null, updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }) },
       listSubscribedGuilds: async () => [],
       logger: () => undefined,

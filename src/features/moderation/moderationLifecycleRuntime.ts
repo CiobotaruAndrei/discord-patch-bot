@@ -12,7 +12,7 @@ type ReconciliationMemberCollection = { values(): IterableIterator<Reconciliatio
 type ReconciliationGuild = { id: string; members: { fetch(): Promise<ReconciliationMemberCollection> } };
 type ReconciliationClient = { guilds?: { cache: { values(): IterableIterator<ReconciliationGuild> } } };
 
-export function createModerationLifecycleRuntime(GuildModel: ModerationGuildModel, logger?: LoggerFunction) {
+export function createModerationLifecycleRuntime(GuildModel: ModerationGuildModel, logger: LoggerFunction) {
   async function cleanupExpired(): Promise<void> {
     await cleanupExpiredModeration(GuildModel);
   }
@@ -41,7 +41,7 @@ export function createModerationLifecycleRuntime(GuildModel: ModerationGuildMode
         try {
           return await reconcileGuild(guild);
         } catch (error) {
-          logger?.("WARN", "MODERATION_RECONCILIATION", "Reconcilierea sanctiunilor a esuat pentru un server", { guildId: guild.id, error: error instanceof Error ? error.message : String(error) });
+          logger("WARN", "MODERATION_RECONCILIATION", "Reconcilierea sanctiunilor a esuat pentru un server", { guildId: guild.id, error: error instanceof Error ? error.message : String(error) });
           return 0;
         }
       }));

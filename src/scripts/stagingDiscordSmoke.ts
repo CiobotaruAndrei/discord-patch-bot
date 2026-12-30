@@ -37,7 +37,8 @@ function expectedCommandNames(): string[] {
     Routes,
     REST,
     SUPPORTED_CURRENCIES: SMOKE_CURRENCIES,
-    logger: () => undefined
+    logger: () => undefined,
+    env: {}
   });
   return (buildSlashCommandDefinitions() as NamedCommand[]).map(definition => String(definition?.name || "")).filter(Boolean);
 }

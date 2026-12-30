@@ -12,7 +12,9 @@ import { createUntrustedContentInspection } from "../features/threat-inspection/
 import { isNativeAddonAvailable } from "../native/nativeAddon.js";
 import { strictEnvInt } from "./benchmarkEnv.js";
 
-const { inspect: inspectUntrustedContent } = createUntrustedContentInspection({ isolated: null });
+const { inspect: inspectUntrustedContent } = createUntrustedContentInspection({
+  isolated: null, coverageGaps: { uninspectableFormat: () => undefined, analysisBlindSpot: () => undefined }
+});
 
 export interface InspectionFixture {
   name: string;

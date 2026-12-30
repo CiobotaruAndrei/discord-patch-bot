@@ -51,6 +51,8 @@ function harness(auditEntries: Partial<Record<AuditLogEvent, FakeAuditEntry[]>> 
   };
   const observeCalls: Array<{ guildId: string; actorId: string; auditEntryId: string; kind: string }> = [];
   const runtime = createServerEventLogRuntime({
+    logger: () => undefined,
+    observeMassModeration: async () => undefined,
     GuildAuditLogModel: model,
     now: () => 100_000,
     sleep: async () => undefined,
@@ -183,6 +185,9 @@ test("fara permisiunea View Audit Log cererea nu este repetata, iar evenimentul 
   let requests = 0;
   const actions: unknown[] = [];
   const runtime = createServerEventLogRuntime({
+    logger: () => undefined,
+    observeBotAction: async () => undefined,
+    observeMassModeration: async () => undefined,
     GuildAuditLogModel: {
       create: async doc => doc,
       updateOne: async (_filter: object, update: object) => {
@@ -242,6 +247,8 @@ test("un val de ban-uri rapide cu Audit Log lent isi pastreaza toti autorii", as
   const entries = targets.map((targetId, index) => ({ ...audit(`ban-${index}`, "mod-1", targetId), createdTimestamp: clock })).reverse();
   const counted: string[] = [];
   const runtime = createServerEventLogRuntime({
+    logger: () => undefined,
+    observeBotAction: async () => undefined,
     GuildAuditLogModel: harness().model,
     now: () => clock,
     sleep: async () => undefined,
@@ -265,6 +272,7 @@ test("un val de ban-uri rapide cu Audit Log lent isi pastreaza toti autorii", as
 test("un ban pe care protectia moderation-mass nu il poate numara ramane in log", async () => {
   const logs: Array<{ message: string; meta: unknown }> = [];
   const runtime = createServerEventLogRuntime({
+    observeBotAction: async () => undefined,
     GuildAuditLogModel: harness().model,
     now: () => 100_000,
     sleep: async () => undefined,

@@ -34,7 +34,8 @@ function makeContext(replies: unknown[], mongoCalls: unknown[][], modifiedCount 
     startCommandLog: () => () => undefined,
     findGameAndSuggestion: () => ({ game: null, suggestion: null }),
     handlePagination: async () => undefined,
-    fetchGameStatus: async () => ({})
+    fetchGameStatus: async () => ({}),
+    fetchGameStatusSummary: async () => { throw new Error("neasteptat"); }
   };
 }
 

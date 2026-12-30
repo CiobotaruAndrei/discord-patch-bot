@@ -1,3 +1,4 @@
+import { createIngressActivityTracker } from "../../app/lifecycle/ingressActivityTracker.js";
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { fakeTimer, makeFakeTimer } from "../fakeTimer.js";
@@ -56,7 +57,7 @@ test("shutdown waits for httpServer.close callback before continuing", async () 
       }
     };
 
-    const controller = createShutdownController({ ...deps, httpServer });
+    const controller = createShutdownController({ ingress: createIngressActivityTracker(), stopOperationJournalRecovery: async () => undefined, backgroundTasks: [], stopIsolatedInspection: () => undefined, guildInvalidationChannel: { stop: async () => undefined }, ...deps, httpServer });
 
     const shutdownPromise = controller.shutdown("SIGTERM");
 
@@ -106,6 +107,11 @@ test("handleFatalProcessError clears the alert-budget timer once adminAlert wins
     });
 
     const controller = createShutdownController({
+      ingress: createIngressActivityTracker(),
+      stopOperationJournalRecovery: async () => undefined,
+      backgroundTasks: [],
+      stopIsolatedInspection: () => undefined,
+      guildInvalidationChannel: { stop: async () => undefined },
       ...deps,
       httpServer,
       adminAlert: () => adminAlertPromise
@@ -136,7 +142,7 @@ test("shutdown inchide Redis dupa housekeeping si inainte de Mongo", async () =>
   try {
     const { order, deps } = makeBaseDeps();
     const httpServer = { close(cb?: (err?: Error) => void) { if (cb) cb(); return httpServer; } };
-    const controller = createShutdownController({ ...deps, httpServer });
+    const controller = createShutdownController({ ingress: createIngressActivityTracker(), stopOperationJournalRecovery: async () => undefined, backgroundTasks: [], stopIsolatedInspection: () => undefined, guildInvalidationChannel: { stop: async () => undefined }, ...deps, httpServer });
     await controller.shutdown("SIGTERM");
     assert.ok(order.indexOf("housekeeping.stop") < order.indexOf("redis.close"),
       "redis.close ruleaza dupa oprirea housekeeping-ului");
@@ -154,6 +160,11 @@ test("shutdown: o eroare la redis.close() e logata WARN dar nu blocheaza restul 
     const warnings: string[] = [];
     const httpServer = { close(cb?: (err?: Error) => void) { if (cb) cb(); return httpServer; } };
     const controller = createShutdownController({
+      ingress: createIngressActivityTracker(),
+      stopOperationJournalRecovery: async () => undefined,
+      backgroundTasks: [],
+      stopIsolatedInspection: () => undefined,
+      guildInvalidationChannel: { stop: async () => undefined },
       ...deps,
       logger: ((level: string, _context: string, message: string) => { if (level === "WARN") warnings.push(message); }) as LoggerFunction,
       redis: { close: async () => { throw new Error("redis indisponibil"); } },
@@ -175,7 +186,7 @@ test("shutdown gives up after HTTP_CLOSE_BUDGET if close never fires its callbac
 
       close(_cb?: (err?: Error) => void) { return httpServer; }
     };
-    const controller = createShutdownController({ ...deps, httpServer });
+    const controller = createShutdownController({ ingress: createIngressActivityTracker(), stopOperationJournalRecovery: async () => undefined, backgroundTasks: [], stopIsolatedInspection: () => undefined, guildInvalidationChannel: { stop: async () => undefined }, ...deps, httpServer });
     await controller.shutdown("SIGTERM");
     assert.deepEqual(timers.fired, [3000],
       "the HTTP_CLOSE_BUDGET watchdog must fire when close never callbacks");

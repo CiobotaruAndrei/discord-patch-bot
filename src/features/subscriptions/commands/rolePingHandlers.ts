@@ -29,7 +29,7 @@ type DiscordInteraction = ChatInputInteraction<SubcommandOption & OptionalSubcom
 
 type RolePingInteractionDeps = CommandReplies<InteractionPayload> & {
   GuildModel: GuildWriteModel;
-  logger?: LoggerFunction;
+  logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
 };
 
@@ -57,7 +57,7 @@ function createRolePingInteractionHandlers(deps: RolePingInteractionDeps) {
   async function handleSetRole(interaction: DiscordInteraction, sub: string, guildId: string) {
     const knownSub = KNOWN_ROLE_SUBS[sub];
     if (!knownSub) {
-      logger?.("WARN", "SET_ROLE", `Subcomanda /set role necunoscuta: ${sub}`);
+      logger("WARN", "SET_ROLE", `Subcomanda /set role necunoscuta: ${sub}`);
       throw refusal(tr`Subcomanda \`/set role ${sub}\` nu este recunoscuta.`);
     }
     const role = optionsOf(interaction, "set role updates", "set role discounts").roleIfGiven("value");

@@ -5,6 +5,7 @@ import { SUPPORTED_CURRENCIES } from "../shared/domain.js";
 
 export function realSlashCommandDefinitions(): SlashCommandJson[] {
   return attachSlashCommands.createSlashCommandDefinitions({
+    env: {},
     SlashCommandBuilder,
     PermissionsBitField,
     Routes,

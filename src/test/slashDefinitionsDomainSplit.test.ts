@@ -30,6 +30,7 @@ const domainBuilders: Record<string, (input: SlashDefinitionTools) => SlashComma
 
 function composedDefinitions() {
   const definitions = attachSlashCommands.createSlashCommandDefinitions({
+    env: {},
     SlashCommandBuilder,
     PermissionsBitField,
     Routes: {

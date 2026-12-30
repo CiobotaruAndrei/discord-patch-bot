@@ -207,15 +207,15 @@ test("/maintenance semnaleaza cand toate notificarile sunt oprite", async () => 
   const none = { countDocuments: async () => 0 };
   const run = recorder();
   const report = await maintenanceModule.buildMaintenanceReport(moduleContext({
-    ...run.deps, getOutboxPaused: async () => false, NotificationOutboxModel: none, GuildYoutubeErrorModel: none,
-    GuildDeadLetterModel: none, GuildConfigBackupModel: { find: () => emptyBackups }
+    ...run.deps, NotificationOutboxModel: none, GuildYoutubeErrorModel: none,
+    GuildDeadLetterModel: none, NewAccountAlertDeliveryModel: none, ChannelLockRecoveryModel: none, GuildConfigBackupModel: { find: () => emptyBackups }
   }), "g1");
   assert.match(report, /ATENTIE: notificari - niciun modul de notificare nu este activ/);
 
   const onlyProtections = await maintenanceModule.buildMaintenanceReport(moduleContext({
     ...run.deps, getGuildSettings: async () => ({ _id: "g1", antiRaidEnabled: true, adProtectionEnabled: true }),
-    getOutboxPaused: async () => false, NotificationOutboxModel: none, GuildYoutubeErrorModel: none,
-    GuildDeadLetterModel: none, GuildConfigBackupModel: { find: () => emptyBackups }
+    NotificationOutboxModel: none, GuildYoutubeErrorModel: none,
+    GuildDeadLetterModel: none, NewAccountAlertDeliveryModel: none, ChannelLockRecoveryModel: none, GuildConfigBackupModel: { find: () => emptyBackups }
   }), "g1");
   assert.match(onlyProtections, /ATENTIE: notificari - niciun modul de notificare nu este activ/, "protectiile nu sunt notificari");
 });

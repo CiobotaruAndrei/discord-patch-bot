@@ -89,6 +89,7 @@ function clientThat(behaviour: (calls: number) => { report: InspectionReport | n
 test("cand izolarea e oprita, routerul nu porneste niciun proces", async () => {
   let created = 0;
   const router = createIsolatedInspectionRouter({
+    logger: () => undefined,
     setting: "off",
     platform: "linux",
     production: true,
@@ -104,6 +105,7 @@ test("cand izolarea e oprita, routerul nu porneste niciun proces", async () => {
 test("verdictul procesului izolat ajunge intact la apelant", async () => {
   const spy = clientThat(() => ({ report: report("inspectat in sandbox"), failure: "" }));
   const router = createIsolatedInspectionRouter({
+    logger: () => undefined,
     setting: "auto",
     platform: "linux",
     production: true,
@@ -141,6 +143,7 @@ test("procesele se refolosesc si nu se depaseste plafonul, oricat de multe atasa
   let peak = 0;
   const release: Array<() => void> = [];
   const router = createIsolatedInspectionRouter({
+    logger: () => undefined,
     setting: "auto",
     platform: "linux",
     production: true,
@@ -180,6 +183,7 @@ test("oprirea inchide fiecare proces pornit", async () => {
   const spies = [clientThat(() => ({ report: report("ok"), failure: "" })), clientThat(() => ({ report: report("ok"), failure: "" }))];
   let index = 0;
   const router = createIsolatedInspectionRouter({
+    logger: () => undefined,
     setting: "on",
     platform: "linux",
     production: false,

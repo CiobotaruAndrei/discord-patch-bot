@@ -67,6 +67,9 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
   const dealsCacheWrites: Array<{ currency: string; deals: DealDoc[] }> = [];
   const GuildSeenDiscountModel = createSeenCollection(["guildId", "dealHash"]);
   const context: FlowDeps = {
+    adminAlert: async () => undefined,
+    loadFetchSnapshot: async () => null,
+    saveFetchSnapshot: async () => undefined,
     ...unusedNotificationPorts(),
     NotificationOutboxModel: outbox.model,
     NotificationOutboxSentModel: outbox.sentModel,

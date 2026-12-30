@@ -20,6 +20,7 @@ function game(key: string, appId: string): GameConfig {
 test("review-trend: fereastra de istoric e de 15 zile inainte de momentul curent", async () => {
   const asked: Date[] = [];
   await assembleReviewTrend(730, "dota", {
+    recordSnapshot: async () => false,
     fetchReview: async () => ({ success: true, totalReviews: 100, qualityPercent: 80 }),
     readHistory: async (_appId, since) => { asked.push(since); return []; },
     now: () => NOW
@@ -29,6 +30,7 @@ test("review-trend: fereastra de istoric e de 15 zile inainte de momentul curent
 
 test("review-trend: un istoric indisponibil nu opreste comanda", async () => {
   const result = await assembleReviewTrend(730, "dota", {
+    recordSnapshot: async () => false,
     fetchReview: async () => ({ success: true, totalReviews: 100, qualityPercent: 80 }),
     readHistory: async () => { throw new Error("Mongo picat"); },
     now: () => NOW
@@ -39,6 +41,7 @@ test("review-trend: un istoric indisponibil nu opreste comanda", async () => {
 
 test("review-trend: o esuare a scrierii snapshot-ului nu anuleaza raspunsul deja calculat", async () => {
   const result = await assembleReviewTrend(730, "dota", {
+    readHistory: async () => [],
     fetchReview: async () => ({ success: true, totalReviews: 100, qualityPercent: 80 }),
     recordSnapshot: async () => { throw new Error("scriere esuata"); },
     now: () => NOW
@@ -61,6 +64,8 @@ test("review-trend: un raspuns Steam nereusit nu devine punct de comparatie", as
 test("player-count: snapshotul proaspat evita complet apelul live", async () => {
   let liveCalls = 0;
   const result = await assemblePlayerCount(730, {
+    readHistory: async () => [],
+    readRecords: async () => new Map(),
     readFreshSnapshots: async () => new Map<string, FreshSnapshot>([["730", { playerCount: 42 }]]),
     fetchCurrentPlayers: async () => { liveCalls += 1; return { appId: "730", playerCount: 0, success: false }; },
     now: () => NOW
@@ -72,6 +77,7 @@ test("player-count: snapshotul proaspat evita complet apelul live", async () => 
 test("player-count: fara snapshot se merge live, pe fereastra de 24 de ore", async () => {
   const asked: Date[] = [];
   const result = await assemblePlayerCount(730, {
+    readRecords: async () => new Map(),
     readFreshSnapshots: async () => new Map(),
     fetchCurrentPlayers: async () => ({ appId: "730", playerCount: 7, success: true }),
     readHistory: async (_appIds, since) => { asked.push(since); return []; },
@@ -138,6 +144,7 @@ test("player-count: recordul observat ajunge in raspuns, iar o citire esuata nu 
   const reachedAt = new Date("2026-07-01T00:00:00.000Z");
   const record = { appId: "730", gameKey: "cs2", playerCount: 5000, reachedAt };
   const read = (readRecords: () => Promise<Map<string, typeof record>>) => assemblePlayerCount(730, {
+    readHistory: async () => [],
     readFreshSnapshots: async () => new Map(),
     fetchCurrentPlayers: async () => ({ appId: "730", playerCount: 7, success: true }),
     readRecords,

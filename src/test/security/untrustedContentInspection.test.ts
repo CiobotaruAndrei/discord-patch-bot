@@ -36,6 +36,6 @@ test("cu procese izolate, continutul trece prin ele, iar golurile de acoperire s
 
 test("daca procesul izolat nu da verdict, inspectia tot intoarce un raport", async () => {
   const { router } = isolatedWith(null);
-  const report = await createUntrustedContentInspection({ isolated: router }).inspect(Buffer.from("text"), "a.zip", "application/zip", "archive");
+  const report = await createUntrustedContentInspection({ coverageGaps: { uninspectableFormat: () => undefined, analysisBlindSpot: () => undefined }, isolated: router }).inspect(Buffer.from("text"), "a.zip", "application/zip", "archive");
   assert.equal(report.status, "uncertain");
 });

@@ -36,7 +36,6 @@ import { captureBaselineOnStart } from "../antiRaidBaselineTrigger.js";
 import { webhookBaselineNoteOnStart } from "../webhookBaselineTrigger.js";
 import { resolveProtectionChannel } from "../securityChannelResolution.js";
 import type {
-  AccountAlertClaimFn,
   OverwriteEditor,
   SecurityDeps,
   SecurityInteraction
@@ -58,9 +57,7 @@ import { acceptedReply, type CommandReply } from "../../../shared/commandReply.j
 
 function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<SecurityInteraction> {
   const { adRequests, guardRequests, raidIncidents } = securityRepositories(target);
-  const accountAlertClaim: AccountAlertClaimFn | undefined = target.NewAccountAlertDeliveryModel
-    ? createNewAccountAlertDelivery(target.NewAccountAlertDeliveryModel, () => randomUUID()).claim
-    : undefined;
+  const accountAlertClaim = createNewAccountAlertDelivery(target.NewAccountAlertDeliveryModel, () => randomUUID()).claim;
   const channelLocksInOrder = createKeyedSerial();
 
   async function respond(interaction: SecurityInteraction, reply: CommandReply | null): Promise<unknown> {
@@ -125,8 +122,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
         persistState: (previousState, locked) =>
           setLockedChannelPermissionState(target.GuildModel, guildId, channelId, previousState, locked).then(() => undefined),
         revertOverwrite: locked => revertOverwriteWithRetry(editOverwrite, everyone.id, locked ? false : permissionValue(discordState), createFailureLog(target.logger, "LOCK_CHANNEL")),
-        recordDivergence: async previousState => target.ChannelLockRecoveryModel
-          ? await recordChannelLockDivergence(target.ChannelLockRecoveryModel, createFailureLog(target.logger, "LOCK_CHANNEL"), {
+        recordDivergence: async previousState => await recordChannelLockDivergence(target.ChannelLockRecoveryModel, createFailureLog(target.logger, "LOCK_CHANNEL"), {
             guildId,
             channelId,
             command,
@@ -134,8 +130,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
             divergedState: command === "lock-channel" ? "deny" : previousState,
             desiredState: command === "lock-channel" ? discordState : "deny",
             desiredLocked: command !== "lock-channel"
-          })
-          : false,
+          }),
         sendNotice: async reason => {
           const send = channel.send;
           if (typeof send !== "function") throw new Error(tr`Canalul nu mai poate primi mesajul de blocare.`);
@@ -150,7 +145,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
     );
 
     if (outcome.kind === "diverged") {
-      target.logger?.("ERROR", "LOCK_CHANNEL", "Stare divergenta: persistarea a esuat si rollback-ul permisiunii Discord a esuat si el", { guildId, channelId, command, previous: outcome.previous });
+      target.logger("ERROR", "LOCK_CHANNEL", "Stare divergenta: persistarea a esuat si rollback-ul permisiunii Discord a esuat si el", { guildId, channelId, command, previous: outcome.previous });
       await respond(interaction, renderLock(outcome));
       return handledCommandError("Discord si baza de date au ramas cu stari diferite");
     }

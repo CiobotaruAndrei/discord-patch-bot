@@ -26,6 +26,7 @@ function makeChannel() {
 
 function makeDelivery(recoveryVerify: boolean) {
   return createOutboxDelivery({
+    recoveryStrict: false,
     canSendEmbeds: () => true,
     isPermanentDiscordError: () => false,
     acquireSendSlot: async () => undefined,
@@ -57,6 +58,7 @@ test("crash-sim cu recovery-verify: send reuseste, markSent esueaza/crash, worke
   };
   store.sentModel.updateOne = async () => { throw new Error("crash inainte de markSent"); };
   const crashResult = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: (job) => delivery.deliver(client, job),
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 1
@@ -73,6 +75,7 @@ test("crash-sim cu recovery-verify: send reuseste, markSent esueaza/crash, worke
   store.jobs[0].lockedUntil = undefined;
 
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: (job) => delivery.deliver(client, job),
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 5
@@ -106,6 +109,7 @@ test("crash-sim fara recovery-verify: starea deliveryAccepted previne duplicatul
   };
   store.sentModel.updateOne = async () => { throw new Error("crash inainte de markSent"); };
   const crashResult = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: (job) => delivery.deliver(client, job),
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 1
@@ -118,6 +122,7 @@ test("crash-sim fara recovery-verify: starea deliveryAccepted previne duplicatul
   store.jobs[0].lockedUntil = undefined;
 
   const resumed = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: (job) => delivery.deliver(client, job),
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 5
@@ -138,6 +143,7 @@ test("un mesaj trimis a carui confirmare nu s-a putut salva este doar finalizat 
   const { client, sentPayloads } = makeChannel();
   const delivery = makeDelivery(false);
   const drain = () => runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: job => delivery.deliver(client, job), recordDeadLetter: async () => undefined, maxAttempts: 5, backoffMs: 1000, limit: 5
   });
   await runtime.enqueueOutbox({ guildId: "g1", channelId: "c1", kind: "update", payload: { embeds: [{ title: "Patch 1.2" }] } });

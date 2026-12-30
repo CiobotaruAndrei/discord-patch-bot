@@ -77,8 +77,8 @@ export async function sendExistingAccountAlerts(
   interaction: SecurityInteraction,
   channel: SecurityChannel,
   guildId: string,
-  claim?: AccountAlertClaimFn,
-  logger?: SecurityLogger
+  claim: AccountAlertClaimFn,
+  logger: SecurityLogger
 ): Promise<{ delivered: number; sentUnconfirmed: number; undetermined: number }> {
   const members = await interaction.guild?.members?.fetch();
   const send = channel.send;
@@ -91,8 +91,8 @@ export async function sendExistingAccountAlerts(
   for (const member of members.values()) {
     const user = member.user;
     if (!user?.id || user.bot || !isRecentAccount(user.createdTimestamp, now)) continue;
-    const ticket = claim ? await claim(guildId, user.id) : null;
-    if (claim && !ticket) continue;
+    const ticket = await claim(guildId, user.id);
+    if (!ticket) continue;
     const outcome = await deliverNewAccountAlert(ticket, async () => {
       await send.call(channel, {
         content: tr`:shield: Cont existent mai nou de 3 luni: <@${user.id}> (${user.tag ?? user.id}), creat ${accountAgeLabel(user.createdTimestamp)}.`,
@@ -102,10 +102,10 @@ export async function sendExistingAccountAlerts(
     if (outcome === "delivered") delivered++;
     else if (outcome === "sent-unconfirmed") {
       sentUnconfirmed++;
-      logger?.("WARN", "NEW_ACCOUNT_ALERT", "Alerta cont nou trimisa dar nefinalizata in Mongo (sent-unconfirmed); nu se retrimite, necesita reconciliere", { guildId, userId: user.id });
+      logger("WARN", "NEW_ACCOUNT_ALERT", "Alerta cont nou trimisa dar nefinalizata in Mongo (sent-unconfirmed); nu se retrimite, necesita reconciliere", { guildId, userId: user.id });
     } else if (outcome === "undetermined") {
       undetermined++;
-      logger?.("ERROR", "NEW_ACCOUNT_ALERT", "Alerta cont nou trimisa, dar starea nu a putut fi persistata deloc (nedeterminata); claim-ul ramane blocat pana la reconciliere si NU se retrimite", { guildId, userId: user.id });
+      logger("ERROR", "NEW_ACCOUNT_ALERT", "Alerta cont nou trimisa, dar starea nu a putut fi persistata deloc (nedeterminata); claim-ul ramane blocat pana la reconciliere si NU se retrimite", { guildId, userId: user.id });
     }
   }
   return { delivered, sentUnconfirmed, undetermined };
@@ -120,8 +120,8 @@ export async function backfillAccountAlerts(
   interaction: SecurityInteraction,
   channelId: string | null | undefined,
   guildId: string,
-  claim: AccountAlertClaimFn | undefined,
-  logger: SecurityLogger | undefined
+  claim: AccountAlertClaimFn,
+  logger: SecurityLogger
 ): Promise<{ delivered: number; sentUnconfirmed: number; undetermined: number }> {
   const fetched = channelId && interaction.guild?.channels?.fetch
     ? await interaction.guild.channels.fetch(channelId)

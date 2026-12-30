@@ -130,7 +130,7 @@ function harness(options: {
     publish: async (body: string) => { published.push(body); return undefined; }
   });
 
-  return { runtime: createRaidRecoveryRuntime({ RaidSnapshotModel: model, now: () => NOW }), guild, model, created, published, protections };
+  return { runtime: createRaidRecoveryRuntime({ readIncidentScope: async () => ({}), onResourceRecreated: async () => undefined, logger: () => undefined, RaidSnapshotModel: model, now: () => NOW }), guild, model, created, published, protections };
 }
 
 test("planul de restaurare cere doar ce lipseste fata de starea curenta", () => {
@@ -335,6 +335,8 @@ test("resursele protejate recreate sunt rebindate la ID-ul nou, nu doar marcate 
   });
   const model = snapshotModel();
   const runtime = createRaidRecoveryRuntime({
+    readIncidentScope: async () => ({}),
+    logger: () => undefined,
     RaidSnapshotModel: model,
     now: () => NOW,
     onResourceRecreated: async (_guildId: string, previous: string, next: string) => {
@@ -358,6 +360,8 @@ test("cand protectia nu poate fi mutata pe ID-ul nou, ownerul afla care resursa 
     channels: [{ channelId: "c1", name: "general", channelType: 0, parentId: null, position: 0, topic: null, nsfw: null, rateLimitPerUser: null, overwrites: [] }]
   });
   const runtime = createRaidRecoveryRuntime({
+    readIncidentScope: async () => ({}),
+    logger: () => undefined,
     RaidSnapshotModel: snapshotModel(),
     now: () => NOW,
     onResourceRecreated: async () => { throw new Error("mongo cazut"); }
@@ -378,6 +382,8 @@ test("o resursa care NU a putut fi recreata nu produce rebind (review #945)", as
   });
   const model = snapshotModel();
   const runtime = createRaidRecoveryRuntime({
+    readIncidentScope: async () => ({}),
+    logger: () => undefined,
     RaidSnapshotModel: model,
     now: () => NOW,
     onResourceRecreated: async (_guildId: string, previous: string) => { rebinds.push(previous); return undefined; }
@@ -393,7 +399,7 @@ test("o resursa care NU a putut fi recreata nu produce rebind (review #945)", as
 function baselineHarness() {
   const model = snapshotModel();
   let clock = NOW - 3 * 60 * 60 * 1000;
-  const runtime = createRaidRecoveryRuntime({ RaidSnapshotModel: model, now: () => clock });
+  const runtime = createRaidRecoveryRuntime({ readIncidentScope: async () => ({}), onResourceRecreated: async () => undefined, logger: () => undefined, RaidSnapshotModel: model, now: () => clock });
   const captured: RaidSnapshot[] = [];
   let live = snapshotWith();
 
@@ -813,7 +819,7 @@ function retryHarness(options: { failFirstChannel?: boolean } = {}) {
     captureSnapshot: async () => snapshotWith()
   });
 
-  return { runtime: createRaidRecoveryRuntime({ RaidSnapshotModel: model, now: () => NOW }), guild, model, createdRoles, createdChannels };
+  return { runtime: createRaidRecoveryRuntime({ readIncidentScope: async () => ({}), onResourceRecreated: async () => undefined, logger: () => undefined, RaidSnapshotModel: model, now: () => NOW }), guild, model, createdRoles, createdChannels };
 }
 
 const CATEGORY = {
@@ -1352,6 +1358,8 @@ test("daca incidentul nu poate fi citit, planul nu se salveaza fara canalele cre
   setup.guild.removeExtraResource = async (_kind, resourceId) => { removed.push(resourceId); return true; };
   let reads = 0;
   const runtime = createRaidRecoveryRuntime({
+    onResourceRecreated: async () => undefined,
+    logger: () => undefined,
     RaidSnapshotModel: setup.model,
     now: () => NOW,
     readIncidentScope: async () => {
@@ -1426,7 +1434,7 @@ test("baseline-ul pastreaza webhook-urile si invitatiile cunoscute cand Discord 
   const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined, silentFailures);
   assert.ok(port);
   const model = snapshotModel();
-  const runtime = createRaidRecoveryRuntime({ RaidSnapshotModel: model, now: () => clock });
+  const runtime = createRaidRecoveryRuntime({ readIncidentScope: async () => ({}), onResourceRecreated: async () => undefined, logger: () => undefined, RaidSnapshotModel: model, now: () => clock });
   const stored = () => recordOf(model.docs.get("baseline:g1")?.snapshot);
 
   assert.equal(await runtime.refreshBaseline(port), true);
@@ -1478,7 +1486,7 @@ test("un canal recreat care nu poate fi readus la snapshot cere interventia owne
 test("un baseline nou uita recrearile vechi", async () => {
   const setup = await recoveryAfterGuardRecreation([], ["c3"]);
   await setup.runtime.releaseBaseline("g1");
-  const later = createRaidRecoveryRuntime({ RaidSnapshotModel: setup.model, now: () => NOW + 7 * 3_600_000 });
+  const later = createRaidRecoveryRuntime({ readIncidentScope: async () => ({}), onResourceRecreated: async () => undefined, logger: () => undefined, RaidSnapshotModel: setup.model, now: () => NOW + 7 * 3_600_000 });
   assert.equal(await later.refreshBaseline(setup.guild), true);
   assert.deepEqual(setup.model.docs.get("baseline:g1")?.remaps, []);
 });
@@ -1562,7 +1570,7 @@ function trackedRecovery(snapshot: RaidSnapshot, deps: Partial<Parameters<typeof
     recreateChannel: async channel => { const id = await recreate(channel); if (id) live.channelIds.add(id); return id; },
     restoreOrder: async kind => { orders.push(kind); return true; }
   };
-  return { ...setup, guild, live, orders, runtime: createRaidRecoveryRuntime({ RaidSnapshotModel: setup.model, now: () => NOW, ...deps }) };
+  return { ...setup, guild, live, orders, runtime: createRaidRecoveryRuntime({ RaidSnapshotModel: setup.model, now: () => NOW, logger: () => undefined, readIncidentScope: async () => ({}), onResourceRecreated: async () => undefined, ...deps }) };
 }
 
 test("cat Discord nu raspunde, recrearea ramane in asteptare, iar ordinea se reface abia dupa ea", async () => {

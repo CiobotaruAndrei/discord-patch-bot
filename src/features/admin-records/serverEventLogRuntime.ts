@@ -39,12 +39,12 @@ interface ModeratedTarget {
 
 export interface ServerEventLogDeps {
   GuildAuditLogModel: GuildAuditLogModelLike;
-  logger?: LoggerFunction;
+  logger: LoggerFunction;
   now?: () => number;
   sleep?: (milliseconds: number) => Promise<void>;
   memberRemoveDelayMs?: number;
-  observeBotAction?: (guildId: string, actorId: string, auditEntryId: string, kind: string, at: Date) => Promise<unknown>;
-  observeMassModeration?: (input: { guild: AuditGuild; actorId: string; auditId: string; targetId: string; action: "kick" | "ban"; reason: string | null }) => Promise<unknown>;
+  observeBotAction: (guildId: string, actorId: string, auditEntryId: string, kind: string, at: Date) => Promise<unknown>;
+  observeMassModeration: (input: { guild: AuditGuild; actorId: string; auditId: string; targetId: string; action: "kick" | "ban"; reason: string | null }) => Promise<unknown>;
 }
 
 function labelResource(resource: NamedResource): string {
@@ -114,7 +114,7 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
       concerns: candidate => candidate.targetId === expectedTargetId
         && (expected === null || mayHaveSet(candidate, expected))
         && Math.abs(eventTime - candidate.createdTimestamp) <= LOGGED_ACTION_WINDOW_MS,
-      reportFailure: error => deps.logger?.("WARN", "SERVER_EVENT_LOG", `Audit Log indisponibil pentru ${types.join(", ")}`, error)
+      reportFailure: error => deps.logger("WARN", "SERVER_EVENT_LOG", `Audit Log indisponibil pentru ${types.join(", ")}`, error)
     });
   }
 
@@ -140,13 +140,13 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
         details
       }, operationId);
     } catch (error) {
-      deps.logger?.("ERROR", "SERVER_EVENT_LOG", `Nu am putut inregistra evenimentul ${action}`, error);
+      deps.logger("ERROR", "SERVER_EVENT_LOG", `Nu am putut inregistra evenimentul ${action}`, error);
     }
-    if (deps.observeBotAction && actorId && auditId) {
+    if (actorId && auditId) {
       try {
         await deps.observeBotAction(id, actorId, String(auditId), action, new Date(now()));
       } catch (error) {
-        deps.logger?.("WARN", "SERVER_EVENT_LOG", `Nu am putut corela evenimentul ${action} cu profilul botului monitorizat`, error);
+        deps.logger("WARN", "SERVER_EVENT_LOG", `Nu am putut corela evenimentul ${action} cu profilul botului monitorizat`, error);
       }
     }
   }
@@ -187,9 +187,9 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     reason: string | null
   ): Promise<void> {
     const guild = member?.guild;
-    if (!deps.observeMassModeration || !guild || !actorId) return;
+    if (!guild || !actorId) return;
     await deps.observeMassModeration({ guild, actorId, auditId, targetId: affectedId, action, reason }).catch((error: unknown) => {
-      deps.logger?.("ERROR", "SERVER_EVENT_LOG", `Protectia moderation-mass nu a putut numara un ${action}`, { guildId: guildId(member), actorId, targetId: affectedId, error: errorMessage(error) });
+      deps.logger("ERROR", "SERVER_EVENT_LOG", `Protectia moderation-mass nu a putut numara un ${action}`, { guildId: guildId(member), actorId, targetId: affectedId, error: errorMessage(error) });
     });
   }
 

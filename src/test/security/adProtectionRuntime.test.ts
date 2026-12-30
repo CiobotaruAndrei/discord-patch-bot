@@ -32,6 +32,7 @@ function harness(options: {
   const warns: Array<{ userId: string; reason: string }> = [];
 
   const runtime = createAdProtectionRuntime({
+    logger: () => undefined,
     fetchAttachmentBytes: options.attachmentBytes ?? (async () => SAME_FILE_BYTES),
     AdRequestModel: requests,
     AdAttemptModel: attempts,
@@ -73,6 +74,9 @@ function message(setup: ReturnType<typeof harness>, overrides: Partial<AdMessage
 test("un mesaj fara semne de reclama nu citeste setarile serverului", async () => {
   let reads = 0;
   const runtime = createAdProtectionRuntime({
+    fetchAttachmentBytes: async () => null,
+    isRaidConfirmed: async () => false,
+    logger: () => undefined,
     AdRequestModel: adStore(),
     AdAttemptModel: adStore(),
     readGuildSettings: async () => { reads += 1; return { adProtectionEnabled: true }; },

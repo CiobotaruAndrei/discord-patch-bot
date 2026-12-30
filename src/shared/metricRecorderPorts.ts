@@ -81,7 +81,6 @@ export interface OutboxDrainTotals {
 
 export interface OutboxMetricRecorder {
   drained(totals: OutboxDrainTotals, at: number): void;
-  pauseCheckFailed(): void;
   lockAcquireFailed(): void;
 }
 

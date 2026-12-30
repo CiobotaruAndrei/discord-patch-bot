@@ -54,7 +54,7 @@ test("drainOutbox: confirmarea livrarii (markDeliveryAccepted) care pierde compa
     countDocuments: async () => 0
   };
   const runtime = createOutboxRuntime({ NotificationOutboxModel: model, NotificationOutboxSentModel: sentModel, withMongoRetry: async <T>(fn: () => Promise<T>) => fn(), logger: () => undefined });
-  const result = await runtime.drainOutbox({ deliver: async () => ({ ok: true }), recordDeadLetter: async () => undefined, maxAttempts: 5, backoffMs: 1000, limit: 10 });
+  const result = await runtime.drainOutbox({ isStillSubscribed: async () => true, deliver: async () => ({ ok: true }), recordDeadLetter: async () => undefined, maxAttempts: 5, backoffMs: 1000, limit: 10 });
   assert.equal(result.leaseLost, 1, "confirmarea livrarii a pierdut compare-and-set-ul (alt worker detine jobul) si e semnalata explicit");
   assert.equal(result.sent, 1, "mesajul a fost livrat extern (se numara ca trimis)");
 });
@@ -81,7 +81,7 @@ test("drainOutbox: finalizeDelivered care pierde compare-and-set-ul (dupa markDe
     countDocuments: async () => 0
   };
   const runtime = createOutboxRuntime({ NotificationOutboxModel: model, NotificationOutboxSentModel: sentModel, withMongoRetry: async <T>(fn: () => Promise<T>) => fn(), logger: () => undefined });
-  const result = await runtime.drainOutbox({ deliver: async () => { delivered++; return { ok: true }; }, recordDeadLetter: async () => undefined, maxAttempts: 5, backoffMs: 1000, limit: 10 });
+  const result = await runtime.drainOutbox({ isStillSubscribed: async () => true, deliver: async () => { delivered++; return { ok: true }; }, recordDeadLetter: async () => undefined, maxAttempts: 5, backoffMs: 1000, limit: 10 });
   assert.equal(result.leaseLost, 1, "finalizeDelivered a intors 'lease-lost' (CAS pierdut) si rezultatul e propagat, nu ignorat");
   assert.equal(result.sent, 1, "primul mesaj a fost livrat extern, se numara ca trimis");
   assert.equal(delivered, 1, "drain-ul s-a OPRIT dupa pierderea lease-ului: al doilea job nu mai e livrat (inainte de fix continua)");

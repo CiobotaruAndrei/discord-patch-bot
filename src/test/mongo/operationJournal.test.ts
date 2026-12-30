@@ -29,6 +29,7 @@ test("runJournaled revendica atomic operatia, executa si finalizeaza cu acelasi 
   const model = fakeJournalModel();
   const ran: unknown[] = [];
   const journal = createOperationJournal({
+    schemaVersions: {},
     JournalModel: model,
     logger: () => undefined,
     ownerId: "worker-1",
@@ -45,6 +46,7 @@ test("runJournaled nu executa din nou o operatie finalizata", async () => {
   const model = fakeJournalModel([journalDoc({ _id: "k1", kind: "test-op", status: "done", attempts: 1 })]);
   let runs = 0;
   const journal = createOperationJournal({
+    schemaVersions: {},
     JournalModel: model,
     logger: () => undefined,
     executors: { "test-op": async () => { runs++; } }
@@ -59,12 +61,14 @@ test("doua instante nu pot executa simultan aceeasi operatie", async () => {
   const firstStarted = new Promise<void>(resolve => { releaseFirst = resolve; });
   let entered = 0;
   const first = createOperationJournal({
+    schemaVersions: {},
     JournalModel: model,
     logger: () => undefined,
     ownerId: "worker-1",
     executors: { "test-op": async () => { entered++; await firstStarted; } }
   });
   const second = createOperationJournal({
+    schemaVersions: {},
     JournalModel: model,
     logger: () => undefined,
     ownerId: "worker-2",
@@ -81,6 +85,7 @@ test("doua instante nu pot executa simultan aceeasi operatie", async () => {
 test("esecul executorului elibereaza lease-ul pentru retry", async () => {
   const model = fakeJournalModel();
   const journal = createOperationJournal({
+    schemaVersions: {},
     JournalModel: model,
     logger: () => undefined,
     ownerId: "worker-1",
@@ -112,6 +117,7 @@ test("heartbeat-ul de lease e serializat: nu porneste o reinnoire noua cat timp 
     return baseUpdateOne(filter, update, options);
   };
   const journal = createOperationJournal({
+    schemaVersions: {},
     JournalModel: model,
     logger: () => undefined,
     ownerId: "worker-1",
@@ -125,6 +131,7 @@ test("heartbeat-ul de lease e serializat: nu porneste o reinnoire noua cat timp 
 test("releaseAfterFailure respecta lease guard-ul: esecul unei instante care a pierdut lease-ul nu atinge lease-ul noului proprietar (review nou #6)", async () => {
   const model = fakeJournalModel();
   const journal = createOperationJournal({
+    schemaVersions: {},
     JournalModel: model,
     logger: () => undefined,
     ownerId: "worker-1",
@@ -156,6 +163,7 @@ test("recoverPending revendica operatiile vechi si le finalizeaza", async () => 
   })]);
   const replayed: unknown[] = [];
   const journal = createOperationJournal({
+    schemaVersions: {},
     JournalModel: model,
     logger: () => undefined,
     ownerId: "recovery-1",
@@ -178,6 +186,7 @@ test("recoverPending poate prelua un lease expirat, dar nu unul activ", async ()
   ]);
   const replayed: unknown[] = [];
   const journal = createOperationJournal({
+    schemaVersions: {},
     JournalModel: model,
     logger: () => undefined,
     ownerId: "recovery-1",
@@ -197,6 +206,7 @@ test("la recuperare, fiecare operatie e rezervata cu ora la care incepe, nu cu o
   const model = fakeJournalModel(["prima", "a-doua"].map(_id => journalDoc({ _id, kind: "reset", status: "pending", updatedAt: old, createdAt: old })));
   const leases: number[] = [];
   const journal = createOperationJournal({
+    schemaVersions: {},
     JournalModel: model, logger: () => undefined, leaseMs: 5 * 60_000,
     executors: { reset: async (_payload, operationId) => {
       leases.push(Number(model.docs.get(operationId)?.lockedUntil) - at);
@@ -209,12 +219,12 @@ test("la recuperare, fiecare operatie e rezervata cu ora la care incepe, nu cu o
 
 test("kind necunoscut este refuzat la run si marcat failed la recovery", async () => {
   const model = fakeJournalModel();
-  const journal = createOperationJournal({ JournalModel: model, logger: () => undefined, executors: {} });
+  const journal = createOperationJournal({ schemaVersions: {}, JournalModel: model, logger: () => undefined, executors: {} });
   await assert.rejects(() => journal.runJournaled("k1", "necunoscut", {}), /nicio functie de executie/);
 
   const old = new Date(Date.now() - 10 * 60 * 1000);
   const model2 = fakeJournalModel([journalDoc({ _id: "k2", kind: "necunoscut", updatedAt: old, createdAt: old })]);
-  const journal2 = createOperationJournal({ JournalModel: model2, logger: () => undefined, executors: {} });
+  const journal2 = createOperationJournal({ schemaVersions: {}, JournalModel: model2, logger: () => undefined, executors: {} });
   const result = await journal2.recoverPending({ olderThanMs: 5 * 60 * 1000, limit: 10 });
   assert.equal(result.failed, 1);
   assert.equal(model2.docs.get("k2")?.status, "failed");
@@ -227,7 +237,7 @@ test("recovery nu reaplica o operatie depasita peste aceeasi resursa", async () 
     journalDoc({ _id: "new", kind: "reset", resourceKey: "guild:g1", resourceVersion: "0002", status: "done", updatedAt: new Date() })
   ]);
   let runs = 0;
-  const journal = createOperationJournal({ JournalModel: model, logger: () => undefined, executors: { reset: async () => { runs++; } } });
+  const journal = createOperationJournal({ schemaVersions: {}, JournalModel: model, logger: () => undefined, executors: { reset: async () => { runs++; } } });
   const result = await journal.recoverPending({ olderThanMs: 1000, limit: 10 });
   assert.equal(runs, 0);
   assert.equal(result.superseded, 1);
@@ -242,6 +252,7 @@ test("recovery nu executa intrari legacy fara versiune de resursa", async () => 
   const model = fakeJournalModel([legacy]);
   let runs = 0;
   const journal = createOperationJournal({
+    schemaVersions: {},
     JournalModel: model,
     logger: () => undefined,
     executors: { reset: async () => { runs++; } }
@@ -255,7 +266,7 @@ test("recovery nu executa intrari legacy fara versiune de resursa", async () => 
 test("recovery opreste retry-ul la numarul maxim de incercari", async () => {
   const old = new Date(Date.now() - 10 * 60 * 1000);
   const model = fakeJournalModel([journalDoc({ _id: "max", kind: "reset", attempts: 5, updatedAt: old })]);
-  const journal = createOperationJournal({ JournalModel: model, logger: () => undefined, maxAttempts: 5, executors: { reset: async () => undefined } });
+  const journal = createOperationJournal({ schemaVersions: {}, JournalModel: model, logger: () => undefined, maxAttempts: 5, executors: { reset: async () => undefined } });
   const result = await journal.recoverPending({ olderThanMs: 1000, limit: 10 });
   assert.equal(result.failed, 1);
   assert.equal(model.docs.get("max")?.status, "failed");

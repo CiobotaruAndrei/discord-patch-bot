@@ -48,7 +48,7 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
 
 type Deps = {
   logger: LoggerFunction;
-  fetchAttachmentBytes?: FetchAttachmentBytes;
+  fetchAttachmentBytes: FetchAttachmentBytes;
   AdRequestModel: AdRequestModelLike;
   AdAttemptModel: AdAttemptModelLike;
   getGuildSettings: (guildId: string) => Promise<{ adAlertChannelId?: string | null; adProtectionEnabled?: boolean } | null>;
@@ -104,9 +104,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
         ? {
           name: attachment.name,
           size: attachment.size,
-          hash: deps.fetchAttachmentBytes
-            ? await hashAttachment({ url: attachmentUrl, size: attachment.size }, deps.fetchAttachmentBytes, failures)
-            : null
+          hash: await hashAttachment({ url: attachmentUrl, size: attachment.size }, deps.fetchAttachmentBytes, failures)
         }
         : null),
       link: extractLink(adText),

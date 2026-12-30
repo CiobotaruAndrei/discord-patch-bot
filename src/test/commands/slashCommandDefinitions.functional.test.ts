@@ -26,6 +26,7 @@ function makeContext(devGuildId?: string) {
   const calls: Array<{ route: string; bodyLength: number }> = [];
   const logs: Array<{ level: string; context: string; msg: string }> = [];
   const context: Parameters<typeof attachSlashCommands.createSlashCommandDefinitions>[0] = {
+    env: {},
     SlashCommandBuilder,
     PermissionsBitField: { Flags: { Administrator: { toString: () => "8" } } },
     Routes: {
@@ -54,6 +55,7 @@ function makeContext(devGuildId?: string) {
 
 test("createSlashCommandDefinitions accepta builder-ul discord.js REAL fara cast (tip dep corect, nu Like scris de mana)", () => {
   const defs = attachSlashCommands.createSlashCommandDefinitions({
+    env: {},
     SlashCommandBuilder,
     PermissionsBitField,
     Routes,
@@ -67,6 +69,7 @@ test("createSlashCommandDefinitions accepta builder-ul discord.js REAL fara cast
 
 test("anti-drift: pragul optiunii price din /add price-alert coincide cu politica din handler (audit #12)", () => {
   const defs = attachSlashCommands.createSlashCommandDefinitions({
+    env: {},
     SlashCommandBuilder,
     PermissionsBitField,
     Routes,
@@ -85,6 +88,7 @@ test("anti-drift: pragul optiunii price din /add price-alert coincide cu politic
 
 test("comenzile administrative (inclusiv /health) cer Administrator; cele publice raman deschise", () => {
   const defs = attachSlashCommands.createSlashCommandDefinitions({
+    env: {},
     SlashCommandBuilder,
     PermissionsBitField,
     Routes,

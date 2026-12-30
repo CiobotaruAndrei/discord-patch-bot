@@ -34,7 +34,7 @@ function delegationReview(situation: { guardEnabled: boolean; raidConfirmed: boo
     readSituation: async () => situation,
     consumeApproval: async (_guildId: string, actorId: string) => { consumed.push(actorId); return approval; }
   };
-  return { consumed, refused: (actorId: string | null) => refusedDelegation({ guard }, GUILD, actorId, ["Ban Members"], "role-1") };
+  return { consumed, refused: (actorId: string | null) => refusedDelegation({ logger: () => undefined, guard }, GUILD, actorId, ["Ban Members"], "role-1") };
 }
 
 const ON = { guardEnabled: true, raidConfirmed: false };
@@ -63,7 +63,7 @@ test("ownerul si botul trec chiar daca setarile nu pot fi citite, iar pentru alt
 });
 
 test("fara poarta configurata, delegarea nu poate fi aprobata", async () => {
-  assert.equal((await refusedDelegation({}, GUILD, "mod-1", ["Ban Members"], "role-1"))?.kind, "refused");
+  assert.equal((await refusedDelegation({ logger: () => undefined, guard: { readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }), consumeApproval: async () => null } }, GUILD, "mod-1", ["Ban Members"], "role-1"))?.kind, "refused");
 });
 
 test("un actor neidentificat nu poate consuma o aprobare", async () => {

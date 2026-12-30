@@ -1,3 +1,4 @@
+import { createIngressActivityTracker } from "../../app/lifecycle/ingressActivityTracker.js";
 import test from "node:test";
 import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
@@ -13,11 +14,15 @@ process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
 process.env.DISCORD_CLIENT_ID ||= "test_discord_client_id";
 
-function makeRoleHarness(role: BotRole | undefined) {
+function makeRoleHarness(role: BotRole) {
   const calls = { registerSlashCommands: 0, startHousekeeping: 0, scheduleNextCron: 0, startOutboxWorker: 0 };
   const { client, emit, registeredEvents } = recordingLifecycleClient();
 
   registerDiscordEvents({
+    moderationLifecycleRuntime: { cleanupExpired: async () => undefined },
+    eventModules: [],
+    ingress: createIngressActivityTracker(),
+    isShuttingDown: () => false,
     client,
     logger: () => undefined,
     metrics: createMetricRecorders(createMetrics()),
@@ -73,13 +78,6 @@ test("registerDiscordEvents rol 'all' (implicit): porneste TOT — slash command
   assert.deepEqual(h.calls, { registerSlashCommands: 1, startHousekeeping: 1, scheduleNextCron: 1, startOutboxWorker: 1 });
   assert.ok(h.registeredEvents.includes("interactionCreate"), "cableaza interactionCreate");
   assert.ok(h.registeredEvents.includes("guildCreate"), "cableaza onboarding-ul guildCreate");
-});
-
-test("registerDiscordEvents fara rol => implicit 'all' (compatibil cu comportamentul actual)", async () => {
-  const h = makeRoleHarness(undefined);
-  await h.fireReady();
-  assert.deepEqual(h.calls, { registerSlashCommands: 1, startHousekeeping: 1, scheduleNextCron: 1, startOutboxWorker: 1 });
-  assert.ok(h.registeredEvents.includes("interactionCreate"));
 });
 
 test("registerDiscordEvents rol 'web': interactiuni + slash commands + housekeeping, DAR fara cron/outbox", async () => {

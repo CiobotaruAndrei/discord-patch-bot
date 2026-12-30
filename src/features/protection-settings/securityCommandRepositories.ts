@@ -11,21 +11,15 @@ import type { RaidIncidentRepository } from "../anti-raid/antiRaidIncidentReposi
 import type { SecurityDeps } from "./securityInteractionContracts.js";
 
 export interface SecurityRepositories {
-  adRequests: AdProtectionRepository | undefined;
-  guardRequests: PermissionRequestRepository | undefined;
-  raidIncidents: RaidIncidentRepository | undefined;
+  adRequests: AdProtectionRepository;
+  guardRequests: PermissionRequestRepository;
+  raidIncidents: RaidIncidentRepository;
 }
 
 export function securityRepositories(target: SecurityDeps): SecurityRepositories {
   return {
-    adRequests: target.AdRequestModel && target.AdAttemptModel
-      ? createAdProtectionRepository(target.AdRequestModel, target.AdAttemptModel)
-      : undefined,
-    guardRequests: target.PermissionRequestModel
-      ? createPermissionRequestRepository(target.PermissionRequestModel, createFailureLog(target.logger, "PERMISSION_REQUEST"))
-      : undefined,
-    raidIncidents: target.RaidIncidentModel
-      ? createRaidIncidentRepository(target.RaidIncidentModel)
-      : undefined
+    adRequests: createAdProtectionRepository(target.AdRequestModel, target.AdAttemptModel),
+    guardRequests: createPermissionRequestRepository(target.PermissionRequestModel, createFailureLog(target.logger, "PERMISSION_REQUEST")),
+    raidIncidents: createRaidIncidentRepository(target.RaidIncidentModel)
   };
 }

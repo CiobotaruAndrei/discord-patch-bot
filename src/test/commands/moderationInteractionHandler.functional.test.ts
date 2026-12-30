@@ -1,3 +1,4 @@
+import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -88,6 +89,8 @@ test("remove-timeout restaureaza sanctiunea Discord daca eliminarea din persiste
     }
   };
   const handler = moderationHandlerWith({
+    OperationJournalModel: createOperationJournalTestModel(),
+    logger: () => undefined,
     GuildModel: {
       findOne: async () => ({ moderationTimeouts: [activeRecord] }),
       findOneAndUpdate: async () => { throw new Error("Mongo picat"); },
@@ -113,6 +116,8 @@ test("/warn list grupeaza dupa utilizator: total activ per user, sortat descresc
   const replies: Array<{ content?: string }> = [];
   const base = Date.parse("2026-07-16T12:00:00.000Z");
   const handler = moderationHandlerWith({
+    OperationJournalModel: createOperationJournalTestModel(),
+    logger: () => undefined,
     GuildModel: {
       findOne: async () => ({
         moderationTimeouts: [],
@@ -157,6 +162,8 @@ test("warn-ul compenseaza exact inregistrarea curenta daca livrarea pe canal esu
     roles: { highest: { position: 10 } }
   };
   const handler = moderationHandlerWith({
+    OperationJournalModel: createOperationJournalTestModel(),
+    logger: () => undefined,
     GuildModel: {
       findOne: async () => null,
       findOneAndUpdate: async (filter, update) => {
@@ -217,6 +224,8 @@ test("warn livreaza mesajul cu this legat de canal, nu printr-un send detasat (a
     roles: { highest: { position: 10 } }
   };
   const handler = moderationHandlerWith({
+    OperationJournalModel: createOperationJournalTestModel(),
+    logger: () => undefined,
     GuildModel: {
       findOne: async () => null,
       findOneAndUpdate: async () => ({
@@ -252,6 +261,7 @@ test("warn: daca livrarea SI compensarea esueaza, userul afla ca warn-ul ramane 
     roles: { highest: { position: 10 } }
   };
   const handler = moderationHandlerWith({
+    OperationJournalModel: createOperationJournalTestModel(),
     GuildModel: {
       findOne: async () => null,
       findOneAndUpdate: async (filter: Record<string, unknown>) => {
@@ -283,6 +293,8 @@ test("unban foloseste API-ul de bans al guild-ului fara a cere membrul prezent",
   const removals: Array<{ userId: string; reason?: string }> = [];
   const replies: unknown[] = [];
   const handler = moderationHandlerWith({
+    OperationJournalModel: createOperationJournalTestModel(),
+    logger: () => undefined,
     GuildModel: {
       findOne: async () => null,
       findOneAndUpdate: async () => null,
@@ -316,6 +328,8 @@ test("remove-timeout refuza un mute si indica exact comanda opusa fara sa modifi
   const replies: string[] = [];
   const mute = { userId: "user-1", username: "target", moderatorId: "admin-1", appliedAt: new Date(), expiresAt: new Date(Date.now() + 60_000) };
   const handler = moderationHandlerWith({
+    OperationJournalModel: createOperationJournalTestModel(),
+    logger: () => undefined,
     GuildModel: {
       findOne: async () => ({ moderationMutes: [mute], moderationTimeouts: [] }),
       findOneAndUpdate: async () => null,
@@ -341,6 +355,8 @@ test("eliminarea sanctiunii refuza starea corupta cu timeout si mute simultan", 
   const replies: string[] = [];
   const base = { userId: "user-1", username: "target", moderatorId: "admin-1", appliedAt: new Date(), expiresAt: new Date(Date.now() + 60_000) };
   const handler = moderationHandlerWith({
+    OperationJournalModel: createOperationJournalTestModel(),
+    logger: () => undefined,
     GuildModel: {
       findOne: async () => ({ moderationMutes: [base], moderationTimeouts: [base] }),
       findOneAndUpdate: async () => null,
@@ -370,6 +386,8 @@ test("warn configureaza atomic canalul selectat numai dupa verificarea permisiun
     send: async (payload: unknown) => { sent.push(payload); return payload; }
   };
   const handler = moderationHandlerWith({
+    OperationJournalModel: createOperationJournalTestModel(),
+    logger: () => undefined,
     GuildModel: {
       findOne: async () => null,
       findOneAndUpdate: async () => ({ moderationWarnings: [{ userId: "user-1" }], moderationWarnBanLimit: 0 }),
@@ -396,6 +414,8 @@ test("warn nu salveaza canalul si avertismentul cand permisiunile nu pot fi veri
   const target = { id: "user-1", user: { id: "user-1", username: "target" }, roles: { highest: { position: 10 } } };
   const selectedChannel = { id: "warn-channel", permissionsFor: () => ({ has: () => false }), send: async (payload: unknown) => payload };
   const handler = moderationHandlerWith({
+    OperationJournalModel: createOperationJournalTestModel(),
+    logger: () => undefined,
     GuildModel: {
       findOne: async () => null,
       findOneAndUpdate: async () => null,
@@ -419,6 +439,8 @@ test("warn nu salveaza canalul si avertismentul cand permisiunile nu pot fi veri
 test("warn-ban-limit afiseaza valoarea anterioara si valoarea noua", async () => {
   const replies: string[] = [];
   const handler = moderationHandlerWith({
+    OperationJournalModel: createOperationJournalTestModel(),
+    logger: () => undefined,
     GuildModel: {
       findOne: async () => null,
       findOneAndUpdate: async () => ({ moderationWarnBanLimit: 3 }),
@@ -444,6 +466,8 @@ test("/warn add nu schimba canalul de avertismente cand Discord nu raspunde, ci 
   async function warnWith(code: number): Promise<{ channelWrites: number; failed: boolean }> {
     let channelWrites = 0;
     const handler = moderationHandlerWith({
+      OperationJournalModel: createOperationJournalTestModel(),
+      logger: () => undefined,
       GuildModel: {
         findOne: async () => null,
         findOneAndUpdate: async () => ({ moderationWarnings: [], moderationWarnBanLimit: 0 }),

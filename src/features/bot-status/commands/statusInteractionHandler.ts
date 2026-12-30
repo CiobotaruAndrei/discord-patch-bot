@@ -29,9 +29,9 @@ type StatusDeclaredKeysDeps = CommandReplies<unknown, InteractionMessage | null>
   logger: LoggerFunction;
   findGameAndSuggestion(text: unknown, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
   fetchGameStatus(game: GameConfig): Promise<unknown>;
-  fetchGameStatusSummary?(game: GameConfig): Promise<GameServerStatus>;
-  getGuildSettings?(guildId: string): Promise<GuildSettings | null>;
-  handlePagination?<TItem, TEmbed>(
+  fetchGameStatusSummary(game: GameConfig): Promise<GameServerStatus>;
+  getGuildSettings(guildId: string): Promise<GuildSettings | null>;
+  handlePagination<TItem, TEmbed>(
     message: InteractionMessage,
     authorId: string,
     prefix: string,
@@ -77,7 +77,7 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
     if (!guildId) return undefined;
     const endLog = startCommandLog(interaction, "status watchlist");
     await safeDefer(interaction);
-    const settings = deps.getGuildSettings ? await deps.getGuildSettings(guildId) : null;
+    const settings = await deps.getGuildSettings(guildId);
     const enabled = Array.isArray(settings?.enabledGames) ? new Set(settings.enabledGames) : null;
     const watched = games.filter(game => (!enabled || enabled.size === 0 || enabled.has(game.key)) && serverStatusProviderOf(game) !== null);
     if (!watched.length) {
@@ -86,9 +86,7 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
     }
     const settled = await Promise.allSettled(watched.map(async game => ({
       game,
-      status: deps.fetchGameStatusSummary
-        ? await deps.fetchGameStatusSummary(game)
-        : { state: "unknown", label: tr`Necunoscut`, detail: tr`Indisponibil`, checkedAt: dateNow(), statusUrl: "" } as GameServerStatus
+      status: await deps.fetchGameStatusSummary(game)
     })));
     const results = settled.map((result, index) => result.status === "fulfilled"
       ? result.value
@@ -106,7 +104,7 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
       }];
     };
     const message = await safeEdit(interaction, { embeds: render(0, Math.ceil(results.length / STATUS_PAGE_SIZE)) });
-    if (message && interaction.user?.id && deps.handlePagination) await deps.handlePagination(message, interaction.user.id, "status_watchlist", results, STATUS_PAGE_SIZE, render);
+    if (message && interaction.user?.id) await deps.handlePagination(message, interaction.user.id, "status_watchlist", results, STATUS_PAGE_SIZE, render);
     endLog("ok", { count: results.length });
     return message;
   }

@@ -12,7 +12,7 @@ interface DatabaseStartupDeps {
   waitForMongoReady(timeoutMs?: number): Promise<boolean>;
   runMigrations(logger: unknown): Promise<{ applied: number[] }>;
   migrationsContinueOnError: boolean;
-  recoverOperationJournal?: () => Promise<{ recovered: number; failed: number }>;
+  recoverOperationJournal: () => Promise<{ recovered: number; failed: number }>;
   logger: LoggerFunction;
   adminAlert: AdminAlert;
   errorMessage: ErrorFormatter;
@@ -40,15 +40,13 @@ export async function runDatabaseStartupPhase(deps: DatabaseStartupDeps): Promis
     logger("ERROR", "MIGRATE", "Migrari esuate la boot — continui fara ele (MIGRATIONS_CONTINUE_ON_ERROR=true; risc de schema inconsistenta, retry la urmatorul restart)", errorDetail(migErr));
     adminAlert("boot:migrations", "Migrari DB esuate la pornire (pornit oricum)", errorMessage(migErr)).catch(failures.instead("adminAlert", null));
   }
-  if (recoverOperationJournal) {
-    try {
-      const result = await recoverOperationJournal();
-      if (result.recovered > 0 || result.failed > 0) {
-        logger("INFO", "BOOT", `Jurnal operatii: ${result.recovered} operatii recuperate dupa crash, ${result.failed} inca in asteptare`);
-      }
-    } catch (journalErr) {
-      logger("WARN", "BOOT", "Recuperarea jurnalului de operatii la boot a esuat (botul porneste; recuperarea periodica o reia automat)", errorMessage(journalErr));
+  try {
+    const result = await recoverOperationJournal();
+    if (result.recovered > 0 || result.failed > 0) {
+      logger("INFO", "BOOT", `Jurnal operatii: ${result.recovered} operatii recuperate dupa crash, ${result.failed} inca in asteptare`);
     }
+  } catch (journalErr) {
+    logger("WARN", "BOOT", "Recuperarea jurnalului de operatii la boot a esuat (botul porneste; recuperarea periodica o reia automat)", errorMessage(journalErr));
   }
 }
 

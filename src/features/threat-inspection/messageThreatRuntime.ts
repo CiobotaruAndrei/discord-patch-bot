@@ -19,9 +19,9 @@ export interface MessageThreatRuntimeDeps extends GuildSettingsReader {
   client: SecurityClient;
   GuildAuditLogModel: GuildAuditLogModelLike;
   inspectContent: Parameters<typeof createThreatInspectionService>[0]["inspectContent"];
-  httpReq?: Parameters<typeof createThreatInspectionService>[0]["httpReq"];
+  httpReq: Parameters<typeof createThreatInspectionService>[0]["httpReq"];
   reputationScan?: Parameters<typeof createThreatInspectionService>[0]["reputationScan"];
-  metrics?: SecurityMetricRecorder;
+  metrics: SecurityMetricRecorder;
   now?: () => number;
   observeBotMessage(
     guildId: string,

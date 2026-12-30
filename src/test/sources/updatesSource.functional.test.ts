@@ -1,8 +1,9 @@
 import { load as cheerioLoad } from "cheerio";
+import { createUpdatesFetchOrchestrator } from "../../sources/updates/updatesFetchOrchestrator.js";
 import attachUpdates from "../../sources/updates/index.js";
 import type { UpdatesDeps } from "../../sources/updates/updatesContracts.js";
 import type { GameConfig } from "../../config/configTypes.js";
-import type { NormalizedUpdate } from "../../sources/sourceTypes.js";
+import type { FetchResult, NormalizedUpdate } from "../../sources/sourceTypes.js";
 import { moduleContext } from "../moduleContextStub.js";
 import type { ConcurrentRunOptions } from "../../shared/concurrencyPort.js";
 import test from "node:test";
@@ -254,15 +255,17 @@ test("conditionalGetFromMirrors propaga ultima eroare cand toate mirror-urile es
   const api = attachUpdates.createUpdates(deps);
   await assert.rejects(() => api.fetchMinecraftUpdate(), /toate au picat/);
 });
-test("createUpdates.getLatestForAllGames injecteaza executeFetchWithCircuitBreaker prin deps (decuplat)", async () => {
+function updateNamed(id: string): NormalizedUpdate {
+  return { id, title: "", link: "", excerpt: "", fullText: "", image: null, thumbnail: null, timestamp: "" };
+}
+
+test("createUpdates.getLatestForAllGames ruleaza fiecare grup de surse cu limita lui si pastreaza ordinea", async () => {
   const seen: string[] = [];
-  const { deps, runCalls } = makeDeps({
-    executeFetchWithCircuitBreaker: async (game: GameShape): Promise<FetchResultShape> => {
-      seen.push(game.key);
-      return { game, latest: { id: game.key }, error: null };
-    }
+  const { deps, runCalls } = makeDeps();
+  const api = createUpdatesFetchOrchestrator(deps, async game => {
+    seen.push(game.key);
+    return { game, latest: updateNamed(game.key), error: null };
   });
-  const api = attachUpdates.createUpdates(deps);
   const games: GameShape[] = [
     { key: "cs2", name: "cs2", type: "steam" },
     { key: "fortnite", name: "fortnite", type: "epic_games" },
@@ -275,7 +278,7 @@ test("createUpdates.getLatestForAllGames injecteaza executeFetchWithCircuitBreak
   assert.deepEqual(results.map(r => r.latest?.id), ["cs2", "fortnite", "gta", "nv", "mc", "dota"],
     "rezultatele pastreaza ordinea de intrare indiferent de grupare");
   assert.deepEqual(seen.sort(), ["cs2", "dota", "fortnite", "gta", "mc", "nv"],
-    "stub-ul injectat prin deps a fost folosit pentru fiecare joc");
+    "fiecare joc este cerut o singura data");
   const byConcurrency = runCalls.map(c => ({ count: c.count, concurrency: c.concurrency }))
     .sort((a, b) => a.concurrency - b.concurrency || a.count - b.count);
   assert.deepEqual(byConcurrency, [
@@ -345,26 +348,20 @@ test("createUpdates.fetchGameUpdate include esecurile fallback-urilor in eroarea
 });
 
 test("createUpdates: coalescing-ul inflight e per instanta, nu partajat intre instante (regresie: inflightAllGames era global de modul)", async () => {
-  let resolveA!: (value: FetchResultShape[]) => void;
-  const aPending = new Promise<FetchResultShape[]>(resolve => { resolveA = resolve; });
+  let resolveA!: (value: FetchResult[]) => void;
+  const aPending = new Promise<FetchResult[]>(resolve => { resolveA = resolve; });
   const bCalls: string[] = [];
-  const { deps: depsA } = makeDeps({
-    executeFetchWithCircuitBreaker: () => aPending.then(results => results[0])
+  const apiA = createUpdatesFetchOrchestrator(makeDeps().deps, () => aPending.then(results => results[0]));
+  const apiB = createUpdatesFetchOrchestrator(makeDeps().deps, async game => {
+    bCalls.push(game.key);
+    return { game, latest: updateNamed("din-B"), error: null };
   });
-  const { deps: depsB } = makeDeps({
-    executeFetchWithCircuitBreaker: async (game: GameShape) => {
-      bCalls.push(game.key);
-      return { game, latest: { id: "din-B" }, error: null };
-    }
-  });
-  const apiA = attachUpdates.createUpdates(depsA);
-  const apiB = attachUpdates.createUpdates(depsB);
   const games: GameConfig[] = [{ key: "cs2", name: "cs2", type: "steam" }];
   const aPromise = apiA.getLatestForAllGames(games);
   const bResults = await apiB.getLatestForAllGames(games);
   assert.equal(bCalls.length, 1, "instanta B isi ruleaza propriul fetch, nu refoloseste promisiunea inflight a instantei A");
   assert.equal(bResults[0]?.latest?.id, "din-B");
-  resolveA([{ game: games[0], latest: { id: "din-A" }, error: null }]);
+  resolveA([{ game: games[0], latest: updateNamed("din-A"), error: null }]);
   await aPromise;
 });
 

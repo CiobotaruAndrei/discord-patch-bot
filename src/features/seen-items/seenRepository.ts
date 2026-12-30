@@ -61,7 +61,7 @@ export interface SeenRepositoryDeps {
   SEEN_PER_GAME_LIMIT: number;
   DEALS_HISTORY_LIMIT: number;
   OP_UPDATE_OPTS: Record<string, unknown>;
-  adminAlert?: (kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<unknown>;
+  adminAlert: (kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<unknown>;
 }
 
 export interface SeenRepository {
@@ -125,7 +125,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
 
   async function seedSeenUpdates(guildId: string, entries: SeenUpdateEntry[]): Promise<void> {
     const ops = entries
-      .filter(entry => entry && entry.gameKey && entry.updateId)
+      .filter(entry => entry.gameKey && entry.updateId)
       .flatMap(entry => [entry, ...otherIds(entry.updateId, entry.aliasIds).map(aliasId => ({ ...entry, updateId: aliasId }))])
       .map(entry => ({
         updateOne: {
@@ -212,7 +212,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
   async function seedSeenDlcs(guildId: string, entries: Array<{ gameKey: string; dlcKey: string }>): Promise<void> {
     const seen = new Set<string>();
     const ops = entries
-      .filter(entry => entry && entry.gameKey && entry.dlcKey && !seen.has(dlcSeenDedupKey(entry.gameKey, entry.dlcKey)) && seen.add(dlcSeenDedupKey(entry.gameKey, entry.dlcKey)))
+      .filter(entry => entry.gameKey && entry.dlcKey && !seen.has(dlcSeenDedupKey(entry.gameKey, entry.dlcKey)) && seen.add(dlcSeenDedupKey(entry.gameKey, entry.dlcKey)))
       .map(entry => ({
         updateOne: {
           filter: { guildId, gameKey: entry.gameKey, dlcKey: entry.dlcKey },

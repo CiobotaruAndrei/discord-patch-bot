@@ -27,7 +27,7 @@ export interface ChangeTracker {
   settle(): Promise<void>;
 }
 
-export function createHandledChanges(model: AuditEntryClaimModelLike, logger?: LoggerFunction): HandledChanges {
+export function createHandledChanges(model: AuditEntryClaimModelLike, logger: LoggerFunction): HandledChanges {
   const settledHere = new Set<string>();
   const documentId = (guildId: string, entryId: string): string => `${guildId}:${entryId}`;
   const fresh = (guildId: string, entryId: string, now: Date) => ({
@@ -49,7 +49,7 @@ export function createHandledChanges(model: AuditEntryClaimModelLike, logger?: L
           settledHere.delete(oldest);
         }
         await model.updateOne({ _id: document._id }, { $setOnInsert: document, $set: { settledAt: now } }, { upsert: true }).catch((error: unknown) => {
-          logger?.("WARN", "CHANGE_REVIEW", "Schimbarea verificata nu a putut fi insemnata ca tratata", { guildId, entryId, error: errorMessage(error) });
+          logger("WARN", "CHANGE_REVIEW", "Schimbarea verificata nu a putut fi insemnata ca tratata", { guildId, entryId, error: errorMessage(error) });
         });
       }
     },

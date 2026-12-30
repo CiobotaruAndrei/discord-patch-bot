@@ -17,7 +17,7 @@ type GeneratedDeps =
   | "transientErrorMessage";
 
 export type UpdateNotificationRuntimeDeps = Omit<UpdateNotificationServiceDeps, GeneratedDeps>
-  & { saveFetchSnapshot?: UpdateNotificationServiceDeps["persistFetchSnapshot"] };
+  & { saveFetchSnapshot: UpdateNotificationServiceDeps["persistFetchSnapshot"] };
 
 export function createUpdateNotificationRuntime(
   deps: UpdateNotificationRuntimeDeps,

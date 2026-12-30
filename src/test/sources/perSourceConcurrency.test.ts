@@ -5,6 +5,7 @@ import * as crypto from "crypto";
 import { load as cheerioLoad } from "cheerio";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { FetchResult, NormalizedUpdate } from "../../sources/sourceTypes.js";
+import { createUpdatesFetchOrchestrator } from "../../sources/updates/updatesFetchOrchestrator.js";
 import attachUpdates from "../../sources/updates/index.js";
 import type { UpdatesDeps } from "../../sources/updates/updatesContracts.js";
 
@@ -57,10 +58,9 @@ function makeUpdatesContext() {
     normalizeUpdate: () => makeUpdate("u"),
     safeCheerioLoad: html => cheerioLoad(typeof html === "string" ? html : ""),
     crypto,
-    getHttpMetrics: () => httpMetrics,
-    executeFetchWithCircuitBreaker: async game => ({ game, latest: makeUpdate(game.key), error: null })
+    getHttpMetrics: () => httpMetrics
   };
-  const api = attachUpdates.createUpdates(context);
+  const api = createUpdatesFetchOrchestrator(context, async game => ({ game, latest: makeUpdate(game.key), error: null }));
   return { context, api, runCalls };
 }
 
@@ -105,12 +105,10 @@ test("per-sursa: fiecare grup ruleaza cu concurrency-ul propriu, rezultatele pas
 });
 
 test("attachUpdates decupleaza fabrica de context: o mutatie tarzie a contextului nu se mai scurge in deps", async () => {
-  const { context, api } = makeUpdatesContext();
-  const getLatest: GetLatest = games => api.getLatestForAllGames(games);
+  const { context, runCalls } = makeUpdatesContext();
+  const api = attachUpdates.createUpdates(context);
+  context.runConcurrent = async () => { throw new Error("mutatie tarzie"); };
 
-  context.executeFetchWithCircuitBreaker = async (game: GameConfig) => ({ game, latest: makeUpdate(`mutat-${game.key}`), error: null });
-
-  const results = await getLatest([{ key: "cs2", name: "CS2", type: "steam" }]);
-  assert.equal(results[0].latest?.id, "cs2",
-    "fabrica foloseste deps-ul injectat la attach (snapshot), nu mutatia tarzie de pe context — install adapter-ul nu mai partajeaza referinta target");
+  const results = await api.getLatestForAllGames([{ key: "cs2", name: "CS2", type: "steam" }]);
+  assert.deepEqual([results.length, runCalls.length], [1, 1], "fabrica foloseste deps-ul injectat la attach, nu mutatia tarzie de pe context");
 });

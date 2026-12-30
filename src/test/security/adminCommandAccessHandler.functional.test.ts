@@ -1,3 +1,4 @@
+import { sequentialRunner } from "../../shared/transactionPort.js";
 import test from "node:test";
 import { createAccessCodeAttempts } from "../../features/admin-access/accessCodeAttempts.js";
 import { modalCustomIdOf } from "../typedTestBuilders.js";
@@ -51,6 +52,7 @@ function makeHarness(initial: StoredAccess = null, scopedInitial: Record<string,
     return chain;
   };
   const deps = {
+    transactionRunner: sequentialRunner,
     OperationJournalModel: createOperationJournalTestModel(),
     GuildAuditLogModel: {
       create: async (doc: GuildAuditLogRecord) => { auditDocs.push(doc); return doc; },

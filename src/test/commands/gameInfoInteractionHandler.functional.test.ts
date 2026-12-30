@@ -64,6 +64,11 @@ function makeDeps(deals: DealInfo[] = []) {
     getGuildSettings: async () => ({ _id: "guild-1", currency: "EUR", enabledGames: ["cs2"] }),
     formatPrice: (value: string | number, currency?: string | null) => `${value} ${currency || "EUR"}`,
     safeCheerioLoad: load,
+    readPlayerCountSnapshots: async () => new Map<string, never>(),
+    readPlayerCountHistory: async () => [],
+    readPlayerCountRecords: async () => new Map<string, never>(),
+    recordReviewTrendSnapshot: async () => false,
+    readReviewTrendHistory: async () => [],
     DEFAULT_CURRENCY: "EUR",
     MessageFlags: { Ephemeral: 64 }
   };

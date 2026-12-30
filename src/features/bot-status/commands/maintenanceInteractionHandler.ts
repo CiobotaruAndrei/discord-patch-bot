@@ -40,13 +40,12 @@ interface CountModel {
 
 interface MaintenanceDeps extends CommandReplies<unknown>, CommandCooldown, CommandLog, GuildSettingsReader {
   logger: LoggerFunction;
-  getOutboxPaused(): Promise<boolean>;
   NotificationOutboxModel: CountModel;
   GuildConfigBackupModel: Pick<ConfigBackupModelLike, "find">;
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "countDocuments">;
   GuildDeadLetterModel: Pick<DeadLetterModelLike, "countDocuments">;
-  NewAccountAlertDeliveryModel?: Pick<NewAccountAlertDeliveryModelLike, "countDocuments">;
-  ChannelLockRecoveryModel?: Pick<ChannelLockRecoveryModelLike, "countDocuments">;
+  NewAccountAlertDeliveryModel: Pick<NewAccountAlertDeliveryModelLike, "countDocuments">;
+  ChannelLockRecoveryModel: Pick<ChannelLockRecoveryModelLike, "countDocuments">;
 }
 
 type MaintenanceContext = MaintenanceDeps;
@@ -129,16 +128,15 @@ function outboxLine(queued: number, delayed: number): string {
 async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string, channelExists: ChannelExists = () => true): Promise<string> {
   const now = timeNow();
   const failures = createFailureLog(deps.logger, "MAINTENANCE");
-  const [settings, queued, delayed, paused, newestBackup, youtubeErrors, deadLetters, unresolvedAlertSends, lockRecoveries] = await Promise.all([
+  const [settings, queued, delayed, newestBackup, youtubeErrors, deadLetters, unresolvedAlertSends, lockRecoveries] = await Promise.all([
     deps.getGuildSettings(guildId),
     countGuildQueuedJobs(deps.NotificationOutboxModel, guildId).then(count => count, failures.instead("countGuildQueuedJobs", -1, guildId)),
     countGuildDelayedJobs(deps.NotificationOutboxModel, guildId, now).then(count => count, failures.instead("countGuildDelayedJobs", -1, guildId)),
-    deps.getOutboxPaused().catch(failures.instead("getOutboxPaused", null, guildId)),
     findNewestConfigBackup(deps.GuildConfigBackupModel, guildId).then(found => ({ found }), failures.instead("findNewestConfigBackup", null, guildId)),
     countYoutubeErrors(deps.GuildYoutubeErrorModel, guildId),
     countDeadLetters(deps.GuildDeadLetterModel, guildId),
-    deps.NewAccountAlertDeliveryModel ? countUnresolvedNewAccountSends(deps.NewAccountAlertDeliveryModel, guildId, failures) : Promise.resolve(0),
-    deps.ChannelLockRecoveryModel ? countChannelLockRecoveries(deps.ChannelLockRecoveryModel, failures, guildId) : Promise.resolve(0)
+    countUnresolvedNewAccountSends(deps.NewAccountAlertDeliveryModel, guildId, failures),
+    countChannelLockRecoveries(deps.ChannelLockRecoveryModel, failures, guildId)
   ]);
   const backupsOld = newestBackup === null || isOldBackup(newestBackup.found, now);
   const missingChannels = MAINTENANCE_MODULES
@@ -185,7 +183,6 @@ async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string, ch
           ? tr`fara divergente in asteptare`
           : tr`${lockRecoveries} canale cu divergenta Discord/persistenta, reincercate automat pana la convergenta`
     ),
-    issueLine(paused === false, tr`drenare outbox`, paused === null ? tr`stare necunoscuta` : paused ? tr`pe pauza` : tr`activa`),
     issueLine(
       !backupsOld,
       tr`backup configuratie`,

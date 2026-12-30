@@ -7,6 +7,7 @@ test("playerCountNotifier: dezactiveaza abonarea pe eroare Discord permanenta (1
   let claimed = 0;
   const updateFilters: Array<Record<string, unknown>> = [];
   const notifier = createPlayerCountNotifier({
+    adminAlert: async () => undefined,
     GuildModel: {
       find: () => ({ lean: async () => [{ _id: "g-pc", playerCountChannelId: "dead-ch", playerCountSubscribed: true }] }),
       updateOne: async (filter, _update) => {
@@ -47,6 +48,7 @@ test("o alerta player-count netrimisa din cauza unei erori temporare elibereaza 
   const released: unknown[] = [];
   const disabled: unknown[] = [];
   const notifier = createPlayerCountNotifier({
+    adminAlert: async () => undefined,
     GuildModel: {
       find: () => ({ lean: async () => [{ _id: "g-pc", playerCountChannelId: "ch", playerCountSubscribed: true }] }),
       updateOne: async filter => { disabled.push(filter); return { modifiedCount: 1 }; }

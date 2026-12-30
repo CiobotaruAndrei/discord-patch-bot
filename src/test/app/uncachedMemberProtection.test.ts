@@ -1,3 +1,4 @@
+import { createIngressActivityTracker } from "../../app/lifecycle/ingressActivityTracker.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -13,6 +14,11 @@ test("un membru necunoscut din cache ajunge la protectia de permisiuni, iar esec
   const checked: Array<string | undefined> = [];
   const alerts: string[] = [];
   registerDiscordEvents({
+    startHousekeeping: () => undefined,
+    role: "all",
+    moderationLifecycleRuntime: { cleanupExpired: async () => undefined },
+    ingress: createIngressActivityTracker(),
+    isShuttingDown: () => false,
     client,
     logger: () => undefined,
     metrics: createMetricRecorders(createMetrics()),

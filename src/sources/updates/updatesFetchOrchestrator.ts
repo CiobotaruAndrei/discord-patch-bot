@@ -23,7 +23,6 @@ export function createUpdatesFetchOrchestrator(deps: UpdatesDeps, executeFetchWi
 
   async function _getLatestForAllGamesImpl(games: readonly GameConfig[], shouldAbort?: AbortPredicate): Promise<FetchResult[]> {
     const { runConcurrent, logger } = deps;
-    const exec = deps.executeFetchWithCircuitBreaker || executeFetchWithCircuitBreaker;
     const list = games.slice();
     const results = new Array<FetchResult | undefined>(list.length);
 
@@ -38,7 +37,7 @@ export function createUpdatesFetchOrchestrator(deps: UpdatesDeps, executeFetchWi
     const errorsByIndex = new Map<number, unknown>();
     await Promise.all(Array.from(groups.entries()).map(async ([group, items]) => {
       const runResult = await runConcurrent(items, concurrencyForGroup(group), async (item) => {
-        results[item.idx] = await exec(item.game);
+        results[item.idx] = await executeFetchWithCircuitBreaker(item.game);
       }, {
         shouldAbort,
         errorLogger: (item: { game: GameConfig }, err: unknown) => {

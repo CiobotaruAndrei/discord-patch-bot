@@ -42,7 +42,7 @@ export type SubscriptionInteractionDeps = CommandReplies<InteractionPayload> & G
   dealHash: (deal: DealInfo) => string;
   seedSeenUpdates: (guildId: string, entries: Array<{ gameKey: string; updateId: string; publishedAt?: string | Date | null }>) => Promise<void>;
   seedSeenDiscounts: (guildId: string, hashes: string[]) => Promise<void>;
-  seedBaselineDlc?: (guildId: string, games: readonly GameConfig[]) => Promise<readonly string[]>;
+  seedBaselineDlc: (guildId: string, games: readonly GameConfig[]) => Promise<readonly string[]>;
   fetchSteamCurrentPlayers(appId: string | number): Promise<{ playerCount: number; success: boolean }>;
   DEALS_HISTORY_LIMIT: number;
   OP_UPDATE_OPTS: Record<string, unknown>;

@@ -36,6 +36,12 @@ function serverWithUnapprovedChannel() {
   const alerts: string[] = [];
   const handled = handledChangesInMemory();
   const guard = createServerStructureGuardRuntime({
+    isProtectedResource: async () => false,
+    reportRaidActor: async () => undefined,
+    rememberRecreated: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
+    retryRefillLater: () => undefined,
     gate: { readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }), consumeApproval: async () => null },
     signalAntiRaid: async () => undefined,
     recordAudit: async () => undefined,

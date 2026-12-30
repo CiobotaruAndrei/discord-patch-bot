@@ -35,7 +35,7 @@ test("potrivirea aproximativa nu trece la alta continuare sau la alt joc din ser
 });
 
 test("deal-score si game overview puncteaza jocul cautat, nu DLC-ul mai ieftin cu reducere mai mare", async () => {
-  const port = { logger: () => undefined };
+  const port = { readDealPriceHistory: async () => [], recordDealPriceSnapshots: async () => 0, logger: () => undefined };
   const deals: DealInfo[] = [
     makeDealInfo({ id: "dlc", title: "Elden Ring Shadow of the Erdtree", salePrice: "2.00", normalPrice: "40.00", savings: 95, store: "Fanatical" }),
     makeDealInfo({ id: "ost", title: "ELDEN RING Soundtrack", salePrice: "1.00", normalPrice: "20.00", savings: 95, store: "GOG" }),

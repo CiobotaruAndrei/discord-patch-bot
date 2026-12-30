@@ -1,4 +1,6 @@
 import { silentFailures } from "../silentFailures.js";
+import { createMetricRecorders } from "../../app/health/metricRecorders.js";
+import { createMetrics } from "../../app/health/metrics.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -48,7 +50,10 @@ function scenario(options: ScenarioOptions = {}) {
   };
   const deps = moduleContext<BotAddSecurityRuntimeDeps>({
     PermissionRequestModel: model,
-    isRaidConfirmed: options.isRaidConfirmed,
+    isRaidConfirmed: options.isRaidConfirmed ?? (async () => false),
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
+    metrics: createMetricRecorders(createMetrics()).security,
     getGuildSettings: async () => settings,
     client: { channels: { fetch: async () => options.approvalChannelMissing ? null : ({ send: async (payload: unknown) => { sent.push(JSON.stringify(payload)); return undefined; } }) } },
     GuildModel: { updateOne: async () => { if (options.observationFails) throw new Error("Mongo picat"); return { modifiedCount: 1 }; }, findOne: () => ({ lean: async () => null }) },
@@ -57,7 +62,7 @@ function scenario(options: ScenarioOptions = {}) {
       find: () => ({ sort() { return this; }, skip() { return this; }, limit() { return this; }, lean: async () => [] })
     },
     adminAlert: async () => undefined,
-    sanctionContext: options.withoutSanctionContext ? undefined : async () => ({
+    sanctionContext: async () => options.withoutSanctionContext ? null : ({
       botHighestRolePosition: 10,
       everyoneRoleId: "everyone",
       resolveActor: async () => ({

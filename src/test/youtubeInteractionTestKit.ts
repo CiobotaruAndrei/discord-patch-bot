@@ -1,3 +1,4 @@
+import { createOperationJournalTestModel } from "./operationJournalTestModel.js";
 import { isRecord, listOf, textsIn } from "../shared/unknownValues.js";
 import { valueAt } from "./recordedValuePath.js";
 
@@ -70,6 +71,7 @@ export function createHarness(settingsOverrides: object = {}, overrides: Harness
   };
   const youtubeErrorDocs = (overrides.youtubeErrors ?? []).map(entry => ({ guildId: "guild-1", ...entry }));
   const deps = {
+    OperationJournalModel: createOperationJournalTestModel(),
     GuildModel: {
       updateOne: async (filter, update, options) => {
         writes.push({ filter, update, options });

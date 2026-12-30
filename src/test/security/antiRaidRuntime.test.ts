@@ -46,6 +46,7 @@ function harness(options: {
 
   const guildLanguages = createGuildLanguages(async () => null);
   const runtime = createAntiRaidRuntime({
+    logger: () => undefined,
     guildLanguages,
     RaidIncidentModel: model,
     readGuildSettings: async () => options.settingsReadable?.() === false ? Promise.reject(new Error("baza de date nu raspunde")) : ({ antiRaidTrustedBotIds: options.trustedBots ?? [], antiRaidThresholds: options.thresholds ?? null, antiRaidEnabled: options.enabled !== false, antiRaidDryRunEnabled: options.dryRun === true }),
@@ -354,6 +355,10 @@ test("schimbarea pragurilor rebuildeaza detectorul, chiar pe un server activ (re
   const model = raidIncidentStore();
   const incidents = createRaidIncidentRepository(model);
   const runtime = createAntiRaidRuntime({
+    guildIds: () => [],
+    isGuildOwner: async () => false,
+    consumeStructureApproval: async () => false,
+    logger: () => undefined,
     guildLanguages: createGuildLanguages(async () => null),
     RaidIncidentModel: model,
     readGuildSettings: async () => ({ antiRaidThresholds: stored, antiRaidEnabled: true }),
@@ -977,6 +982,9 @@ test("antiRaidRuntime: cursa concurenta la open() ataseaza actorii si resursele 
   const recordedResources: string[] = [];
 
   const runtime = createAntiRaidRuntime({
+    guildIds: () => [],
+    isGuildOwner: async () => false,
+    consumeStructureApproval: async () => false,
     guildLanguages: createGuildLanguages(async () => null),
     RaidIncidentModel: {
       findOne: () => {

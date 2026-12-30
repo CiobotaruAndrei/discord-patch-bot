@@ -27,7 +27,7 @@ function makeHelpInteraction(commandValue?: string | null) {
 test("help handler replies with the injected help embed", async () => {
   const { interaction, replies } = makeHelpInteraction();
   const embed = { title: "Help" };
-  const handlers = helpHandler.createHelpHandler({ buildHelpEmbed: () => embed });
+  const handlers = helpHandler.createHelpHandler({ MessageFlags: { Ephemeral: 64 }, buildHelpEmbed: () => embed });
   await handlers.handleHelpInteraction(interaction);
   assert.deepEqual(replies, [{ embeds: [embed] }]);
 });

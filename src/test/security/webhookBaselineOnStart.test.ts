@@ -13,6 +13,7 @@ import type { WebhookGuardDeps } from "../../features/webhook-guard/webhookGuard
 function runtimeWith(raidConfirmed = false, failingChannelId = "") {
   const documents = new Map<string, unknown>([["g1:sters", ["vechi"]]]);
   const runtime = createWebhookGuardRuntime(moduleContext<WebhookGuardDeps>({
+    logger: () => undefined,
     WebhookSnapshotModel: {
       findOne: () => ({ lean: async () => null }),
       updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
@@ -73,7 +74,7 @@ test("o scriere esuata la recapturare pastreaza baseline-ul vechi al canalelor i
 
 test("doar /start moderation-guard recaptureaza baseline-ul si spune daca nu a reusit", async () => {
   const calls: string[] = [];
-  const deps = { captureWebhookBaseline: async (guildId: string) => { calls.push(guildId); return false; } };
+  const deps = { logger: () => undefined, captureWebhookBaseline: async (guildId: string) => { calls.push(guildId); return false; } };
   const started = { kind: "toggled", subcommand: "moderation-guard", command: "start", degraded: null } as const;
 
   assert.match(await webhookBaselineNoteOnStart(started, "start", "moderation-guard", "g1", deps) ?? "", /nu a putut fi capturat/);

@@ -20,6 +20,7 @@ test("databaseStartup: conecteaza, avertizeaza daca ready nu se confirma si logh
   const { lines, logger } = makeLog();
   const order: string[] = [];
   await runDatabaseStartupPhase({
+    recoverOperationJournal: async () => ({ recovered: 0, failed: 0 }),
     connectMongo: async () => { order.push("connect"); },
     waitForMongoReady: async () => { order.push("ready"); return false; },
     runMigrations: async () => { order.push("migrations"); return { applied: [3, 4] }; },
@@ -38,6 +39,7 @@ test("databaseStartup: migrari esuate => fail-fast fara adminAlert cand MIGRATIO
   const alerts: string[] = [];
   await assert.rejects(
     () => runDatabaseStartupPhase({
+      recoverOperationJournal: async () => ({ recovered: 0, failed: 0 }),
       connectMongo: async () => undefined,
       waitForMongoReady: async () => true,
       runMigrations: async () => { throw new Error("schema drift"); },
@@ -55,6 +57,7 @@ test("databaseStartup: migrari esuate => fail-fast fara adminAlert cand MIGRATIO
 test("databaseStartup: migrari esuate cu continue-on-error => porneste si trimite adminAlert boot:migrations", async () => {
   const alerts: string[] = [];
   await runDatabaseStartupPhase({
+    recoverOperationJournal: async () => ({ recovered: 0, failed: 0 }),
     connectMongo: async () => undefined,
     waitForMongoReady: async () => true,
     runMigrations: async () => { throw new Error("schema drift"); },

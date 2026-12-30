@@ -15,7 +15,6 @@ type MongoQueryOptions = Record<string, unknown>;
 interface SystemStateDoc {
   _id: string;
   executionTimes?: SystemTimes;
-  outboxPaused?: boolean;
   sourceActivity?: unknown;
 }
 
@@ -29,8 +28,6 @@ type SystemTimesKey = keyof SystemTimes;
 
 type GetSystemTimes = () => Promise<SystemTimes>;
 type SaveSystemTime = (key: SystemTimesKey, value: number) => Promise<void>;
-type GetOutboxPaused = () => Promise<boolean>;
-type SetOutboxPaused = (paused: boolean) => Promise<void>;
 
 interface SystemStateContext {
   SystemModel: SystemStateModelLike;
@@ -65,19 +62,6 @@ export function createSystemState(context: SystemStateContext) {
     );
   };
 
-  const getOutboxPaused: GetOutboxPaused = async () => {
-    const sys = await SystemModel.findById("system_state").lean();
-    return sys?.outboxPaused === true;
-  };
-
-  const setOutboxPaused: SetOutboxPaused = async (paused) => {
-    await SystemModel.findByIdAndUpdate(
-      "system_state",
-      { $set: { outboxPaused: paused === true } },
-      { upsert: true }
-    );
-  };
-
   const saveSourceAnswer = async ({ source, at, failure }: SourceAnswer): Promise<void> => {
     const field = `sourceActivity.${source}`;
     const update = failure === null
@@ -102,8 +86,6 @@ export function createSystemState(context: SystemStateContext) {
     saveSourceAnswer,
     loadSourceActivity,
     getSystemTimes,
-    saveSystemTime,
-    getOutboxPaused,
-    setOutboxPaused
+    saveSystemTime
   };
 }

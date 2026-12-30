@@ -28,15 +28,15 @@ export interface AdMessage {
 }
 
 interface AdProtectionRuntimeDeps {
-  fetchAttachmentBytes?: FetchAttachmentBytes;
+  fetchAttachmentBytes: FetchAttachmentBytes;
   AdRequestModel: AdRequestModelLike;
   AdAttemptModel: AdAttemptModelLike;
   readGuildSettings: (guildId: string) => Promise<{ adAlertChannelId?: string | null; adProtectionEnabled?: boolean } | null>;
   readOwnerId: (guildId: string) => string | null;
-  isRaidConfirmed?: (guildId: string) => Promise<boolean>;
+  isRaidConfirmed: (guildId: string) => Promise<boolean>;
   issueWarn: (guildId: string, userId: string, username: string, reason: string) => Promise<{ count: number; limit: number; autoBan: "applied" | "failed" | "not-reached" } | null>;
   publish: (guildId: string, body: string) => Promise<unknown>;
-  logger?: LoggerFunction;
+  logger: LoggerFunction;
   now?: () => number;
 }
 
@@ -62,7 +62,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
     if (!detection.isAd) return { kind: "not-an-ad" };
 
     const settings = await deps.readGuildSettings(message.guildId).catch((error: unknown) => {
-      deps.logger?.("WARN", "AD_PROTECTION", "Setarile serverului nu au putut fi citite; mesajul nu a fost verificat", {
+      deps.logger("WARN", "AD_PROTECTION", "Setarile serverului nu au putut fi citite; mesajul nu a fost verificat", {
         guildId: message.guildId,
         error: errorMessage(error)
       });
@@ -70,7 +70,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
     });
     if (settings?.adProtectionEnabled !== true) return { kind: "protection-off" };
 
-    if (deps.isRaidConfirmed && await deps.isRaidConfirmed(message.guildId).catch(failures.instead("isRaidConfirmed", false, message.guildId))) {
+    if (await deps.isRaidConfirmed(message.guildId).catch(failures.instead("isRaidConfirmed", false, message.guildId))) {
       return { kind: "raid-active" };
     }
 
@@ -80,7 +80,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
       ? {
         name: message.attachmentName,
         size: message.attachmentSize,
-        hash: deps.fetchAttachmentBytes && message.attachmentCount <= 1
+        hash: message.attachmentCount <= 1
           ? await hashAttachment({ url: message.attachmentUrl, size: message.attachmentSize }, deps.fetchAttachmentBytes, failures)
           : null
       }
@@ -93,7 +93,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
     let deleteFailed = false;
     await message.deleteMessage().catch(error => {
       deleteFailed = true;
-      deps.logger?.("WARN", "AD_PROTECTION", "Reclama nu a putut fi stearsa", {
+      deps.logger("WARN", "AD_PROTECTION", "Reclama nu a putut fi stearsa", {
         guildId: message.guildId,
         authorId: message.authorId,
         error: errorMessage(error)
@@ -122,7 +122,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
       attemptedAt,
       !deleteFailed
     ).catch((error: unknown) => {
-      deps.logger?.("ERROR", "AD_PROTECTION", "Numararea tentativei de reclama nu a fost confirmata", {
+      deps.logger("ERROR", "AD_PROTECTION", "Numararea tentativei de reclama nu a fost confirmata", {
         guildId: message.guildId,
         authorId: message.authorId,
         error: errorMessage(error)
@@ -147,7 +147,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
         .catch(failures.instead("issueWarn", null, message.guildId));
       warned = result !== null;
       if (result?.autoBan === "failed") {
-        deps.logger?.("ERROR", "AD_PROTECTION", "Banul automat la limita de warn-uri a esuat", {
+        deps.logger("ERROR", "AD_PROTECTION", "Banul automat la limita de warn-uri a esuat", {
           guildId: message.guildId,
           authorId: message.authorId,
           limit: result.limit
@@ -157,7 +157,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
       if (result?.autoBan === "failed") banNote = tr` Limita de ${result.limit} warn-uri a fost atinsa, dar banul automat NU a putut fi aplicat; verificare manuala necesara.`;
       if (!warned) {
         await repository.markWarnFailed(message.guildId, message.authorId, attemptedAt).catch(failures.instead("repository.markWarnFailed", false, message.guildId));
-        deps.logger?.("ERROR", "AD_PROTECTION", "Warn-ul automat nu a putut fi emis", {
+        deps.logger("ERROR", "AD_PROTECTION", "Warn-ul automat nu a putut fi emis", {
           guildId: message.guildId,
           authorId: message.authorId
         });

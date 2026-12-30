@@ -8,8 +8,8 @@ import { msg, translated } from "../../shared/language/botLanguage.js";
 import { warning } from "../../shared/commandReply.js";
 
 interface WebhookBaselineTriggerDeps {
-  logger?: LoggerFunction;
-  captureWebhookBaseline?: (guildId: string) => Promise<boolean>;
+  logger: LoggerFunction;
+  captureWebhookBaseline: (guildId: string) => Promise<boolean>;
 }
 
 const CAPTURED = msg("Baseline-ul webhook a fost capturat pentru canalele serverului.");
@@ -26,6 +26,5 @@ export async function webhookBaselineNoteOnStart(
   deps: WebhookBaselineTriggerDeps
 ): Promise<string | null> {
   if (outcome.kind !== "toggled" || command !== "start" || subcommand !== "moderation-guard") return null;
-  if (!deps.captureWebhookBaseline) return null;
   return await deps.captureWebhookBaseline(guildId).catch(createFailureLog(deps.logger, "WEBHOOK_GUARD").instead("captureWebhookBaseline", false, guildId)) ? translated(CAPTURED) : warning(NOT_CAPTURED.join(""));
 }

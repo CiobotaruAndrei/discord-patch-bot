@@ -65,7 +65,7 @@ interface BackupInteractionDeps extends CommandReplies<InteractionPayload>, Guil
   GuildAuditLogModel: GuildAuditLogModelLike;
   GuildConfigBackupModel: ConfigBackupModelLike;
   OperationJournalModel: OperationJournalModelLike;
-  transactionRunner?: TransactionRunner;
+  transactionRunner: TransactionRunner;
   logger: LoggerFunction;
 }
 

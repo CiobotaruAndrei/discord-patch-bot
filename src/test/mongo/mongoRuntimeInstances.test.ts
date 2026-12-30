@@ -19,7 +19,7 @@ test("systemState: instantele buildFrom sunt independente (fara stare de modul p
   const b = fakeSystemModel();
   const instA = createSystemState({ SystemModel: a });
 
-  await instA.setOutboxPaused(true);
+  await instA.saveSystemTime("all", 1000);
 
   assert.equal(a.calls.length, 1, "instanta A scrie pe modelul A");
   assert.equal(b.calls.length, 0, "instanta B nu e afectata de A (nu impart runtimeContext global)");

@@ -28,6 +28,8 @@ async function runSecurity(input: SecurityInput) {
   const writes: unknown[] = [];
   const replies: string[] = [];
   const handler = securityModule.buildCommandHandler(moduleContext({
+    logger: () => undefined,
+    RaidIncidentModel: { findOne: () => ({ sort: () => ({ lean: async () => null }) }) },
     GuildModel: { updateOne: async (_filter: unknown, update: unknown) => { writes.push(update); return { matchedCount: 1, modifiedCount: 1 }; } },
     getGuildSettings: async () => input.settings ?? {},
     safeDefer: async () => undefined,
@@ -100,7 +102,7 @@ test("/purge-amount cere exact numarul indicat si spune cate mesaje au fost omis
 
 test("/start anti-raid cere baseline-ul structurii, iar alta protectie nu", async () => {
   const captured: string[] = [];
-  const deps = { captureRaidBaseline: async (guildId: string) => { captured.push(guildId); return true; }, errorDetail: String };
+  const deps = { logger: () => undefined, captureRaidBaseline: async (guildId: string) => { captured.push(guildId); return true; }, errorDetail: String };
   const started = { kind: "toggled", subcommand: "anti-raid", command: "start", degraded: null } as const;
   assert.equal(await captureBaselineOnStart(started, "start", "anti-raid", "g1", deps), true);
   assert.equal(await captureBaselineOnStart(started, "start", "ad-protection", "g1", deps), false);
@@ -123,6 +125,7 @@ function moderationHarness(state: Record<string, unknown> = {}, options: { failS
   };
   const model = { findOne: async () => { order.push("citire"); return state; }, findOneAndUpdate: save, updateOne: async (filter: unknown, update: unknown) => { await save(filter, update); return { matchedCount: 1, modifiedCount: 1 }; } };
   const handler = moderationModule.createModerationInteractionHandler(moduleContext({
+    logger: () => undefined,
     GuildModel: model,
     GuildModerationModel: model,
     ModerationCaseModel: moderationCaseStore(),

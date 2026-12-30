@@ -29,7 +29,7 @@ type NextInteractionHandler<I extends DiscordInteraction, G> = (interaction: I, 
 
 type CommandSnoozeGuardDeps = GuildSettingsReader & {
   MessageFlags: { Ephemeral: number };
-  logger?: LoggerFunction;
+  logger: LoggerFunction;
 };
 
 function isSnoozeEligibleInteraction(interaction: DiscordInteraction): boolean {
@@ -52,7 +52,7 @@ function createCommandSnoozeGuard(deps: CommandSnoozeGuardDeps) {
     const guildId = String(interaction.guild?.id || "");
     const commandPath = buildInteractionCommandPath(interaction);
     const guild = await deps.getGuildSettings(guildId).catch((err) => {
-      deps.logger?.("WARN", "COMMAND_SNOOZE", "Nu am putut citi starea de snooze", err);
+      deps.logger("WARN", "COMMAND_SNOOZE", "Nu am putut citi starea de snooze", err);
       return null;
     });
     const until = readCommandSnoozeUntil(guild?.commandSnoozes, commandPath);

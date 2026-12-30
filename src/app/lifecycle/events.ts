@@ -45,14 +45,14 @@ interface RegisterDiscordEventsDeps {
   crypto: CryptoLike;
   errorMessage: ErrorFormatter;
   errorDetail: ErrorFormatter;
-  startHousekeeping?: () => void;
+  startHousekeeping: () => void;
   scheduleNextCron?: () => void;
   startOutboxWorker?: () => void;
-  role?: BotRole;
-  moderationLifecycleRuntime?: ModerationLifecycleGatewayRuntime;
-  eventModules?: readonly GatewayEventModule[];
-  ingress?: IngressActivityTracker;
-  isShuttingDown?: () => boolean;
+  role: BotRole;
+  moderationLifecycleRuntime: ModerationLifecycleGatewayRuntime;
+  eventModules: readonly GatewayEventModule[];
+  ingress: IngressActivityTracker;
+  isShuttingDown: () => boolean;
 }
 
 interface MongoConnectionLike {
@@ -90,14 +90,12 @@ function registerDiscordEvents({
   ingress, isShuttingDown
 }: RegisterDiscordEventsDeps): void {
   const failures = createFailureLog(logger, "DISCORD");
-  const track = <T>(label: string, work: Promise<T>): Promise<T> => ingress ? ingress.track(label, work) : work;
-  const effectiveRole = role ?? "all";
-  const runsSchedulers = roleRunsSchedulers(effectiveRole);
-  const runsInteractions = roleRunsInteractions(effectiveRole);
+  const runsSchedulers = roleRunsSchedulers(role);
+  const runsInteractions = roleRunsInteractions(role);
 
   client.once("clientReady", async () => {
     const userTag = client.user?.tag || "unknown";
-    logger("INFO", "DISCORD", `Conectat ca ${userTag} (rol: ${effectiveRole})`);
+    logger("INFO", "DISCORD", `Conectat ca ${userTag} (rol: ${role})`);
     if (runsInteractions) {
       try {
         await commands.registerSlashCommands(String(env.DISCORD_TOKEN || ""), String(env.DISCORD_CLIENT_ID || ""));
@@ -105,24 +103,20 @@ function registerDiscordEvents({
         logger("ERROR", "DISCORD", "Esec inregistrare slash commands", errorMessage(err));
         adminAlert("slash:register-failed", "Slash commands nu au putut fi inregistrate", errorMessage(err)).catch(failures.instead("adminAlert", null));
       }
-      if (moderationLifecycleRuntime) {
-        try {
-          await moderationLifecycleRuntime.cleanupExpired();
-        } catch (err) {
-          metrics.security.runtimeErrored();
-          logger("ERROR", "MODERATION_LIFECYCLE", "Curatarea sanctiunilor expirate a esuat", errorDetail(err));
-          adminAlert("moderation:cleanup-failed", "Curatarea sanctiunilor expirate a esuat", errorMessage(err)).catch(failures.instead("adminAlert", null));
-        }
+      try {
+        await moderationLifecycleRuntime.cleanupExpired();
+      } catch (err) {
+        metrics.security.runtimeErrored();
+        logger("ERROR", "MODERATION_LIFECYCLE", "Curatarea sanctiunilor expirate a esuat", errorDetail(err));
+        adminAlert("moderation:cleanup-failed", "Curatarea sanctiunilor expirate a esuat", errorMessage(err)).catch(failures.instead("adminAlert", null));
       }
     }
-    if (isShuttingDown?.()) return;
-    if (startHousekeeping) {
-      try {
-        startHousekeeping();
-      } catch (err) {
-        logger("ERROR", "BOOT", "startHousekeeping a esuat in handler-ul ready", errorDetail(err));
-        adminAlert("boot:housekeeping", "Housekeeping nu a pornit", errorMessage(err)).catch(failures.instead("adminAlert", null));
-      }
+    if (isShuttingDown()) return;
+    try {
+      startHousekeeping();
+    } catch (err) {
+      logger("ERROR", "BOOT", "startHousekeeping a esuat in handler-ul ready", errorDetail(err));
+      adminAlert("boot:housekeeping", "Housekeeping nu a pornit", errorMessage(err)).catch(failures.instead("adminAlert", null));
     }
     if (runsSchedulers) {
       try {
@@ -143,8 +137,8 @@ function registerDiscordEvents({
   });
 
   if (runsInteractions) {
-    client.on("interactionCreate", (interaction) => track("interactionCreate", (async () => {
-      if (isShuttingDown?.() === true) {
+    client.on("interactionCreate", (interaction) => ingress.track("interactionCreate", (async () => {
+      if (isShuttingDown()) {
         await replyInteractionError(interaction, failures, SHUTTING_DOWN_MESSAGE);
         return;
       }
@@ -170,10 +164,10 @@ function registerDiscordEvents({
     })()));
 
     const onboarding = createGuildOnboarding({ logger, canSendEmbeds: commands.canSendEmbeds, errorMessage });
-    client.on("guildCreate", (guild: LifecycleDiscordGuild) => { track("guildCreate", onboarding.handleGuildCreate(guild)).catch(failures.instead("track", null, guild.id)); });
+    client.on("guildCreate", (guild: LifecycleDiscordGuild) => { ingress.track("guildCreate", onboarding.handleGuildCreate(guild)).catch(failures.instead("track", null, guild.id)); });
     client.on("guildAuditLogEntryCreate", (entry: unknown, guild: unknown) => deliverAuditEntry(guild, entry));
-    const context: GatewayEventContext = { guildEvents: createGuildEventFeed(client), messages: createIncomingMessageFeed(client), logger, adminAlert, security: metrics.security, errorMessage, errorDetail, track };
-    for (const module of eventModules ?? []) module.register(context);
+    const context: GatewayEventContext = { guildEvents: createGuildEventFeed(client), messages: createIncomingMessageFeed(client), logger, adminAlert, security: metrics.security, errorMessage, errorDetail, track: ingress.track };
+    for (const module of eventModules) module.register(context);
   }
 
   client.on("error", (err) => logger("ERROR", "DISCORD", "Eroare client Discord", errorMessage(err)));

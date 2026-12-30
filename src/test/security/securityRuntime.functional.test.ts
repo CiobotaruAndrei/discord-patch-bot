@@ -1,3 +1,4 @@
+import { inertRuntimeModels } from "../app/inertRuntimeModels.js";
 import { silentFailures } from "../silentFailures.js";
 import { inspectContent } from "./inProcessInspection.js";
 import { createMetrics } from "../../app/health/metrics.js";
@@ -55,6 +56,12 @@ test("un bot fara aprobare exacta este eliminat si auditat", async () => {
   const metrics = createMetrics();
   const recorders = createMetricRecorders(metrics);
   const runtime = createSecurityRuntime({
+    httpReq: async () => { throw new Error("inspection unavailable"); },
+    isRaidConfirmed: async () => false,
+    claimNewAccountAlert: async () => null,
+    sanctionContext: async () => null,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     inspectContent,
     getGuildSettings: async () => ({
       _id: "guild-1",
@@ -131,6 +138,12 @@ test("ownerul serverului poate adauga un bot direct, fara aprobare one-time (far
   const store = permissionRequestStore();
   const consumeCounter = { ...store, find(filter: Record<string, unknown>) { consumeAttempts += 1; return store.find(filter); } };
   const runtime = createSecurityRuntime({
+    httpReq: async () => { throw new Error("inspection unavailable"); },
+    isRaidConfirmed: async () => false,
+    claimNewAccountAlert: async () => null,
+    sanctionContext: async () => null,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     inspectContent,
     getGuildSettings: async () => ({
       _id: "guild-1",
@@ -197,6 +210,13 @@ test("un bot SUSPECT (nu periculos) produce tot 3 mesaje cu tag owner: admitere 
   const now = Date.parse("2026-07-16T12:00:00.000Z");
   const approvals = await approvedBotAdd("bot-1", "requester-1");
   const runtime = createSecurityRuntime({
+    httpReq: async () => { throw new Error("inspection unavailable"); },
+    isRaidConfirmed: async () => false,
+    claimNewAccountAlert: async () => null,
+    sanctionContext: async () => null,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
+    metrics: createMetricRecorders(createMetrics()).security,
     inspectContent,
     getGuildSettings: async () => ({
       _id: "guild-1",
@@ -261,6 +281,13 @@ test("Audit Log intarziat: solicitantul e gasit la reincercare, botul aprobat nu
   const now = Date.parse("2026-07-16T12:00:00.000Z");
   const approvals = await approvedBotAdd("bot-1", "requester-1");
   const runtime = createSecurityRuntime({
+    httpReq: async () => { throw new Error("inspection unavailable"); },
+    isRaidConfirmed: async () => false,
+    claimNewAccountAlert: async () => null,
+    sanctionContext: async () => null,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
+    metrics: createMetricRecorders(createMetrics()).security,
     inspectContent,
     getGuildSettings: async () => ({
       _id: "guild-1",
@@ -321,6 +348,13 @@ test("solicitant nedetectat dupa toate reincercarile Audit Log => botul e elimin
   let fetchCalls = 0;
   const now = Date.parse("2026-07-16T12:00:00.000Z");
   const runtime = createSecurityRuntime({
+    httpReq: async () => { throw new Error("inspection unavailable"); },
+    isRaidConfirmed: async () => false,
+    claimNewAccountAlert: async () => null,
+    sanctionContext: async () => null,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
+    metrics: createMetricRecorders(createMetrics()).security,
     inspectContent,
     getGuildSettings: async () => ({
       _id: "guild-1",
@@ -367,6 +401,12 @@ test("alerta de cont nou include toate campurile si e deduplicata persistent per
   const alerted = new Set<string>();
   const now = Date.parse("2026-07-18T12:00:00.000Z");
   const runtime = createSecurityRuntime({
+    httpReq: async () => { throw new Error("inspection unavailable"); },
+    isRaidConfirmed: async () => false,
+    sanctionContext: async () => null,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
+    metrics: createMetricRecorders(createMetrics()).security,
     inspectContent,
     getGuildSettings: async () => ({ _id: "guild-1", newAccountAlertsEnabled: true, newAccountAlertChannelId: "sec" }),
     client: { channels: { fetch: async () => ({ send: async (payload: { content?: string }) => { sent.push(payload); } }) } },
@@ -403,6 +443,12 @@ function threatRuntime(input: {
   reputationScan?: () => Promise<"malware" | "clean" | "unknown">;
 }) {
   return createSecurityRuntime({
+    isRaidConfirmed: async () => false,
+    claimNewAccountAlert: async () => null,
+    sanctionContext: async () => null,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
+    metrics: createMetricRecorders(createMetrics()).security,
     inspectContent,
     getGuildSettings: async () => ({
       _id: "guild-1",
@@ -544,6 +590,12 @@ test("wiring end-to-end: un motor de reputatie care raporteaza malware duce la v
   const sent: Array<{ content?: string }> = [];
   let deleted = 0;
   const runtime = createSecurityRuntime({
+    isRaidConfirmed: async () => false,
+    claimNewAccountAlert: async () => null,
+    sanctionContext: async () => null,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
+    metrics: createMetricRecorders(createMetrics()).security,
     inspectContent,
     getGuildSettings: async () => ({
       _id: "guild-1",
@@ -584,6 +636,12 @@ test("bot neaprobat care NU poate fi eliminat (ierarhie) => incident critic cu t
   const metrics = createMetrics();
   const recorders = createMetricRecorders(metrics);
   const runtime = createSecurityRuntime({
+    httpReq: async () => { throw new Error("inspection unavailable"); },
+    isRaidConfirmed: async () => false,
+    claimNewAccountAlert: async () => null,
+    sanctionContext: async () => null,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     inspectContent,
     getGuildSettings: async () => ({ _id: "guild-1", moderationGuardEnabled: true, permissionRequestChannelId: "security" }),
     client: { channels: { fetch: async () => ({ send: async (payload: { content?: string }) => { sent.push(payload); } }) } },
@@ -611,6 +669,12 @@ test("un bot monitorizat care posteaza continut CONFIRMAT periculos => incident 
   const audits: GuildAuditLogRecord[] = [];
   let deleted = 0;
   const runtime = createSecurityRuntime({
+    isRaidConfirmed: async () => false,
+    claimNewAccountAlert: async () => null,
+    sanctionContext: async () => null,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
+    metrics: createMetricRecorders(createMetrics()).security,
     inspectContent,
     getGuildSettings: async () => ({ _id: "guild-1", moderationGuardEnabled: true, permissionRequestChannelId: "security" }),
     client: { channels: { fetch: async () => ({ send: async (payload: { content?: string }) => { sent.push(payload); } }) } },
@@ -641,6 +705,12 @@ test("un bot monitorizat care posteaza continut NECONFIRMAT (risky-file) => aler
   const sent: Array<{ content?: string }> = [];
   let deleted = 0;
   const runtime = createSecurityRuntime({
+    isRaidConfirmed: async () => false,
+    claimNewAccountAlert: async () => null,
+    sanctionContext: async () => null,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
+    metrics: createMetricRecorders(createMetrics()).security,
     inspectContent,
     getGuildSettings: async () => ({ _id: "guild-1", moderationGuardEnabled: true, permissionRequestChannelId: "security" }),
     client: { channels: { fetch: async () => ({ send: async (payload: { content?: string }) => { sent.push(payload); } }) } },
@@ -668,6 +738,12 @@ test("threat protection inspecteaza mesajele boturilor si fara bot-add protectio
   const sent: Array<{ content?: string }> = [];
   let scans = 0;
   const runtime = createSecurityRuntime({
+    isRaidConfirmed: async () => false,
+    claimNewAccountAlert: async () => null,
+    sanctionContext: async () => null,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
+    metrics: createMetricRecorders(createMetrics()).security,
     inspectContent,
     getGuildSettings: async () => ({ _id: "guild-1", threatProtectionEnabled: true, threatAlertChannelId: "threat" }),
     client: { channels: { fetch: async channelId => ({ id: channelId, send: async (payload: { content?: string }) => { sent.push(payload); } }) } },
@@ -698,6 +774,11 @@ test("esecul stergerii nu blocheaza alerta si auditul amenintarii confirmate (au
   const metrics = createMetrics();
   const recorders = createMetricRecorders(metrics);
   const runtime = createSecurityRuntime({
+    isRaidConfirmed: async () => false,
+    claimNewAccountAlert: async () => null,
+    sanctionContext: async () => null,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     inspectContent,
     getGuildSettings: async () => ({ _id: "guild-1", threatProtectionEnabled: true, threatAlertChannelId: "security" }),
     client: { channels: { fetch: async () => ({ send: async (payload: { content?: string }) => { sent.push(payload); } }) } },
@@ -728,6 +809,12 @@ test("amenintarea confirmata este stearsa si auditata chiar daca lipseste canalu
     const audits: GuildAuditLogRecord[] = [];
     let deleted = 0;
     const runtime = createSecurityRuntime({
+      isRaidConfirmed: async () => false,
+      claimNewAccountAlert: async () => null,
+      sanctionContext: async () => null,
+      logger: () => undefined,
+      retrySanctionLater: async () => undefined,
+      metrics: createMetricRecorders(createMetrics()).security,
       inspectContent,
       getGuildSettings: async () => ({ _id: "guild-1", threatProtectionEnabled: true, threatAlertChannelId: "sters" }),
       client: { channels: { fetch: async () => null } },
@@ -757,6 +844,12 @@ test("alerta pentru o amenintare confirmata ajunge pe canal chiar daca baza de d
     let deleted = 0;
     const down = async () => { throw new Error("Mongo picat"); };
     const runtime = createSecurityRuntime({
+      isRaidConfirmed: async () => false,
+      claimNewAccountAlert: async () => null,
+      sanctionContext: async () => null,
+      logger: () => undefined,
+      retrySanctionLater: async () => undefined,
+      metrics: createMetricRecorders(createMetrics()).security,
       inspectContent,
       getGuildSettings: async () => ({ _id: "guild-1", threatProtectionEnabled: true, threatAlertChannelId: "alerte" }),
       client: { channels: { fetch: async () => ({ send: async (payload: { content?: string }) => { sent.push(payload); } }) } },
@@ -785,6 +878,13 @@ test("o alerta mai lunga decat un mesaj Discord ajunge intreaga, pe mai multe pa
   const sent: string[] = [];
   const hosts = Array.from({ length: 32 }, (_, index) => `https://${"subdomeniu-lung-".repeat(3)}${index}.example.net/x`);
   const runtime = createSecurityRuntime({
+    PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
+    isRaidConfirmed: async () => false,
+    claimNewAccountAlert: async () => null,
+    sanctionContext: async () => null,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
+    metrics: createMetricRecorders(createMetrics()).security,
     inspectContent,
     getGuildSettings: async () => ({ _id: "guild-1", threatProtectionEnabled: true, threatAlertChannelId: "alerte" }),
     client: { channels: { fetch: async () => ({
@@ -810,6 +910,12 @@ test("un site care nu poate fi verificat produce o singura alerta pe zi, iar aud
   let time = 1_000_000;
   let channelDown = true;
   const runtime = createSecurityRuntime({
+    isRaidConfirmed: async () => false,
+    claimNewAccountAlert: async () => null,
+    sanctionContext: async () => null,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
+    metrics: createMetricRecorders(createMetrics()).security,
     inspectContent,
     getGuildSettings: async () => ({ _id: "guild-1", threatProtectionEnabled: true, threatAlertChannelId: "security" }),
     client: { channels: { fetch: async () => ({ send: async (payload: { content?: string }) => {

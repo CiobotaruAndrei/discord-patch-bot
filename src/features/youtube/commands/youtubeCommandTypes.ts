@@ -41,7 +41,7 @@ export interface ChannelPermissions {
 
 export interface YouTubeInteractionDeps extends CommandReplies<InteractionPayload>, GuildSettingsReader {
   GuildModel: YouTubeConfigGuildModel;
-  OperationJournalModel?: OperationJournalModelLike;
+  OperationJournalModel: OperationJournalModelLike;
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "find">;
   resolveYouTubeChannel(input: string): Promise<ResolvedYouTubeChannel>;
   fetchYouTubeFeed(channel: ResolvedYouTubeChannel): Promise<YouTubeVideo[]>;
