@@ -22,7 +22,7 @@ test("eroarea unei surse se afiseaza in limba serverului in /sources-status", ()
   const embed = inLanguage("en", () => buildSourcesStatusEmbed(
     [{ key: "demo", name: "Demo" }],
     { fetchedAt: new Date(1_000), payload: [{ game: { key: "demo" }, latest: null, error: "Feed RSS gol pentru demo." }] },
-    [], null, new Date(2_000)
+    [], null, {}, new Date(2_000)
   ));
   assert.doesNotMatch(embed.description, /gol pentru/);
 });

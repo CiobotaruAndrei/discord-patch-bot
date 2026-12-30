@@ -1,8 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps } from "../youtubeServiceTestKit.js";
-import { videoPassesYouTubeFilters } from "../../features/youtube/youtubeSource.js";
-import type { YouTubeVideoMetadata } from "../../features/youtube/youtubeTypes.js";
+import type { YouTubeVideoMetadata } from "../../sources/youtube/youtubeTypes.js";
 import { noneQueued } from "../outboundChannelTestKit.js";
 
 const FILTERS = { excludeShorts: true, excludeLives: true, excludePremieres: true, minDurationSeconds: 61 };
@@ -25,7 +24,6 @@ function harness(pages: YouTubeVideoMetadata[], titleWords: string[] = []) {
     runConcurrent: sequentialRunConcurrent,
     fetchYouTubeFeed: async () => [video],
     fetchYouTubeVideoMetadata: async () => { metadataCalls++; return pages.shift() ?? { durationSeconds: 300, isShort: false, isLive: false, isPremiere: false }; },
-    videoPassesYouTubeFilters,
     loadSeenVideoIds: async () => seen,
     seedSeenVideos: async (_guildId, _channelId, videos) => { for (const item of videos) seen.add(item.videoId); },
     recordChannelSuccess: async () => undefined,

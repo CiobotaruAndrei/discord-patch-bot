@@ -2,14 +2,13 @@ import test from "node:test";
 import type { ConcurrentRunResult } from "../../shared/concurrencyPort.js";
 
 import assert from "node:assert/strict";
-import * as cheerio from "cheerio";
 
 import { createDlcNotificationService } from "../../features/dlc/dlcNotificationService.js";
 import type { DlcNotificationServiceDeps } from "../../features/dlc/dlcNotificationService.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { NotificationDiscordClient, OutboundSendMeta } from "../../features/notification-delivery/outboundChannel.js";
-import type { FetchGameDlcsOutcome } from "../../features/dlc/dlcSourceService.js";
+import type { FetchGameDlcsOutcome } from "../../sources/steam/steamDlcSource.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { noneQueued } from "../outboundChannelTestKit.js";
 
@@ -76,12 +75,11 @@ function makeHarness(opts?: {
     seedSeenDlcs: async (guildId, entries) => { seeded.push({ guildId, entries }); },
     disableDlcForChannelError: async (guildId): Promise<WriteCounts> => { disabled.push(guildId); return { matchedCount: 1 }; },
     transientErrorMessage: (err) => String(recordOf(err).message ?? err),
-    fetchGameDlcs: async (_deps, appId, currency) => {
+    fetchGameDlcs: async (appId, currency) => {
       fetched.push({ appId: String(appId), currency: String(currency) });
       return outcomes[String(appId)] ?? { status: "unavailable" };
     },
     fetchSteamPriceDetails: async () => null,
-    dlcSource: { httpReq: async () => ({ data: "" }), safeCheerioLoad: (html: unknown) => cheerio.load(String(html)), logger: () => undefined },
     DEFAULT_CURRENCY: "RON",
     MAX_DLCS_PER_CYCLE: 10,
     DLC_FETCH_CONCURRENCY: 2,
@@ -291,11 +289,6 @@ test("dlcNotificationService: un server cu dlcBaselineSeeded=true notifica primu
       dlcs: [{ dlcKey: "dlc-999", name: "First Expansion", price: "9.99 EUR", link: "https://store.steampowered.com/app/999" }]
     }),
     fetchSteamPriceDetails: async () => null,
-    dlcSource: {
-      httpReq: async () => ({ data: "" }),
-      safeCheerioLoad: () => { throw new Error("unused"); },
-      logger: () => undefined
-    },
     DEFAULT_CURRENCY: "USD",
     MAX_DLCS_PER_CYCLE: 10,
     DLC_FETCH_CONCURRENCY: 1,

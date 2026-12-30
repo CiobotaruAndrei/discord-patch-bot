@@ -6,7 +6,7 @@ import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "../notification-delivery/outboundChannel.js";
-import type { GameDlc, DlcSourceDeps, FetchGameDlcsOutcome } from "./dlcSourceService.js";
+import type { GameDlc, SteamDlcSource } from "../../sources/steam/steamDlcSource.js";
 import { getCurrencyConfig } from "../../shared/domain.js";
 import type { SteamAppDetailsSummary } from "../../sources/sourceApis.js";
 import { planDlcCandidates, buildDlcEmbed, collectBaselineDlcEntries, type DlcCandidate } from "./dlcNotificationPlanner.js";
@@ -54,9 +54,8 @@ export interface DlcNotificationServiceDeps {
   seedSeenDlcs: (guildId: string, entries: Array<{ gameKey: string; dlcKey: string }>) => Promise<void>;
   disableDlcForChannelError: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
   transientErrorMessage: (err: unknown) => string;
-  fetchGameDlcs: (deps: DlcSourceDeps, appId: string | number, country: string) => Promise<FetchGameDlcsOutcome>;
+  fetchGameDlcs: SteamDlcSource["fetchGameDlcs"];
   fetchSteamPriceDetails: (appId: string | number, currencyCode?: string) => Promise<SteamAppDetailsSummary | null>;
-  dlcSource: DlcSourceDeps;
   DEFAULT_CURRENCY: string;
   MAX_DLCS_PER_CYCLE: number;
   DLC_FETCH_CONCURRENCY: number;
@@ -82,7 +81,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     GuildModel, logger, runConcurrent, resolveOutboundChannel,
     canAnnounceDlc, loadSeenDlcs, seedSeenDlcs, disableDlcForChannelError,
     transientErrorMessage,
-    fetchGameDlcs, fetchSteamPriceDetails, dlcSource,
+    fetchGameDlcs, fetchSteamPriceDetails,
     DEFAULT_CURRENCY, MAX_DLCS_PER_CYCLE, DLC_FETCH_CONCURRENCY,
     GUILD_PROCESS_CONCURRENCY
   } = deps;
@@ -101,7 +100,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     const country = getCurrencyConfig(DEFAULT_CURRENCY).cc;
     await runConcurrent(fetchable, Math.max(1, DLC_FETCH_CONCURRENCY), async (game) => {
       if (options?.shouldAbort?.()) return;
-      const outcome = await fetchGameDlcs(dlcSource, String(game.appId), country);
+      const outcome = await fetchGameDlcs(String(game.appId), country);
       if (outcome.status === "ok") {
         confirmedKeys.add(String(game.key));
         if (outcome.dlcs.length) dlcsByGame.set(String(game.key), outcome.dlcs);

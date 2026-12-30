@@ -33,7 +33,7 @@ export const inertModel = {
 };
 
 type ModelKey = Extract<keyof GatewayMongoContext | keyof SchedulerMongoContext, `${string}Model`>;
-type InertModels = Pick<GatewayMongoContext & SchedulerMongoContext, ModelKey | "departedGuildStore" | "operatorActivity" | "loadSourceHealth" | "sendOperatorReport" | "raidIntervention" | "getGuildSettings">;
+type InertModels = Pick<GatewayMongoContext & SchedulerMongoContext, ModelKey | "departedGuildStore" | "operatorActivity" | "loadSourceHealth" | "loadSourceActivity" | "sendOperatorReport" | "raidIntervention" | "getGuildSettings">;
 
 export function inertRuntimeModels(): InertModels {
   return {
@@ -54,6 +54,7 @@ export function inertRuntimeModels(): InertModels {
       releaseReport: async () => undefined
     },
     loadSourceHealth: async () => [],
+    loadSourceActivity: async () => ({}),
     sendOperatorReport: async () => undefined,
     raidIntervention: createRaidInterventionSeam(silentFailures),
     GuildModel: inertModel,

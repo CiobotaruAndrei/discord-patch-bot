@@ -48,6 +48,8 @@ type MongoRuntimeContext = {
   loadFetchSnapshot: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
   loadDealsFetchSnapshots: () => Promise<Array<{ currency: string; payload: unknown; fetchedAt: Date }>>;
   loadSourceHealth: () => Promise<import("../../sources/sourceHealth.js").SourceHealthDoc[]>;
+  saveSourceAnswer: (answer: import("../../sources/sourceActivity.js").SourceAnswer) => Promise<void>;
+  loadSourceActivity: () => Promise<import("../../sources/sourceActivity.js").SourceActivities>;
   departedGuildStore: DepartedGuildStore;
   operatorActivity: OperatorActivityStore;
   acquireDbLock: (jobName: string, ttlMs?: number) => Promise<string | null>;
@@ -130,6 +132,8 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     saveFetchSnapshot: context.saveFetchSnapshot,
     loadFetchSnapshot: context.loadFetchSnapshot,
     loadSourceHealth: context.loadSourceHealth,
+    saveSourceAnswer: context.saveSourceAnswer,
+    loadSourceActivity: context.loadSourceActivity,
     loadDealsFetchSnapshots: context.loadDealsFetchSnapshots,
     departedGuildStore: context.departedGuildStore,
     operatorActivity: context.operatorActivity,

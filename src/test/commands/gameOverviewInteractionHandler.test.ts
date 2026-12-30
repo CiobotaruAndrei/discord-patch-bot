@@ -30,8 +30,7 @@ test("game overview pastreaza rezultatele utile cand sursele independente esueaz
     getGuildSettings: async () => ({ _id: "guild-1", enabledGames: ["cs2"], currency: "EUR" }),
     getCurrencyConfig: () => ({ cc: "RO" }),
     formatPrice: (value: PriceValue) => String(value),
-    httpReq: async () => { throw new Error("store offline"); },
-    safeCheerioLoad: () => { throw new Error("nu trebuie apelat"); },
+    fetchGameDlcs: async () => ({ status: "unavailable" }),
     DEFAULT_CURRENCY: "EUR",
     MessageFlags: { Ephemeral: 64 }
   });
@@ -82,8 +81,7 @@ test("game overview foloseste istoricul de preturi pentru Deal score cand exista
     getGuildSettings: async () => ({ _id: "guild-1", enabledGames: ["cs2"], currency: "EUR" }),
     getCurrencyConfig: () => ({ cc: "RO" }),
     formatPrice: (value: PriceValue) => `${value} EUR`,
-    httpReq: async () => ({ data: "" }),
-    safeCheerioLoad: () => { throw new Error("fara html"); },
+    fetchGameDlcs: async () => ({ status: "parse-error" }),
     DEFAULT_CURRENCY: "EUR",
     MessageFlags: { Ephemeral: 64 }
   });
@@ -131,8 +129,7 @@ test("game overview alege aceeasi oferta ca /deal-score cand istoricul schimba c
     fetchSteamCurrentPlayers: async () => ({ playerCount: 1, success: true }),
     fetchGameStatusSummary: async () => ({ state: "online", label: "Online", detail: "OK", checkedAt: at(1), statusUrl: "" }),
     getCurrencyConfig: () => ({ cc: "RO" }),
-    httpReq: async () => ({ data: "" }),
-    safeCheerioLoad: () => { throw new Error("fara html"); }
+    fetchGameDlcs: async () => ({ status: "parse-error" })
   }).handle({ ...interaction, commandName: "game" }, [game]);
 
   assert.match(String(valueAt(edits[0], "embeds", 0, "description")), /Magazin: \*\*GOG\*\*/);

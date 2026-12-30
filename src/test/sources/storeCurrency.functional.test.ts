@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { unobservedSource } from "./unobservedSource.js";
 import attachDeals from "../../sources/deals/index.js";
 import { convertAmount, createExchangeRates, parseEuroRates } from "../../sources/exchangeRates.js";
 import { decodePendingDiscountSnapshot } from "../../sources/fetchSnapshotDecoding.js";
@@ -25,6 +26,7 @@ function createSource(responses: Record<string, unknown>) {
     },
     withInflightTimeout: promise => promise,
     extractOfferEndFromHtml: () => null,
+    observeSource: unobservedSource,
     STEAM_REVIEW_BATCH_SIZE: 5,
     STEAM_REVIEW_BATCH_DELAY_MS: 0,
     ENRICHED_DEAL_CACHE_TTL_MS: 60_000,
@@ -53,6 +55,7 @@ test("cursurile se reincarca dupa 12 ore, iar un esec pastreaza ultimul curs cel
   let requests = 0;
   let healthy = true;
   const exchange = createExchangeRates({
+    observeSource: unobservedSource,
     httpReq: async () => {
       requests++;
       if (!healthy) throw new Error("BCE indisponibil");

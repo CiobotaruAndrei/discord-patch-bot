@@ -29,7 +29,6 @@ function harness(routes: string[]) {
       if (state.metadataFails) throw new Error("pagina indisponibila");
       return metadata;
     },
-    videoPassesYouTubeFilters: () => true,
     loadSeenVideoIds: async () => seen,
     seedSeenVideos: async (_guildId, _channelId, videos) => { for (const { videoId } of videos) seen.add(videoId); },
     recordChannelSuccess: async () => undefined,

@@ -1,7 +1,7 @@
 "use strict";
 
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { YouTubeVideo } from "./youtubeTypes.js";
+import type { YouTubeVideo } from "../../sources/youtube/youtubeTypes.js";
 
 export interface FeedResult {
   videos: YouTubeVideo[];

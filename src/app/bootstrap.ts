@@ -78,6 +78,7 @@ function buildAppRuntime(role: BotRole): AppRuntime {
       loadFetchSnapshot: snapshots.loadFetchSnapshot,
       loadDealsFetchSnapshots: snapshots.loadDealsFetchSnapshots,
       loadSourceHealth: snapshots.loadSourceHealth,
+      loadSourceActivity: snapshots.loadSourceActivity,
       getOutboxPaused,
       ...repositories
     },

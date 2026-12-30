@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { unobservedSource } from "./unobservedSource.js";
 import * as cheerio from "cheerio";
 
 import { createSteamUpdates } from "../../sources/updates/steamUpdates.js";
@@ -88,7 +89,8 @@ function makeDealsContext(httpReq: HttpReq) {
     STEAM_SPECIALS_LIMIT: 10,
     EPIC_SPECIALS_LIMIT: 10,
     GOG_SPECIALS_LIMIT: 10,
-    MAX_DEALS: 10
+    MAX_DEALS: 10,
+    observeSource: unobservedSource
   };
   return attachDeals.createDeals(context);
 }

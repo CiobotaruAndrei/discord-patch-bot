@@ -1,5 +1,7 @@
 # Changelog
 
+- **`/sources status` arata toate sursele.** Lipseau YouTube, DLC-urile, recenziile, jucatorii si cursul valutar, deci o cadere a lor nu se vedea. Acum apare cand au raspuns ultima data si de ce a esuat ultima cerere; cele care nu mai raspund apar si in raportul saptamanal al operatorului.
+- **YouTube si DLC-urile stau langa celelalte surse** (`sources/youtube/`, `sources/steam/`). Comenzile si notificarile primesc functiile gata facute, nu clientul HTTP.
 - **O singura memorie temporara pentru raspunsurile magazinelor.** Sase locuri aveau fiecare varianta lor de durata, limita si stergere; acum folosesc `shared/expiringMemory.ts`, iar cererile identice pornite deodata trec prin `shared/sharedRequests.ts`. Citirea reducerilor „din memorie sau de pe site” era scrisa de patru ori si e acum in `cachedDeals.ts`.
 - **Doua oferte identice cerute deodata isi pastreaza fiecare pretul.** A doua primea pretul primei.
 - **Un singur loc pentru apelurile catre Rust** (`native/nativeCalls.ts`), cu aceeasi numarare a esecurilor. Fisierele din `native/` au nume dupa rol, fara „fuzzy”, iar o adresa care nu poate fi analizata nu mai opreste verificarea celorlalte din acelasi mesaj.

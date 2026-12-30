@@ -5,7 +5,6 @@ import type { SeenServices } from "../seen-items/seenRuntimeFactory.js";
 
 import { transientErrorMessage } from "../notification-delivery/outboundChannel.js";
 import { createDlcNotificationService, type DlcNotificationServiceDeps } from "./dlcNotificationService.js";
-import { fetchGameDlcs, type DlcSourceDeps } from "./dlcSourceService.js";
 
 const MAX_DLCS_PER_CYCLE = 10;
 const DLC_FETCH_CONCURRENCY = 3;
@@ -15,11 +14,11 @@ type ExternalDeps =
   | "logger"
   | "runConcurrent"
   | "fetchSteamPriceDetails"
+  | "fetchGameDlcs"
   | "DEFAULT_CURRENCY"
   | "GUILD_PROCESS_CONCURRENCY";
 
-export type DlcNotificationRuntimeDeps = Pick<DlcNotificationServiceDeps, ExternalDeps>
-  & Pick<DlcSourceDeps, "httpReq" | "safeCheerioLoad">;
+export type DlcNotificationRuntimeDeps = Pick<DlcNotificationServiceDeps, ExternalDeps>;
 
 export function createDlcNotificationRuntime(
   deps: DlcNotificationRuntimeDeps,
@@ -28,7 +27,7 @@ export function createDlcNotificationRuntime(
 ) {
   const {
     GuildModel, logger, runConcurrent, DEFAULT_CURRENCY,
-    GUILD_PROCESS_CONCURRENCY, httpReq, safeCheerioLoad
+    GUILD_PROCESS_CONCURRENCY
   } = deps;
   const { canAnnounceDlc, loadSeenDlcs, seedSeenDlcs, disableDlcForChannelError } = seenRepository;
 
@@ -42,9 +41,8 @@ export function createDlcNotificationRuntime(
     seedSeenDlcs,
     disableDlcForChannelError,
     transientErrorMessage,
-    fetchGameDlcs,
+    fetchGameDlcs: deps.fetchGameDlcs,
     fetchSteamPriceDetails: deps.fetchSteamPriceDetails,
-    dlcSource: { httpReq, safeCheerioLoad, logger },
     DEFAULT_CURRENCY,
     MAX_DLCS_PER_CYCLE,
     DLC_FETCH_CONCURRENCY,

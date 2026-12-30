@@ -1,8 +1,8 @@
 import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { YouTubeChannelSubscription, YouTubeFilters } from "../guild-config/youtubeSettingsTypes.js";
-import type { YouTubeVideo, YouTubeVideoMetadata } from "./youtubeTypes.js";
+import type { YouTubeChannelSubscription } from "../guild-config/youtubeSettingsTypes.js";
+import type { YouTubeVideo, YouTubeVideoMetadata } from "../../sources/youtube/youtubeTypes.js";
 import type {
   NotificationDiscordClient,
   ResolveOutboundChannelResult
@@ -30,7 +30,6 @@ export interface YouTubeNotificationServiceDeps {
   ): Promise<{ processed: number; errors: Array<{ error: unknown }> }>;
   fetchYouTubeFeed(channel: { channelId: string; channelName: string }): Promise<YouTubeVideo[]>;
   fetchYouTubeVideoMetadata(video: YouTubeVideo): Promise<YouTubeVideoMetadata>;
-  videoPassesYouTubeFilters(metadata: YouTubeVideoMetadata, filters?: YouTubeFilters | null): boolean;
   loadSeenVideoIds(guildId: string, channelId: string, videoIds: readonly string[]): Promise<ReadonlySet<string>>;
   seedSeenVideos(guildId: string, channelId: string, videos: readonly Pick<YouTubeVideo, "videoId">[]): Promise<void>;
   recordChannelSuccess(guildId: string, channel: YouTubeChannelSubscription, newestVideoId: string): Promise<void>;
@@ -57,7 +56,6 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
     runConcurrent,
     fetchYouTubeFeed,
     fetchYouTubeVideoMetadata,
-    videoPassesYouTubeFilters,
     loadSeenVideoIds,
     seedSeenVideos,
     recordChannelSuccess,
@@ -74,7 +72,7 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
 
   const feedLoader = createYouTubeFeedLoader({ runConcurrent, fetchYouTubeFeed, transientErrorMessage, fetchConcurrency: FETCH_CONCURRENCY });
   const metadataResolver = createYouTubeMetadataResolver({ fetchYouTubeVideoMetadata });
-  const filterEngine = createYouTubeFilterEngine({ fetchYouTubeVideoMetadata, videoPassesYouTubeFilters });
+  const filterEngine = createYouTubeFilterEngine({ fetchYouTubeVideoMetadata });
   const deliveryExecutor = createYouTubeDeliveryExecutor({
     logger, resolveOutboundChannel, disableNotificationsForChannelError, removeRouteForChannelError, batchDelayMs, now
   });

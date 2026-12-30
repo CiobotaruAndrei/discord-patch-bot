@@ -11,6 +11,7 @@ import type {
 } from "../../command-routing/discordInteractionPorts.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import type { GameConfig } from "../../../config/configTypes.js";
+import type { SourceActivities } from "../../../sources/sourceActivity.js";
 import { summarizeSourceHealth, type SourceHealthDoc } from "../../../sources/sourceHealth.js";
 import {
   buildSourcesStatusEmbed,
@@ -36,28 +37,30 @@ interface SourcesStatusDeps {
   loadFetchSnapshot: (id: string) => Promise<LoadedFetchSnapshot | null>;
   loadDealsFetchSnapshots: () => Promise<LoadedDealsFetchSnapshot[]>;
   loadSourceHealth?: () => Promise<SourceHealthDoc[]>;
+  loadSourceActivity: () => Promise<SourceActivities>;
   MessageFlags: { Ephemeral: number };
 }
 
 type SourcesStatusContext = SourcesStatusDeps;
 
 function createSourcesStatusHandler(deps: SourcesStatusDeps) {
-  const { enforceCooldown, startCommandLog, safeDefer, safeEdit, loadFetchSnapshot, loadDealsFetchSnapshots, loadSourceHealth } = deps;
+  const { enforceCooldown, startCommandLog, safeDefer, safeEdit, loadFetchSnapshot, loadDealsFetchSnapshots, loadSourceHealth, loadSourceActivity } = deps;
 
   async function handleSourcesStatus(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     if (!(await enforceCooldown(interaction, "sources"))) return undefined;
     const endLog = startCommandLog(interaction, "sources:status");
     await safeDefer(interaction, true);
-    const [updatesSnapshot, dealSnapshots, healthDocs] = await Promise.all([
+    const [updatesSnapshot, dealSnapshots, healthDocs, activities] = await Promise.all([
       loadFetchSnapshot("updates"),
       loadDealsFetchSnapshots(),
-      loadSourceHealth ? loadSourceHealth() : Promise.resolve([])
+      loadSourceHealth ? loadSourceHealth() : Promise.resolve([]),
+      loadSourceActivity()
     ]).catch((error: unknown) => {
       endLog("error", { errorMsg: errorMessage(error) });
       throw commandFailure(error, tr`Starea surselor nu a putut fi citita acum. Incearca din nou peste cateva minute.`);
     });
     const healthSummary = loadSourceHealth ? summarizeSourceHealth(healthDocs) : null;
-    const embed = buildSourcesStatusEmbed(games, updatesSnapshot, dealSnapshots, healthSummary);
+    const embed = buildSourcesStatusEmbed(games, updatesSnapshot, dealSnapshots, healthSummary, activities);
     endLog("ok", { dealSnapshots: dealSnapshots.length, unhealthySources: healthSummary ? healthSummary.total - healthSummary.healthy : 0 });
     return safeEdit(interaction, { embeds: [embed] });
   }
@@ -79,6 +82,7 @@ function buildSourcesStatusCommandHandler(target: SourcesStatusContext) {
     loadFetchSnapshot: target.loadFetchSnapshot,
     loadDealsFetchSnapshots: target.loadDealsFetchSnapshots,
     loadSourceHealth: target.loadSourceHealth,
+    loadSourceActivity: target.loadSourceActivity,
     MessageFlags: target.MessageFlags
   });
   const command: CommandHandler<DiscordInteraction> = {
@@ -98,6 +102,7 @@ export const SOURCE_STATUS_HANDLER_KEYS = [
   "enforceCooldown",
   "loadDealsFetchSnapshots",
   "loadFetchSnapshot",
+  "loadSourceActivity",
   "loadSourceHealth",
   "logger",
   "safeDefer",

@@ -31,6 +31,7 @@ test("buildSourcesStatusEmbed afiseaza store-uri, feed-uri si vechimea ultimului
       }
     ],
     null,
+    {},
     now
   );
 
@@ -51,7 +52,7 @@ test("buildSourcesStatusEmbed randeaza sumarul de sanatate al surselor si listea
     { key: "fortnite", fails: 5, cooldownUntil: new Date("2026-06-23T15:10:00.000Z"), schemaDriftFails: 0 },
     { key: "minecraft", fails: 0, cooldownUntil: null, schemaDriftFails: 4 }
   ], now);
-  const embed = buildSourcesStatusEmbed([{ key: "cs2", name: "CS2" }], null, [], health, now);
+  const embed = buildSourcesStatusEmbed([{ key: "cs2", name: "CS2" }], null, [], health, {}, now);
   assert.match(embed.description, /Sanatate surse \(circuit breaker\): 1\/4 sanatoase, 1 degradate, 1 in cooldown, 1 schema-drift/);
   assert.match(embed.description, /dota \(degradata\)/);
   assert.match(embed.description, /fortnite \(in cooldown\)/);
@@ -89,6 +90,7 @@ test("/sources status incarca snapshot-urile si raspunde ephemeral", async () =>
     },
     loadFetchSnapshot: async () => ({ payload: [], fetchedAt: new Date() }),
     loadDealsFetchSnapshots: async () => [],
+    loadSourceActivity: async () => ({}),
     MessageFlags: { Ephemeral: 64 }
   });
 
@@ -117,6 +119,7 @@ test("/sources status spune ca starea nu a putut fi citita, nu ca lipsesc datele
     safeEdit: async () => assert.fail("nu exista date de aratat"),
     loadFetchSnapshot: async () => null,
     loadDealsFetchSnapshots: async () => [],
+    loadSourceActivity: async () => ({}),
     loadSourceHealth: async () => { throw new Error("baza de date nu raspunde"); },
     MessageFlags: { Ephemeral: 64 }
   });
@@ -149,6 +152,7 @@ test("/sources status nu prezinta un joc neurmarit drept sursa cu probleme", () 
     { fetchedAt: now, payload: [{ game: { key: "cs2" }, latest: { id: "u1" }, error: null }] },
     [{ currency: "USD", fetchedAt: now, payload: [{ store: "Steam" }, { store: "Epic Games" }, { store: "GOG" }] }],
     null,
+    {},
     now
   );
   assert.match(embed.description, /Update feed Dota 2: neverificata \(niciun server abonat nu urmareste jocul\)/);
@@ -164,7 +168,7 @@ test("buildSourcesStatusEmbed arata toate jocurile si se scurteaza numai la limi
   const long = buildSourcesStatusEmbed(games(300, "Joc cu nume lung "), null, []);
   assert.ok(long.description.length <= 4096, "descrierea unui embed Discord are cel mult 4096 de caractere");
   const shown = long.description.match(/Update feed/g)?.length ?? 0;
-  assert.match(long.description, new RegExp(`inca ${303 - 3 - shown} surse care nu incap`));
+  assert.match(long.description, new RegExp(`inca ${308 - 8 - shown} surse care nu incap`));
 });
 
 test("/sources status arata cand un magazin a raspuns numai partial", () => {
@@ -172,4 +176,24 @@ test("/sources status arata cand un magazin a raspuns numai partial", () => {
   const epicLine = (payload: object[]) => buildSourcesStatusEmbed([], null, [{ currency: "USD", fetchedAt, payload }]).description.split("\n")[1];
   assert.equal(epicLine([{ store: "Epic Games", partialStoreFeed: true }]), "Epic: OK (date partiale: magazinul a raspuns incomplet)");
   assert.equal(epicLine([{ store: "Epic Games" }]), "Epic: OK");
+});
+
+test("/sources status arata ultimul raspuns de la YouTube, DLC-uri, recenzii, jucatori si cursul valutar", () => {
+  const now = new Date("2026-12-30T12:00:00.000Z");
+  const minutesAgo = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
+  const embed = buildSourcesStatusEmbed([], { fetchedAt: now, payload: [] }, [{ currency: "USD", fetchedAt: now, payload: [{ store: "Steam" }, { store: "Epic Games" }, { store: "GOG" }] }], null, {
+    youtube: { lastAnsweredAt: minutesAgo(90), lastFailedAt: minutesAgo(1), lastFailure: "Request failed with status code 503" },
+    "steam-dlc": { lastAnsweredAt: minutesAgo(10), lastFailedAt: null, lastFailure: "" },
+    "steam-reviews": { lastAnsweredAt: minutesAgo(5), lastFailedAt: minutesAgo(1), lastFailure: "timeout" },
+    "steam-players": { lastAnsweredAt: null, lastFailedAt: minutesAgo(1), lastFailure: "timeout" }
+  }, now);
+  const shown = (minutes: number) => `<t:${minutesAgo(minutes).getTime() / 1000}:R>`;
+  assert.deepEqual(embed.description.split("\n").slice(3, 8), [
+    `YouTube: eroare (ultimul raspuns ${shown(90)}, ultima cerere a esuat: Request failed with status code 503)`,
+    `DLC-uri Steam: OK (ultimul raspuns ${shown(10)})`,
+    `Recenzii Steam: OK (ultimul raspuns ${shown(5)}, ultima cerere a esuat: timeout)`,
+    "Jucatori Steam: eroare (nu a raspuns niciodata, ultima cerere a esuat: timeout)",
+    "Curs valutar: neverificata (nu a fost intrebata inca)"
+  ]);
+  assert.equal(embed.color, 0xe67e22);
 });

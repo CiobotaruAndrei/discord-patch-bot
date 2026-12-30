@@ -1,6 +1,6 @@
 "use strict";
 
-import type { YouTubeVideo, YouTubeVideoMetadata } from "./youtubeTypes.js";
+import type { YouTubeVideo, YouTubeVideoMetadata } from "../../sources/youtube/youtubeTypes.js";
 
 export type MetadataResolver = (video: YouTubeVideo) => Promise<YouTubeVideoMetadata>;
 

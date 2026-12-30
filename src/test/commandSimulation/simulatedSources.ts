@@ -1,3 +1,5 @@
+import { createSteamDlcSource } from "../../sources/steam/steamDlcSource.js";
+import { createYouTubeSource } from "../../sources/youtube/youtubeSource.js";
 import type { SourceRegistryApi } from "../../sources/sourceRegistryFactory.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { FetchResult, NormalizedUpdate, ValidatedDealInfo } from "../../sources/sourceTypes.js";
@@ -51,6 +53,11 @@ function dealsIn(currency: string, text: string, count: number): ValidatedDealIn
 export const OUTAGE = "simulated outage";
 export type SourceCondition = "working" | "long-texts" | "down" | "live";
 
+export function pageSourcesOver(httpReq: SourceRegistryApi["httpReq"], { safeCheerioLoad }: Pick<SourceRegistryApi, "safeCheerioLoad">) {
+  const pages = { httpReq, safeCheerioLoad };
+  return { httpReq, ...createYouTubeSource(pages), ...createSteamDlcSource({ ...pages, logger: () => undefined }) };
+}
+
 async function sourceIsDown(): Promise<never> {
   throw new Error(OUTAGE);
 }
@@ -61,6 +68,7 @@ function stoppedSources(real: SourceRegistryApi): SourceRegistryApi {
     ...real,
     fetchGameUpdate: sourceIsDown, fetchDeals: sourceIsDown, fetchSteamReviewData: sourceIsDown, fetchSteamAppPrices: sourceIsDown,
     findSteamGame: sourceIsDown, fetchSteamCurrentPlayers: sourceIsDown, fetchSteamLatestUpdateSize: sourceIsDown,
+    fetchGameDlcs: sourceIsDown, resolveYouTubeChannel: sourceIsDown, fetchYouTubeFeed: sourceIsDown, fetchYouTubeVideoMetadata: sourceIsDown,
     fetchSteamPriceDetails: sourceIsDown, extractSteamOfferEndDate: sourceIsDown, httpReq: sourceIsDown, fetchWithProxy: sourceIsDown,
     executeFetchWithCircuitBreaker: async game => failed(game),
     getLatestForAllGames: async games => games.map(failed),
@@ -100,7 +108,7 @@ export function createSimulatedSources(real: SourceRegistryApi, condition: Sourc
       };
     },
     extractSteamOfferEndDate: async () => null,
-    httpReq: async (_method, url) => ({ data: /youtube/.test(url) ? YOUTUBE_FEED : dlcPage(url, text) }),
+    ...pageSourcesOver(async (_method, url) => ({ data: /youtube/.test(url) ? YOUTUBE_FEED : dlcPage(url, text) }), real),
     fetchWithProxy: sourceIsDown
   };
 }

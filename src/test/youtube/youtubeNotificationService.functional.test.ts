@@ -30,7 +30,6 @@ test("YouTube cron descarca un feed comun o singura data si livreaza per guild c
       isLive: false,
       isPremiere: false
     }),
-    videoPassesYouTubeFilters: () => true,
     loadSeenVideoIds: async () => new Set(),
     seedSeenVideos: async (guildId, _channelId, videos) => { marked.push(...videos.map(item => `${guildId}:${item.videoId}`)); },
     recordChannelSuccess: async () => undefined,
@@ -76,7 +75,6 @@ test("YouTube cron descarca metadata HTML a unui videoclip o singura data per ci
       metadataCalls++;
       return { durationSeconds: 120, isShort: false, isLive: false, isPremiere: false };
     },
-    videoPassesYouTubeFilters: () => true,
     loadSeenVideoIds: async () => new Set(),
     seedSeenVideos: async () => undefined,
     recordChannelSuccess: async () => undefined,
@@ -117,7 +115,6 @@ test("YouTube cron marcheaza videoclipurile vazute fara livrare cand notificaril
       isLive: false,
       isPremiere: false
     }),
-    videoPassesYouTubeFilters: () => true,
     loadSeenVideoIds: async () => new Set(),
     seedSeenVideos: async (_guildId, _channelId, videos) => { marked += videos.length; },
     recordChannelSuccess: async () => undefined,
@@ -151,7 +148,6 @@ test("YouTube cron nu trimite si nu marcheaza daca pierde lock-ul inainte de liv
       isLive: false,
       isPremiere: false
     }),
-    videoPassesYouTubeFilters: () => true,
     loadSeenVideoIds: async () => new Set(),
     seedSeenVideos: async (_guildId, _channelId, videos) => { marked.push(...videos.map(item => item.videoId)); },
     recordChannelSuccess: async () => undefined,
@@ -196,7 +192,6 @@ test("YouTube cron nu marcheaza un videoclip livrat doar pe o parte din rute, ca
     runConcurrent: sequentialRunConcurrent,
     fetchYouTubeFeed: async () => [video],
     fetchYouTubeVideoMetadata: async () => ({ durationSeconds: 120, isShort: false, isLive: false, isPremiere: false }),
-    videoPassesYouTubeFilters: () => true,
     loadSeenVideoIds: async () => new Set(),
     seedSeenVideos: async (_guildId, _channelId, videos) => { marked.push(...videos.map(item => item.videoId)); },
     recordChannelSuccess: async () => undefined,
@@ -260,7 +255,6 @@ test("YouTube cron imparte embed-urile si dupa bugetul Discord de caractere", as
       isLive: false,
       isPremiere: false
     }),
-    videoPassesYouTubeFilters: () => true,
     loadSeenVideoIds: async () => new Set(),
     seedSeenVideos: async () => undefined,
     recordChannelSuccess: async () => undefined,
@@ -320,7 +314,6 @@ test("YouTube cron pastreaza videoclipurile recente nevazute pana la prima activ
       isLive: false,
       isPremiere: false
     }),
-    videoPassesYouTubeFilters: () => true,
     loadSeenVideoIds: async () => new Set(),
     seedSeenVideos: async (_guildId, _channelId, videos) => { marked += videos.length; },
     recordChannelSuccess: async () => undefined,
@@ -352,7 +345,6 @@ test("YouTube cron foloseste exclusiv rutele speciale si sablonul personalizat",
       isLive: false,
       isPremiere: false
     }),
-    videoPassesYouTubeFilters: () => true,
     loadSeenVideoIds: async () => new Set(),
     seedSeenVideos: async () => undefined,
     recordChannelSuccess: async () => undefined,
@@ -411,7 +403,6 @@ test("YouTube cron aplica filtrul inclusiv de titlu", async () => {
       isLive: false,
       isPremiere: false
     }),
-    videoPassesYouTubeFilters: () => true,
     loadSeenVideoIds: async () => new Set(),
     seedSeenVideos: async () => undefined,
     recordChannelSuccess: async () => undefined,
@@ -453,7 +444,6 @@ test("YouTube cron: nu marcheaza si nu descarca metadata pentru un canal recent 
     runConcurrent: sequentialRunConcurrent,
     fetchYouTubeFeed: async () => [video],
     fetchYouTubeVideoMetadata: async () => { metadataCalls++; return { durationSeconds: 120, isShort: false, isLive: false, isPremiere: false }; },
-    videoPassesYouTubeFilters: () => true,
     loadSeenVideoIds: async () => new Set(),
     seedSeenVideos: async (_guildId, _channelId, videos) => { marked += videos.length; },
     recordChannelSuccess: async () => undefined,

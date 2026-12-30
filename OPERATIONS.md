@@ -679,4 +679,6 @@ e tranzactional — pentru acel caz exista recovery-verify. O tranzactie ar cere
 
 ## Sanatatea surselor (`/sources status`)
 
+Pentru YouTube, DLC-uri, recenzii, jucatori si cursul valutar se vede ultimul raspuns si, daca e cazul, motivul ultimului esec. `neverificata` inseamna ca sursa nu a fost intrebata inca, de exemplu fiindca niciun server nu foloseste modulul. `eroare` apare cand sursa nu a mai raspuns de peste 30 de minute; la o singura cerere esuata starea ramane OK, cu motivul alaturi. Sursele in eroare apar si in raportul saptamanal.
+
 `/sources status` include un sumar de sanatate derivat din circuit breaker-ele per sursa (`CircuitBreakerModel`, cheie = jocul): cate surse sunt sanatoase, degradate (au esuat recent dar sub prag), in cooldown (breaker activ, sursa sarita temporar) sau cu schema-drift suspectat (HTTP OK dar 0 rezultate valide, probabil selectorii s-au schimbat). Sursele cu probleme sunt listate cu starea lor. Alertele administrative `cb:`/`drift:` semnaleaza deja intrarea in cooldown; comanda ofera imaginea de ansamblu la cerere.

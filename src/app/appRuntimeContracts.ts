@@ -51,6 +51,7 @@ import type { RaidSnapshotModelLike } from "../features/anti-raid/raidSnapshotRe
 
 import type { OperatorActivityStore } from "../features/operator-report/operatorActivity.js";
 import type { OperatorReportPayload } from "../features/operator-report/weeklyOperatorReport.js";
+import type { SourceActivities } from "../sources/sourceActivity.js";
 import type { SourceHealthDoc } from "../sources/sourceHealth.js";
 import type { DepartedGuildStore } from "../features/guild-config/departedGuildCleanup.js";
 import type { BackupSource } from "../infra/mongo/databaseBackup.js";
@@ -143,6 +144,7 @@ export interface SchedulerMongoContext extends MongoContextLike, ModerationMongo
   getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
   departedGuildStore: DepartedGuildStore;
   loadSourceHealth(): Promise<SourceHealthDoc[]>;
+  loadSourceActivity(): Promise<SourceActivities>;
   sendOperatorReport(buildPayload: () => OperatorReportPayload): Promise<void>;
 }
 

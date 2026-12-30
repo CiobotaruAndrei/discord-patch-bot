@@ -81,7 +81,8 @@ export function createSchedulerFeatureTasks(input: SchedulerFeatureInput): Sched
   const weeklyOperatorReport = env.ADMIN_WEBHOOK_URL
     ? createWeeklyOperatorReportTask({
       sendIfDue: createWeeklyOperatorReport({
-        activity: mongo.operatorActivity, client, loadSourceHealth: mongo.loadSourceHealth, send: mongo.sendOperatorReport, logger
+        activity: mongo.operatorActivity, client, loadSourceHealth: mongo.loadSourceHealth,
+        loadSourceActivity: mongo.loadSourceActivity, send: mongo.sendOperatorReport, logger
       }),
       logger,
       errorDetail

@@ -12,9 +12,9 @@ import type {
 } from "../../command-routing/discordInteractionPorts.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
-import type { YouTubeVideo } from "../youtubeTypes.js";
+import type { YouTubeVideo } from "../../../sources/youtube/youtubeTypes.js";
 import type { NotificationDiscordClient } from "../../notification-delivery/outboundChannel.js";
-import type { ResolvedYouTubeChannel } from "../youtubeSource.js";
+import type { ResolvedYouTubeChannel } from "../../../sources/youtube/youtubeSource.js";
 import type { YouTubeConfigGuildModel } from "../youtubeGuildConfigRepository.js";
 import type { OperationJournalModelLike } from "../../../shared/operationJournalEngine.js";
 import type { YoutubeErrorModelLike } from "../youtubeErrorsRepository.js";

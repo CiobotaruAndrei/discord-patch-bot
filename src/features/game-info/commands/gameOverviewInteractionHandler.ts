@@ -8,7 +8,6 @@ import type {
   ChatInputInteraction,
   StringOption
 } from "../../command-routing/discordInteractionPorts.js";
-import type { CheerioAPI } from "cheerio";
 import type { PriceValue } from "../../../shared/currencyTypes.js";
 import type { GameConfig } from "../../../config/configTypes.js";
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
@@ -17,7 +16,7 @@ import type { GameServerStatus } from "../../command-presentation/gameStatusEmbe
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { selectBestDeal } from "./dealScoreInteractionHandler.js";
 import type { DealPricePoint } from "../dealPriceHistoryService.js";
-import { fetchGameDlcs } from "../../dlc/dlcSourceService.js";
+import type { SteamDlcSource } from "../../../sources/steam/steamDlcSource.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
@@ -42,8 +41,7 @@ interface GameOverviewDeps {
   getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   getCurrencyConfig(code?: string): { cc: string };
   formatPrice(value: PriceValue, currencyCode?: string | null): string;
-  httpReq(method: string, url: string, options?: Record<string, unknown>): Promise<{ data: unknown }>;
-  safeCheerioLoad(html: unknown): CheerioAPI;
+  fetchGameDlcs: SteamDlcSource["fetchGameDlcs"];
   DEFAULT_CURRENCY: string;
   MessageFlags: { Ephemeral: number };
 }
@@ -61,7 +59,7 @@ function dealPrice(deal: DealInfo, deps: GameOverviewDeps, currency: string): st
 function createGameOverviewHandler(deps: GameOverviewDeps) {
   async function loadDlc(game: GameConfig, currency: string): Promise<string[] | null> {
     if (!game.appId) return [];
-    const outcome = await fetchGameDlcs(deps, game.appId, deps.getCurrencyConfig(currency).cc);
+    const outcome = await deps.fetchGameDlcs(game.appId, deps.getCurrencyConfig(currency).cc);
     if (outcome.status !== "ok") return null;
     return outcome.dlcs.slice(0, 3).map(item => `${item.name} — ${item.price || tr`Pret indisponibil`}`);
   }
@@ -154,10 +152,9 @@ export const GAME_OVERVIEW_HANDLER_KEYS = [
   "getCurrencyConfig",
   "getDealsCacheData",
   "getGuildSettings",
-  "httpReq",
+  "fetchGameDlcs",
   "readDealPriceHistory",
   "recordDealPriceSnapshots",
-  "safeCheerioLoad",
   "logger",
   "safeDefer",
   "safeEdit",

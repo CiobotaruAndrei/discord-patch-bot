@@ -1,10 +1,3 @@
-export interface YouTubeErrorEntry {
-  channelId: string;
-  channelName: string;
-  message: string;
-  at: Date | string;
-}
-
 export interface YouTubeVideo {
   videoId: string;
   channelId: string;

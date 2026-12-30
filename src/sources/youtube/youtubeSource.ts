@@ -1,9 +1,8 @@
-import { requestOptionsFor } from "../../sources/sourcePolicies.js";
+import { requestOptionsFor } from "../sourcePolicies.js";
 import Parser from "rss-parser";
 import type { CheerioAPI } from "cheerio";
-import type { YouTubeFilters } from "../guild-config/youtubeSettingsTypes.js";
 import type { YouTubeVideo, YouTubeVideoMetadata } from "./youtubeTypes.js";
-import type { HttpRequestOptions } from "../../sources/httpRequestTypes.js";
+import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import { UserFacingError } from "../../shared/errors.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { tr } from "../../shared/language/botLanguage.js";
@@ -16,7 +15,7 @@ type HttpReq = (
   backoff?: number
 ) => Promise<{ data: unknown }>;
 
-export interface YouTubeSourceDeps {
+interface YouTubeSourceDeps {
   httpReq: HttpReq;
   safeCheerioLoad(html: unknown): CheerioAPI;
 }
@@ -205,19 +204,13 @@ function parseLengthSeconds(html: string): number | null {
   return Number.isFinite(value) && value >= 0 ? value : null;
 }
 
-function videoPassesYouTubeFilters(metadata: YouTubeVideoMetadata, filters: YouTubeFilters | null | undefined): boolean {
-  if ((filters?.excludeShorts ?? true) && metadata.isShort) return false;
-  if ((filters?.excludeLives ?? true) && metadata.isLive) return false;
-  if ((filters?.excludePremieres ?? true) && metadata.isPremiere) return false;
-  if (metadata.isLive && metadata.durationSeconds === 0) return true;
-  const minimum = Number.isFinite(filters?.minDurationSeconds)
-    ? Math.max(0, Number(filters?.minDurationSeconds))
-    : 0;
-  if (minimum > 0 && (metadata.durationSeconds === null || metadata.durationSeconds < minimum)) return false;
-  return true;
-}
+export type YouTubeSource = {
+  resolveYouTubeChannel(input: string): Promise<ResolvedYouTubeChannel>;
+  fetchYouTubeFeed(channel: { channelId: string; channelName: string }): Promise<YouTubeVideo[]>;
+  fetchYouTubeVideoMetadata(video: YouTubeVideo): Promise<YouTubeVideoMetadata>;
+};
 
-export function createYouTubeSource(deps: YouTubeSourceDeps) {
+export function createYouTubeSource(deps: YouTubeSourceDeps): YouTubeSource {
   const { httpReq, safeCheerioLoad } = deps;
 
   async function resolveYouTubeChannel(input: string): Promise<ResolvedYouTubeChannel> {
@@ -242,7 +235,7 @@ export function createYouTubeSource(deps: YouTubeSourceDeps) {
     };
   }
 
-  async function fetchYouTubeFeed(channel: ResolvedYouTubeChannel | { channelId: string; channelName: string }): Promise<YouTubeVideo[]> {
+  async function fetchYouTubeFeed(channel: { channelId: string; channelName: string }): Promise<YouTubeVideo[]> {
     const feedUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channel.channelId)}`;
     const response = await httpReq("GET", feedUrl, {
       ...requestOptionsFor("youtube-feed"),
@@ -291,13 +284,11 @@ export function createYouTubeSource(deps: YouTubeSourceDeps) {
   return {
     resolveYouTubeChannel,
     fetchYouTubeFeed,
-    fetchYouTubeVideoMetadata,
-    videoPassesYouTubeFilters
+    fetchYouTubeVideoMetadata
   };
 }
 
 export {
   normalizeYouTubeInput,
-  parseLengthSeconds,
-  videoPassesYouTubeFilters
+  parseLengthSeconds
 };

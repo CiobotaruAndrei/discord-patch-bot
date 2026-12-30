@@ -12,8 +12,12 @@ import attachSteam from "./steam/index.js";
 import attachUpdates from "./updates/index.js";
 import attachDeals from "./deals/index.js";
 import { createSourceRuntime } from "./runtime.js";
+import { createSourceObserver } from "./sourceActivity.js";
+import { observedSources, type ObservedSources } from "./observedSources.js";
+import { createSteamDlcSource } from "./steam/steamDlcSource.js";
+import { createYouTubeSource } from "./youtube/youtubeSource.js";
 
-export type SourceRegistryApi = {
+export type SourceRegistryApi = ObservedSources & {
   USER_AGENTS: readonly string[];
   MAX_HTML_BYTES: number;
   MAX_JSON_BYTES: number;
@@ -37,7 +41,6 @@ export type SourceRegistryApi = {
   fetchSteamAppPrices: DealsApi["fetchSteamAppPrices"];
   findSteamGame: SteamSourceApi["findSteamGame"];
   fetchSteamPriceDetails: SteamSourceApi["fetchSteamPriceDetails"];
-  fetchSteamCurrentPlayers: SteamSourceApi["fetchSteamCurrentPlayers"];
   fetchSteamLatestUpdateSize: SteamSourceApi["fetchSteamLatestUpdateSize"];
   extractOfferEndFromHtml: SteamSourceApi["extractOfferEndFromHtml"];
   extractSteamOfferEndDate: SteamSourceApi["extractSteamOfferEndDate"];
@@ -54,6 +57,13 @@ export function createSourceRegistry(deps: SourceRuntimeDeps): SourceRegistryApi
     getCurrencyConfig: runtime.getCurrencyConfig,
     httpReq: http.httpReq,
     safeCheerioLoad: http.safeCheerioLoad
+  });
+  const observeSource = createSourceObserver({ save: runtime.saveSourceAnswer, logger: runtime.logger });
+  const pages = { httpReq: http.httpReq, safeCheerioLoad: http.safeCheerioLoad };
+  const observed = observedSources(observeSource, {
+    fetchSteamCurrentPlayers: steam.fetchSteamCurrentPlayers,
+    ...createSteamDlcSource({ ...pages, logger: runtime.logger }),
+    ...createYouTubeSource(pages)
   });
   const updates = attachUpdates.createUpdates({
     rssParser: runtime.rssParser,
@@ -95,7 +105,8 @@ export function createSourceRegistry(deps: SourceRuntimeDeps): SourceRegistryApi
     MAX_DEALS: http.MAX_DEALS,
     httpReq: http.httpReq,
     withInflightTimeout: http.withInflightTimeout,
-    extractOfferEndFromHtml: steam.extractOfferEndFromHtml
+    extractOfferEndFromHtml: steam.extractOfferEndFromHtml,
+    observeSource
   });
   return Object.freeze({
     USER_AGENTS: http.USER_AGENTS,
@@ -121,8 +132,8 @@ export function createSourceRegistry(deps: SourceRuntimeDeps): SourceRegistryApi
     fetchSteamAppPrices: deals.fetchSteamAppPrices,
     findSteamGame: steam.findSteamGame,
     fetchSteamPriceDetails: steam.fetchSteamPriceDetails,
-    fetchSteamCurrentPlayers: steam.fetchSteamCurrentPlayers,
     fetchSteamLatestUpdateSize: steam.fetchSteamLatestUpdateSize,
+    ...observed,
     extractOfferEndFromHtml: steam.extractOfferEndFromHtml,
     extractSteamOfferEndDate: steam.extractSteamOfferEndDate,
     cleanEnrichedCache: deals.cleanEnrichedCache,

@@ -12,11 +12,10 @@ import type {
   InteractionUserRef,
   StringOption
 } from "../../command-routing/discordInteractionPorts.js";
-import type { CheerioAPI } from "cheerio";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import type { InteractionMessage } from "../../command-presentation/paginationTypes.js";
 import type { NotificationMode } from "../../guild-config/notificationSettingsTypes.js";
-import { fetchGameDlcs, STEAM_DLC_PAGE_LIMIT } from "../dlcSourceService.js";
+import { STEAM_DLC_PAGE_LIMIT, type SteamDlcSource } from "../../../sources/steam/steamDlcSource.js";
 
 import { errorMessage } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
@@ -36,8 +35,6 @@ type DlcCacheEntry = {
 };
 
 type CurrencyConfig = { cc: string; symbol?: string };
-type HttpRequestOptions = { headers?: Record<string, string>; timeout?: number };
-type HttpResponse = { data: unknown };
 type ChainableEmbed = {
   setColor(value: unknown): ChainableEmbed;
   setTitle(value: unknown): ChainableEmbed;
@@ -58,8 +55,7 @@ type DlcDeclaredKeysDeps = {
   findSteamGame: SteamSourceApi["findSteamGame"];
   fetchSteamPriceDetails: (appId: string | number, currencyCode: string) => Promise<{ header_image?: string } | null>;
   getCurrencyConfig: (code?: string) => CurrencyConfig;
-  httpReq: (method: string, url: string, options?: HttpRequestOptions) => Promise<HttpResponse>;
-  safeCheerioLoad: (html: unknown) => CheerioAPI;
+  fetchGameDlcs: SteamDlcSource["fetchGameDlcs"];
   cache: { dlc: ExpiringMemory<DlcCacheEntry> };
   DLC_ITEMS_PER_PAGE: number;
   truncate: (str: unknown, maxLen: number) => string;
@@ -83,7 +79,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
     logger, enforceCooldown, startCommandLog, safeDefer, safeEdit,
     getGuildSettings, DEFAULT_CURRENCY,
     findSteamGame, fetchSteamPriceDetails,
-    getCurrencyConfig, httpReq, safeCheerioLoad,
+    getCurrencyConfig, fetchGameDlcs,
     cache,
     DLC_ITEMS_PER_PAGE, truncate, EmbedBuilder, COLORS, handlePagination,
   } = deps;
@@ -116,7 +112,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
         try { gameDetails = await fetchSteamPriceDetails(bestMatch.id, currency); }
         catch (err: unknown) { logger("WARN", "DLC_SEARCH", `Nu am putut prelua header_image pentru ${bestMatch.id}`, errorMessage(err)); }
         const thumbUrl = gameDetails?.header_image || `https://cdn.akamai.steamstatic.com/steam/apps/${bestMatch.id}/header.jpg`;
-        const outcome = await fetchGameDlcs({ httpReq, safeCheerioLoad, logger }, bestMatch.id, getCurrencyConfig(currency).cc);
+        const outcome = await fetchGameDlcs(bestMatch.id, getCurrencyConfig(currency).cc);
         if (outcome.status === "unavailable") {
           endLog("unavailable", { appId: bestMatch.id });
           throw refusal(tr`Pagina de Steam pentru **${title}** nu raspunde acum. Incearca din nou peste cateva minute.`);
@@ -186,8 +182,7 @@ function buildDlcCommandHandler(target: DlcContext) {
     findSteamGame: target.findSteamGame,
     fetchSteamPriceDetails: target.fetchSteamPriceDetails,
     getCurrencyConfig: target.getCurrencyConfig,
-    httpReq: target.httpReq,
-    safeCheerioLoad: target.safeCheerioLoad,
+    fetchGameDlcs: target.fetchGameDlcs,
     cache: target.cache,
     DLC_ITEMS_PER_PAGE: target.DLC_ITEMS_PER_PAGE,
     truncate: target.truncate,
@@ -217,9 +212,8 @@ export const DLC_HANDLER_KEYS = [
   "getCurrencyConfig",
   "getGuildSettings",
   "handlePagination",
-  "httpReq",
+  "fetchGameDlcs",
   "logger",
-  "safeCheerioLoad",
   "safeDefer",
   "safeEdit",
   "startCommandLog",

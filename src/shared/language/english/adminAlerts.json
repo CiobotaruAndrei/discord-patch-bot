@@ -123,6 +123,7 @@
   "Utilizatorul <@{0}> trebuia debanat. Verifica permisiunea Ban Members a botului sau ruleaza `/unban`. Botul reincearca peste o ora.": "User <@{0}> should have been unbanned. Check the bot's Ban Members permission or run `/unban`. The bot tries again in one hour.",
   "sanatoasa": "healthy",
   "raspunde cu erori": "answers with errors",
+  "Acum: {0} nu mai raspunde": "Now: {0} no longer answers",
   "oprita temporar": "paused for a while",
   "nu mai intoarce rezultate valide": "no longer returns valid results",
   "…si inca {0}": "…and {0} more",

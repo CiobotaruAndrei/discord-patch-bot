@@ -80,5 +80,5 @@ export const NOTIFICATIONS_CATALOG_HELP = [
   { command: "/latest reduceri", topic: "games", description: "Afiseaza cele mai bune reduceri curente care trec filtrele serverului.", example: "/latest reduceri" },
   { command: "/latest update", topic: "games", description: "Cauta ultimul update pentru un joc anume.", example: "/latest update joc:cs2" },
   { command: "/latest pret", topic: "games", description: "Cauta pretul curent al unui joc pe Steam.", example: "/latest pret joc:Counter-Strike 2" },
-  { command: "/sources status", topic: "games", description: "Afiseaza starea ultimelor snapshot-uri pentru sursele de date: reduceri Steam/Epic/GOG, feed-uri de update si vechimea ultimului fetch.", example: "/sources status" }
+  { command: "/sources status", topic: "games", description: "Afiseaza starea ultimelor snapshot-uri pentru reducerile Steam/Epic/GOG si feed-urile de update, cu vechimea ultimului fetch. Arata si cand au raspuns ultima data YouTube, DLC-urile, recenziile si jucatorii Steam si cursul valutar.", example: "/sources status" }
 ] as const satisfies readonly CommandCatalogHelpEntry[];

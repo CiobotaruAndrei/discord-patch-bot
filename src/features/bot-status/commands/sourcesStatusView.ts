@@ -3,6 +3,7 @@
 import { dateNow } from "../../../shared/clock.js";
 import { isRecord } from "../../../shared/unknownValues.js";
 import type { GameConfig } from "../../../config/configTypes.js";
+import { sourceActivityState, TRACKED_SOURCE_NAMES, TRACKED_SOURCES, type SourceActivities, type TrackedSource } from "../../../sources/sourceActivity.js";
 import type { SourceHealthSummary } from "../../../sources/sourceHealth.js";
 import { type DeferredText, msg, tr } from "../../../shared/language/botLanguage.js";
 import { technicalText } from "../../../shared/language/operatorText.js";
@@ -64,6 +65,21 @@ function lineForDealStore(label: string, storeNeedle: string, snapshots: LoadedD
   return { label, state: "OK", detail: partial ? tr`date partiale: magazinul a raspuns incomplet` : "" };
 }
 
+function lineForTrackedSource(source: TrackedSource, activities: SourceActivities): SourceStatusLine {
+  const label = String(TRACKED_SOURCE_NAMES[source]);
+  const activity = activities[source];
+  const state = sourceActivityState(activity);
+  if (!activity || state === "never-asked") return { label, state: "neverificata", detail: tr`nu a fost intrebata inca` };
+  const answered = activity.lastAnsweredAt ? tr`ultimul raspuns ${discordTimeAgo(activity.lastAnsweredAt)}` : tr`nu a raspuns niciodata`;
+  if (state === "answering") return { label, state: "OK", detail: answered };
+  const failure = tr`ultima cerere a esuat: ${technicalText(activity.lastFailure).slice(0, 80)}`;
+  return { label, state: state === "failing" ? "eroare" : "OK", detail: `${answered}, ${failure}` };
+}
+
+function discordTimeAgo(date: Date): string {
+  return `<t:${Math.floor(date.getTime() / 1000)}:R>`;
+}
+
 function formatAge(nowMs: number, date: Date): string {
   const minutes = Math.max(0, Math.round((nowMs - date.getTime()) / 60000));
   if (minutes < 1) return tr`acum sub 1 minut`;
@@ -122,12 +138,14 @@ export function buildSourcesStatusEmbed(
   updatesSnapshot: LoadedFetchSnapshot | null,
   dealSnapshots: LoadedDealsFetchSnapshot[],
   healthSummary: SourceHealthSummary | null = null,
+  activities: SourceActivities = {},
   now = dateNow()
 ): SourcesStatusEmbed {
   const lines: SourceStatusLine[] = [
     lineForDealStore("Steam", "steam", dealSnapshots),
     lineForDealStore("Epic", "epic", dealSnapshots),
     lineForDealStore("GOG", "gog", dealSnapshots),
+    ...TRACKED_SOURCES.map(source => lineForTrackedSource(source, activities)),
     ...games.map(game => lineForUpdateGame(game, updatesSnapshot))
   ];
   const visible = linesWithinBudget(lines.map(renderLine));
@@ -146,6 +164,6 @@ export function buildSourcesStatusEmbed(
     title: tr`Status surse`,
     description: tr`${visible.join("\n")}${healthBlock}\n\nUltimul fetch: ${lastFetch}`,
     color,
-    footer: { text: tr`Status calculat din snapshot-urile persistate + starea circuit breaker-elor de surse.` }
+    footer: { text: tr`Status calculat din snapshot-urile persistate, ultimul raspuns al fiecarei surse si starea circuit breaker-elor.` }
   };
 }
