@@ -71,6 +71,8 @@
     "canary:sources:prebuilt": "node dist/scripts/canarySources.js",
     "canary:commands": "npm run build:ts && npm run canary:commands:prebuilt",
     "canary:commands:prebuilt": "node dist/test/commandSimulation/askLiveSources.js",
+    "record:stores": "npm run build:ts && npm run record:stores:prebuilt",
+    "record:stores:prebuilt": "node dist/test/commandSimulation/recordStoreResponses.js",
     "typecheck": "node node_modules/@typescript/native/bin/tsc --noEmit",
     "lint": "npm run build:ts && npm run lint:prebuilt",
     "lint:prebuilt": "node dist/scripts/check-syntax.js && node dist/scripts/check-no-comments.js && node dist/scripts/check-no-nul-bytes.js && node dist/scripts/check-no-weakening-types.js",

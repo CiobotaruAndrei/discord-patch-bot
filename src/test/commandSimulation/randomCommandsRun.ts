@@ -19,7 +19,7 @@ const REMEMBERED_IDS = 40;
 const REMEMBERED_BUTTONS = 24;
 const STORED_ID = /[0-9a-f]{8}-[0-9a-f-]{27}|\b[0-9a-f]{24}\b/g;
 const ODD_TEXTS = [
-  "dbd", "Dead by Daylight", "381210", "", "   ", "@everyone salut", "<@&900000000000000300>", "`cod` **x**", "https://example.com/a", "12", "0", "-5",
+  "dbd", "Dead by Daylight", "witcher 3", "skyrim", "terraria", "marvel", "381210", "", "   ", "@everyone salut", "<@&900000000000000300>", "`cod` **x**", "https://example.com/a", "12", "0", "-5",
   "1e9", "20.5", "9,99", "30s", "10m", "1h", "7d", "999999d", "steam,epic", "gog", "2027-03-01", "2026-02-30", "01/02/2027", "Europe/Bucharest", "Mars/Phobos",
   "žluťoučký kůň", "🎮🎮", "$where", "__proto__", "constructor", "x".repeat(300), "y".repeat(2000), SIMULATED_IDS.channel, SIMULATED_IDS.target, "\n\n", "a|b",
   "[x](https://y.z)", "ban", "youtube subscribe", "{game} {title}", "UCxxxxxxxxxxxxxxxxxxxxxx", "https://www.youtube.com/@proba"

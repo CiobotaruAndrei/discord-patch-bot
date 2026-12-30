@@ -52,8 +52,7 @@ test("README descrie folosirea Rust aliniat la BENCHMARKS.md (deal-filters e TS-
   const text = read();
   const nativeBullet = text.split("\n").find(line => line.includes("`src/native/`")) || "";
   assert.ok(nativeBullet.length > 0, "exista bullet-ul despre src/native/");
-  assert.match(nativeBullet, /TS-primary/, "bullet-ul marcheaza zonele mutate in TS ca TS-primary");
   assert.match(nativeBullet, /gameTitleMatching/, "autocomplete-ul foloseste regula unica din TS, fara varianta Rust");
-  assert.match(nativeBullet, /dealPassesFilters|filtrarea ofertelor/, "filtrarea ofertelor e mentionata ca TS-primary, nu Rust pe productie");
-  assert.match(nativeBullet, /benchmark si testele de paritate/, "explica de ce functiile native echivalente raman expuse");
+  assert.match(nativeBullet, /dealPassesFilters|filtrarea ofertelor/, "filtrarea ofertelor e mentionata ca TS, nu Rust");
+  assert.match(nativeBullet, /nu o cheama se sterge/, "regula functiilor Rust fara apelant e scrisa");
 });

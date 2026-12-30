@@ -1,8 +1,8 @@
 import { setTimeout as delay } from "node:timers/promises";
 
 import { mongoIsReachable, startCommandSimulation } from "./commandSimulation.js";
-import { LIVE_QUESTIONS, questionLabel, wrongAnswer, type LiveQuestion } from "./liveAnswers.js";
-import { everydayValue } from "./optionValues.js";
+import { askQuestion } from "./askQuestion.js";
+import { LIVE_QUESTIONS, questionLabel } from "./liveAnswers.js";
 
 const RETRY_AFTER_MS = 5_000;
 const say = (line: string): void => { process.stdout.write(`${line}\n`); };
@@ -14,20 +14,12 @@ if (!await mongoIsReachable("discord-patch-bot-itest-live")) {
 
 const simulation = await startCommandSimulation("live");
 
-async function ask(question: LiveQuestion): Promise<string | null> {
-  const command = simulation.commands.find(candidate => candidate.path === question.command);
-  if (!command) return "comanda nu exista";
-  const run = await simulation.run(command, (option, resolved) =>
-    question.options?.[option.name] ?? (option.required ? everydayValue(command.path, option, simulation.guild, resolved) : undefined));
-  return wrongAnswer(question, run);
-}
-
 let wrong = 0;
 for (const question of LIVE_QUESTIONS) {
-  let problem = await ask(question);
+  let problem = await askQuestion(simulation, question);
   if (problem !== null) {
     await delay(RETRY_AFTER_MS);
-    problem = await ask(question);
+    problem = await askQuestion(simulation, question);
   }
   if (problem === null) say(`OK  ${questionLabel(question)}`);
   else if (question.sourceMayBlock) say(`::warning::[canary-commands] ${questionLabel(question)}: ${problem}`);
