@@ -1,11 +1,12 @@
 import type { CurrencyCode } from "../shared/currencyTypes.js";
 import type { GameConfig, GameSourceFallback } from "../config/configTypes.js";
-import type { DealInfo, FetchDealsOptions, FetchResult, NormalizedUpdate, SteamReviewData, SteamSearchItem, AbortPredicate } from "./sourceTypes.js";
+import type { DealInfo, FetchDealsOptions, FetchResult, NormalizedUpdate, SteamReviewData, AbortPredicate } from "./sourceTypes.js";
 
 type SourceCurrencyCode = CurrencyCode | string | null | undefined;
 
-export interface ChooseBestSteamMatchOptions {
-  forceGameOnly?: boolean;
+export interface SteamGame {
+  id: string;
+  name: string;
 }
 
 export interface SteamAppDetailsSummary {
@@ -57,9 +58,8 @@ export interface SteamLatestUpdateSizeSummary {
 }
 
 export interface SteamSourceApi {
-  searchSteamGameByName: (query: string, currencyCode?: SourceCurrencyCode) => Promise<SteamSearchItem[]>;
+  findSteamGame: (games: readonly GameConfig[], query: string, currencyCode?: SourceCurrencyCode) => Promise<SteamGame | null>;
   levenshtein: (a: string, b: string) => number;
-  chooseBestSteamMatch: (items: SteamSearchItem[] | null | undefined, query: string, options?: ChooseBestSteamMatchOptions) => SteamSearchItem | null;
   fetchSteamPriceDetails: (appId: string | number, currencyCode?: SourceCurrencyCode) => Promise<SteamAppDetailsSummary | null>;
   fetchSteamCurrentPlayers: (appId: string | number) => Promise<SteamCurrentPlayersSummary>;
   fetchSteamLatestUpdateSize: (appId: string | number) => Promise<SteamLatestUpdateSizeSummary>;

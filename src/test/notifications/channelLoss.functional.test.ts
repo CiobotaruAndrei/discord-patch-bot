@@ -96,12 +96,11 @@ test("future-release: un canal inaccesibil opreste notificarile cu motiv si aler
       await disableFn("g1", "ch1", "Missing Access");
       return { abort: true, channel: null };
     },
-    searchSteamGameByName: async () => [],
-    chooseBestSteamMatch: () => null,
+    findSteamGame: async () => null,
     fetchSteamPriceDetails: async () => null,
     DEFAULT_CURRENCY: "EUR"
   });
-  await service.checkForFutureReleases({ user: { id: "bot" }, channels: { fetch: async () => null } });
+  await service.checkForFutureReleases({ user: { id: "bot" }, channels: { fetch: async () => null } }, []);
   assert.deepEqual(store.writes[0].filter, { _id: "g1", futureReleaseChannelId: "ch1" });
   assert.equal(valueAt(store.writes[0].update, "$unset", "futureReleaseActivationId"), "");
   assert.equal(valueAt(store.writes[0].update, "$set", "futureReleaseLastError", "message"), "Missing Access");

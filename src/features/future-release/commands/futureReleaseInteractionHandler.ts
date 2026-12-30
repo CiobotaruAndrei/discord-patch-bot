@@ -8,6 +8,9 @@ import type {
   StringOption,
   SubcommandOption
 } from "../../command-routing/discordInteractionPorts.js";
+import type { GameConfig } from "../../../config/configTypes.js";
+import type { SteamSourceApi } from "../../../sources/sourceApis.js";
+import type { LoggerFunction } from "../../../shared/logging.js";
 import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { FutureReleaseGameEntry } from "../../guild-config/gameListSettingsTypes.js";
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
@@ -20,6 +23,7 @@ import { escapeInlineText, inlineCode, NO_MENTIONS } from "../../../shared/disco
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { msg, tr, translated } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { errorMessage } from "../../../shared/errors.js";
 import { refusal, success } from "../../../shared/commandReply.js";
 
 type InteractionPayload = DiscordReplyPayload;
@@ -41,6 +45,10 @@ type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption> 
 };
 
 interface FutureReleaseDeps {
+  logger: LoggerFunction;
+  findSteamGame: SteamSourceApi["findSteamGame"];
+  fetchSteamPriceDetails: SteamSourceApi["fetchSteamPriceDetails"];
+  DEFAULT_CURRENCY: string;
   GuildModel: Parameters<typeof saveFutureReleaseGame>[0];
   getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
@@ -85,11 +93,29 @@ function futureReleaseListLines(entries: FutureReleaseGameEntry[], settings?: Gu
 
 function createFutureReleaseInteractionHandler(deps: FutureReleaseDeps) {
   const {
-    GuildModel, getGuildSettings, safeDefer, safeEdit,
+    GuildModel, logger, getGuildSettings, safeDefer, safeEdit, findSteamGame, fetchSteamPriceDetails, DEFAULT_CURRENCY,
     canSendEmbeds, listMissingChannelPerms, missingChannelPermsMessage, makeActivationId
   } = deps;
 
-  async function handleAdd(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
+  async function followedOnSteam(gameName: string, games: readonly GameConfig[], currency: string): Promise<{ sourceAppId?: string; note: string }> {
+    try {
+      const found = await findSteamGame(games, gameName, currency);
+      if (!found) return { note: tr` Nu l-am gasit inca pe Steam; notificarile il cauta din nou la fiecare verificare.` };
+      const details = await fetchSteamPriceDetails(found.id, currency);
+      const shownName = inlineCode(details?.name?.trim() || found.name, 120);
+      return {
+        sourceAppId: found.id,
+        note: details?.release_date?.coming_soon === false
+          ? tr` Pe Steam l-am gasit ca ${shownName}, care este deja lansat. Daca asteptai alt joc, sterge-l si scrie numele complet.`
+          : tr` Pe Steam urmaresc ${shownName}.`
+      };
+    } catch (error) {
+      logger("WARN", "FUTURE_RELEASE", `Cautarea pe Steam a esuat pentru ${gameName}`, errorMessage(error));
+      return { note: tr` Steam nu raspunde acum; notificarile cauta jocul la urmatoarea verificare.` };
+    }
+  }
+
+  async function handleAdd(interaction: DiscordInteraction, guildId: string, games: readonly GameConfig[]): Promise<unknown> {
     const gameName = normalizeGameName(optionsOf(interaction, "future-release add").text("game"));
     if (!gameName) throw refusal(tr`trebuie sa scrii numele jocului.`);
     const settings = await getGuildSettings(guildId);
@@ -99,17 +125,19 @@ function createFutureReleaseInteractionHandler(deps: FutureReleaseDeps) {
       throw refusal(tr`lista future-release poate avea maxim 20 de jocuri.`);
     }
     const writtenDate = (optionsOf(interaction, "future-release add").textIfGiven("release-date") ?? "").trim().slice(0, 40);
+    const steam = await followedOnSteam(gameName, games, settings?.currency || DEFAULT_CURRENCY);
     const { record, saved } = await saveFutureReleaseGame(GuildModel, guildId, {
       gameName,
       releaseDate: writtenDate || previous?.releaseDate || "",
       manualReleaseDate: writtenDate || previous?.manualReleaseDate || "",
       preorderPrice: String(optionsOf(interaction, "future-release add").textIfGiven("preorder-price") || previous?.preorderPrice || "").trim().slice(0, 80),
-      addedBy: interaction.user?.id || ""
+      addedBy: interaction.user?.id || "",
+      sourceAppId: steam.sourceAppId ?? previous?.sourceAppId ?? ""
     });
     if (!saved) {
       throw refusal(tr`lista future-release poate avea maxim 20 de jocuri (o comanda concurenta a ocupat ultimul loc).`);
     }
-    return safeEdit(interaction, success(tr`\`${record.gameName}\` ${previous ? tr`era deja in lista future-release; am actualizat datele lui` : tr`a fost adaugat in lista future-release`}.${releaseDateNote(writtenDate)}`));
+    return safeEdit(interaction, success(tr`\`${record.gameName}\` ${previous ? tr`era deja in lista future-release; am actualizat datele lui` : tr`a fost adaugat in lista future-release`}.${steam.note}${releaseDateNote(writtenDate)}`));
   }
 
   async function handleList(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -147,12 +175,12 @@ function createFutureReleaseInteractionHandler(deps: FutureReleaseDeps) {
     return safeEdit(interaction, success(tr`notificarile future-release au fost oprite pentru acest server.`));
   }
 
-  async function handleFutureRelease(interaction: DiscordInteraction): Promise<unknown> {
+  async function handleFutureRelease(interaction: DiscordInteraction, games: readonly GameConfig[] = []): Promise<unknown> {
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
     const subcommand = subcommandOf(interaction, "future-release", ["add", "list", "delete", "start", "stop"]);
     await safeDefer(interaction, subcommand !== "list");
-    if (subcommand === "add") return handleAdd(interaction, guildId);
+    if (subcommand === "add") return handleAdd(interaction, guildId, games);
     if (subcommand === "list") return handleList(interaction, guildId);
     if (subcommand === "delete") return handleDelete(interaction, guildId);
     if (subcommand === "start") return handleStart(interaction, guildId);
@@ -171,7 +199,7 @@ function buildFutureReleaseCommandHandler(target: FutureReleaseContext) {
   const handlers = createFutureReleaseInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isFutureReleaseCommand(interaction),
-    handle: (interaction) => handlers.handleFutureRelease(interaction)
+    handle: (interaction, games) => handlers.handleFutureRelease(interaction, games)
   };
   return { handlers, ...command };
 }
@@ -183,11 +211,15 @@ export default {
 };
 
 export const FUTURE_RELEASE_HANDLER_KEYS = [
+  "DEFAULT_CURRENCY",
   "GuildModel",
   "canSendEmbeds",
   "checkChannelPermissions",
+  "fetchSteamPriceDetails",
+  "findSteamGame",
   "getGuildSettings",
   "listMissingChannelPerms",
+  "logger",
   "makeActivationId",
   "missingChannelPermsMessage",
   "safeDefer",

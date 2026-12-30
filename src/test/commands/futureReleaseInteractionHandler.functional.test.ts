@@ -44,7 +44,9 @@ function makeInteraction(subcommand: string, values: { game?: string; releaseDat
   };
 }
 
-function makeHarness(settings: GuildSettings | null) {
+type SteamPorts = Partial<Pick<Parameters<typeof installFutureRelease.createFutureReleaseInteractionHandler>[0], "findSteamGame" | "fetchSteamPriceDetails">>;
+
+function makeHarness(settings: GuildSettings | null, steam: SteamPorts = {}) {
   const calls: MongoCall[] = [];
   const replies: unknown[] = [];
   const deferModes: boolean[] = [];
@@ -71,6 +73,11 @@ function makeHarness(settings: GuildSettings | null) {
     missingChannelPermsMessage: () => "lipsesc permisiuni",
     checkChannelPermissions: async () => ({ sendMessages: true, embedLinks: true, readMessageHistory: true }),
     makeActivationId: () => "activation-1",
+    logger: () => undefined,
+    findSteamGame: async () => null,
+    fetchSteamPriceDetails: async () => null,
+    DEFAULT_CURRENCY: "EUR",
+    ...steam
   });
   return { handler, calls, replies, deferModes };
 }
@@ -182,4 +189,26 @@ test("/future-release add spune cand data scrisa nu poate porni alertele", async
   const vague = makeHarness({ _id: "guild-1", futureReleaseGames: [] });
   await vague.handler.handleFutureRelease(makeInteraction("add", { game: "Silksong", releaseDate: "2026" }));
   assert.match(String(vague.replies[0]), /zi exacta/);
+});
+
+test("/future-release add spune ce joc a gasit pe Steam si il urmareste pe acela", async () => {
+  const cases = [
+    { steam: { findSteamGame: async () => ({ id: "10", name: "The Witcher 4" }), fetchSteamPriceDetails: async () => ({ name: "The Witcher 4", release_date: { coming_soon: true } }) }, reply: /Pe Steam urmaresc `The Witcher 4`/, appId: "10" },
+    { steam: { findSteamGame: async () => ({ id: "11", name: "Vice City" }), fetchSteamPriceDetails: async () => ({ name: "Vice City", release_date: { coming_soon: false } }) }, reply: /`Vice City`, care este deja lansat/, appId: "11" },
+    { steam: { findSteamGame: async () => null }, reply: /Nu l-am gasit inca pe Steam/, appId: "" },
+    { steam: { findSteamGame: async () => { throw new Error("503"); } }, reply: /Steam nu raspunde acum/, appId: "" }
+  ];
+  for (const { steam, reply, appId } of cases) {
+    const { handler, calls, replies } = makeHarness({ _id: "guild-1" }, steam);
+    await handler.handleFutureRelease(makeInteraction("add", { game: "joc nou" }));
+    assert.match(String(replies.at(-1)), reply);
+    assert.equal(recordFromPipeline(calls[0].update).sourceAppId, appId);
+  }
+});
+
+test("/future-release add pastreaza jocul gasit mai demult cand Steam nu raspunde", async () => {
+  const previous: FutureReleaseGameEntry = { gameName: "joc nou", addedBy: "admin", addedAt: new Date(), sourceAppId: "77" };
+  const { handler, calls } = makeHarness({ _id: "guild-1", futureReleaseGames: [previous] }, { findSteamGame: async () => { throw new Error("503"); } });
+  await handler.handleFutureRelease(makeInteraction("add", { game: "joc nou", releaseDate: "25.12.2027" }));
+  assert.equal(recordFromPipeline(calls[0].update).sourceAppId, "77");
 });

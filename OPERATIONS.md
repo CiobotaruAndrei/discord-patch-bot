@@ -236,6 +236,18 @@ daca warning-ul persista mai multe nopti, verifica manual cu `PROXY_URLS` setat.
   si confirma cu `npm run canary:sources` local. Un singur joc esuat dintr-un tip cu mai multe jocuri
   ramane doar informativ (tranzitoriu), nu pica.
 
+### Canary comenzi
+
+`npm run canary:commands` (`test/commandSimulation/askLiveSources.ts`) da in simulator, pe o baza de date separata, comenzile din
+`liveAnswers.ts` si le lasa sa citeasca magazinele adevarate. Verifica raspunsul, nu doar ca sursa merge: `witcher 3` trebuie sa dea
+The Witcher 3, iar Marvel Rivals peste 100.000 de recenzii. Canary-ul de surse ramanea verde cand botul citea corect alt joc.
+Ruleaza in acelasi workflow, dupa canary-ul de surse, si dureaza cam 15 secunde.
+
+- O comanda gresita se reia o data dupa 5 secunde; daca e tot gresita apare `::error::[canary-commands]` cu raspunsul primit si jobul pica.
+- YouTube si statusul Epic pot bloca serverele GitHub, deci pentru ele apare doar `::warning::`.
+- **Cand pica:** compara raspunsul din mesaj cu pagina magazinului. Daca jocul ales e altul, regula este in `sources/steam/steamGameChoice.ts`;
+  daca magazinul si-a schimbat datele (un joc redenumit), se schimba intrebarea din `liveAnswers.ts`.
+
 ## Migrari DB la boot (fail-fast)
 
 Migrarile de schema ruleaza la pornire, sub un lock (`acquireDbLock`), o singura instanta pe boot.

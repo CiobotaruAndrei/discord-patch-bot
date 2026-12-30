@@ -5,7 +5,9 @@ import type { LoggerFunction } from "../../shared/logging.js";
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import type { SteamSearchItem } from "../sourceTypes.js";
 import { levenshtein } from "../../native/fuzzy.js";
-import type { SteamSourceApi, SteamAppDetailsSummary, SteamCurrentPlayersSummary, SteamLatestUpdateSizeSummary } from "../sourceApis.js";
+import { catalogFor } from "../../config/gameCatalog.js";
+import type { GameConfig } from "../../config/configTypes.js";
+import type { SteamGame, SteamSourceApi, SteamAppDetailsSummary, SteamCurrentPlayersSummary, SteamLatestUpdateSizeSummary } from "../sourceApis.js";
 import { chooseBestSteamMatch } from "./steamGameChoice.js";
 import { createSteamLookupCache } from "./steamLookupCache.js";
 import { errorMessage } from "../../shared/errors.js";
@@ -47,6 +49,13 @@ function createSteamSource(deps: SteamSourceDeps): SteamSourceApi {
   function searchSteamGameByName(query: string, currencyCode?: SteamCurrencyCode): Promise<SteamSearchItem[]> {
     const cc = getCurrencyConfig(currencyCode).cc;
     return searches(`${cc}:${query.trim().toLowerCase()}`, () => requestSearch(query, cc));
+  }
+
+  async function findSteamGame(games: readonly GameConfig[], query: string, currencyCode?: SteamCurrencyCode): Promise<SteamGame | null> {
+    const known = catalogFor(games).byKeyOrAlias(query);
+    if (known) return known.appId ? { id: known.appId, name: known.name } : null;
+    const found = chooseBestSteamMatch(await searchSteamGameByName(query, currencyCode), query);
+    return found?.id ? { id: String(found.id), name: found.name ?? query } : null;
   }
 
   async function requestPriceDetails(appId: string | number, cc: string): Promise<SteamAppDetailsSummary | null> {
@@ -183,9 +192,8 @@ function createSteamSource(deps: SteamSourceDeps): SteamSourceApi {
   }
 
   return {
-    searchSteamGameByName,
+    findSteamGame,
     levenshtein,
-    chooseBestSteamMatch,
     fetchSteamPriceDetails,
     fetchSteamCurrentPlayers,
     fetchSteamLatestUpdateSize,
@@ -195,8 +203,7 @@ function createSteamSource(deps: SteamSourceDeps): SteamSourceApi {
 }
 
 const steamSourceModule = {
-  createSteamSource,
-  chooseBestSteamMatch
+  createSteamSource
 };
 
 export default steamSourceModule;

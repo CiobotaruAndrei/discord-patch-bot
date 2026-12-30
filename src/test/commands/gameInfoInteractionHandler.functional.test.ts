@@ -39,8 +39,7 @@ function makeDeps(deals: DealInfo[] = []) {
       replies.push(payload);
       return typeof payload === "object" ? payload : null;
     },
-    searchSteamGameByName: async () => [{ id: "10", name: "Portal" }],
-    chooseBestSteamMatch: (items: Array<{ id?: string | number; name?: string }>) => items[0] ?? null,
+    findSteamGame: async () => ({ id: "10", name: "Portal" }),
     fetchSteamPriceDetails: async () => ({
       name: "Portal",
       platforms: { windows: true, mac: true, linux: true },
@@ -118,7 +117,7 @@ test("comenzile Steam metadata folosesc appdetails pentru crossplay si dimensiun
 
 test("/player-count game afiseaza numarul curent de jucatori Steam", async () => {
   const { deps, replies } = makeDeps();
-  deps.searchSteamGameByName = async () => [{ id: "730", name: "Counter-Strike 2" }];
+  deps.findSteamGame = async () => ({ id: "730", name: "Counter-Strike 2" });
   deps.fetchSteamPriceDetails = async () => ({
     name: "Counter-Strike 2",
     platforms: { windows: true, mac: false, linux: true },

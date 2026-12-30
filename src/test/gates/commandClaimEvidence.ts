@@ -390,7 +390,9 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
     ["Adauga un joc care urmeaza sa apara in lista future-release a serverului.",
       "/future-release add salveaza jocul cu data si pretul de preorder"],
     ["Lista are maxim 20 de jocuri.",
-      "/future-release add refuza al 21-lea joc nou"]
+      "/future-release add refuza al 21-lea joc nou"],
+    ["Raspunsul spune ce joc a gasit pe Steam.",
+      "/future-release add spune ce joc a gasit pe Steam si il urmareste pe acela"]
   ],
   "/future-release list": [
     ["Afiseaza public jocurile future-release urmarite, data lansarii si pretul de preorder daca sunt salvate.",
@@ -583,7 +585,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
   ],
   "/latest pret": [
     ["Cauta pretul curent al unui joc pe Steam.",
-      "/latest pret <joc> calls searchSteamGameByName + buildSteamPriceEmbed"]
+      "/latest pret <joc> calls findSteamGame + buildSteamPriceEmbed"]
   ],
   "/sources status": [
     ["Afiseaza starea ultimelor snapshot-uri pentru sursele de date: reduceri Steam/Epic/GOG, feed-uri de update si vechimea ultimului fetch.",

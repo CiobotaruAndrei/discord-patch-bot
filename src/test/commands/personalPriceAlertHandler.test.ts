@@ -17,8 +17,7 @@ function harness(overrides: Partial<Parameters<typeof personalPriceAlertHandler.
   const deferredPrivately: Array<boolean | undefined> = [];
   const handler = personalPriceAlertHandler.buildCommandHandler({
     PersonalPriceAlertModel: store,
-    searchSteamGameByName: async query => query === "Portal" ? [{ id: 400, name: "Portal" }] : [],
-    chooseBestSteamMatch: items => items[0] ?? null,
+    findSteamGame: async (_games, query) => query === "Portal" ? { id: "400", name: "Portal" } : null,
     getGuildSettings: async guildId => ({ _id: guildId, currency: "RON" }),
     enforceCooldown: async () => true,
     safeDefer: async (_interaction, ephemeral) => { deferredPrivately.push(ephemeral); },
@@ -65,7 +64,7 @@ test("fara valuta, alerta personala foloseste valuta serverului, iar in privat p
 });
 
 test("adaugarea aceluiasi joc schimba pretul, iar dupa 25 de jocuri diferite se opreste", async () => {
-  const { store, replies, run } = harness({ searchSteamGameByName: async query => [{ id: Number(query), name: `Joc ${query}` }] });
+  const { store, replies, run } = harness({ findSteamGame: async (_games, query) => ({ id: query, name: `Joc ${query}` }) });
   for (let index = 1; index <= MAX_PERSONAL_PRICE_ALERTS; index++) await run("add", { joc: String(index), pret: 5 });
   await run("add", { joc: "1", pret: 3 });
   assert.equal(store.records[0].threshold, 3);

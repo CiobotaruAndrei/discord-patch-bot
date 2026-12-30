@@ -25,7 +25,7 @@ const CRITICAL_CONTEXT_DEPS = [
   "getGuildSettings", "withMongoRetry", "adminAlert",
   "getCurrencyConfig", "formatPrice",
   "fetchDeals", "getLatestForAllGames", "enrichDealData", "fetchSteamPriceDetails",
-  "fetchSteamCurrentPlayers", "searchSteamGameByName", "dealHash", "httpReq", "safeCheerioLoad",
+  "fetchSteamCurrentPlayers", "findSteamGame", "dealHash", "httpReq", "safeCheerioLoad",
   "checkChannelPermissions", "EmbedBuilder"
 ];
 

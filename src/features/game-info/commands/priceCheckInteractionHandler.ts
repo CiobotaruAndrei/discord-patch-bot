@@ -1,7 +1,7 @@
 "use strict";
 
 import type { GameConfig } from "../../../config/configTypes.js";
-import { findSteamGame } from "../../../config/gameCatalog.js";
+import type { SteamSourceApi } from "../../../sources/sourceApis.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
 import type {
@@ -33,12 +33,7 @@ interface PriceCheckDeps {
   startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<unknown>;
-  searchSteamGameByName(query: string, currency: string): Promise<Array<{ id?: string | number; name?: string }>>;
-  chooseBestSteamMatch(
-    items: Array<{ id?: string | number; name?: string }>,
-    query: string,
-    options?: { forceGameOnly?: boolean }
-  ): { id?: string | number; name?: string } | null;
+  findSteamGame: SteamSourceApi["findSteamGame"];
   fetchSteamPriceDetails(appId: string | number, currency: string): Promise<SteamPriceData | null>;
   getDealsCacheData(currency: string): DealInfo[] | null;
   setDealsCache(currency: string, deals: DealInfo[]): void;
@@ -58,8 +53,8 @@ function noComparableDealText(deals: readonly DealInfo[]): string | null {
 
 function createPriceCheckInteractionHandler(deps: PriceCheckDeps) {
   const {
-    enforceCooldown, startCommandLog, safeDefer, safeEdit, searchSteamGameByName,
-    chooseBestSteamMatch, fetchSteamPriceDetails, getDealsCacheData, setDealsCache,
+    enforceCooldown, startCommandLog, safeDefer, safeEdit, findSteamGame,
+    fetchSteamPriceDetails, getDealsCacheData, setDealsCache,
     fetchDeals, getGuildSettings, formatPrice, DEFAULT_CURRENCY
   } = deps;
 
@@ -85,8 +80,7 @@ function createPriceCheckInteractionHandler(deps: PriceCheckDeps) {
     const currency = String(guild?.currency || DEFAULT_CURRENCY);
     await safeEdit(interaction, tr`Se incarca: compar pretul pentru **${query}**...`);
     try {
-      const best = await findSteamGame(games, query, async () =>
-        chooseBestSteamMatch(await searchSteamGameByName(query, currency), query, { forceGameOnly: true }));
+      const best = await findSteamGame(games, query, currency);
       if (!best?.id) {
         endLog("not_found");
         throw refusal(tr`nu am gasit jocul \`${query}\` pe Steam.`);
@@ -134,16 +128,15 @@ export default {
 export const PRICE_CHECK_HANDLER_KEYS = [
   "DEFAULT_CURRENCY",
   "MessageFlags",
-  "chooseBestSteamMatch",
   "enforceCooldown",
   "fetchDeals",
+  "findSteamGame",
   "fetchSteamPriceDetails",
   "formatPrice",
   "getDealsCacheData",
   "getGuildSettings",
   "safeDefer",
   "safeEdit",
-  "searchSteamGameByName",
   "setDealsCache",
   "startCommandLog"
 ] as const;

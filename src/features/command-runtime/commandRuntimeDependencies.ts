@@ -71,7 +71,7 @@ type CommandSourceKey =
   | "MAX_DEALS" | "FETCH_CONCURRENCY"
   | "truncate" | "safeCheerioLoad" | "httpReq"
   | "fetchDeals" | "fetchSteamAppPrices" | "getLatestForAllGames" | "executeFetchWithCircuitBreaker"
-  | "fetchSteamCurrentPlayers" | "fetchSteamLatestUpdateSize" | "searchSteamGameByName" | "chooseBestSteamMatch" | "fetchSteamPriceDetails"
+  | "fetchSteamCurrentPlayers" | "fetchSteamLatestUpdateSize" | "findSteamGame" | "fetchSteamPriceDetails"
   | "enrichDealData" | "fetchSteamReviewData" | "extractSteamOfferEndDate"
   | "dealHash";
 
@@ -180,8 +180,7 @@ function selectCommandSourceDependencies(source: SourceRegistryApi): CommandSour
     executeFetchWithCircuitBreaker: source.executeFetchWithCircuitBreaker,
     fetchSteamCurrentPlayers: source.fetchSteamCurrentPlayers,
     fetchSteamLatestUpdateSize: source.fetchSteamLatestUpdateSize,
-    searchSteamGameByName: source.searchSteamGameByName,
-    chooseBestSteamMatch: source.chooseBestSteamMatch,
+    findSteamGame: source.findSteamGame,
     fetchSteamPriceDetails: source.fetchSteamPriceDetails,
     enrichDealData: source.enrichDealData,
     fetchSteamReviewData: source.fetchSteamReviewData,

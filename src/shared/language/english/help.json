@@ -79,7 +79,7 @@
   "Permite unui user sa propuna un joc nou pentru lista botului. Propunerea nu activeaza jocul automat.": "Lets a user suggest a new game for the bot's list. The suggestion does not activate the game automatically.",
   "Afiseaza jocurile propuse de useri pentru a fi adaugate in lista botului.": "Shows the games users suggested for the bot's list.",
   "Sterge un joc din lista de propuneri watchlist-game.": "Deletes a game from the watchlist-game suggestions.",
-  "Adauga un joc care urmeaza sa apara in lista future-release a serverului. Lista are maxim 20 de jocuri.": "Adds an upcoming game to the server's future-release list. The list holds at most 20 games.",
+  "Adauga un joc care urmeaza sa apara in lista future-release a serverului. Lista are maxim 20 de jocuri. Raspunsul spune ce joc a gasit pe Steam.": "Adds an upcoming game to the server's future-release list. The list holds at most 20 games. The reply says which game it found on Steam.",
   "Afiseaza public jocurile future-release urmarite, data lansarii si pretul de preorder daca sunt salvate.": "Publicly shows the watched future-release games, with the release date and pre-order price if they are saved.",
   "Sterge un joc din lista future-release.": "Deletes a game from the future-release list.",
   "Configureaza canalul curent pentru notificarile future-release si marcheaza modulul activ pentru server.": "Sets the current channel for future-release notifications and marks the module as active for the server.",

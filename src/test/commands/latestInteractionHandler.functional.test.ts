@@ -78,8 +78,7 @@ function makeContext(overrides: Partial<HandlerDeps> = {}) {
     cacheSetLRU: () => undefined,
     CACHE_TTL_MS: 180_000,
     SINGLE_CACHE_MAX_SIZE: 100,
-    searchSteamGameByName: async () => [{ id: "100", name: "Demo" }],
-    chooseBestSteamMatch: () => ({ id: "100" }),
+    findSteamGame: async () => ({ id: "100", name: "Demo" }),
     fetchSteamPriceDetails: async () => ({ header_image: "h", price_overview: { initial: 1000, final: 1000, discount_percent: 0 } }),
     extractSteamOfferEndDate: async () => null,
     buildSteamPriceEmbed: () => ({}),
@@ -228,7 +227,7 @@ test("/latest update <joc> calls executeFetchWithCircuitBreaker when cache empty
   assert.ok(calls.some(c => c.name === "executeFetch"));
 });
 
-test("/latest pret <joc> calls searchSteamGameByName + buildSteamPriceEmbed", async () => {
+test("/latest pret <joc> calls findSteamGame + buildSteamPriceEmbed", async () => {
   const buildCalls: unknown[] = [];
   const { context } = makeContext({
     buildSteamPriceEmbed: (...args: unknown[]) => { buildCalls.push(args); return {}; }

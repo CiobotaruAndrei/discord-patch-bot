@@ -30,7 +30,7 @@ function makeDeps(overrides: Partial<SteamSourceDepsShape> = {}): { deps: SteamS
 test("createSteamSource: factory decuplat cu deps explicit tipate (fara target/Object.assign)", () => {
   const { deps } = makeDeps();
   const api = attachSteam.createSteamSource(deps);
-  for (const fn of ["searchSteamGameByName", "chooseBestSteamMatch", "fetchSteamPriceDetails", "fetchSteamCurrentPlayers", "fetchSteamLatestUpdateSize", "extractOfferEndFromHtml", "extractSteamOfferEndDate"] as const) {
+  for (const fn of ["findSteamGame", "fetchSteamPriceDetails", "fetchSteamCurrentPlayers", "fetchSteamLatestUpdateSize", "extractOfferEndFromHtml", "extractSteamOfferEndDate"] as const) {
     assert.equal(typeof api[fn], "function", `api expune ${fn}`);
   }
 });
@@ -57,26 +57,27 @@ test("createSteamSource.fetchSteamLatestUpdateSize foloseste doar dimensiuni pub
   assert.equal((await attachSteam.createSteamSource(absent.deps).fetchSteamLatestUpdateSize(10)).size, null);
 });
 
-test("createSteamSource.searchSteamGameByName foloseste deps si tolereaza lipsa items", async () => {
-  const withItems = makeDeps({ httpReq: async (_m, url) => { withItems.calls.push(url); return { data: { items: [{ id: 1, name: "Half-Life" }] } }; } });
-  const apiA = attachSteam.createSteamSource(withItems.deps);
-  const items = await apiA.searchSteamGameByName("half life");
-  assert.deepEqual(items, [{ id: 1, name: "Half-Life" }]);
-  assert.ok(withItems.calls.some(u => u.includes("storesearch")), "a apelat httpReq cu endpoint-ul de cautare");
+const TRACKED_GAMES = [
+  { key: "cs2", name: "Counter-Strike 2", type: "steam", appId: "730", aliases: ["csgo"] },
+  { key: "minecraft", name: "Minecraft", type: "minecraft" }
+] as const;
 
-  const noItems = makeDeps({ httpReq: async () => ({ data: {} }) });
-  const apiB = attachSteam.createSteamSource(noItems.deps);
-  assert.deepEqual(await apiB.searchSteamGameByName("x"), [], "raspuns fara items -> []");
+test("createSteamSource.findSteamGame cauta pe Steam doar jocurile pe care botul nu le stie", async () => {
+  const searched: string[] = [];
+  const { deps } = makeDeps({ httpReq: async (_method, url) => {
+    searched.push(new URL(url).searchParams.get("term") ?? "");
+    return { data: { items: [{ id: 1, name: "Half-Life 2", type: "app" }, { id: 2, name: "Half-Life", type: "app" }] } };
+  } });
+  const steam = attachSteam.createSteamSource(deps);
+  assert.deepEqual(await steam.findSteamGame(TRACKED_GAMES, "csgo"), { id: "730", name: "Counter-Strike 2" });
+  assert.equal(await steam.findSteamGame(TRACKED_GAMES, "minecraft"), null, "un joc urmarit care nu se vinde pe Steam nu e inlocuit cu altul");
+  assert.deepEqual(await steam.findSteamGame(TRACKED_GAMES, "half-life"), { id: "2", name: "Half-Life" });
+  assert.deepEqual(searched, ["half-life"]);
 });
 
-test("createSteamSource.chooseBestSteamMatch alege potrivirea exacta peste fuzzy", () => {
-  const { deps } = makeDeps();
-  const api = attachSteam.createSteamSource(deps);
-  const best = api.chooseBestSteamMatch(
-    [{ id: 1, name: "Half-Life 2", type: "game" }, { id: 2, name: "Half-Life", type: "game" }],
-    "half-life"
-  );
-  assert.equal(best?.id, 2, "alege titlul care se potriveste exact");
+test("createSteamSource.findSteamGame spune ca nu exista jocul cand Steam raspunde fara rezultate", async () => {
+  const { deps } = makeDeps({ httpReq: async () => ({ data: {} }) });
+  assert.equal(await attachSteam.createSteamSource(deps).findSteamGame([], "x"), null);
 });
 
 test("createSteamSource.fetchSteamCurrentPlayers citeste player_count din Steam", async () => {

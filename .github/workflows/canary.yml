@@ -52,3 +52,9 @@ jobs:
           DISCORD_CLIENT_ID: canary_client_id
           METRICS_PUBLIC: "true"
         run: npm run canary:sources:prebuilt
+
+      - name: Canary comenzi (raspunsurile comenzilor pe magazinele reale)
+        if: ${{ !cancelled() }}
+        env:
+          MONGO_URI: mongodb://localhost:27017/discord-patch-bot-canary
+        run: npm run canary:commands:prebuilt

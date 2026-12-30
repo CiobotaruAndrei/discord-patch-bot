@@ -5,7 +5,7 @@ import { chooseBestSteamMatch } from "../../sources/steam/steamGameChoice.js";
 
 function chosen(query: string, names: readonly string[], type = "app"): string | null {
   const items = names.map((name, index) => ({ id: index + 1, name, type }));
-  return chooseBestSteamMatch(items, query, { forceGameOnly: true })?.name ?? null;
+  return chooseBestSteamMatch(items, query)?.name ?? null;
 }
 
 const STEAM_ANSWERS: ReadonlyArray<{ query: string; names: readonly string[]; expected: string | null }> = [

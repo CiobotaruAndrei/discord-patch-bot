@@ -35,7 +35,7 @@ function dealsIn(currency: string, text: string, count: number): ValidatedDealIn
 }
 
 export const OUTAGE = "simulated outage";
-export type SourceCondition = "working" | "long-texts" | "down";
+export type SourceCondition = "working" | "long-texts" | "down" | "live";
 
 async function sourceIsDown(): Promise<never> {
   throw new Error(OUTAGE);
@@ -46,7 +46,7 @@ function stoppedSources(real: SourceRegistryApi): SourceRegistryApi {
   return {
     ...real,
     fetchGameUpdate: sourceIsDown, fetchDeals: sourceIsDown, fetchSteamReviewData: sourceIsDown, fetchSteamAppPrices: sourceIsDown,
-    searchSteamGameByName: sourceIsDown, fetchSteamCurrentPlayers: sourceIsDown, fetchSteamLatestUpdateSize: sourceIsDown,
+    findSteamGame: sourceIsDown, fetchSteamCurrentPlayers: sourceIsDown, fetchSteamLatestUpdateSize: sourceIsDown,
     fetchSteamPriceDetails: sourceIsDown, extractSteamOfferEndDate: sourceIsDown, httpReq: sourceIsDown, fetchWithProxy: sourceIsDown,
     executeFetchWithCircuitBreaker: async game => failed(game),
     getLatestForAllGames: async games => games.map(failed),
@@ -55,6 +55,7 @@ function stoppedSources(real: SourceRegistryApi): SourceRegistryApi {
 }
 
 export function createSimulatedSources(real: SourceRegistryApi, condition: SourceCondition): SourceRegistryApi {
+  if (condition === "live") return real;
   if (condition === "down") return stoppedSources(real);
   const longTexts = condition === "long-texts";
   const text = longTexts ? " foarte lung *bold* `cod` @everyone <@&7>".repeat(12) : "";
@@ -68,7 +69,7 @@ export function createSimulatedSources(real: SourceRegistryApi, condition: Sourc
     enrichDealData: async deal => deal,
     fetchSteamReviewData: async () => ({ totalReviews: 12_345, qualityPercent: 87, success: true }),
     fetchSteamAppPrices: async (appIds, currency) => dealsIn(currency ?? "EUR", text, [...appIds].length),
-    searchSteamGameByName: async () => [{ id: 381210, name: "Dead by Daylight", type: "app", price: { final: 999, initial: 1999, currency: "EUR" } }],
+    findSteamGame: async () => ({ id: "381210", name: "Dead by Daylight" }),
     fetchSteamCurrentPlayers: async appId => ({ appId: String(appId), success: true, playerCount: 54_321 }),
     fetchSteamLatestUpdateSize: async () => ({ size: null, title: null, publishedAt: null, sourceUrl: null }),
     fetchSteamPriceDetails: async () => ({

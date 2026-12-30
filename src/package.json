@@ -69,6 +69,8 @@
     "smoke:staging:discord:prebuilt": "node dist/scripts/stagingDiscordSmoke.js",
     "canary:sources": "npm run build:ts && npm run canary:sources:prebuilt",
     "canary:sources:prebuilt": "node dist/scripts/canarySources.js",
+    "canary:commands": "npm run build:ts && npm run canary:commands:prebuilt",
+    "canary:commands:prebuilt": "node dist/test/commandSimulation/askLiveSources.js",
     "typecheck": "node node_modules/@typescript/native/bin/tsc --noEmit",
     "lint": "npm run build:ts && npm run lint:prebuilt",
     "lint:prebuilt": "node dist/scripts/check-syntax.js && node dist/scripts/check-no-comments.js && node dist/scripts/check-no-nul-bytes.js && node dist/scripts/check-no-weakening-types.js",

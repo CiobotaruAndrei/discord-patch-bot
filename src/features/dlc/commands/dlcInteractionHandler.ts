@@ -1,6 +1,6 @@
 "use strict";
 import type { GameConfig } from "../../../config/configTypes.js";
-import { findSteamGame } from "../../../config/gameCatalog.js";
+import type { SteamSourceApi } from "../../../sources/sourceApis.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
@@ -36,7 +36,6 @@ type DlcCacheEntry = {
 type CacheEntry<T> = { data: T; expiresAt: number };
 type DlcCache = Map<string, CacheEntry<DlcCacheEntry>>;
 
-type SteamSearchItem = { id?: string | number; name?: string; type?: string };
 type CurrencyConfig = { cc: string; symbol?: string };
 type HttpRequestOptions = { headers?: Record<string, string>; timeout?: number };
 type HttpResponse = { data: unknown };
@@ -57,8 +56,7 @@ type DlcDeclaredKeysDeps = {
   safeEdit: (interaction: DiscordInteraction, payload: unknown) => Promise<InteractionMessage | null>;
   getGuildSettings: (guildId: string) => Promise<{ currency?: string } | null>;
   DEFAULT_CURRENCY: string;
-  searchSteamGameByName: (query: string, currencyCode: string) => Promise<SteamSearchItem[]>;
-  chooseBestSteamMatch: (items: SteamSearchItem[], query: string, options?: { forceGameOnly?: boolean }) => SteamSearchItem | null;
+  findSteamGame: SteamSourceApi["findSteamGame"];
   fetchSteamPriceDetails: (appId: string | number, currencyCode: string) => Promise<{ header_image?: string } | null>;
   getCurrencyConfig: (code?: string) => CurrencyConfig;
   httpReq: (method: string, url: string, options?: HttpRequestOptions) => Promise<HttpResponse>;
@@ -89,7 +87,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
   const {
     logger, enforceCooldown, startCommandLog, safeDefer, safeEdit,
     getGuildSettings, DEFAULT_CURRENCY,
-    searchSteamGameByName, chooseBestSteamMatch, fetchSteamPriceDetails,
+    findSteamGame, fetchSteamPriceDetails,
     getCurrencyConfig, httpReq, safeCheerioLoad,
     cache, cacheGetLRU, cacheSetLRU, CACHE_TTL_MS, DLC_CACHE_MAX_SIZE,
     DLC_ITEMS_PER_PAGE, truncate, EmbedBuilder, COLORS, handlePagination,
@@ -109,8 +107,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
     await safeEdit(interaction, tr`Se incarca: *Caut DLC-urile pentru **${gameName}**...*`);
 
     try {
-      const bestMatch = await findSteamGame(games, gameName, async () =>
-        chooseBestSteamMatch(await searchSteamGameByName(gameName, currency), gameName, { forceGameOnly: true }));
+      const bestMatch = await findSteamGame(games, gameName, currency);
       if (!bestMatch?.id) {
         endLog("not_found");
         throw refusal(tr`Nu am gasit niciun rezultat pe Steam pentru "**${gameName}**".`);
@@ -191,8 +188,7 @@ function buildDlcCommandHandler(target: DlcContext) {
     safeEdit: target.safeEdit,
     getGuildSettings: target.getGuildSettings,
     DEFAULT_CURRENCY: target.DEFAULT_CURRENCY,
-    searchSteamGameByName: target.searchSteamGameByName,
-    chooseBestSteamMatch: target.chooseBestSteamMatch,
+    findSteamGame: target.findSteamGame,
     fetchSteamPriceDetails: target.fetchSteamPriceDetails,
     getCurrencyConfig: target.getCurrencyConfig,
     httpReq: target.httpReq,
@@ -228,8 +224,8 @@ export const DLC_HANDLER_KEYS = [
   "cache",
   "cacheGetLRU",
   "cacheSetLRU",
-  "chooseBestSteamMatch",
   "enforceCooldown",
+  "findSteamGame",
   "fetchSteamPriceDetails",
   "getCurrencyConfig",
   "getGuildSettings",
@@ -239,7 +235,6 @@ export const DLC_HANDLER_KEYS = [
   "safeCheerioLoad",
   "safeDefer",
   "safeEdit",
-  "searchSteamGameByName",
   "startCommandLog",
   "truncate"
 ] as const;
