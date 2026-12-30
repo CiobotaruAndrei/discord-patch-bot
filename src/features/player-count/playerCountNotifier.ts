@@ -13,6 +13,7 @@ import { stopModuleAfterChannelLoss, type ChannelLossAlert } from "../notificati
 import { isPermanentDiscordError, sendTargetOf } from "../notification-delivery/outboundChannel.js";
 import type { PlayerCountWatchRecord } from "./playerCountWatchRepository.js";
 import { inLanguage, tr } from "../../shared/language/botLanguage.js";
+import { discordTime } from "../../shared/discordMoment.js";
 interface PlayerCountNotifierDeps {
   GuildModel: GuildModelLike;
   logger: LoggerFunction;
@@ -115,7 +116,7 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
           embeds: [{
             title: tr`Record nou de jucatori: ${game.name}`,
             color: 0x2ecc71,
-            description: tr`Record vechi: **${previous.toLocaleString("en-US")}**\nRecord nou: **${current.toLocaleString("en-US")}**\nDiferenta: **+${(current - previous).toLocaleString("en-US")}**\nData: <t:${Math.floor(reachedAt.getTime() / 1000)}:F>`
+            description: tr`Record vechi: **${previous.toLocaleString("en-US")}**\nRecord nou: **${current.toLocaleString("en-US")}**\nDiferenta: **+${(current - previous).toLocaleString("en-US")}**\nData: ${discordTime(reachedAt, "F")}`
           }]
         });
       } catch (err: unknown) {

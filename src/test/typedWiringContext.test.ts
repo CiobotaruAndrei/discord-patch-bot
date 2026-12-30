@@ -10,7 +10,7 @@ const sourceRegistry = (await import("../app/runtimeComposition.js")).sourceRegi
 
 const MONGO_CONTEXT_KEYS = [
   "logger", "env", "withMongoRetry", "collections",
-  "adminAlert", "getGuildSettings",
+  "adminAlertCooldowns", "getGuildSettings",
   "SUPPORTED_CURRENCIES", "DEFAULT_CURRENCY", "formatPrice", "requestContext"
 ];
 
@@ -33,7 +33,7 @@ test("sourceRegistry expune toate cheile contractului tipat, niciuna undefined",
 });
 
 test("contextele de wiring expun functii apelabile pentru cheile-functie cheie", () => {
-  for (const key of ["withMongoRetry", "adminAlert", "getGuildSettings"]) {
+  for (const key of ["withMongoRetry", "getGuildSettings"]) {
     assert.equal(typeof (mongoContext as Record<string, unknown>)[key], "function", `mongoContext.${key} e functie`);
   }
   for (const key of ["cleanText", "httpReq", "fetchDeals", "getLatestForAllGames", "dealHash"]) {

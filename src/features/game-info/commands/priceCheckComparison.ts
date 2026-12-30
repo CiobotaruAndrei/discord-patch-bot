@@ -7,6 +7,7 @@ import type { DealInfo } from "../../../sources/sourceTypes.js";
 import { compareTitleMatches, matchGameTitle, normalizeGameTitle } from "../../../shared/gameTitleMatching.js";
 import type { TitleMatch } from "../../../shared/gameTitleMatching.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { steamStoreUrl } from "../../../sources/steam/steamStoreLinks.js";
 
 export interface SteamPriceData {
   name?: string;
@@ -95,7 +96,7 @@ export function buildPriceCheckEmbed(
   }
   return {
     title: embedTitle("Price check", steamData.name || query),
-    url: `https://store.steampowered.com/app/${appId}`,
+    url: steamStoreUrl(appId),
     color: 0x2ecc71,
     description: tr`Pretul Steam este afisat pe embed-ul verde; celelalte randuri sunt comparatii din sursele externe deja folosite de bot.`,
     fields

@@ -1,6 +1,7 @@
 "use strict";
 
 import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js";
+import { discordTime } from "../../shared/discordMoment.js";
 
 export type SecurityLogSource = "audit" | "raid" | "ad" | "approval";
 
@@ -54,7 +55,7 @@ export function renderSecurityLog(entries: readonly SecurityLogEntry[], page: nu
   const current = Math.min(Math.max(1, page), total);
   const rows = pageOf(entries, current).map(entry => {
     const actor = entry.actorId ? `<@${entry.actorId}>` : tr`actor nedetectat`;
-    return `<t:${Math.floor(entry.at.getTime() / 1000)}:f> **${SOURCE_LABELS[entry.source]}** ${entry.action} — ${actor}: ${redact(entry.summary)}`;
+    return `${discordTime(entry.at, "f")} **${SOURCE_LABELS[entry.source]}** ${entry.action} — ${actor}: ${redact(entry.summary)}`;
   });
 
   const limitedRows = rows.map(row => row.length <= SECURITY_LOG_ROW_MAX_LENGTH

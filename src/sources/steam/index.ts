@@ -11,6 +11,7 @@ import { chooseBestSteamMatch } from "./steamGameChoice.js";
 import { createSteamLookupCache } from "./steamLookupCache.js";
 import { errorMessage } from "../../shared/errors.js";
 import { decodeSteamDetailsResponse, decodeSteamSearchResponse } from "../responseDecoders.js";
+import { steamStoreUrl } from "./steamStoreLinks.js";
 
 type SteamCurrencyCode = CurrencyCode | string | null | undefined;
 type HttpResponse<T = unknown> = { data: T };
@@ -176,7 +177,7 @@ function createSteamSource(deps: SteamSourceDeps): SteamSourceApi {
     const cc = getCurrencyConfig(currencyCode).cc;
     try {
       const safeAppId = encodeURIComponent(String(appId));
-      const htmlUrl = new URL(`https://store.steampowered.com/app/${safeAppId}`);
+      const htmlUrl = new URL(steamStoreUrl(safeAppId));
       htmlUrl.searchParams.set("cc", cc);
       htmlUrl.searchParams.set("l", "english");
       const htmlRes = await httpReq("GET", htmlUrl.toString(), {

@@ -1,5 +1,7 @@
 # Changelog
 
+- **Alertele administrative nu mai sunt trimise din stratul bazei de date.** `infra/mongo` tine doar pauza dintre alerte; decizia si trimiterea stau in `features/admin-alerts/`, cu webhook-ul operatorului si canalele Discord ca destinatii separate. Comportamentul nu se schimba.
+- **Ora Discord si linkurile Steam se scriu intr-un singur loc** (`shared/discordMoment.ts` si `sources/steam/steamStoreLinks.ts`), nu de vreo 40 de ori in cod si in traduceri. Un test nou opreste copiile.
 - **Duratele se scriu la fel la toate comenzile.** `2w` mergea doar la sanctiuni, `30 min` doar la `/snooze`, iar `1 h` cu spatiu era refuzat la `/ban`, `/timeout` si `/mute`. Acum merg peste tot, si scurt, si in cuvinte (`2 ore`, `3 days`); regula sta in `shared/durationText.ts`.
 - **O valabilitate peste 30 de zile la cererile de permisiuni este refuzata, nu micsorata in tacere.** `45d` devenea 30 de zile fara niciun mesaj.
 - **Starea serverelor Epic si Roblox este o sursa ca toate celelalte** (`sources/gameServerStatus.ts`). Apare in `/sources status` si in raportul saptamanal, iar `/status watchlist` cere pagina Epic o singura data, nu cate o data pentru fiecare joc Epic.

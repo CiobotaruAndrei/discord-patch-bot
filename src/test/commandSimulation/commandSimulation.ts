@@ -132,7 +132,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   for (const method of ["log", "info", "warn", "error"] as const) mock.method(console, method, keepLog);
 
   const passTime = acceleratedTime ? accelerateTime() : null;
-  const { commandRuntimeInput, mongoContextBundles } = await import("../../app/runtimeComposition.js");
+  const { adminAlerts, commandRuntimeInput, mongoContextBundles } = await import("../../app/runtimeComposition.js");
   const { default: commandRegistry } = await import("../../features/command-registry/commandRegistry.js");
   const { loadConfig } = await import("../../config/configLoader.js");
   const { createSimulatedSources } = await import("./simulatedSources.js");
@@ -167,9 +167,9 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   structure.connect(receive);
   messages.connect(receive);
 
-  commandRuntimeInput.mongo.setAdminAlertDiscordClient(client);
+  adminAlerts.setAdminAlertDiscordClient(client);
   const protections = withProtections && passTime
-    ? await startSimulatedProtections(client, { ...commandRuntimeInput.mongo, ...mongoContextBundles.repositories }, commandRuntimeInput.sources, structure, passTime, api) : null;
+    ? await startSimulatedProtections(client, { ...commandRuntimeInput.mongo, ...adminAlerts, ...mongoContextBundles.repositories }, commandRuntimeInput.sources, structure, passTime, api) : null;
   const interventions = protections ? {} : { captureRaidBaseline: async () => true, captureWebhookBaseline: async () => true, runRaidIntervention: async () => true };
   const registry = commandRegistry.createCommandRegistry({
     ...commandRuntimeInput,
@@ -177,7 +177,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     mongo: { ...commandRuntimeInput.mongo, ...interventions }
   });
   const { createExpiredBanRuntime } = await import("../../features/moderation/expiredBanRuntime.js");
-  const expiredBans = createExpiredBanRuntime({ ...commandRuntimeInput.mongo, ...mongoContextBundles.repositories });
+  const expiredBans = createExpiredBanRuntime({ ...commandRuntimeInput.mongo, ...adminAlerts, ...mongoContextBundles.repositories });
   const { games } = await loadConfig();
   const collectorWork = trackCollectorWork();
   let handled: Promise<unknown> = Promise.resolve();

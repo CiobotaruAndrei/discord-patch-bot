@@ -15,6 +15,7 @@ import {
 
 import type { SourceRegistryApi } from "../../sources/sourceRegistry.js";
 import type { RedisRuntime } from "../../infra/redis/redisClient.js";
+import type { AdminAlerts } from "../admin-alerts/adminAlerts.js";
 import type { RedisCache } from "../../infra/redis/redisCache.js";
 
 type MongoContextExports = typeof import("../../infra/mongo/mongoContext.js")["default"];
@@ -24,6 +25,7 @@ export interface CommandRuntimeInput {
   sources: SourceRegistryApi;
   redis: RedisRuntime;
   redisCache: Pick<RedisCache, "getJson" | "setJson">;
+  adminAlert: AdminAlerts["adminAlert"];
 }
 
 export type DiscordRuntimeBindings = {
@@ -60,7 +62,7 @@ interface ChannelPermissions {
 
 type CommandMongoKey =
   | "logger" | "env" | "DEFAULT_CURRENCY" | "SUPPORTED_CURRENCIES" | "getCurrencyConfig" | "formatPrice"
-  | "getGuildSettings" | "guildLanguages" | "getGuildCacheSize" | "adminAlert" | "withMongoRetry"
+  | "getGuildSettings" | "guildLanguages" | "getGuildCacheSize" | "withMongoRetry"
   | "saveFetchSnapshot" | "loadFetchSnapshot" | "loadDealsFetchSnapshots" | "loadSourceHealth" | "loadSourceActivity"
   | "getOutboxPaused" | "getSystemTimes" | "saveSystemTime"
   | "decodeUpdateFetchSnapshot" | "decodePendingDiscountSnapshot"
@@ -82,6 +84,7 @@ export type CommandPlatformDependencies = {
   checkChannelPermissions: typeof checkChannelPermissions;
   redis: RedisRuntime;
   redisCache: Pick<RedisCache, "getJson" | "setJson">;
+  adminAlert: AdminAlerts["adminAlert"];
 };
 
 export interface CommandRuntimeDependencies {
@@ -149,7 +152,6 @@ export function selectCommandMongoDependencies(source: MongoContextExports): Com
     getGuildSettings: source.getGuildSettings,
     guildLanguages: source.guildLanguages,
     getGuildCacheSize: source.getGuildCacheSize,
-    adminAlert: source.adminAlert,
     withMongoRetry: source.withMongoRetry,
     saveFetchSnapshot: source.saveFetchSnapshot,
     loadFetchSnapshot: source.loadFetchSnapshot,
@@ -204,7 +206,8 @@ export function createCommandRuntimeDependencies(input: CommandRuntimeInput): Co
     platform: {
       checkChannelPermissions,
       redis: input.redis,
-      redisCache: input.redisCache
+      redisCache: input.redisCache,
+      adminAlert: input.adminAlert
     }
   };
 }

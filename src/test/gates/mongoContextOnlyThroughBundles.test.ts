@@ -27,7 +27,7 @@ test("doar radacina de compunere atinge contextul Mongo plat", () => {
 
 test("bundle-urile acopera tot ce lua bootstrap-ul direct din contextul plat", () => {
   const names = Object.keys(composeMongoContextBundles(stubContext()));
-  for (const bundle of ["repositories", "locks", "migrations", "snapshots", "administration", "platform", "guildCache", "outboxState"]) {
+  for (const bundle of ["repositories", "locks", "migrations", "snapshots", "platform", "guildCache", "outboxState"]) {
     assert.ok(names.includes(bundle), `bundle-ul ${bundle} exista`);
   }
 });

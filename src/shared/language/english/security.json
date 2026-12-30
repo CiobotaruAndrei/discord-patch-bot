@@ -384,7 +384,7 @@
   "Contestatia a fost deja decisa.": "The appeal has already been decided.",
   "Sanctiunea nu a putut fi ridicata, deci contestatia ramane deschisa. Verifica permisiunile botului si reincearca.": "The sanction could not be lifted, so the appeal stays open. Check the bot's permissions and try again.",
   "Contestatia nu mai este disponibila.": "The appeal is no longer available.",
-  "Contestatie de la <@{0}> (`{1}`) pentru **{2}** din <t:{3}:F>.": "Appeal from <@{0}> (`{1}`) for **{2}** on <t:{3}:F>.",
+  "Contestatie de la <@{0}> (`{1}`) pentru **{2}** din {3}.": "Appeal from <@{0}> (`{1}`) for **{2}** on {3}.",
   "Motivul sanctiunii:": "Sanction reason:",
   "Ce spune membrul:": "What the member says:",
   "Accepta": "Accept",
@@ -406,7 +406,7 @@
   "Membrul nu este pe server acum. Botul ii ridica timeout-ul cand revine.": "The member is not on the server now. The bot lifts the timeout when they come back.",
   "Contestatia ta de pe serverul **{0}** a fost acceptata. Sanctiunea a fost ridicata.": "Your appeal on **{0}** was accepted. The sanction was lifted.",
   "durata trebuie sa fie intre 1s si {0}d (exemplu: 30m, 2h, 1d).": "the duration must be between 1s and {0}d (example: 30m, 2h, 1d).",
-  "{0} a fost banat pana <t:{1}:F>; ban-ul se ridica singur.": "{0} was banned until <t:{1}:F>; the ban is lifted automatically.",
+  "{0} a fost banat pana {1}; ban-ul se ridica singur.": "{0} was banned until {1}; the ban is lifted automatically.",
   "Ai primit timeout pe serverul **{0}** pana {1}. Pana atunci nu poti scrie si nu poti vorbi acolo.": "You were timed out on **{0}** until {1}. Until then you cannot write or talk there.",
   "Ai primit mute pe serverul **{0}** pana {1}. Pana atunci nu poti scrie si nu poti vorbi acolo.": "You were muted on **{0}** until {1}. Until then you cannot write or talk there.",
   "Ai fost eliminat de pe serverul **{0}**.": "You were kicked from **{0}**.",
@@ -421,7 +421,7 @@
   "Webhook-uri": "Webhooks",
   "Rolul recreat `{0}` nu a putut fi mutat la locul lui (probabil era peste rolul botului). Muta-l manual.": "The recreated role `{0}` could not be moved to its place (it was probably above the bot's role). Move it manually.",
   "Sanctiunea {0} pentru {1} se reincearca: Discord nu raspunde ({2})": "Sanction {0} for {1} will be retried: Discord is not responding ({2})",
-  "Schimbarea a fost facuta <t:{0}:R> si a fost verificata abia acum: botul era oprit sau nu a putut citi baza de date ori Discord.": "The change was made <t:{0}:R> and was only checked now: the bot was stopped or could not read the database or Discord.",
+  "Schimbarea a fost facuta {0} si a fost verificata abia acum: botul era oprit sau nu a putut citi baza de date ori Discord.": "The change was made {0} and was only checked now: the bot was stopped or could not read the database or Discord.",
   "Botul incearca din nou singur, la fiecare cateva minute, timp de {0} de ore.": "The bot tries again on its own every few minutes for {0} hours.",
   "Sanctiunea ramasa neterminata pentru <@{0}> a fost reluata. {1}": "The unfinished sanction for <@{0}> was resumed. {1}"
 }

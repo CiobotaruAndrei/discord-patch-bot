@@ -5,6 +5,7 @@ import type { CheerioAPI } from "cheerio";
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import { requestOptionsFor } from "../sourcePolicies.js";
 import { dlcPageHasAgeGate, dlcPageLooksLikeStorePage, parseDlcRows } from "./steamDlcPage.js";
+import { steamStoreUrl } from "./steamStoreLinks.js";
 
 interface SteamDlcSourceDeps {
   httpReq: (method: string, url: string, options?: HttpRequestOptions) => Promise<{ data: unknown }>;
@@ -38,7 +39,7 @@ export type SteamDlcSource = {
 
 export function createSteamDlcSource(deps: SteamDlcSourceDeps): SteamDlcSource {
   async function fetchGameDlcs(appId: string | number, country: string): Promise<FetchGameDlcsOutcome> {
-    const url = `https://store.steampowered.com/app/${appId}?cc=${country}&l=english`;
+    const url = `${steamStoreUrl(appId)}?cc=${country}&l=english`;
     let html: unknown;
     try {
       const response = await deps.httpReq("GET", url, {

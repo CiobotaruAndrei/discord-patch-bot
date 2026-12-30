@@ -8,6 +8,8 @@ import type { ChainableEmbed } from "./presentationContracts.js";
 import { errorMessage } from "../../shared/errors.js";
 import { dealEndLabel } from "../../domain/deals/dealEndDate.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { discordTime } from "../../shared/discordMoment.js";
+import { steamStoreUrl } from "../../sources/steam/steamStoreLinks.js";
 
 export interface GameServerStatus {
   state: GameServerState;
@@ -76,7 +78,7 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, fetchServ
     const embed = new EmbedBuilder()
       .setColor(color)
       .setTitle(tr`Status servere: ${game.name}`)
-      .setDescription(`${tr`**Stare:** ${status.label}\n${status.detail}`}\n${tr`Ultima verificare: <t:${Math.floor(status.checkedAt.getTime() / 1000)}:R>`}`);
+      .setDescription(`${tr`**Stare:** ${status.label}\n${status.detail}`}\n${tr`Ultima verificare: ${discordTime(status.checkedAt, "R")}`}`);
     if (status.statusUrl.startsWith("http")) embed.addFields({ name: tr`Sursa`, value: tr`[Verifica pagina oficiala](${status.statusUrl})` });
     if (game.thumbnail) embed.setThumbnail(game.thumbnail);
     return embed;
@@ -120,7 +122,7 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, fetchServ
     const embed = new EmbedBuilder()
       .setColor(color)
       .setTitle(tr`Pret curent pe Steam: ${gameData.name}`.slice(0, 256))
-      .setURL(`https://store.steampowered.com/app/${appId}`)
+      .setURL(steamStoreUrl(appId))
       .setDescription(embedDesc);
     if (gameData.header_image) embed.setImage(gameData.header_image);
     return embed;

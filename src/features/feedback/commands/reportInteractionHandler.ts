@@ -27,6 +27,7 @@ import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js
 import { tr, type TextPerLanguage } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { failureText, refusal, success } from "../../../shared/commandReply.js";
+import { discordTime } from "../../../shared/discordMoment.js";
 
 interface DiscordUser {
   id: string;
@@ -126,11 +127,11 @@ function withTypedText(message: string, typedText: string): string {
 }
 
 function bugLine(record: BugReportRecord): string {
-  return tr`\`${record.id || tr`fara-id`}\` **${reportTypeLabel(record.reportType)}** | joc: \`${record.gameKey}\` | autor: <@${record.authorId}> | <t:${Math.floor(record.createdAt.getTime() / 1000)}:R>\n${record.description}`;
+  return tr`\`${record.id || tr`fara-id`}\` **${reportTypeLabel(record.reportType)}** | joc: \`${record.gameKey}\` | autor: <@${record.authorId}> | ${discordTime(record.createdAt, "R")}\n${record.description}`;
 }
 
 function complaintLine(record: UserComplaintRecord): string {
-  return tr`\`${record.id || tr`fara-id`}\` reclamant: <@${record.reporterId}> | reclamat: <@${record.targetId}> | <t:${Math.floor(record.createdAt.getTime() / 1000)}:R>\n${record.reason}`;
+  return tr`\`${record.id || tr`fara-id`}\` reclamant: <@${record.reporterId}> | reclamat: <@${record.targetId}> | ${discordTime(record.createdAt, "R")}\n${record.reason}`;
 }
 
 type ModalSaveOutcome<TResult> =

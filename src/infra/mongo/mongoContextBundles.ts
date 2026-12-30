@@ -21,8 +21,6 @@ export type MongoSnapshotsBundle = Pick<
   "saveFetchSnapshot" | "loadFetchSnapshot" | "loadDealsFetchSnapshots" | "loadSourceHealth" | "loadSourceActivity"
 >;
 
-export type MongoAdministrationBundle = Pick<MongoContextValue, "adminAlert" | "sendOperatorReport" | "setAdminAlertDiscordClient">;
-
 type MongoPlatformBundle = Pick<
   MongoContextValue,
   "logger" | "env" | "requestContext" | "guildSettingsBus" | "waitForMongoReady"
@@ -40,7 +38,6 @@ export interface MongoContextBundles {
   locks: MongoLocksBundle;
   migrations: MongoMigrationsBundle;
   snapshots: MongoSnapshotsBundle;
-  administration: MongoAdministrationBundle;
   platform: MongoPlatformBundle;
   guildCache: MongoGuildCacheBundle;
   outboxState: MongoOutboxStateBundle;
@@ -82,14 +79,6 @@ function selectMongoSnapshots(context: MongoSnapshotsBundle): MongoSnapshotsBund
   };
 }
 
-function selectMongoAdministration(context: MongoAdministrationBundle): MongoAdministrationBundle {
-  return {
-    adminAlert: context.adminAlert,
-    sendOperatorReport: context.sendOperatorReport,
-    setAdminAlertDiscordClient: context.setAdminAlertDiscordClient
-  };
-}
-
 function selectMongoPlatform(context: MongoPlatformBundle): MongoPlatformBundle {
   return {
     logger: context.logger,
@@ -123,7 +112,6 @@ export function composeMongoContextBundles(context: MongoContextValue): MongoCon
     locks: selectMongoLocks(context),
     migrations: selectMongoMigrations(context),
     snapshots: selectMongoSnapshots(context),
-    administration: selectMongoAdministration(context),
     platform: selectMongoPlatform(context),
     guildCache: selectMongoGuildCache(context),
     outboxState: selectMongoOutboxState(context)

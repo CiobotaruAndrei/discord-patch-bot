@@ -4,6 +4,7 @@ import type { ModerationOutcome } from "./moderationSanctionUseCase.js";
 import type { MemberNotice } from "./sanctionNotice.js";
 import { type DeferredText, msg, tr, translated } from "../../shared/language/botLanguage.js";
 import { refusal, success, warning , type CommandReply } from "../../shared/commandReply.js";
+import { discordTime } from "../../shared/discordMoment.js";
 
 const PERMISSION_LABELS: Record<string, string> = {
   ModerateMembers: "Moderate Members",
@@ -59,7 +60,7 @@ export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: st
     case "discord-action-unavailable":
       return refusal(translated(UNAVAILABLE_ACTIONS[outcome.action]));
     case "sanctioned":
-      return success(tr`${subject} a primit ${SANCTION_LABELS[outcome.command]} pana <t:${Math.floor(outcome.expiresAt.getTime() / 1000)}:F>.`) + memberNoticeSuffix(outcome.memberNotice);
+      return success(tr`${subject} a primit ${SANCTION_LABELS[outcome.command]} pana ${discordTime(outcome.expiresAt, "F")}.`) + memberNoticeSuffix(outcome.memberNotice);
     case "conflicting-sanctions":
       return refusal(tr`persistenta contine simultan timeout si mute pentru acest utilizator. Ruleaza reconcilierea inainte de eliminare.`);
     case "wrong-sanction-type":
@@ -78,7 +79,7 @@ export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: st
       return warning(tr`timeout-ul Discord a fost ridicat pentru ${subject}, dar stergerea din persistenta si restaurarea timeout-ului au esuat. Verifica manual /${LIFT_COMMANDS[outcome.asked]}.`);
     case "member-removed":
       return (outcome.expiresAt
-        ? success(tr`${subject} a fost banat pana <t:${Math.floor(outcome.expiresAt.getTime() / 1000)}:F>; ban-ul se ridica singur.`)
+        ? success(tr`${subject} a fost banat pana ${discordTime(outcome.expiresAt, "F")}; ban-ul se ridica singur.`)
         : success(tr`${subject} a fost ${outcome.command === "kick" ? tr`eliminat` : tr`banat`}.`)) + memberNoticeSuffix(outcome.memberNotice);
     case "warn-removed":
       return success(tr`${subject} are ${outcome.remaining} warn(uri) ramase.`);

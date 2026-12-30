@@ -138,6 +138,7 @@ src/
       outboxTypes.ts
     command-runtime/
     command-snooze/
+    admin-alerts/
     admin-access/
     account-security/
     ad-protection/

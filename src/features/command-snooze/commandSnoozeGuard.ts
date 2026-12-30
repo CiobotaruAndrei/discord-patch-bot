@@ -12,6 +12,7 @@ import {
   readCommandSnoozeUntil
 } from "./commandSnoozeState.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { discordTime } from "../../shared/discordMoment.js";
 
 type InteractionPayload = { content: string; flags: number };
 type DiscordInteraction = {
@@ -31,10 +32,6 @@ type CommandSnoozeGuardDeps = {
   MessageFlags: { Ephemeral: number };
   logger?: LoggerFunction;
 };
-
-function formatDiscordTimestamp(date: Date): string {
-  return `<t:${Math.floor(date.getTime() / 1000)}:R>`;
-}
 
 function isSnoozeEligibleInteraction(interaction: DiscordInteraction): boolean {
   return interaction?.isChatInputCommand?.() === true
@@ -66,7 +63,7 @@ function createCommandSnoozeGuard(deps: CommandSnoozeGuardDeps) {
     }
 
     await interaction.reply?.({
-      content: tr`Comanda ${displayCommandPath(commandPath)} este in pauza pana ${formatDiscordTimestamp(until)}. Un admin o poate reporni cu /unsnooze.`,
+      content: tr`Comanda ${displayCommandPath(commandPath)} este in pauza pana ${discordTime(until, "R")}. Un admin o poate reporni cu /unsnooze.`,
       flags: deps.MessageFlags.Ephemeral
     }).catch(() => null);
     return undefined;

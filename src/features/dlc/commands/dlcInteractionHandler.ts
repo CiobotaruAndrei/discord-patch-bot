@@ -23,6 +23,7 @@ import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { isRefusal, refusal, success } from "../../../shared/commandReply.js";
+import { steamStoreUrl } from "../../../sources/steam/steamStoreLinks.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption> & AlwaysReplies & { user?: InteractionUserRef };
 
@@ -143,7 +144,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
         const embed = new EmbedBuilder()
           .setColor(COLORS.DLC)
           .setTitle(truncate(tr`DLC-uri: ${title}`, 256))
-          .setURL(`https://store.steampowered.com/app/${appId}`)
+          .setURL(steamStoreUrl(appId))
           .setThumbnail(thumbUrl);
         let desc = "";
         chunk.forEach((dlc, index) => {

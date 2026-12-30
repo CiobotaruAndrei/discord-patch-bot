@@ -12,6 +12,8 @@ import {
   type DiscordEmbed
 } from "./gameInfoEmbedPrimitives.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { discordTime } from "../../../shared/discordMoment.js";
+import { steamStoreUrl } from "../../../sources/steam/steamStoreLinks.js";
 
 function formatPlayerCount(count: number): string {
   return new Intl.NumberFormat("en-US").format(count);
@@ -26,13 +28,13 @@ export function buildPlayerCountEmbed(
   record: PlayerCountRecord | null = null
 ): DiscordEmbed {
   const current = players.success ? formatPlayerCount(players.playerCount) : tr`indisponibil`;
-  const peak = stats ? tr`${formatPlayerCount(stats.maximum)} la <t:${Math.floor(stats.peakAt.getTime() / 1000)}:F>` : tr`indisponibil`;
+  const peak = stats ? tr`${formatPlayerCount(stats.maximum)} la ${discordTime(stats.peakAt, "F")}` : tr`indisponibil`;
   const observedRecord = record
-    ? tr`${formatPlayerCount(record.playerCount)} la <t:${Math.floor(record.reachedAt.getTime() / 1000)}:F>`
+    ? tr`${formatPlayerCount(record.playerCount)} la ${discordTime(record.reachedAt, "F")}`
     : tr`indisponibil`;
   return {
     title: embedTitle("Player count", details.name || query),
-    url: `https://store.steampowered.com/app/${appId}`,
+    url: steamStoreUrl(appId),
     color: players.success ? INFO_COLOR : WARNING_COLOR,
     description: tr`Jucatori activi pe Steam acum: **${current}**.`,
     fields: [

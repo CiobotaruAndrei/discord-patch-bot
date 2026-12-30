@@ -14,6 +14,8 @@ Repo-ul de pe `main` foloseste deja nume descriptive pentru agregatoarele care e
 
 - Sursele langa surse: `features/youtube/youtubeSource.ts` si `youtubeTypes.ts` -> `sources/youtube/`; `features/dlc/dlcSourceService.ts` si `dlcSteamPage.ts` -> `sources/steam/steamDlcSource.ts` si `steamDlcPage.ts`; filtrele YouTube raman in `features/youtube/youtubeVideoFilters.ts`.
 
+- Alertele administrative langa functia lor: `infra/mongo/adminAlerts.ts` si `adminAlertContent.ts` -> `features/admin-alerts/`; pauza dintre alerte a ramas in `infra/mongo/adminAlertCooldowns.ts`.
+
 ## Importuri actualizate
 
 - `src/app/main.ts` foloseste `mongoContext`, `commandRegistry` si `sourceRegistry` direct.

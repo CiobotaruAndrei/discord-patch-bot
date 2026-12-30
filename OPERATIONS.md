@@ -22,7 +22,7 @@ Pe scurt, instrumentele de operare:
   `bot_outbox_mark_sent_failures`). Fiecare alerta vine ca embed structurat cu
   **severitate** (FATAL/WARNING/INFO + culoare), **Cauza** (eroarea reala), **Ce inseamna** si
   **Ce trebuie facut** (remediere per tip de alerta) — maparea kind -> ghidaj e in
-  `src/infra/mongo/adminAlertContent.ts`.
+  `src/features/admin-alerts/adminAlertContent.ts`.
 
 ## Ce este lent
 

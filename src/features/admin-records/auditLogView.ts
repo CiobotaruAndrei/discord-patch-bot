@@ -4,10 +4,11 @@ import type { BotAuditLogEntry, ServerAuditLogEntry } from "./adminRecordsTypes.
 import { escapeInlineText, formatUserReference } from "../../shared/discordText.js";
 import { auditDetailText, auditResultText } from "./auditLogDetailText.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { discordTime } from "../../shared/discordMoment.js";
 function formatAuditDate(value: Date | string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return tr`data necunoscuta`;
-  return `<t:${Math.floor(date.getTime() / 1000)}:R>`;
+  return discordTime(date, "R");
 }
 
 export function botLogLines(entries: BotAuditLogEntry[]): string[] {
