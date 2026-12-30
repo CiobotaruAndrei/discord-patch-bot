@@ -1,7 +1,7 @@
 use discord_patch_bot_logic as logic;
 use napi_derive::napi;
 
-use crate::shapes::{DealCandidate, ListingAnchor, ListingCandidate, RankedListingResult, SteamMatchItem};
+use crate::shapes::{DealCandidate, ListingAnchor, ListingCandidate, RankedListingResult};
 
 #[napi]
 pub fn rank_listing_candidates(candidates: Vec<ListingCandidate>, keywords: Vec<String>) -> Vec<u32> {
@@ -30,15 +30,6 @@ pub fn extract_and_rank_listing_candidates(
     .into_iter()
     .map(|candidate| RankedListingResult { href: candidate.href, text: candidate.text })
     .collect()
-}
-
-#[napi]
-pub fn choose_best_steam_match(items: Vec<SteamMatchItem>, query: String, force_game_only: bool) -> Option<u32> {
-  let data: Vec<logic::SteamMatchItemData> = items
-    .into_iter()
-    .map(|item| logic::SteamMatchItemData { name: item.name, item_type: item.item_type })
-    .collect();
-  logic::choose_best_steam_match(&data, &query, force_game_only)
 }
 
 #[napi]

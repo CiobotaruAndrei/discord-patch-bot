@@ -16,6 +16,7 @@
     {
       "key": "cs2",
       "name": "Counter-Strike 2",
+      "aliases": ["csgo"],
       "type": "steam",
       "appId": "730"
     },

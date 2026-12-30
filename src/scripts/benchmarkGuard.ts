@@ -34,7 +34,6 @@ export function defaultGuardConfig(): GuardConfig {
       stableUpdateId: strictEnvFloat("BENCH_STABLEUPDATE_WARN_RATIO", 1.2),
       rankListingCandidates: strictEnvFloat("BENCH_RANKLISTING_WARN_RATIO", 1.1),
       extractAndRankListingCandidates: strictEnvFloat("BENCH_LISTINGBATCH_WARN_RATIO", 1.1),
-      chooseBestSteamMatch: strictEnvFloat("BENCH_STEAMMATCH_WARN_RATIO", 1.3),
       inspectUntrustedContent: strictEnvFloat("BENCH_INSPECTION_WARN_RATIO", 4)
     },
     requireNative: process.env.BENCH_GUARD_REQUIRE_NATIVE !== "false"
@@ -90,8 +89,7 @@ const GUARDED_AREA_KEYS = [
   "dealHash",
   "stableUpdateId",
   "rankListingCandidates",
-  "extractAndRankListingCandidates",
-  "chooseBestSteamMatch"
+  "extractAndRankListingCandidates"
 ] as const satisfies readonly BenchmarkAreaKey[];
 
 const defaultBenchmarkDeps: GuardBenchmarkDeps = { runCpuBenchmark, runAreaBenchmarks, levenshteinParityMismatches, runInspectionBenchmark };
@@ -115,31 +113,26 @@ export async function collectGuardSamples(
   const stableUpdateIdValues: Array<number | null> = [];
   const listingRankValues: Array<number | null> = [];
   const listingBatchValues: Array<number | null> = [];
-  const steamMatchValues: Array<number | null> = [];
   let dealHashArea: AreaBenchmarkResult | undefined;
   let stableUpdateIdArea: AreaBenchmarkResult | undefined;
   let listingRankArea: AreaBenchmarkResult | undefined;
   let listingBatchArea: AreaBenchmarkResult | undefined;
-  let steamMatchArea: AreaBenchmarkResult | undefined;
   for (let i = 0; i < totalRuns; i++) {
     const areas = deps.runAreaBenchmarks(undefined, GUARDED_AREA_KEYS);
     const dealHash = areas.find(a => a.key === "dealHash");
     const stableUpdateId = areas.find(a => a.key === "stableUpdateId");
     const listingRank = areas.find(a => a.key === "rankListingCandidates");
     const listingBatch = areas.find(a => a.key === "extractAndRankListingCandidates");
-    const steamMatch = areas.find(a => a.key === "chooseBestSteamMatch");
     if (i === 0) {
       dealHashArea = dealHash;
       stableUpdateIdArea = stableUpdateId;
       listingRankArea = listingRank;
       listingBatchArea = listingBatch;
-      steamMatchArea = steamMatch;
     }
     dealHashValues.push(dealHash ? dealHash.speedup : null);
     stableUpdateIdValues.push(stableUpdateId ? stableUpdateId.speedup : null);
     listingRankValues.push(listingRank ? listingRank.speedup : null);
     listingBatchValues.push(listingBatch ? listingBatch.speedup : null);
-    steamMatchValues.push(steamMatch ? steamMatch.speedup : null);
   }
 
   const inspectionValues: Array<number | null> = [];
@@ -182,12 +175,6 @@ export async function collectGuardSamples(
       rustAvailable: listingBatchArea ? listingBatchArea.rustAvailable : levenshteinRustAvailable,
       speedup: bestOf(listingBatchValues),
       parityOk: listingBatchArea ? listingBatchArea.parityOk : true
-    },
-    {
-      area: "chooseBestSteamMatch",
-      rustAvailable: steamMatchArea ? steamMatchArea.rustAvailable : levenshteinRustAvailable,
-      speedup: bestOf(steamMatchValues),
-      parityOk: steamMatchArea ? steamMatchArea.parityOk : true
     },
     {
       area: "inspectUntrustedContent",

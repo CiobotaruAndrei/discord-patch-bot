@@ -47,7 +47,7 @@ Masuratoare reprezentativa (100.000 iteratii; cifrele difera intre masini, conte
 | `rankListingCandidates` (listing-rank) | ~24k | ~30k | **~1.25x** (Rust mai rapid) | OK |
 | `extractAndRankListingCandidates` (listing-batch) | ~16k | ~37k | **~2.3x** (Rust mai rapid) | OK |
 | `selectLatestSteamPatchNote` (steam-patch, varianta Rust scoasa 23.12) | ~270k | ~21k | ~0.08x (Rust mai lent) | OK |
-| `chooseBestSteamMatch` (steam-match) | ~33k | ~83k | **~2.5x** (Rust mai rapid) | OK |
+| `chooseBestSteamMatch` (steam-match, varianta Rust scoasa 30.12) | ~33k | ~83k | **~2.5x** (Rust mai rapid) | OK |
 | `dedupeAndRankDeals` (deals-dedupe, 200 oferte) | ~40k | ~10k | ~0.26x (Rust mai lent) | OK |
 
 Interpretare onesta: Rust castiga clar doar acolo unde calculul e dominant si argumentele sunt
@@ -80,16 +80,10 @@ cazuri overhead-ul apelului nativ depaseste castigul, deci Rust e mai lent decat
   peste 2.3x. Parsarea HTML ramane intentionat in Cheerio (parser lenient, referinta de paritate);
   a muta si parsarea DOM in Rust ar adauga un parser HTML cu risc de divergenta pe HTML invalid, fara
   castig CPU proportional.
-- `chooseBestSteamMatch` (alegerea celui mai bun rezultat Steam pentru un query, PDF Prioritate 3
-  „conditionat") **trece in Rust** (~2.5x vs fallback-ul TS, paritate verificata). Spre deosebire de
-  `selectLatestSteamPatchNote`, aici calculul **nu** e trivial: normalizarea + `levenshtein` pe nume
-  lungi de jocuri (editii/DLC-uri) e O(n·m) per candidat, deci Rust-ul isi amortizeaza marshaling-ul
-  array-ului si castiga stabil. Codul vechi apela `levenshtein` nativ **per candidat** (N traversari
-  NAPI); acum filtrarea games-only + scoringul complet (bonus egal/prefix/includere, penalizare
-  DLC/demo/music) se fac intr-un **singur** apel batch care intoarce doar indexul castigatorului
-  (`steam/index.ts` reconstruieste `items[index]`). Pragul de warn e mai ridicat (`1.3x`) fiindca
-  avantajul masurat e clar. Dupa ce cautarea a inceput sa compare cuvinte intregi si sa penalizeze separat editiile,
-  `npm run benchmark:guard` masoara 1.78x (28.12.2026), deci decizia ramane Rust.
+- `chooseBestSteamMatch` a fost scoasa din Rust si din benchmark (30.12.2026). Varianta nativa era de ~2 ori mai rapida, dar alegea dupa
+  distanta dintre litere si nimerea des alt joc („skyrim" -> Skyrim Script Extender). Regula noua (`sources/steam/steamGameChoice.ts`)
+  tine ordinea data de Steam si compara cuvinte pe cel mult zece rezultate, dupa o cerere de retea de sute de milisecunde, deci
+  viteza ei nu conteaza, iar o a doua implementare in Rust ar fi trebuit doar tinuta la fel cu cea din TypeScript.
 - `buildAutocompleteChoices` a fost scoasa din Rust si din benchmark: pierdea de ~11 ori, iar autocomplete foloseste acum
   regula unica de titluri din `shared/gameTitleMatching.ts` (vezi `gameAutocompleteChoices.ts`).
 - `findGameKeys`, `dealPassesFilters`, `dedupeAndRankDeals` sunt acum
@@ -1043,15 +1037,15 @@ Pentru ca deciziile „ramane in Rust pentru ca e mai rapid" sa nu se erodeze ta
 automat care leaga acest document de CI: `npm run benchmark:guard` (`scripts/benchmarkGuard.ts`), rulat
 in `ci.yml` dupa `npm run check` (cand addonul nativ e deja construit). Guard-ul masoara, best-of-N
 (`BENCH_GUARD_RUNS`, implicit 3), functiile hot-path pe care le pastram in Rust — `levenshtein`,
-`dealHash`, `stableUpdateId`, `rankListingCandidates`, `extractAndRankListingCandidates`,
-`chooseBestSteamMatch` si `inspectUntrustedContent` — fata de fallback-ul TS, si:
+`dealHash`, `stableUpdateId`, `rankListingCandidates`, `extractAndRankListingCandidates`
+si `inspectUntrustedContent` — fata de fallback-ul TS, si:
 
 - **esueaza** (`::error::`, exit 1) daca o functie hot-path e **mai lenta decat TS** sub pragul de esec
   (`BENCH_HOTPATH_FAIL_RATIO`, implicit `0.85x`) — semn ca decizia din acest document nu mai e valabila
   (regula limbajului: ramane doar daca e mai bun/eficient), deci trebuie mutata in TS sau investigata regresia;
 - **esueaza** daca paritatea native != TS (rezultate divergente) — bug de corectitudine, nu de viteza;
 - **avertizeaza** (`::warning::`, fara a pica) daca speedup-ul scade sub pragul asteptat documentat aici
-  (`levenshtein` < `1.4x`, `dealHash` < `1.2x`, `stableUpdateId` < `1.2x`, `rankListingCandidates` < `1.1x`, `extractAndRankListingCandidates` < `1.1x`, `chooseBestSteamMatch` < `1.3x`, `inspectUntrustedContent` < `4x`), ca semnal ca avantajul Rust se erodeaza;
+  (`levenshtein` < `1.4x`, `dealHash` < `1.2x`, `stableUpdateId` < `1.2x`, `rankListingCandidates` < `1.1x`, `extractAndRankListingCandidates` < `1.1x`, `inspectUntrustedContent` < `4x`), ca semnal ca avantajul Rust se erodeaza;
 - masoara pentru `inspectUntrustedContent` **alta metrica**, declarata explicit in raport
   (`metric`): reducerea blocarii event loop-ului (TS sincron / Rust `AsyncTask`), nu latenta
   secventiala — vezi sectiunea despre motorul batch asincron pentru de ce latenta secventiala ar fi
@@ -1088,7 +1082,7 @@ raportul `tsMs / nativeMs` ar iesi mereu ~1, adica exact metrica pe care o apara
 | stableUpdateId | 2.01x | 2.04x | in zgomot |
 | rankListingCandidates | 1.39x | 1.37x | in zgomot |
 | extractAndRankListingCandidates | 2.23x | 2.27x | in zgomot |
-| chooseBestSteamMatch | 2.07x | ~2.37x | **real, reproductibil** |
+| chooseBestSteamMatch (scoasa 30.12.2026) | 2.07x | ~2.37x | **real, reproductibil** |
 
 Sase din sapte coincid in ~2%. `chooseBestSteamMatch` raporteaza consecvent mai mult (2.33–2.45 pe
 rulari repetate). **Cauza nu a fost izolata**: nu e incalzirea (fara ea valoarea ramane ~2.36) si nu e
