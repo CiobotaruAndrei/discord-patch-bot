@@ -54,7 +54,7 @@ test("un joc fara pagina de stare nu trimite nicio cerere", async () => {
   assert.equal(serverStatusProviderOf(minecraft), null);
   const status = await statusOver(async () => { throw new Error("cerere neasteptata"); })(minecraft);
   assert.match(status.detail, /nu are o sursa live/);
-  assert.match(status.statusUrl, /help\.minecraft\.net/);
+  assert.equal(new URL(status.statusUrl).hostname, "help.minecraft.net");
 });
 
 test("aceeasi pagina de stare este ceruta o data pe minut, oricate jocuri o folosesc", async t => {
