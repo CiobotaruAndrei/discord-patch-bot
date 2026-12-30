@@ -112,7 +112,6 @@ function harness(options: {
       return { roleId: `${role.roleId}-nou`, positioned: true };
     },
     restoreOrder: async () => true,
-    restoreRolePosition: async () => true,
     recreateWebhook: async (webhook: { webhookId: string }) => {
       if (failures.has(webhook.webhookId)) return null;
       created.push(`webhook:${webhook.webhookId}`);
@@ -433,7 +432,7 @@ test("baseline-ul inghetat inainte de raid e cel folosit de recovery, nu starea 
 
   const outcome = await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT, new Date(NOW));
 
-  assert.equal(outcome.kind === "captured" && outcome.source, "frozen-baseline");
+  assert.equal(outcome.kind === "captured" && outcome.source, "saved-baseline");
   assert.equal(outcome.kind === "captured" && outcome.channels, 1, "canalul sters inainte de confirmare trebuie sa fie in snapshot");
   assert.match(outcome.kind === "captured" ? outcome.note : "", /pot fi recreate/);
 });
@@ -447,7 +446,7 @@ test("fara baseline inghetat, recovery cade pe starea curenta si o spune explici
   assert.match(outcome.kind === "captured" ? outcome.note : "", /NU pot fi recreate/);
 });
 
-test("un baseline necongelat nu e de incredere: a putut fi rescris in timpul raidului (N-02)", async () => {
+test("starea salvata inainte de raid este folosita si daca inghetarea ei a esuat", async () => {
   const setup = baselineHarness();
   setup.setLive(snapshotWith({ channels: [CHANNEL] }));
   await setup.runtime.refreshBaseline(setup.guild);
@@ -455,7 +454,36 @@ test("un baseline necongelat nu e de incredere: a putut fi rescris in timpul rai
 
   const outcome = await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT, new Date(NOW));
 
-  assert.equal(outcome.kind === "captured" && outcome.source, "live-capture", "fara inghetare, baseline-ul putea fi rescris de atacator");
+  assert.equal(outcome.kind === "captured" && outcome.source, "saved-baseline");
+});
+
+test("o stare salvata dupa inceputul raidului nu este folosita ca referinta", async () => {
+  const setup = baselineHarness();
+  setup.setLive(snapshotWith({ channels: [CHANNEL] }));
+  setup.advance(3 * 60 * 60 * 1000 + 60_000);
+  await setup.runtime.refreshBaseline(setup.guild);
+
+  const outcome = await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT, new Date(NOW));
+
+  assert.equal(outcome.kind === "captured" && outcome.source, "live-capture");
+});
+
+test("daca starea salvata nu poate fi citita la confirmare, serverul atacat nu ii ia locul", async () => {
+  const setup = harness({ snapshot: snapshotWith({ channels: [CHANNEL] }) });
+  await setup.runtime.refreshBaseline(setup.guild);
+  const { findOne } = setup.model;
+  let answered = 0;
+  setup.model.findOne = filter => {
+    answered += 1;
+    return answered === 2 ? { lean: () => Promise.reject(new Error("baza de date nu raspunde")) } : findOne(filter);
+  };
+
+  const outcome = await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT, new Date(NOW));
+  assert.equal(outcome.kind, "capture-failed");
+
+  const restored = await setup.runtime.restore(setup.guild, INCIDENT, new Date(NOW));
+  assert.equal(restored.kind, "restored");
+  assert.deepEqual(setup.created, [`channel:${CHANNEL.channelId}`]);
 });
 
 test("cat timp baseline-ul e inghetat, reimprospatarea nu il rescrie (N-02)", async () => {
@@ -770,7 +798,6 @@ function retryHarness(options: { failFirstChannel?: boolean } = {}) {
       createdRoles.push({ name: role.name, position: role.position });
       return { roleId: `rol-nou-${createdRoles.length}`, positioned: true };
     },
-    restoreRolePosition: async () => true,
     recreateChannel: async (channel: { name: string; parentId: string | null; overwrites: Array<{ id: string }> }) => {
       channelAttempts += 1;
       if (options.failFirstChannel && channelAttempts === 1) throw new Error("Discord indisponibil");
@@ -1177,160 +1204,49 @@ test("conversia de tip a unui canal e detectata de diff (review PR #995)", () =>
   assert.match(operations[0].label, /channelType/);
 });
 
-function positionHarness(options: { positioned?: boolean; repositionFails?: boolean } = {}) {
-  const model = snapshotModel();
-  const repositioned: Array<{ roleId: string; position: number }> = [];
-
-  const guild = moduleContext<RecoveryGuildPort>({
-    id: "g1",
-    readCurrentState: async () => ({
-      channelIds: [], roleIds: [], webhookIds: [], inviteCodes: [], protections: emptyProtections(), channels: [], roles: []
-    }),
-    recreateRole: async () => ({ roleId: "rol-nou", positioned: options.positioned ?? false }),
-    restoreOrder: async () => true,
-    restoreRolePosition: async (roleId: string, position: number) => {
-      if (options.repositionFails) return false;
-      repositioned.push({ roleId, position });
-      return true;
-    },
-    publish: async () => undefined
-  });
-
-  return { runtime: createRaidRecoveryRuntime({ RaidSnapshotModel: model, now: () => NOW }), guild, model, repositioned };
+function unpositionedRoleHarness(order: () => Promise<boolean>) {
+  const setup = harness({ snapshot: snapshotWith({ roles: [UNPOSITIONED_ROLE] }) });
+  setup.guild.recreateRole = async () => ({ roleId: "rol-nou", positioned: false });
+  setup.guild.restoreOrder = order;
+  return setup;
 }
 
 const UNPOSITIONED_ROLE = { roleId: "role-vechi", name: "Staff", position: 7, color: 0, hoist: false, mentionable: false, managed: false, permissions: "0" };
 
-test("un rol recreat fara pozitie tine recovery-ul incomplet (audit N-04)", async () => {
-  const setup = positionHarness();
-  await setup.runtime.captureBeforeContainment(
-    moduleContext<RecoveryGuildPort>({ ...setup.guild, captureSnapshot: async () => snapshotWith({ roles: [UNPOSITIONED_ROLE] }) }),
-    INCIDENT
-  );
+test("un rol recreat fara pozitie tine recovery-ul deschis pana cand ordinea rolurilor este refacuta", async () => {
+  const answers = [async () => { throw new Error("Discord nu raspunde"); }, async () => true];
+  const setup = unpositionedRoleHarness(async () => (answers.shift() ?? (async () => true))());
+  await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
+
+  const first = await setup.runtime.restore(setup.guild, INCIDENT);
+  assert.equal(first.kind === "restored" && first.complete, false);
+  assert.deepEqual(setup.model.docs.get(INCIDENT)?.remaps, [{ previousId: "role-vechi", nextId: "rol-nou" }]);
+
+  const second = await setup.runtime.restore(setup.guild, INCIDENT);
+  assert.equal(second.kind === "restored" && second.complete, true);
+});
+
+test("ordinea rolurilor este ultima mutare: niciun rol nu mai este pus dupa ea pe pozitia lui veche", async () => {
+  const setup = unpositionedRoleHarness(async () => true);
+  await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
+  await setup.runtime.restore(setup.guild, INCIDENT);
+
+  assert.deepEqual(recordedOperations(setup.model), [
+    { kind: "recreate-role", status: "done" }, { kind: "restore-order", status: "done" }
+  ]);
+});
+
+test("un rol recreat care nu poate ajunge la locul lui ramane in seama ownerului", async () => {
+  const setup = unpositionedRoleHarness(async () => false);
+  await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
 
   const outcome = await setup.runtime.restore(setup.guild, INCIDENT);
 
-  assert.equal(outcome.kind, "restored");
-  assert.equal(outcome.kind === "restored" && outcome.complete, false,
-    "recrearea reusita cu pozitie neaplicata nu are voie sa incheie recovery-ul");
-  assert.ok(
-    outcome.kind === "restored" && outcome.operations.some(entry => entry.kind === "restore-position" && entry.status === "pending"),
-    "pozitia ramasa se urmareste ca operatiune proprie, nu se pierde"
-  );
-});
-
-test("remap-ul rolului se persista chiar cand pozitia a esuat (audit N-04)", async () => {
-  const setup = positionHarness();
-  await setup.runtime.captureBeforeContainment(
-    moduleContext<RecoveryGuildPort>({ ...setup.guild, captureSnapshot: async () => snapshotWith({ roles: [UNPOSITIONED_ROLE] }) }),
-    INCIDENT
-  );
-
-  await setup.runtime.restore(setup.guild, INCIDENT);
-
-  assert.deepEqual(
-    setup.model.docs.get(INCIDENT)?.remaps,
-    [{ previousId: "role-vechi", nextId: "rol-nou" }],
-    "rolul exista pe server, deci overwrite-urile si rebindingul trebuie sa il poata folosi"
-  );
-});
-
-test("la retry, pozitia ramasa e reincercata si recovery-ul se poate incheia (audit N-04)", async () => {
-  const setup = positionHarness();
-  await setup.runtime.captureBeforeContainment(
-    moduleContext<RecoveryGuildPort>({ ...setup.guild, captureSnapshot: async () => snapshotWith({ roles: [UNPOSITIONED_ROLE] }) }),
-    INCIDENT
-  );
-  await setup.runtime.restore(setup.guild, INCIDENT);
-
-  const outcome = await setup.runtime.restore(setup.guild, INCIDENT);
-
-  assert.deepEqual(setup.repositioned, [{ roleId: "rol-nou", position: 7 }]);
-  assert.equal(outcome.kind === "restored" && outcome.complete, true, "dupa restaurarea pozitiei nu mai ramane nimic blocant");
-});
-
-test("o pozitie care nu poate fi aplicata nici la retry ajunge la owner (audit N-04)", async () => {
-  const setup = positionHarness({ repositionFails: true });
-  await setup.runtime.captureBeforeContainment(
-    moduleContext<RecoveryGuildPort>({ ...setup.guild, captureSnapshot: async () => snapshotWith({ roles: [UNPOSITIONED_ROLE] }) }),
-    INCIDENT
-  );
-  await setup.runtime.restore(setup.guild, INCIDENT);
-
-  const outcome = await setup.runtime.restore(setup.guild, INCIDENT);
-
-  assert.ok(
-    outcome.kind === "restored" && outcome.operations.some(entry =>
-      entry.kind === "restore-position" && entry.status === "owner-intervention-required"),
-    "dupa incercari repetate, pozitia devine explicit sarcina ownerului"
-  );
   assert.equal(outcome.kind === "restored" && outcome.complete, false);
+  assert.deepEqual(recordedOperations(setup.model)[1], { kind: "restore-order", status: "owner-intervention-required" });
 });
 
-test("un rol recreat si pozitionat nu adauga operatiuni suplimentare (audit N-04)", async () => {
-  const setup = positionHarness({ positioned: true });
-  await setup.runtime.captureBeforeContainment(
-    moduleContext<RecoveryGuildPort>({ ...setup.guild, captureSnapshot: async () => snapshotWith({ roles: [UNPOSITIONED_ROLE] }) }),
-    INCIDENT
-  );
-
-  const outcome = await setup.runtime.restore(setup.guild, INCIDENT);
-
-  assert.equal(outcome.kind === "restored" && outcome.complete, true);
-  assert.equal(
-    outcome.kind === "restored" && outcome.operations.filter(entry => entry.kind === "restore-position").length,
-    0,
-    "cazul reusit nu trebuie sa lase in urma o operatiune care sa para nerezolvata"
-  );
-});
-
-test("daca operatiunea de pozitie nu poate fi persistata, recrearea ajunge la owner (review PR #996)", async () => {
-  const model = snapshotModel();
-  const guild = moduleContext<RecoveryGuildPort>({
-    id: "g1",
-    readCurrentState: async () => ({
-      channelIds: [], roleIds: [], webhookIds: [], inviteCodes: [], protections: emptyProtections(), channels: [], roles: []
-    }),
-    recreateRole: async () => ({ roleId: "rol-nou", positioned: false }),
-    restoreRolePosition: async () => true,
-    publish: async () => undefined
-  });
-  const runtime = createRaidRecoveryRuntime({ RaidSnapshotModel: model, now: () => NOW });
-  await runtime.captureBeforeContainment(
-    moduleContext<RecoveryGuildPort>({ ...guild, captureSnapshot: async () => snapshotWith({ roles: [UNPOSITIONED_ROLE] }) }),
-    INCIDENT
-  );
-
-  const original = model.updateOne;
-  model.updateOne = async (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => {
-    if (valueAt(update, "$push", "operations")) throw new Error("Mongo indisponibil");
-    return original(filter, update, options);
-  };
-
-  const outcome = await runtime.restore(guild, INCIDENT);
-
-  assert.ok(
-    outcome.kind === "restored" && outcome.operations.some(entry =>
-      entry.kind === "recreate-role" && entry.status === "owner-intervention-required"),
-    "fara operatiunea de urmarire persistata, un `done` ar lasa incidentul sa se inchida cu rolul pe pozitia gresita"
-  );
-  assert.equal(outcome.kind === "restored" && outcome.complete, false);
-});
-
-test("o operatiune de pozitie deja prezenta nu e tratata ca esec de persistare (review PR #996)", async () => {
-  const setup = positionHarness();
-  await setup.runtime.captureBeforeContainment(
-    moduleContext<RecoveryGuildPort>({ ...setup.guild, captureSnapshot: async () => snapshotWith({ roles: [UNPOSITIONED_ROLE] }) }),
-    INCIDENT
-  );
-  await setup.runtime.restore(setup.guild, INCIDENT);
-
-  const stored = model2Operations(setup.model);
-  assert.equal(stored.filter(entry => entry.kind === "restore-position").length, 1,
-    "adaugarea e idempotenta, deci un al doilea apel nu trebuie sa para esec si nici sa dubleze operatiunea");
-});
-
-function model2Operations(model: ReturnType<typeof snapshotModel>): Array<{ kind: string; status: string }> {
+function recordedOperations(model: ReturnType<typeof snapshotModel>): Array<{ kind: string; status: string }> {
   const doc = model.docs.get(INCIDENT);
   const operations = doc?.operations;
   return listOf(operations).map(entry => ({ kind: textOf(valueAt(entry, "kind")), status: textOf(valueAt(entry, "status")) }));

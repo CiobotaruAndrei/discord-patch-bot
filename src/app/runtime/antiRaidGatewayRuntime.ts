@@ -79,8 +79,8 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
           return raidRecovery.refreshBaseline(recovery);
         },
         refreshStructureBaseline: () => raidRecovery.refreshBaseline(recovery),
-        restoreStructure: async incidentId => {
-          const outcome = await raidRecovery.restore(recovery, incidentId);
+        restoreStructure: async (incidentId, incidentStartedAt) => {
+          const outcome = await raidRecovery.restore(recovery, incidentId, incidentStartedAt);
           if (outcome.kind === "nothing-to-restore") return { complete: true, blocked: 0 };
           if (outcome.kind === "unavailable") return { complete: false, blocked: 0 };
           if (outcome.kind === "no-snapshot") return { complete: false, blocked: 1 };

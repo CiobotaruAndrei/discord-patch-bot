@@ -115,7 +115,10 @@ export function adaptRaidGuild(
 
   async function member(userId: string): Promise<unknown> {
     const fetchMember = asyncMethodOf(recordOf(guild).members, "fetch");
-    return await fetchMember?.({ user: userId, force: true }).catch(failures.instead("fetchMember", null, guildId)) ?? null;
+    return await fetchMember?.({ user: userId, force: true }).catch((error: unknown) => {
+      if (isTemporaryDiscordError(error)) throw error;
+      return failures.instead("fetchMember", null, guildId)(error);
+    }) ?? null;
   }
 
   function probeWritableChannels(target: unknown): WritableChannelProbe[] {

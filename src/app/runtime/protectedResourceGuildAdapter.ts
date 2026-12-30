@@ -96,6 +96,7 @@ export function adaptProtectedResourceGuild(
     restoredState: resourceId => ownChanges.restoredState(resourceId),
     resolveActor: actorId => resolveSanctionActor(guild, actorId),
     hasChannel: channelId => Boolean(callMethod(fieldAt(guild, "channels", "cache"), "get", channelId)),
+    hasRole: roleId => Boolean(callMethod(fieldAt(guild, "roles", "cache"), "get", roleId)),
     restoreChannel: restorer.restoreChannel,
     restoreRole: restorer.restoreRole,
     recreateChannel: restorer.recreateChannel,

@@ -59,7 +59,7 @@ export interface RaidGuildPort {
   freezeStructureBaseline?(): Promise<unknown>;
   refreshStructureBaseline?(): Promise<unknown>;
   releaseStructureBaseline?(frozenBefore?: Date): Promise<unknown>;
-  restoreStructure?(incidentId: string): Promise<{ complete: boolean; blocked: number }>;
+  restoreStructure?(incidentId: string, incidentStartedAt: Date): Promise<{ complete: boolean; blocked: number }>;
 }
 
 interface InterventionDeps {
@@ -440,7 +440,7 @@ export function createRaidIntervention(deps: InterventionDeps) {
       const structure = restoredOutcome.interrupted && current.closeRequested !== true
         ? { complete: false, blocked: 0 }
         : guild.restoreStructure
-        ? await guild.restoreStructure(current._id).catch(failures.instead("guild.restoreStructure", { complete: false, blocked: 0 }, guild.id))
+        ? await guild.restoreStructure(current._id, current.startedAt).catch(failures.instead("guild.restoreStructure", { complete: false, blocked: 0 }, guild.id))
         : { complete: true, blocked: 0 };
       const incomplete = restoredOutcome.failed > 0 || !structure.complete;
       if (incomplete) {

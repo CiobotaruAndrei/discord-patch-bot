@@ -41,7 +41,6 @@ export interface RecoveryGuildPort {
   createdByBot(kind: RecreatedKind, resourceId: string, since: Date): Promise<boolean | null>;
   createdByParticipant(kind: "channel" | "role", resourceId: string, since: Date, participantIds: readonly string[]): Promise<boolean>;
   restoreOrder(kind: "channel" | "role", orderedIds: readonly string[]): Promise<boolean>;
-  restoreRolePosition(roleId: string, position: number): Promise<boolean>;
   recreateWebhook(webhook: SnapshotWebhook): Promise<string | null>;
   restoreChannel(channel: SnapshotChannel): Promise<boolean>;
   restoreRole(role: SnapshotRole): Promise<boolean>;
@@ -60,7 +59,7 @@ interface RaidRecoveryDeps {
 }
 
 export type CaptureOutcome =
-  | { kind: "captured"; source: "frozen-baseline" | "live-capture"; note: string; channels: number; roles: number; webhooks: number; invites: number }
+  | { kind: "captured"; source: "saved-baseline" | "live-capture"; note: string; channels: number; roles: number; webhooks: number; invites: number }
   | { kind: "already-captured" }
   | { kind: "capture-failed"; error: unknown };
 
@@ -131,7 +130,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     if (existing) return { kind: "already-captured" };
 
     try {
-      const baseline = await snapshots.readBaseline(guild.id).catch(failures.instead("snapshots.readBaseline", null, guild.id));
+      const baseline = await snapshots.readBaseline(guild.id);
       const choice = chooseIncidentSnapshot(baseline, incidentStartedAt, now());
       if (choice.kind === "live-capture") {
         deps.logger?.("WARN", "RAID_RECOVERY", "Recovery porneste de la starea curenta, nu de la un baseline curat", {
@@ -141,7 +140,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
         });
       }
 
-      const snapshot = choice.kind === "frozen-baseline" ? choice.snapshot : await guild.captureSnapshot();
+      const snapshot = choice.kind === "saved-baseline" ? choice.snapshot : await guild.captureSnapshot();
       const stored = await snapshots.capture(incidentId, guild.id, { ...snapshot, capturedAt: snapshot.capturedAt });
       if (!stored) return { kind: "already-captured" };
       return {
@@ -203,20 +202,8 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       : { status: "owner-intervention-required", detail: tr`recreat ca ${nextId}, dar nu a putut fi readus la starea din snapshot` };
   }
 
-  async function pendingPosition(incidentId: string, roleId: string, role: SnapshotRole): Promise<boolean> {
-    return snapshots.appendOperation(incidentId, {
-      kind: "restore-position",
-      resourceId: roleId,
-      label: role.roleId,
-      status: "pending",
-      attempts: 0,
-      detail: tr`pozitia ${role.position} nu a putut fi aplicata la recreare`
-    }).catch(failures.instead("snapshots.appendOperation", false));
-  }
-
   async function applyOperation(
     guild: RecoveryGuildPort,
-    incidentId: string,
     snapshot: RaidSnapshot,
     operation: RecoveryOperation,
     remaps: RoleRemap[],
@@ -231,29 +218,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       remaps.push({ previousRoleId: role.roleId, nextRoleId: created.roleId });
       recreated.push({ previousId: role.roleId, nextId: created.roleId });
 
-      if (created.positioned) return { status: "done", detail: tr`recreat cu ID nou ${created.roleId}` };
-
-      const tracked = await pendingPosition(incidentId, created.roleId, role);
-      if (!tracked) {
-        return {
-          status: "owner-intervention-required",
-          detail: tr`recreat ca ${created.roleId}, dar pozitia ${role.position} nu a fost aplicata si nici nu a putut fi `
-            + tr`inregistrata pentru reincercare; muta rolul manual`
-        };
-      }
-      return {
-        status: "done",
-        detail: tr`recreat cu ID nou ${created.roleId}; pozitia ${role.position} a ramas de restaurat`
-      };
-    }
-
-    if (operation.kind === "restore-position") {
-      const role = snapshot.roles.find(entry => entry.roleId === operation.label);
-      if (!role) return { status: "skipped", detail: tr`rolul nu mai este in snapshot` };
-      const moved = await guild.restoreRolePosition(operation.resourceId, role.position);
-      return moved
-        ? { status: "done", detail: tr`pozitia ${role.position} a fost restaurata` }
-        : { status: "owner-intervention-required", detail: tr`rolul nu poate fi mutat la pozitia ${role.position}` };
+      return { status: "done", detail: tr`recreat cu ID nou ${created.roleId}` };
     }
 
     if (operation.kind === "restore-order") {
@@ -362,11 +327,21 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     return unlinked;
   }
 
-  async function restore(guild: RecoveryGuildPort, incidentId: string): Promise<RecoveryOutcome> {
+  async function captureLate(guildId: string, incidentId: string, incidentStartedAt: Date): Promise<boolean> {
+    const choice = chooseIncidentSnapshot(await snapshots.readBaseline(guildId), incidentStartedAt, now());
+    return choice.kind === "saved-baseline" && snapshots.capture(incidentId, guildId, choice.snapshot);
+  }
+
+  async function restore(guild: RecoveryGuildPort, incidentId: string, incidentStartedAt: Date | null = null): Promise<RecoveryOutcome> {
     const lookup = await snapshots.read(incidentId).then(found => ({ found })).catch(failures.instead("snapshots.read", null, guild.id));
     if (!lookup) return { kind: "unavailable" };
     const record = lookup.found;
-    if (!record) return { kind: "no-snapshot" };
+    if (!record) {
+      if (!incidentStartedAt) return { kind: "no-snapshot" };
+      const captured = await captureLate(guild.id, incidentId, incidentStartedAt).catch(failures.instead("captureLate", null, guild.id));
+      if (captured === null) return { kind: "unavailable" };
+      return captured ? restore(guild, incidentId) : { kind: "no-snapshot" };
+    }
 
     const current = await guild.readCurrentState().catch(failures.instead("guild.readCurrentState", null, guild.id));
     if (!current) return { kind: "unavailable" };
@@ -476,7 +451,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
         ? adoptReplacement(guild, expected, operation, earlier.nextId, remaps, recreated, tr`recreat de moderation-guard cu ID nou ${earlier.nextId}`)
         : unrecorded
         ? adoptReplacement(guild, expected, operation, unrecorded, remaps, recreated, tr`recreat anterior cu ID nou ${unrecorded}`)
-        : applyOperation(guild, incidentId, expected, operation, remaps, recreated);
+        : applyOperation(guild, expected, operation, remaps, recreated);
       const result = await applied.catch(failures.instead("applied", {
         status: "pending" as const,
         detail: tr`eroare la aplicare`

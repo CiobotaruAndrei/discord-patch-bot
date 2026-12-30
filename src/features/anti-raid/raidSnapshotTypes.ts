@@ -105,7 +105,6 @@ export const RECOVERY_OPERATION_KINDS = [
   "remove-extra-channel",
   "remove-extra-role",
   "remove-extra-webhook",
-  "restore-position",
   "restore-order",
   "restore-protection"
 ] as const;

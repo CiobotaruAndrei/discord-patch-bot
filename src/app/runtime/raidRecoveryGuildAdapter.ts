@@ -188,7 +188,6 @@ export function adaptRecoveryGuild(
     },
 
     restoreOrder: (kind, orderedIds) => returnToOrder(guild, kind, orderedIds, reason()),
-    restoreRolePosition: restorer.returnRole,
     restoreChannel: channel => restorer.restoreChannel(channel.channelId, channel).catch(unlessTemporary(false)),
     restoreRole: role => restorer.restoreRole(role.roleId, role).catch(unlessTemporary(false)),
     async removeExtraResource(kind, resourceId) {

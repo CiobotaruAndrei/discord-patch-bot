@@ -54,6 +54,7 @@ function harness(options: {
   ownerId?: string;
   existingChannels?: readonly string[];
   settingsUnavailable?: boolean;
+  deletedRoles?: readonly string[];
 } = {}) {
   const escalated: string[] = [];
   const logs: string[] = [];
@@ -108,6 +109,7 @@ function harness(options: {
     }),
     findAuditActor: async () => authoredBy(options.auditActor === undefined ? "mod-1" : options.auditActor),
     hasChannel: id => (options.existingChannels ?? ["cat-1"]).includes(id),
+    hasRole: id => !(options.deletedRoles ?? []).includes(id),
     restoreChannel: async (id, snapshot) => { restored.push(id); restoredSnapshots.push(snapshot); return options.restoreOk ?? true; },
     restoreRole: async (id, snapshot) => { restored.push(id); restoredSnapshots.push(snapshot); return options.restoreOk ?? true; },
     recreateChannel: async () => { recreated.push("channel"); return options.recreatedId === undefined ? "canal-nou" : options.recreatedId; },
@@ -211,6 +213,23 @@ test("in raid, permisiunile puse chiar de bot nu devin starea de referinta", asy
   const opened = { ...channelState(), overwrites: [{ id: "rol-nou", type: 0, allow: "1024", deny: "0" }] };
   await setup.runtime.handleResourceUpdate(setup.guild, "c1", opened, channelState());
   assert.deepEqual((await setup.repository.read("g1", "c1"))?.snapshot, channelState());
+});
+
+test("in raid, corectia unei resurse protejate nu ii schimba locul in lista", async () => {
+  const setup = harness({ raidConfirmed: true });
+  await protect(setup);
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", channelState({ name: "spart", rawPosition: 4 }));
+  assert.deepEqual(setup.restoredSnapshots.map(({ name, position }) => [name, position]), [["reguli", 4]]);
+});
+
+test("permisiunea unui rol sters nu este pusa inapoi pe resursa protejata", async () => {
+  for (const raidConfirmed of [true, false]) {
+    const setup = harness({ raidConfirmed, deletedRoles: ["everyone"] });
+    await protect(setup);
+    const live = channelState({ permissionOverwrites: { cache: { values: () => [] } } });
+    await setup.runtime.handleResourceUpdate(setup.guild, "c1", live, live);
+    assert.deepEqual(setup.restored, []);
+  }
 });
 
 test("in raid, snapshotul NU avanseaza din starea neautorizata (F-30)", async () => {

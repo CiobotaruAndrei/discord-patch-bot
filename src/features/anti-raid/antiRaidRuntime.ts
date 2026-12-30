@@ -12,7 +12,7 @@ import { createRaidIntervention } from "./antiRaidIntervention.js";
 import { createBaselineRefreshSchedule } from "./baselineRefreshSchedule.js";
 import { createGuildInterventionQueue } from "./guildInterventionQueue.js";
 import { raidConfirmed } from "./antiRaidIncidentTypes.js";
-import { DEFAULT_ANTI_RAID_THRESHOLDS, readThresholds } from "./antiRaidThresholds.js";
+import { readThresholds } from "./antiRaidThresholds.js";
 
 import { trustedRaidBotIds, type TrustedRaidBotSettings } from "./trustedRaidBots.js";
 import type { RaidIncidentModelLike } from "./antiRaidIncidentRepository.js";
@@ -61,6 +61,12 @@ interface StructureCreation {
   at: number;
 }
 
+interface DetectionMode {
+  dryRun: boolean;
+  trustedBots: readonly string[];
+  thresholds: AntiRaidThresholds;
+}
+
 interface SimulationReport {
   incidentId: string;
   channelIds: Set<string>;
@@ -91,30 +97,19 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     return readThresholds(settings?.antiRaidThresholds);
   }
 
-  async function dryRunFor(guildId: string): Promise<boolean> {
+  async function detectionFor(guildId: string): Promise<DetectionMode | null> {
     const settings = await deps.readGuildSettings(guildId).catch(failures.instead("readGuildSettings", null, guildId));
-    return settings?.antiRaidDryRunEnabled === true && settings.antiRaidEnabled !== true;
+    const enforced = settings?.antiRaidEnabled === true;
+    if (!enforced && settings?.antiRaidDryRunEnabled !== true) return null;
+    return { dryRun: !enforced, trustedBots: trustedRaidBotIds(settings), thresholds: readThresholds(settings.antiRaidThresholds) };
   }
 
-  async function activeForCurrentMode(guildId: string): Promise<RaidIncidentRecord | null> {
+  async function activeForCurrentMode(guildId: string, { dryRun }: DetectionMode): Promise<RaidIncidentRecord | null> {
     const active = await incidents.active(guildId).catch(failures.instead("incidents.active", null, guildId));
-    if (!active?.dryRun || await dryRunFor(guildId)) return active;
+    if (!active?.dryRun || dryRun) return active;
     await incidents.resolveDryRuns(guildId, new Date(now())).catch(failures.instead("incidents.resolveDryRuns", [], guildId));
     reportedSimulations.delete(guildId);
     return incidents.active(guildId).catch(failures.instead("incidents.active", null, guildId));
-  }
-
-  async function moduleActive(guildId: string): Promise<boolean> {
-    const settings = await deps.readGuildSettings(guildId).catch(failures.instead("readGuildSettings", null, guildId));
-    return settings?.antiRaidEnabled === true || settings?.antiRaidDryRunEnabled === true;
-  }
-
-  async function trustedBots(guildId: string): Promise<readonly string[]> {
-    return trustedRaidBotIds(await deps.readGuildSettings(guildId).catch(failures.instead("readGuildSettings", null, guildId)));
-  }
-
-  async function isTrustedBot(guildId: string, actorId: string): Promise<boolean> {
-    return (await trustedBots(guildId)).includes(actorId);
   }
 
   function sameThresholds(left: AntiRaidThresholds, right: AntiRaidThresholds): boolean {
@@ -135,13 +130,12 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     }
   }
 
-  async function detectorFor(guildId: string): Promise<RaidDetector> {
+  function detectorFor(guildId: string, { thresholds, trustedBots }: DetectionMode): RaidDetector {
     pruneDetectors(guildId);
-    const thresholds = await thresholdsFor(guildId).catch(failures.instead("thresholdsFor", DEFAULT_ANTI_RAID_THRESHOLDS, guildId));
     const existing = detectors.get(guildId);
     if (existing && sameThresholds(existing.thresholds, thresholds)) {
       existing.touchedAt = now();
-      existing.detector.forgetActors(await trustedBots(guildId));
+      existing.detector.forgetActors(trustedBots);
       return existing.detector;
     }
     const detector = createRaidDetector({ thresholds });
@@ -251,9 +245,9 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     await guild.freezeStructureBaseline().catch(failures.instead("guild.freezeStructureBaseline", undefined, guildId));
   }
 
-  async function registerParticipants(guildId: string, incidentId: string, actorIds: readonly string[]): Promise<void> {
+  async function registerParticipants(guildId: string, incidentId: string, actorIds: readonly string[], trustedBots: readonly string[]): Promise<void> {
     for (const actorId of actorIds) {
-      if (await isTrustedBot(guildId, actorId)) continue;
+      if (trustedBots.includes(actorId)) continue;
       await incidents.addParticipant(incidentId, actorId, isBotActor(guildId, actorId), new Date(now())).catch(failures.instead("incidents.addParticipant", false, guildId));
     }
     await recordCreations(guildId, incidentId, actorIds);
@@ -272,20 +266,20 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
 
   async function observeMessage(guildId: string, observation: MessageObservation): Promise<ObserveOutcome> {
     if (!observation.actorId) return { kind: "ignored" };
-    if (!await moduleActive(guildId)) return { kind: "ignored" };
+    const mode = await detectionFor(guildId);
+    if (!mode || mode.trustedBots.includes(observation.actorId)) return { kind: "ignored" };
     if (await deps.isGuildOwner?.(guildId, observation.actorId).catch(failures.instead("isGuildOwner", false, guildId))) return { kind: "ignored" };
-    if (await isTrustedBot(guildId, observation.actorId)) return { kind: "ignored" };
 
     rememberActor(guildId, observation.actorId, observation.bot);
-    const detector = await detectorFor(guildId);
+    const detector = detectorFor(guildId, mode);
     const verdict = detector.observeAll(signalsFromMessage(observation), observation.at);
     if (!verdict.triggered && now() < (noIncidentUntil.get(guildId) ?? 0)) return { kind: "quiet" };
 
-    const active = await activeForCurrentMode(guildId);
+    const active = await activeForCurrentMode(guildId, mode);
     if (active) {
       await touchIfAssociated(active, observation.actorId, verdict.actorIds);
       if (verdict.triggered) {
-        await registerParticipants(guildId, active._id, verdict.actorIds);
+        await registerParticipants(guildId, active._id, verdict.actorIds, mode.trustedBots);
         await runIntervention(guildId, verdict.channelIds);
       }
       return { kind: "existing", incidentId: active._id };
@@ -298,20 +292,20 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     noIncidentUntil.delete(guildId);
 
     const incident = await incidents.open(
-      { guildId, triggerReason: verdict.reason, dryRun: await dryRunFor(guildId) },
+      { guildId, triggerReason: verdict.reason, dryRun: mode.dryRun },
       new Date(now())
     ).catch(failures.instead("incidents.open", null, guildId));
     if (!incident) {
       const existing = await incidents.active(guildId).catch(failures.instead("incidents.active", null, guildId));
       if (!existing) return reportUnrecordedRaid(guildId, verdict.reason, verdict.actorIds);
       await touchIfAssociated(existing, observation.actorId, verdict.actorIds);
-      await registerParticipants(guildId, existing._id, verdict.actorIds);
+      await registerParticipants(guildId, existing._id, verdict.actorIds, mode.trustedBots);
       await runIntervention(guildId, verdict.channelIds);
       return { kind: "existing", incidentId: existing._id };
     }
     await freezeBaselineFor(guildId);
 
-    await registerParticipants(guildId, incident._id, verdict.actorIds);
+    await registerParticipants(guildId, incident._id, verdict.actorIds, mode.trustedBots);
     await runIntervention(guildId, verdict.channelIds);
     return { kind: "opened", incidentId: incident._id, reason: verdict.reason, participants: [...verdict.actorIds] };
   }
@@ -322,11 +316,12 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     actor?: { id: string; bot: boolean } | null,
     change: StructureChangeInput = {}
   ): Promise<ObserveOutcome> {
-    if (!actor?.id || !await moduleActive(guildId)) return { kind: "ignored" };
+    if (!actor?.id) return { kind: "ignored" };
     const { id: actorId, bot } = actor;
+    const mode = await detectionFor(guildId);
+    if (!mode || mode.trustedBots.includes(actorId)) return { kind: "ignored" };
 
     if (deps.isGuildOwner && await deps.isGuildOwner(guildId, actorId).catch(failures.instead("isGuildOwner", false, guildId))) return { kind: "ignored" };
-    if (await isTrustedBot(guildId, actorId)) return { kind: "ignored" };
     if (deps.consumeStructureApproval && change.approvalChecked !== true) {
       const approved = await deps
         .consumeStructureApproval(guildId, actorId, resourceId, change.action ?? "create")
@@ -335,15 +330,14 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     }
 
     rememberActor(guildId, actorId, bot);
-    const detector = await detectorFor(guildId);
+    const detector = detectorFor(guildId, mode);
     const surface = change.surface ?? "channel";
     const verdict = detector.observe(structureSignal(actorId, bot, resourceId, now(), surface));
     if ((change.action ?? "create") === "create") {
-      const { structureWindowMs } = await thresholdsFor(guildId);
-      rememberCreation(guildId, { actorId, resourceId, surface, at: now() }, structureWindowMs);
+      rememberCreation(guildId, { actorId, resourceId, surface, at: now() }, mode.thresholds.structureWindowMs);
     }
     if (!verdict.triggered) {
-      const running = await activeForCurrentMode(guildId);
+      const running = await activeForCurrentMode(guildId, mode);
       if (running) {
         await touchIfAssociated(running, actorId, []);
         if (running.participants.some(entry => entry.userId === actorId)) await recordCreations(guildId, running._id, [actorId]);
@@ -351,13 +345,13 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
       return running ? { kind: "existing", incidentId: running._id } : { kind: "quiet" };
     }
 
-    const active = await activeForCurrentMode(guildId);
+    const active = await activeForCurrentMode(guildId, mode);
     if (active) await touchIfAssociated(active, actorId, verdict.actorIds);
     let openedNew = false;
     let incident = active;
     if (!incident) {
       const created = await incidents.open(
-        { guildId, triggerReason: verdict.reason, dryRun: await dryRunFor(guildId) },
+        { guildId, triggerReason: verdict.reason, dryRun: mode.dryRun },
         new Date(now())
       ).catch(failures.instead("incidents.open", null, guildId));
       if (created) {
@@ -372,7 +366,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     }
     if (openedNew) await freezeBaselineFor(guildId);
 
-    await registerParticipants(guildId, incident._id, verdict.actorIds);
+    await registerParticipants(guildId, incident._id, verdict.actorIds, mode.trustedBots);
     await runIntervention(guildId, verdict.channelIds);
     return openedNew
       ? { kind: "opened", incidentId: incident._id, reason: verdict.reason, participants: [...verdict.actorIds] }
@@ -380,9 +374,9 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   }
 
   async function observeBotJoin(guildId: string, botId: string): Promise<ObserveOutcome> {
-    if (!await moduleActive(guildId)) return { kind: "ignored" };
-    if (await isTrustedBot(guildId, botId)) return { kind: "ignored" };
-    const active = await activeForCurrentMode(guildId);
+    const mode = await detectionFor(guildId);
+    if (!mode || mode.trustedBots.includes(botId)) return { kind: "ignored" };
+    const active = await activeForCurrentMode(guildId, mode);
     if (!active || !raidConfirmed(active.stage)) return { kind: "quiet" };
 
     rememberActor(guildId, botId, true);
@@ -470,7 +464,8 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   async function escalateActor(guildId: string, actorId: string, surface: string): Promise<boolean> {
     const active = await incidents.active(guildId).catch(failures.instead("incidents.active", null, guildId));
     if (!active || !raidConfirmed(active.stage)) return false;
-    if (await isTrustedBot(guildId, actorId)) return false;
+    const trustedBots = await deps.readGuildSettings(guildId).then(trustedRaidBotIds, failures.instead("readGuildSettings", null, guildId));
+    if (!trustedBots || trustedBots.includes(actorId)) return false;
     rememberActor(guildId, actorId, false);
     const added = await incidents.addParticipant(active._id, actorId, false, new Date(now())).catch(failures.instead("incidents.addParticipant", false, guildId));
     if (!added) return false;
