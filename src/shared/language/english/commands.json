@@ -206,7 +206,7 @@
   "trebuie sa scrii numele jocului.": "you must type the name of the game.",
   "lista future-release poate avea maxim 20 de jocuri.": "the future-release list can have at most 20 games.",
   "lista future-release poate avea maxim 20 de jocuri (o comanda concurenta a ocupat ultimul loc).": "the future-release list can have at most 20 games (a concurrent command took the last slot).",
-  "`{0}` {1}.{2}": "`{0}` {1}.{2}",
+  "`{0}` {1}.{2}{3}": "`{0}` {1}.{2}{3}",
   "era deja in lista future-release; am actualizat datele lui": "was already in the future-release list; I updated its data",
   "a fost adaugat in lista future-release": "was added to the future-release list",
   "trebuie sa scrii numele jocului de sters.": "you must type the name of the game to delete.",
