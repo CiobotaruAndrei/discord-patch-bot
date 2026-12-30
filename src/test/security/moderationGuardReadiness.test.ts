@@ -208,3 +208,23 @@ test("o protectie cu canal dedicat nu primeste nota de fallback (F-43)", () => {
 
   assert.equal(status.protections.find(entry => entry.key === "anti-raid")?.channelNote ?? null, null);
 });
+
+test("protectionToggleGate permite /stop anti-raid cand interactiunea e autorizata prin codul global", () => {
+  const gate = protectionToggleGate(
+    {
+      guild: { ownerId: "owner-1" },
+      user: { id: "admin-2" },
+      globalAccessCodeAuthorized: true,
+      options: {
+        getSubcommand: () => "anti-raid",
+        getInteger: () => null,
+        getString: () => null,
+        getChannel: () => null,
+        getBoolean: () => true
+      }
+    },
+    "anti-raid"
+  );
+  assert.equal(gate.ownerOnly, true);
+  assert.equal(gate.isOwner, true);
+});

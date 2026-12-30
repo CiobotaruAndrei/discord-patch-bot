@@ -5,12 +5,16 @@ import attachHttpClient from "../../infra/http/client.js";
 import { loggableUrl } from "../../shared/loggableUrl.js";
 
 import { fakeDnsLookup, stubHttpClientDeps } from "../httpClientTestKit.js";
+import { isBlockedIpAddress, assertSafeExternalUrl } from "../../infra/http/ssrfGuard.js";
 
-function createHttpClientTestContext(respond: () => Promise<{ data: string }> = async () => ({ data: "ok" })) {
+function createHttpClientTestContext(
+  respond: (signal?: AbortSignal) => Promise<{ data: string }> = async () => ({ data: "ok" }),
+  getAbortSignal: () => AbortSignal | null = () => null
+) {
   const requestedUrls: string[] = [];
-  const axiosClient = async (config: { url: string }) => {
+  const axiosClient = async (config: { url: string; signal?: AbortSignal }) => {
     requestedUrls.push(config.url);
-    return respond();
+    return respond(config.signal);
   };
   const deps = stubHttpClientDeps({
     axios: { create: () => axiosClient },
@@ -18,6 +22,7 @@ function createHttpClientTestContext(respond: () => Promise<{ data: string }> = 
     crypto: {},
     dnsLookup: fakeDnsLookup,
     logger() {},
+    getAbortSignal,
     env: {
       FETCH_CONCURRENCY: 2,
       MAX_HTML_BYTES: 500_000,
@@ -259,4 +264,32 @@ test("HTTP client: durata fiecarei cereri ajunge in metrica sursei, inclusiv can
   const failing = createHttpClientTestContext(async () => { throw Object.assign(new Error("respins"), { response: { status: 404 } }); });
   await assert.rejects(failing.context.httpReq("GET", "https://store.steampowered.com/x", {}, 0));
   assert.equal(failing.context.getHttpMetrics().sourceRequestDurations.steam.count, 1);
+});
+
+test("isPrivateIPv6 blocheaza forme necanonice, compatibile IPv4 si NAT64 si nu confunda prefixe cu ::", () => {
+  assert.equal(isPrivateIPv6("0:0:0:0:0:ffff:127.0.0.1"), true);
+  assert.equal(isPrivateIPv6("0000::1"), true);
+  assert.equal(isPrivateIPv6("::0"), true);
+  assert.equal(isPrivateIPv6("::127.0.0.1"), true);
+  assert.equal(isPrivateIPv6("::7f00:1"), true);
+  assert.equal(isPrivateIPv6("64:ff9b::127.0.0.1"), true);
+  assert.equal(isPrivateIPv6("64:ff9b::7f00:1"), true);
+  assert.equal(isPrivateIPv6("2001:0db8::1"), true);
+  assert.equal(isPrivateIPv6("fe80::1%eth0"), true);
+  assert.equal(isPrivateIPv6("::ffff:8.8.8.8"), false);
+  assert.equal(isPrivateIPv6("2606:4700:4700::1111"), false);
+  assert.equal(isBlockedIpAddress("0:0:0:0:0:ffff:10.0.0.1"), true);
+  assert.throws(() => assertSafeExternalUrl("http://[::7f00:1]/"));
+  assert.throws(() => assertSafeExternalUrl("http://[64:ff9b::127.0.0.1]/"));
+});
+
+test("oprirea unui ciclu opreste si cererile lui catre surse, fara reincercari", async () => {
+  const cycle = new AbortController();
+  const { context, requestedUrls } = createHttpClientTestContext(async signal => {
+    cycle.abort();
+    if (signal?.aborted) throw Object.assign(new Error("canceled"), { code: "ERR_CANCELED" });
+    return { data: "ok" };
+  }, () => cycle.signal);
+  await assert.rejects(() => context.httpReq("GET", "https://example.com/a", {}, 2, 1), /canceled/);
+  assert.equal(requestedUrls.length, 1);
 });

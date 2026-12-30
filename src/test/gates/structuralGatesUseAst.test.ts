@@ -29,6 +29,7 @@ const MIGRATED_GATES: readonly string[] = [
 ];
 
 const DOC_ONLY_GATES: readonly string[] = ["docsClaimsMatchCode.test.ts"];
+const TEXT_ONLY_FOR_OTHER_LANGUAGES: readonly string[] = ["documentedCodeExists.test.ts"];
 
 function read(file: string): string {
   return fs.readFileSync(path.join(gatesDir, file), "utf8");
@@ -159,9 +160,18 @@ test("un gate declarat ca citind doar documentatie chiar citeste doar documentat
   }
 });
 
+test("un gate care citeste ca text doar alte limbaje isi ia numele din TypeScript prin interogari", async () => {
+  const { loadModule, calls } = await import("./sourceStructureQueries.js");
+  for (const gate of TEXT_ONLY_FOR_OTHER_LANGUAGES) {
+    const called = calls(loadModule("test", "gates", gate)).map(call => call.callee);
+    assert.ok(called.includes("loadModulesUnder") && called.includes("identifierNames"), `${gate}: codul TypeScript se citeste prin interogari AST`);
+    assert.match(read(gate), /filter\(name => !TYPESCRIPT\.test\(name\)/, `${gate}: fisierele TypeScript sunt scoase din citirea ca text`);
+  }
+});
+
 test("gate-urile care inca citesc text sunt numarate, ca restul migrarii sa nu se piarda", () => {
   const remaining = gateFiles().filter(gate => {
-    if (DOC_ONLY_GATES.includes(gate)) return false;
+    if (DOC_ONLY_GATES.includes(gate) || TEXT_ONLY_FOR_OTHER_LANGUAGES.includes(gate)) return false;
     const source = read(gate);
     return source.includes("readFileSync") && /\.ts"|\.ts'|"\.ts|endsWith\("\.ts"\)/.test(source);
   });

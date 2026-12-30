@@ -11,6 +11,7 @@ import {
   videoPassesYouTubeTitleFilter,
   youtubeDestinationIds
 } from "../../features/youtube/youtubeDeliveryPolicy.js";
+import { YOUTUBE_FUTURE_SKEW_MS, isFutureYouTubeVideo } from "../../features/youtube/youtubeDeliveryPolicy.js";
 
 const channel = {
   channelId: "UC123",
@@ -88,4 +89,28 @@ test("un canal refacut dintr-un backup anunta doar videoclipurile de dupa reface
   assert.equal(isAnnounceableYouTubeVideo(channel, video, now), true);
   assert.equal(isAnnounceableYouTubeVideo(restored, video, now), false);
   assert.equal(isAnnounceableYouTubeVideo(restored, { ...video, publishedAt: "2026-06-24T13:00:00Z" }, now), true);
+});
+
+test("politica YouTube tolereaza skew mic de ceas si marcheaza clipurile viitoare separat", () => {
+  const now = new Date("2026-12-18T12:00:00.000Z");
+  const slightFuture = {
+    videoId: "v1",
+    channelId: "c1",
+    channelName: "Test Channel",
+    title: "Test",
+    link: "https://www.youtube.com/watch?v=v1",
+    publishedAt: new Date(now.getTime() + YOUTUBE_FUTURE_SKEW_MS - 1000).toISOString(),
+    updatedAt: now.toISOString(),
+    thumbnail: ""
+  };
+  const farFuture = {
+    ...slightFuture,
+    videoId: "v2",
+    publishedAt: new Date(now.getTime() + YOUTUBE_FUTURE_SKEW_MS + 60_000).toISOString()
+  };
+
+  assert.equal(isFutureYouTubeVideo(slightFuture, now), false);
+  assert.equal(isRecentYouTubeVideo(slightFuture, now), true);
+  assert.equal(isFutureYouTubeVideo(farFuture, now), true);
+  assert.equal(isRecentYouTubeVideo(farFuture, now), false);
 });

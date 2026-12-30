@@ -28,9 +28,10 @@ const baseInput = {
 };
 
 test("renderPrometheusMetrics: emite HELP/TYPE o singura data per metrica si valorile scalare corecte", () => {
-  const body = renderPrometheusMetrics({ metrics: makeMetrics(), ...baseInput });
+  const body = renderPrometheusMetrics({ metrics: makeMetrics({ cronSkippedDueToHealth: 4 }), ...baseInput });
   assert.match(body, /# HELP bot_fetch_success Fetch reusite\n# TYPE bot_fetch_success counter\nbot_fetch_success 7/);
   assert.match(body, /bot_fetch_fail 2/);
+  assert.match(body, /bot_cron_skipped_due_to_health 4/);
   assert.match(body, /bot_cache_guild_settings 5/);
   assert.match(body, /bot_cache_enriched_deals_size 6/);
   assert.match(body, /bot_http_rate_limit_map_size 7/);

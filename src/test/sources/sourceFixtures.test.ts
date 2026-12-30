@@ -172,6 +172,15 @@ test("driver AMD: cand RSS-ul primar pica, pagina oficiala ramane fallback (vers
   assert.equal(update.id, "25.12.1", "fallback-ul pe pagina extrage versiunea cu acelasi regex si acelasi id ca inainte");
 });
 
+test("driver Nvidia: un titlu fara versiune nu devine update, sursa raporteaza ca nu a gasit nimic", async () => {
+  const page = "<rss version=\"2.0\"><channel><item><title>NVIDIA Game Ready news</title><link>https://www.nvidia.com/x</link></item></channel></rss>";
+  const deps = makeUpdatesDeps({
+    conditionalGet: async <T>(_url: string, parse: (raw: unknown) => T | Promise<T>) => parse(page)
+  });
+  const api = attachUpdates.createUpdates(moduleContext<Parameters<typeof attachUpdates.createUpdates>[0]>(deps));
+  await assert.rejects(() => api.fetchNvidiaUpdate({ key: "nvidia", name: "NVIDIA" }), /nicio lansare de driver cu versiune in titlu/);
+});
+
 test("fixture deals reale: fetchDeals combina Steam specials + Epic GraphQL si calculeaza corect preturile", async () => {
   const featured = fixtureJson("steamFeaturedCategories.json");
   const reviews = fixtureJson("steamAppReviews.json");

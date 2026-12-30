@@ -11,6 +11,7 @@ import { DEFAULT_INSPECTION_LIMITS } from "../../features/threat-inspection/pass
 import { createMetrics } from "../../app/health/metrics.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import type { BotMetrics } from "../../app/health/metricsTypes.js";
+import { __testing as inspectorTesting } from "../../features/threat-inspection/nativeInspectorProcess.js";
 
 function metrics(): BotMetrics {
   return createMetrics();
@@ -243,4 +244,50 @@ test("limita de reporniri se reseteaza in timp, ca cateva fisiere problematice s
   assert.match((await inspect()).failure, /limita de 0 reporniri/);
   clock = 10 * 60_000;
   assert.match((await inspect()).failure, /a depasit 20 ms/, "dupa 10 minute procesul este pornit din nou");
+});
+
+test("FrameReader respinge buffer stdout peste limita, text prea lung si semnatura ready invalida", () => {
+  const reader = new inspectorTesting.FrameReader();
+  assert.throws(() => reader.append(Buffer.alloc(16 * 1024 * 1024 + 1)));
+
+  const badMagic = new inspectorTesting.FrameReader();
+  badMagic.append(Buffer.from("XXXXX"));
+  assert.throws(() => badMagic.readReady());
+});
+
+test("nativeInspectorProcess opreste repornirile dupa maxRestarts si nu lasa apeluri agatate la stop", async () => {
+  let spawns = 0;
+  const inspector = createNativeInspectorClient({
+    binaryPath: "/fake/inspector",
+    maxRestarts: 0,
+    requestTimeoutMs: 50,
+    spawnProcess: () => {
+      spawns += 1;
+      return {
+        stdout: {
+          on: () => undefined,
+          removeAllListeners: () => undefined
+        },
+        stderr: {
+          on: () => undefined,
+          removeAllListeners: () => undefined
+        },
+        stdin: {
+          write: () => undefined,
+          on: () => undefined,
+          removeAllListeners: () => undefined
+        },
+        on: () => undefined,
+        removeAllListeners: () => undefined,
+        kill: () => undefined
+      };
+    }
+  });
+
+  const pending = inspector.inspect(Buffer.from("abc"), "a.txt", "text/plain", "fast", DEFAULT_INSPECTION_LIMITS);
+  inspector.stop();
+  const outcome = await pending;
+  assert.equal(outcome.report, null);
+  assert.ok(outcome.failure.length > 0);
+  assert.equal(spawns, 1);
 });

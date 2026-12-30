@@ -162,3 +162,20 @@ test("numararea si existenta se verifica in colectia care detine campurile din c
   await assert.rejects(routed.countDocuments({ _id: "g", newAccountAlertChannelId: "canal-5", subscribed: true }), /campuri din alta colectie/);
   assert.equal(calls.length, 4, "o conditie peste doua colectii nu primeste un raspuns partial");
 });
+
+test("sliceRoutedGuildModel.findOne arunca UnroutableSliceWriteError pe filtre cross-slice", () => {
+  const stub = {
+    findOne: async () => null,
+    findOneAndUpdate: async () => null,
+    updateOne: async () => ({ matchedCount: 0, modifiedCount: 0 })
+  };
+  const routed = routeGuildSliceWrites(
+    stub,
+    [{ domain: "security", fields: ["threatProtectionEnabled"], model: stub }],
+    {}
+  );
+  assert.throws(
+    () => routed.findOne({ threatProtectionEnabled: true, subscribed: true }),
+    UnroutableSliceWriteError
+  );
+});

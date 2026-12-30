@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { queueingChannel } from "../outboundChannelTestKit.js";
 import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video } from "../youtubeServiceTestKit.js";
+import { createYouTubeDeliveryExecutor } from "../../features/youtube/youtubeDeliveryExecutor.js";
+import { noneQueued } from "../outboundChannelTestKit.js";
 
 const metadata = { durationSeconds: 120, isShort: false, isLive: false, isPremiere: false };
 
@@ -86,4 +88,46 @@ test("YouTube: o destinatie scoasa intre timp nu mai este reincercata", async ()
   await run();
   assert.deepEqual(sent, ["a"]);
   assert.equal(seen.size, 1);
+});
+
+test("youtubeDeliveryExecutor: livrarea partiala multi-destinatie raporteaza succeededDestinations > 0", async () => {
+  const warnings: string[] = [];
+  const executor = createYouTubeDeliveryExecutor({
+    logger: (level, _ctx, msg) => { if (level === "WARN") warnings.push(msg); },
+    resolveOutboundChannel: async ({ channelId }) => ({
+      abort: false,
+      channel: {
+        id: String(channelId || ""),
+        alreadyQueued: noneQueued,
+        send: async () => {
+          if (channelId === "dest-2") throw new Error("channel down");
+        }
+      }
+    }),
+    disableNotificationsForChannelError: async () => ({}),
+    removeRouteForChannelError: async () => ({}),
+    batchDelayMs: 0,
+    now: () => new Date("2026-07-01T00:00:00Z")
+  });
+
+  const { states } = await executor.deliverPrepared(
+    { channels: { fetch: async () => null } },
+    {
+      _id: "g1",
+      youtubeNotificationChannelId: "dest-1",
+      youtubeChannelRoutes: [{ channelId: "UC1", discordChannelIds: ["dest-1", "dest-2"] }]
+    },
+    [{
+      channel: { channelId: "UC1", channelName: "Ch", channelUrl: "https://youtube.com/channel/UC1", subscribedAt: new Date() },
+      video: { videoId: "vid-1", channelId: "UC1", channelName: "Ch", title: "New Video", link: "https://youtu.be/vid-1", publishedAt: "2026-07-01T00:00:00Z", thumbnail: "" },
+      metadata: { isShort: false, isLive: false, isPremiere: false, durationSeconds: 120 }
+    }],
+    () => false
+  );
+
+  assert.equal(states.length, 1);
+  assert.equal(states[0]?.successful, false);
+  assert.equal(states[0]?.succeededDestinations, 1);
+  assert.equal(states[0]?.totalDestinations, 2);
+  assert.ok(warnings.some(msg => msg.includes("Livrare YouTube partiala")));
 });

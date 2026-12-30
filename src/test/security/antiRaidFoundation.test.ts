@@ -259,3 +259,10 @@ test("anti-raid-dry-run este o protectie reala, cu canal si comutator propriu", 
   assert.equal(toggle.channel, "antiRaidAlertChannelId");
   assert.equal(toggle.enabled, "antiRaidDryRunEnabled");
 });
+
+test("nextSanctionStep pentru boti opreste reincercarile dupa un ban esuat", () => {
+  assert.equal(nextSanctionStep({ bot: true, appliedSteps: [], failedSteps: [] }), "ban");
+  assert.equal(nextSanctionStep({ bot: true, appliedSteps: ["ban"], failedSteps: [] }), null);
+  assert.equal(nextSanctionStep({ bot: true, appliedSteps: [], failedSteps: ["ban"] }), null);
+  assert.equal(participantSettled({ bot: true, appliedSteps: [], failedSteps: ["ban"] }), true);
+});
