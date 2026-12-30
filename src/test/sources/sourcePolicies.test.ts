@@ -19,8 +19,8 @@ const POLICY_WIRED_FETCHERS = [
   "sources/deals/dealEnrichment.ts",
   "sources/updates/listingUpdates.ts",
   "sources/updates/platformUpdates.ts",
-  "features/youtube/youtubeSource.ts",
-  "features/dlc/dlcSourceService.ts"
+  "sources/youtube/youtubeSource.ts",
+  "sources/steam/steamDlcSource.ts"
 ];
 
 test("politicile per sursa sunt marginite si complete (R7 #10)", () => {

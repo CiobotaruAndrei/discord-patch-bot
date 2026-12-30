@@ -37,7 +37,7 @@ export function createSteamDeals(deps: SteamDealsDeps) {
           steamReviewsUrl(appId),
           requestOptionsFor("steam-reviews"), SOURCE_POLICIES["steam-reviews"].retries, SOURCE_POLICIES["steam-reviews"].retryDelayMs);
         return decodeSteamReviewResponse(res.data).response?.query_summary;
-      }, found => found ? null : "raspunsul nu contine recenzii");
+      }, found => found ? null : new Error("raspunsul nu contine recenzii"));
       if (summary) {
         const totalReviews = summary.total_reviews || 0;
         const positiveReviews = summary.total_positive || 0;

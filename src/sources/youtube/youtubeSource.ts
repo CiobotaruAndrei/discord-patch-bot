@@ -15,7 +15,7 @@ type HttpReq = (
   backoff?: number
 ) => Promise<{ data: unknown }>;
 
-export interface YouTubeSourceDeps {
+interface YouTubeSourceDeps {
   httpReq: HttpReq;
   safeCheerioLoad(html: unknown): CheerioAPI;
 }

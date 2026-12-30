@@ -34,7 +34,8 @@ test("YouTube source rezolva @handle si normalizeaza identitatea canalului", asy
   assert.equal(requested[0], "https://www.youtube.com/@canal-test");
   assert.deepEqual(resolved, {
     channelId,
-    channelName: "Canal Test"
+    channelName: "Canal Test",
+    channelUrl: `https://www.youtube.com/channel/${channelId}`
   });
 });
 
