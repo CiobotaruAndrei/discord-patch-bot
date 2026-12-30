@@ -1,4 +1,5 @@
 import * as http from "http";
+import { timeNow } from "../../shared/clock.js";
 import type { HttpServerMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import type { IncomingMessage, Server } from "http";
 import type { LoggerFunction } from "../../shared/logging.js";
@@ -106,7 +107,7 @@ function createHttpServer({
         status: ok ? "ok" : "degraded",
         mongo: mongoose.connection.readyState,
         discord: client.isReady() ? "ready" : "not-ready",
-        uptimeMs: recorders.uptimeMs(Date.now())
+        uptimeMs: recorders.uptimeMs(timeNow())
       };
       if (typeof cronController?.getHealthSnapshot === "function") {
         body.cronHealth = cronController.getHealthSnapshot();

@@ -1,15 +1,15 @@
+import { dateNow } from "./clock.js";
 import type { OperationExecutor, OperationJournalDoc } from "./operationJournalContracts.js";
 import type { OperationJournalStore } from "./operationJournalStore.js";
 
 interface OperationExecutionDeps {
   store: OperationJournalStore;
-  now: () => Date;
   leaseMs: number;
   schemaVersionFor: (kind: string) => number;
 }
 
 function createOperationExecution(deps: OperationExecutionDeps) {
-  const { store, now, leaseMs } = deps;
+  const { store, leaseMs } = deps;
 
   async function rejectIncompatible(entry: OperationJournalDoc): Promise<void> {
     const expectedSchemaVersion = deps.schemaVersionFor(entry.kind);
@@ -32,7 +32,7 @@ function createOperationExecution(deps: OperationExecutionDeps) {
     const timer = setInterval(() => {
       if (inFlight) return;
       inFlight = true;
-      void store.renewLease(entry, now()).then(renewed => {
+      void store.renewLease(entry, dateNow()).then(renewed => {
         if (!renewed) leaseLost = true;
         inFlight = false;
       }).catch(() => {

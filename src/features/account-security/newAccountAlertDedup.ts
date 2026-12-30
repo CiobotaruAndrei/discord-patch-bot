@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import { errorMessage, isDuplicateKeyError } from "../../shared/errors.js";
 import { modifiedDocuments, updatedDocument } from "../../shared/persistenceOutcome.js";
 
@@ -38,7 +39,7 @@ const NEW_ACCOUNT_SEND_RECONCILE_AFTER_MS = 15 * 60_000;
 export function createNewAccountAlertDelivery(
   model: NewAccountAlertDeliveryModelLike,
   createToken: () => string,
-  now: () => number = () => Date.now()
+  now: () => number = timeNow
 ): { claim(guildId: string, userId: string): Promise<NewAccountAlertClaim | null> } {
   async function claim(guildId: string, userId: string): Promise<NewAccountAlertClaim | null> {
     if (!guildId || !userId) return null;
@@ -156,7 +157,7 @@ export async function countUnresolvedNewAccountSends(
 export async function reconcileStuckNewAccountSends(
   model: Pick<NewAccountAlertDeliveryModelLike, "updateMany">,
   olderThanMs: number = NEW_ACCOUNT_SEND_RECONCILE_AFTER_MS,
-  now: () => number = () => Date.now()
+  now: () => number = timeNow
 ): Promise<number> {
   if (!model.updateMany) return 0;
   const cutoff = new Date(now() - olderThanMs);

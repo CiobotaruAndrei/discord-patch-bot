@@ -1,6 +1,7 @@
 "use strict";
 
 import { guildPath, type GuildReadWriteModel, type GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
+import { dateNow } from "../../shared/clock.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { YouTubeChannelSubscription } from "../guild-config/youtubeSettingsTypes.js";
 import { MAX_YOUTUBE_ROUTE_DESTINATIONS, YOUTUBE_TITLE_WORD_LIMIT } from "./youtubeDeliveryPolicy.js";
@@ -224,7 +225,7 @@ export async function saveChannelSuccess(GuildModel: GuildWriteModel, guildId: s
     { _id: guildId },
     {
       $set: {
-        "youtubeChannels.$[channel].lastCheckedAt": new Date(),
+        "youtubeChannels.$[channel].lastCheckedAt": dateNow(),
         "youtubeChannels.$[channel].lastVideoId": newestVideoId,
         "youtubeChannels.$[channel].lastError": NO_CHANNEL_ERROR
       }
@@ -234,7 +235,7 @@ export async function saveChannelSuccess(GuildModel: GuildWriteModel, guildId: s
 }
 
 export async function saveChannelError(GuildModel: GuildWriteModel, guildId: string, channelId: string, message: string): Promise<void> {
-  const at = new Date();
+  const at = dateNow();
   await GuildModel.updateOne(
     { _id: guildId },
     {

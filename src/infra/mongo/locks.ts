@@ -1,3 +1,4 @@
+import { dateNow, timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { errorMessage, isDuplicateKeyError } from "../../shared/errors.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
@@ -41,7 +42,7 @@ export function createLocks(context: LocksContext) {
   const activeLocks: ActiveLocks = new Map();
 
   async function acquireDbLock(jobName: string, ttlMs = 120000): Promise<LockToken | null> {
-    const now = new Date();
+    const now = dateNow();
     const expires = new Date(now.getTime() + ttlMs);
     const lockToken = crypto.randomUUID();
     try {
@@ -63,7 +64,7 @@ export function createLocks(context: LocksContext) {
 
   async function renewDbLock(jobName: string, token: LockToken | null, ttlMs = 120000): Promise<boolean> {
     if (!token) return false;
-    const expires = new Date(Date.now() + ttlMs);
+    const expires = new Date(timeNow() + ttlMs);
     const res = await JobLockModel.updateOne(
       { _id: `lock_${jobName}`, ownerToken: token },
       { $set: { lockedUntil: expires } }

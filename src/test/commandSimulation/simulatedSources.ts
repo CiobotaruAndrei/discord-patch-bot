@@ -1,6 +1,7 @@
 import type { SourceRegistryApi } from "../../sources/sourceRegistryFactory.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { FetchResult, NormalizedUpdate, ValidatedDealInfo } from "../../sources/sourceTypes.js";
+import { dateNow, timeNow } from "../../shared/clock.js";
 
 const STORE_PAGE = "https://store.steampowered.com/app/381210";
 const DAY_MS = 86_400_000;
@@ -16,7 +17,7 @@ function dlcPage(text: string): string {
 function updateOf(game: GameConfig, text: string): NormalizedUpdate {
   return {
     id: `update-${game.key}`, title: `Patch 1.2 ${game.name}${text}`, link: STORE_PAGE, excerpt: `Schimbari${text}`,
-    fullText: `Text de proba. ${text}`.repeat(20), image: null, thumbnail: null, timestamp: new Date().toISOString()
+    fullText: `Text de proba. ${text}`.repeat(20), image: null, thumbnail: null, timestamp: dateNow().toISOString()
   };
 }
 
@@ -27,7 +28,7 @@ function dealsIn(currency: string, text: string, count: number): ValidatedDealIn
     return {
       id: `deal-${index}`, title: `${index === 0 ? "Dead by Daylight" : `Joc de proba ${index}`}${text}`, link: `https://store.steampowered.com/app/${appId}`,
       store: STORES[index % STORES.length], appId, steamAppID: appId, normalPrice: "40.00", salePrice: free ? "0" : "10.00", savings: free ? "100" : "75",
-      currency, totalReviews: 12_000, qualityScore: 88, popularityScore: 90, endsAt: new Date(Date.now() + DAY_MS * (index % 3 + 1)), endDateStr: "",
+      currency, totalReviews: 12_000, qualityScore: 88, popularityScore: 90, endsAt: new Date(timeNow() + DAY_MS * (index % 3 + 1)), endDateStr: "",
       enriched: true, thumbnail: null, image: null
     };
   });

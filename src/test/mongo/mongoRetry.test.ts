@@ -83,6 +83,21 @@ test("rezultatul unei scrieri repetate care nu poate fi dovedit intoarce eroarea
   assert.equal(lost.attempts(), 2);
 });
 
+test("o scriere fara raspuns ramane salvata si cand prima verificare a ei se pierde", async () => {
+  const lost = failing(99, networkError());
+  let checks = 0;
+  const result = await setup(0).repeatOperation(lost.run, {
+    label: "mesaj", repeatable: true,
+    findApplied: async () => {
+      checks += 1;
+      if (checks === 1) throw networkError();
+      return "salvat";
+    }
+  });
+  assert.equal(result, "salvat", "altfel mesajul ar fi pus inca o data in coada");
+  assert.equal(checks, 2);
+});
+
 test("incercarile epuizate ale colectiei nu se inmultesc in withMongoRetry", async () => {
   const { withMongoRetry, repeatOperation } = setup(1);
   const down = failing(99, networkError());

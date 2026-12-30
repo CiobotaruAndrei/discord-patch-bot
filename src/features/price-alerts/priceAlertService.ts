@@ -1,4 +1,5 @@
 "use strict";
+import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { parseNonNegativePrice } from "../../shared/priceParsing.js";
@@ -73,7 +74,7 @@ function buildPriceAlertEmbed(
       { name: tr`Magazin`, value: store, inline: true },
       { name: tr`Comanda`, value: `/remove price-alert joc:${alert.gameKey}`, inline: false }
     ],
-    timestamp: new Date().toISOString()
+    timestamp: dateNow().toISOString()
   };
   if (link) embed.url = link;
   const image = deal.image || deal.thumbnail;

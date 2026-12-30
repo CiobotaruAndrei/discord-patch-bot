@@ -1,4 +1,5 @@
 import type * as Mongoose from "mongoose";
+import { timeNow } from "../../shared/clock.js";
 
 interface GuildYoutubeSchemasDeps {
   mongoose: typeof Mongoose;
@@ -15,7 +16,7 @@ export function buildGuildYoutubeSchemas({ mongoose }: GuildYoutubeSchemasDeps) 
     channelId: { type: String, required: true },
     channelName: { type: String, required: true },
     channelUrl: { type: String, required: true },
-    subscribedAt: { type: Date, default: Date.now },
+    subscribedAt: { type: Date, default: timeNow },
     lastCheckedAt: { type: Date, default: null },
     lastVideoId: { type: String, default: "" },
     lastError: { type: youtubeLastErrorSchema, default: () => ({}) }

@@ -1,3 +1,4 @@
+import { timeNow } from "../../../shared/clock.js";
 import type { MetricRecorders } from "../../../shared/metricRecorderPorts.js";
 import type { createReputationEngine } from "../../../features/threat-inspection/reputationEngine.js";
 import { createRepeatedAlertNotices } from "../../../features/threat-inspection/repeatedNotices.js";
@@ -62,7 +63,7 @@ export function createProtectionContext(input: ProtectionInput) {
       isRaidConfirmed: antiRaidRuntime.isRaidConfirmed
     }),
     moderationGuardAlert: createModerationGuardAlerts({
-      notices: createRepeatedAlertNotices(() => Date.now(), env.ADMIN_ALERT_COOLDOWN_MS),
+      notices: createRepeatedAlertNotices(timeNow, env.ADMIN_ALERT_COOLDOWN_MS),
       readSettings: mongo.getGuildSettings,
       publish: publishToRequestChannel,
       adminAlert

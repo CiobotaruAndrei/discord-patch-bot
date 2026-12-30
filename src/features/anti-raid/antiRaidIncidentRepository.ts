@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../shared/clock.js";
 import { decodeRaidIncident } from "./raidIncidentDecoder.js";
 import { createdDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 import { canAdvance, newIncidentId } from "./antiRaidIncidentTypes.js";
@@ -50,7 +51,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     return decodeRaidIncident(await model.findOne({ guildId, stage: { $ne: "resolved" } }).sort({ startedAt: -1 }).lean());
   }
 
-  async function resolveDryRuns(guildId: string, now = new Date()): Promise<string[]> {
+  async function resolveDryRuns(guildId: string, now = dateNow()): Promise<string[]> {
     const documents = await model
       .find({ guildId, dryRun: true, stage: { $ne: "resolved" } })
       .sort({ startedAt: 1 })
@@ -92,7 +93,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     return documents.flatMap(document => decodeRaidIncident(document) ?? []);
   }
 
-  async function open(input: OpenIncidentInput, now = new Date(), random?: () => number): Promise<RaidIncidentRecord | null> {
+  async function open(input: OpenIncidentInput, now = dateNow(), random?: () => number): Promise<RaidIncidentRecord | null> {
     const record: RaidIncidentRecord = {
       _id: newIncidentId(now.getTime(), random),
       activeKey: input.guildId,
@@ -120,7 +121,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     return createdDocument(result) ? record : null;
   }
 
-  async function advance(incidentId: string, from: RaidStage, to: RaidStage, now = new Date()): Promise<boolean> {
+  async function advance(incidentId: string, from: RaidStage, to: RaidStage, now = dateNow()): Promise<boolean> {
     if (!canAdvance(from, to)) return false;
     const set: Record<string, unknown> = { stage: to, lastActivityAt: now };
     if (to === "confirmed") set.confirmedAt = now;
@@ -130,14 +131,14 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     return updatedDocument(await model.updateOne({ _id: incidentId, stage: from }, update));
   }
 
-  async function reopenContainment(incidentId: string, from: "cleanup" | "recovery", now = new Date()): Promise<boolean> {
+  async function reopenContainment(incidentId: string, from: "cleanup" | "recovery", now = dateNow()): Promise<boolean> {
     return updatedDocument(await model.updateOne(
       { _id: incidentId, stage: from, closeRequested: { $ne: true } },
       { $set: { stage: "containment", lastActivityAt: now } }
     ));
   }
 
-  async function touch(incidentId: string, now = new Date()): Promise<boolean> {
+  async function touch(incidentId: string, now = dateNow()): Promise<boolean> {
     return updatedDocument(await model.updateOne({ _id: incidentId }, { $set: { lastActivityAt: now } }));
   }
 
@@ -145,7 +146,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     incidentId: string,
     userId: string,
     bot: boolean,
-    now = new Date()
+    now = dateNow()
   ): Promise<boolean> {
     const participant: RaidParticipant = {
       userId,
@@ -163,7 +164,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     return updatedDocument(result);
   }
 
-  async function removeParticipant(incidentId: string, userId: string, now = new Date()): Promise<boolean> {
+  async function removeParticipant(incidentId: string, userId: string, now = dateNow()): Promise<boolean> {
     const result = await model.updateOne(
       { _id: incidentId },
       { $pull: { participants: { userId } }, $set: { lastActivityAt: now } }
@@ -177,7 +178,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     step: SanctionStep,
     succeeded: boolean,
     error: string | null,
-    now = new Date()
+    now = dateNow()
   ): Promise<boolean> {
     const listField = succeeded ? "appliedSteps" : "failedSteps";
     const set: Record<string, unknown> = { lastActivityAt: now, "participants.$.lastError": error };
@@ -229,7 +230,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     ));
   }
 
-  async function stopByOwner(incidentId: string, from: RaidStage, now = new Date()): Promise<boolean> {
+  async function stopByOwner(incidentId: string, from: RaidStage, now = dateNow()): Promise<boolean> {
     if (!canAdvance(from, "recovery")) return false;
     return updatedDocument(await model.updateOne(
       { _id: incidentId, stage: from },
@@ -241,7 +242,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     return updatedDocument(await model.updateOne({ _id: incidentId, stage: "recovery" }, { $set: { closeRequested: true } }));
   }
 
-  async function markParticipantFailed(incidentId: string, userId: string, error: string, now = new Date()): Promise<boolean> {
+  async function markParticipantFailed(incidentId: string, userId: string, error: string, now = dateNow()): Promise<boolean> {
     const result = await model.updateOne(
       { _id: incidentId, participants: { $elemMatch: { userId } } },
       { $set: { "participants.$.state": "failed", "participants.$.lastError": error, lastActivityAt: now } }
@@ -253,7 +254,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     incidentId: string,
     channelId: string,
     previousSendMessages: boolean | null,
-    now = new Date(),
+    now = dateNow(),
     previousAccess: LockedChannelAccess | null = null
   ): Promise<boolean> {
     const relocked = await model.updateOne(
@@ -277,7 +278,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     return updatedDocument(result);
   }
 
-  async function markChannelRestored(incidentId: string, channelId: string, now = new Date()): Promise<boolean> {
+  async function markChannelRestored(incidentId: string, channelId: string, now = dateNow()): Promise<boolean> {
     const result = await model.updateOne(
       { _id: incidentId, lockedChannels: { $elemMatch: { channelId, restoredAt: null } } },
       { $set: { "lockedChannels.$.restoredAt": now } }
@@ -307,7 +308,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     ));
   }
 
-  async function recordError(incidentId: string, message: string, now = new Date()): Promise<boolean> {
+  async function recordError(incidentId: string, message: string, now = dateNow()): Promise<boolean> {
     const result = await model.updateOne(
       { _id: incidentId },
       { $push: { errors: { $each: [message], $slice: -50 } }, $set: { lastActivityAt: now } }

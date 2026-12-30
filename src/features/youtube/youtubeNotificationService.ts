@@ -1,3 +1,4 @@
+import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { YouTubeChannelSubscription, YouTubeFilters } from "../guild-config/youtubeSettingsTypes.js";
@@ -75,7 +76,7 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
     FETCH_CONCURRENCY
   } = deps;
   const batchDelayMs = deps.youtubeBatchDelayMs ?? YOUTUBE_BATCH_DELAY_MS;
-  const now = deps.now || (() => new Date());
+  const now = deps.now || dateNow;
   const reportRollbackFailure = deps.reportRollbackFailure;
 
   const feedLoader = createYouTubeFeedLoader({ runConcurrent, fetchYouTubeFeed, transientErrorMessage, fetchConcurrency: FETCH_CONCURRENCY });

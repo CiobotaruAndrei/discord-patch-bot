@@ -1,4 +1,5 @@
 import { requestOptionsFor } from "../sourcePolicies.js";
+import { timeNow } from "../../shared/clock.js";
 import type { CurrencyConfig } from "../../shared/currencyTypes.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { DealInfo } from "../sourceTypes.js";
@@ -34,7 +35,7 @@ export function createDealEnrichment(deps: DealEnrichmentDeps) {
     const key = enrichCacheKey(dealId, currency);
     const v = enrichedCache.get(key);
     if (!v) return null;
-    if (v.expiresAt < Date.now()) { enrichedCache.delete(key); return null; }
+    if (v.expiresAt < timeNow()) { enrichedCache.delete(key); return null; }
     enrichedCache.delete(key);
     enrichedCache.set(key, v);
     return v.enriched;
@@ -48,7 +49,7 @@ export function createDealEnrichment(deps: DealEnrichmentDeps) {
     enrichedCache.set(key, {
       enriched,
       currency,
-      expiresAt: Date.now() + ENRICHED_DEAL_CACHE_TTL_MS
+      expiresAt: timeNow() + ENRICHED_DEAL_CACHE_TTL_MS
     });
     while (enrichedCache.size > ENRICHED_DEAL_CACHE_MAX_SIZE) {
       const oldest = enrichedCache.keys().next().value;
@@ -58,7 +59,7 @@ export function createDealEnrichment(deps: DealEnrichmentDeps) {
   }
 
   function cleanEnrichedCache(): void {
-    const now = Date.now();
+    const now = timeNow();
     for (const [k, v] of enrichedCache.entries()) {
       if (v.expiresAt < now) enrichedCache.delete(k);
     }

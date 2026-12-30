@@ -1,3 +1,4 @@
+import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { randomUUID } from "node:crypto";
 import { applyWarnLimitBan, type WarnLimitBanOutcome } from "./warnLimitBan.js";
@@ -48,7 +49,7 @@ export function createAutomaticWarning(deps: AutomaticWarningDeps) {
 
   return async function warnAutomatically(guildId: string, userId: string, username: string, reason: string): Promise<AutomaticWarning | null> {
     const warningId = randomUUID();
-    const warnedAt = new Date();
+    const warnedAt = dateNow();
     const result = await addWarning(deps.GuildModel, guildId, { warningId, userId, username, moderatorId: deps.botUserId(), warnedAt })
       .catch((error: unknown) => {
         deps.logger?.("ERROR", "MODERATION", "Avertismentul automat nu a putut fi salvat", errorDetail(error));

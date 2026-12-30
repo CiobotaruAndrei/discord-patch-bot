@@ -1,3 +1,4 @@
+import { timeNow } from "../../shared/clock.js";
 import type { CooldownResult } from "./cooldownTypes.js";
 
 const USER_COOLDOWNS_THRESHOLD = 500;
@@ -16,7 +17,7 @@ export function createUserCooldowns({ USER_COMMAND_COOLDOWN_MS }: UserCooldownsD
     if (USER_COMMAND_COOLDOWN_MS === 0) return { allowed: true };
     const key = `${userId}:${command}`;
     const last = userCommandCooldowns.get(key) || 0;
-    const now = Date.now();
+    const now = timeNow();
     const elapsed = now - last;
     if (elapsed < USER_COMMAND_COOLDOWN_MS) {
       return { allowed: false, remainingMs: USER_COMMAND_COOLDOWN_MS - elapsed };
@@ -39,7 +40,7 @@ export function createUserCooldowns({ USER_COMMAND_COOLDOWN_MS }: UserCooldownsD
       userCommandCooldowns.clear();
       return;
     }
-    const now = Date.now();
+    const now = timeNow();
     for (const [key, ts] of userCommandCooldowns.entries()) {
       if (now - ts > USER_COMMAND_COOLDOWN_MS * 2) userCommandCooldowns.delete(key);
     }

@@ -1,5 +1,7 @@
 "use strict";
 
+import { dateNow } from "../shared/clock.js";
+
 type SourceHealthState = "healthy" | "degraded" | "cooling-down" | "schema-drift";
 
 export interface SourceHealthDoc {
@@ -9,7 +11,7 @@ export interface SourceHealthDoc {
   schemaDriftFails: number;
 }
 
-function classifySourceHealth(doc: SourceHealthDoc, now: Date = new Date()): SourceHealthState {
+function classifySourceHealth(doc: SourceHealthDoc, now: Date = dateNow()): SourceHealthState {
   const cooldown = doc.cooldownUntil ? new Date(doc.cooldownUntil) : null;
   if (cooldown && Number.isFinite(cooldown.getTime()) && now < cooldown) return "cooling-down";
   if ((doc.schemaDriftFails ?? 0) > 0) return "schema-drift";
@@ -26,7 +28,7 @@ export interface SourceHealthSummary {
   unhealthy: Array<{ key: string; state: SourceHealthState }>;
 }
 
-export function summarizeSourceHealth(docs: SourceHealthDoc[], now: Date = new Date()): SourceHealthSummary {
+export function summarizeSourceHealth(docs: SourceHealthDoc[], now: Date = dateNow()): SourceHealthSummary {
   const summary: SourceHealthSummary = {
     total: docs.length, healthy: 0, degraded: 0, coolingDown: 0, schemaDrift: 0, unhealthy: []
   };

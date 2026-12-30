@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { createKeyedSerial } from "../../shared/keyedSerial.js";
 import { decideChange, escalateRefusedInRaid, readGuardState, sanctionRefusedChange, type GuardSituationReader, type RefusedChange, type ReportRaidActor } from "../moderation-guard/guardedChangeReview.js";
@@ -39,7 +40,7 @@ export interface ProtectedResourceGuild extends SanctionServer {
   ownerId?: string | null;
   selfBotId?: string | null;
   eventTime?: number;
-  findAuditActor(resourceId: string, events: readonly number[], actions?: readonly ResourceChangeAction[]): Promise<string | null>;
+  findAuditActor(resourceId: string, events: readonly number[], actions?: readonly ResourceChangeAction[], after?: ProtectedResourceSnapshot): Promise<string | null>;
   liveState?(resourceId: string): ProtectedResourceSnapshot | null;
   restoredState?(resourceId: string): ProtectedResourceSnapshot | null;
   hasChannel(channelId: string): boolean;
@@ -112,7 +113,7 @@ function resourceActions(actions: readonly string[]): ResourceChangeAction[] {
 
 export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDeps) {
   const repository = createProtectedResourceRepository(deps.ProtectedResourceModel);
-  const now = deps.now ?? Date.now;
+  const now = deps.now ?? timeNow;
   const inOrder = createKeyedSerial();
 
   async function readRecord(
@@ -145,11 +146,12 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
   async function authorize(
     guild: ProtectedResourceGuild,
     record: ProtectedResourceRecord,
-    actions: readonly string[]
+    actions: readonly string[],
+    after?: ProtectedResourceSnapshot
   ): Promise<{ outcome: EnforcementOutcome; byBot: boolean } | RefusedChange> {
     const changes = resourceActions(actions);
     const actorId = await guild
-      .findAuditActor(record.resourceId, auditEventsFor(record.type, changes), changes)
+      .findAuditActor(record.resourceId, auditEventsFor(record.type, changes), changes, after)
       .catch(() => null);
     const requested = approvalActions(actions);
     const decision = await decideChange(guild, actorId, async author => {
@@ -236,7 +238,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
 
     const changedNow = before ? diffSnapshot(before, observed) : actions;
     const authored = actions.filter(action => changedNow.includes(action));
-    const decision = authored.length > 0 ? await authorize(guild, record, authored) : null;
+    const decision = authored.length > 0 ? await authorize(guild, record, authored, observed) : null;
     if (decision && "outcome" in decision) {
       await rememberApproved(guild, record, decision.outcome, authored, before, observed);
       const accepted = acceptActions(record.snapshot, observed, authored.filter(action => action !== "permissions"));
@@ -338,7 +340,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       return { kind: "no-change" };
     }
 
-    const decision = await authorize(guild, record, actions);
+    const decision = await authorize(guild, record, actions, live);
     if ("outcome" in decision) {
       await rememberApproved(guild, record, decision.outcome, actions, before, live);
       const accepted = decision.outcome.kind === "allowed-approval" ? acceptActions(record.snapshot, live, actions) : live;

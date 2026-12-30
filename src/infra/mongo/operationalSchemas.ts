@@ -3,6 +3,7 @@ import { PERMISSION_REQUEST_STATUSES, PERMISSION_REQUEST_TYPES } from "../../fea
 import { PROTECTED_RESOURCE_TYPES } from "../../features/protected-resources/protectedResourceTypes.js";
 import { RAID_STAGES } from "../../features/anti-raid/antiRaidIncidentTypes.js";
 import { AD_REQUEST_STATUSES } from "../../features/ad-protection/adRequestTypes.js";
+import { timeNow } from "../../shared/clock.js";
 import { BOT_LANGUAGES } from "../../shared/language/botLanguage.js";
 import { APPEAL_STATUSES, CASE_SANCTIONS } from "../../features/moderation/moderationCaseRepository.js";
 
@@ -44,27 +45,27 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS }: OperationalSch
 
   const adminAlertCooldownSchema = new mongoose.Schema({
     _id: String,
-    lastSentAt: { type: Date, default: Date.now, expires: 7 * ONE_DAY_MS / 1000 }
+    lastSentAt: { type: Date, default: timeNow, expires: 7 * ONE_DAY_MS / 1000 }
   }, { minimize: false });
 
   const fetchSnapshotSchema = new mongoose.Schema({
     _id: String,
     payload: { type: mongoose.Schema.Types.Mixed, default: null },
-    fetchedAt: { type: Date, default: Date.now, expires: ONE_DAY_MS / 1000 }
+    fetchedAt: { type: Date, default: timeNow, expires: ONE_DAY_MS / 1000 }
   }, { minimize: false });
 
   const playerCountSnapshotSchema = new mongoose.Schema({
     _id: String,
     gameKey: { type: String, default: "" },
     playerCount: { type: Number, default: 0 },
-    fetchedAt: { type: Date, default: Date.now, expires: ONE_DAY_MS / 1000 }
+    fetchedAt: { type: Date, default: timeNow, expires: ONE_DAY_MS / 1000 }
   }, { minimize: false });
 
   const playerCountHistorySchema = new mongoose.Schema({
     appId: { type: String, required: true },
     gameKey: { type: String, default: "" },
     playerCount: { type: Number, required: true, min: 0 },
-    fetchedAt: { type: Date, default: Date.now, expires: 31 * ONE_DAY_MS / 1000 }
+    fetchedAt: { type: Date, default: timeNow, expires: 31 * ONE_DAY_MS / 1000 }
   }, { minimize: false });
   playerCountHistorySchema.index({ appId: 1, fetchedAt: 1 }, { background: true });
   playerCountHistorySchema.index({ gameKey: 1, fetchedAt: 1 }, { background: true });
@@ -382,7 +383,7 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS }: OperationalSch
     description: { type: String, required: true, maxlength: 1000 },
     authorId: { type: String, required: true },
     dedupeKey: { type: String, required: true },
-    createdAt: { type: Date, default: Date.now }
+    createdAt: { type: Date, default: timeNow }
   }, { minimize: false });
   bugReportSchema.index({ guildId: 1, dedupeKey: 1 }, { unique: true, background: true });
   bugReportSchema.index({ guildId: 1, createdAt: -1 }, { background: true });
@@ -393,7 +394,7 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS }: OperationalSch
     targetId: { type: String, required: true },
     reason: { type: String, required: true, maxlength: 1000 },
     dedupeKey: { type: String, required: true },
-    createdAt: { type: Date, default: Date.now }
+    createdAt: { type: Date, default: timeNow }
   }, { minimize: false });
   userComplaintSchema.index({ guildId: 1, dedupeKey: 1 }, { unique: true, background: true });
   userComplaintSchema.index({ guildId: 1, createdAt: -1 }, { background: true });
@@ -411,8 +412,8 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS }: OperationalSch
     lockedBy: { type: String, default: null },
     lockedUntil: { type: Date, default: null },
     lastError: { type: String, default: null },
-    createdAt: { type: Date, default: Date.now },
-    updatedAt: { type: Date, default: Date.now }
+    createdAt: { type: Date, default: timeNow },
+    updatedAt: { type: Date, default: timeNow }
   }, { minimize: false });
   operationJournalSchema.index({ status: 1, updatedAt: 1 }, { background: true });
   operationJournalSchema.index({ resourceKey: 1, resourceVersion: -1 }, { background: true });

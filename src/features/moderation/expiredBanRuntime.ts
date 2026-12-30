@@ -1,3 +1,4 @@
+import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { GuildLanguageRunner } from "../../shared/language/guildLanguage.js";
@@ -22,7 +23,7 @@ interface ExpiredBanRuntimeDeps {
 
 export function createExpiredBanRuntime(deps: ExpiredBanRuntimeDeps) {
   const cases = createModerationCaseRepository(deps.ModerationCaseModel);
-  const now = deps.now ?? (() => new Date());
+  const now = deps.now ?? dateNow;
 
   async function lift(bans: GuildBans, record: ModerationCase): Promise<void> {
     if (await liftRecordedBan(cases, bans, record, tr`Ban temporar expirat`)) {

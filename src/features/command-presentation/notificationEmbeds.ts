@@ -4,6 +4,7 @@ import { dealPriceText } from "../../domain/deals/comparablePrice.js";
 import { dealEndLabel } from "../../domain/deals/dealEndDate.js";
 import type { NotificationMode } from "../guild-config/notificationSettingsTypes.js";
 import type { DealInfo, EmbeddableUpdate } from "../../sources/sourceTypes.js";
+import { timeNow } from "../../shared/clock.js";
 import type { ChainableEmbed } from "./presentationContracts.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
@@ -68,7 +69,7 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
     const reviewsNum = Number(deal.totalReviews);
     const savingsNum = Number(deal.savings);
     const savingsDisplay = Number.isFinite(savingsNum) ? Math.min(100, Math.max(0, Math.round(savingsNum))) : 0;
-    const ends = dealEndLabel(deal, Date.now());
+    const ends = dealEndLabel(deal, timeNow());
     let statsStr = "";
     if (qualityNum > 0 && reviewsNum > 0) {
       statsStr = tr`**Calitate:** ${Math.round(qualityNum)}% aprecieri | **Popularitate:** ${reviewsNum} recenzii\n\n`;

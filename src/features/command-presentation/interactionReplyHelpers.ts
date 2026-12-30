@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { InteractionMessage } from "./paginationTypes.js";
 import type { CommandLogEnd, DeferEditInteraction, LoggableInteraction } from "./presentationContracts.js";
@@ -31,7 +32,7 @@ export function createInteractionReplyHelpers({ logger, checkUserCooldown, Messa
   }
 
   function startCommandLog(interaction: LoggableInteraction, command: string, extra: Record<string, unknown> = {}): CommandLogEnd {
-    const startedAt = Date.now();
+    const startedAt = timeNow();
     logger("INFO", "USER_CMD", `Comanda pornita: ${command}`, {
       userId: interaction.user?.id,
       guildId: interaction.guild?.id,
@@ -45,7 +46,7 @@ export function createInteractionReplyHelpers({ logger, checkUserCooldown, Messa
         guildId: interaction.guild?.id,
         command,
         status,
-        durationMs: Date.now() - startedAt,
+        durationMs: timeNow() - startedAt,
         ...endExtra
       });
     };

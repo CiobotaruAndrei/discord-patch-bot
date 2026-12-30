@@ -1,4 +1,5 @@
 import type * as Mongoose from "mongoose";
+import { dateNow } from "../../shared/clock.js";
 
 interface GuildFutureReleaseSchemasDeps {
   mongoose: typeof Mongoose;
@@ -21,7 +22,7 @@ export function buildGuildFutureReleaseSchemas({ mongoose, futureReleaseGameSche
       channelId: { type: String, default: null },
       at: { type: Date, default: null }
     }
-  }, { versionKey: false, timestamps: true, minimize: false });
+  }, { versionKey: false, timestamps: { currentTime: dateNow }, minimize: false });
 
   guildFutureReleaseStateSchema.index({ futureReleaseSubscribed: 1, futureReleaseChannelId: 1 }, { background: true });
 

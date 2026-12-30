@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { GameConfig } from "../../config/configTypes.js";
@@ -155,7 +156,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
       () => saveUpdateQueue(GuildModel, String(guild._id), channel.id, { pendingUpdates: mapToObject(pendingByGame), ...processed }), deadLettered
     );
     if (deliversByDigest(guild)) {
-      const heldForDigestAt = new Date();
+      const heldForDigestAt = dateNow();
       for (const items of pendingByGame.values()) for (const item of items) item.heldForDigestAt = heldForDigestAt;
       return persistPending({});
     }

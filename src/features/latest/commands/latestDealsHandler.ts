@@ -1,6 +1,7 @@
 "use strict";
 
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
+import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type {
   InteractionGuildRef,
@@ -83,7 +84,7 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
     if (!deals) {
       const tryLoadSnapshot = async (): Promise<{ deals: DealInfo[]; ageMin: number } | null> => {
         const snapshot = loadFetchSnapshot ? await loadFetchSnapshot(`deals:${currency}`).catch(() => null) : null;
-        const ageMs = snapshot ? Date.now() - new Date(snapshot.fetchedAt).getTime() : Number.POSITIVE_INFINITY;
+        const ageMs = snapshot ? timeNow() - new Date(snapshot.fetchedAt).getTime() : Number.POSITIVE_INFINITY;
         const validDeals = snapshot && Array.isArray(snapshot.payload) && ageMs <= SNAPSHOT_FALLBACK_MAX_AGE_MS
           ? snapshot.payload.flatMap(item => { const deal = decodePendingDiscountSnapshot(item); return deal ? [deal] : []; })
           : [];
@@ -91,7 +92,7 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
         return { deals: validDeals, ageMin: Math.max(1, Math.round(ageMs / 60000)) };
       };
       const failedAt = liveFetchFailedAt.get(currency) ?? 0;
-      const inNegativeBackoff = Date.now() - failedAt < LIVE_FETCH_NEGATIVE_BACKOFF_MS;
+      const inNegativeBackoff = timeNow() - failedAt < LIVE_FETCH_NEGATIVE_BACKOFF_MS;
       if (inNegativeBackoff) {
         const fromSnapshot = await tryLoadSnapshot();
         if (fromSnapshot) {
@@ -103,14 +104,14 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
       if (!deals) {
         const estMs = await loadEstimate.read();
         await safeEdit(interaction, tr`Se incarca: *Durata estimata: **${Math.max(1, Math.ceil(estMs / 1000))} secunde***`);
-        const startTime = Date.now();
+        const startTime = timeNow();
         try {
           deals = await fetchDeals({ currency });
           liveFetchFailedAt.delete(currency);
           setDealsCache(currency, deals);
-          await loadEstimate.record(estMs, Date.now() - startTime);
+          await loadEstimate.record(estMs, timeNow() - startTime);
         } catch (err: unknown) {
-          liveFetchFailedAt.set(currency, Date.now());
+          liveFetchFailedAt.set(currency, timeNow());
           const fromSnapshot = await tryLoadSnapshot();
           if (!fromSnapshot) {
             endLog("error", { errorMsg: errorMessage(err) });

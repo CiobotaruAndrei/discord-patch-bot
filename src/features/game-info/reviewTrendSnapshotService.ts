@@ -1,4 +1,5 @@
 import { HOURLY_CHECK_MS, type PeriodicCheck } from "../notification-delivery/periodicCheck.js";
+import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SteamReviewData } from "../../sources/sourceTypes.js";
@@ -82,7 +83,7 @@ export function selectHistoricalReviewSnapshot(
 }
 
 export function createReviewTrendSnapshotService(deps: ReviewTrendSnapshotDeps) {
-  async function recordReviewTrendSnapshot(appIdInput: string | number, gameKey: string, review: SteamReviewData, at = new Date()): Promise<boolean> {
+  async function recordReviewTrendSnapshot(appIdInput: string | number, gameKey: string, review: SteamReviewData, at = dateNow()): Promise<boolean> {
     if (!validSnapshot(review)) return false;
     const appId = String(appIdInput);
     await deps.ReviewTrendSnapshotModel.updateOne(

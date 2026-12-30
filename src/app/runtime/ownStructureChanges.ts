@@ -1,5 +1,6 @@
 import type { StructureChangeKind } from "../../features/server-structure/serverStructureActions.js";
 import type { ProtectedResourceSnapshot } from "../../features/resource-state/resourceState.js";
+import { timeNow } from "../../shared/clock.js";
 
 const REMEMBERED_MS = 10 * 60_000;
 const MAX_REMEMBERED = 2_000;
@@ -37,18 +38,18 @@ export function createOwnStructureChanges(): OwnStructureChanges {
   const keyOf = (kind: StructureChangeKind, resourceId: string): string => `${kind}:${resourceId}`;
 
   return {
-    remember(kind, resourceId, at = Date.now()) {
+    remember(kind, resourceId, at = timeNow()) {
       changes.set(keyOf(kind, resourceId), true, at);
     },
     forget(kind, resourceId) {
       changes.forget(keyOf(kind, resourceId));
     },
-    includes(kind, resourceId, at = Date.now()) {
+    includes(kind, resourceId, at = timeNow()) {
       return changes.get(keyOf(kind, resourceId), at) === true;
     },
-    rememberRestored(resourceId, state, at = Date.now()) {
+    rememberRestored(resourceId, state, at = timeNow()) {
       restored.set(resourceId, state, at);
     },
-    restoredState: (resourceId, at = Date.now()) => restored.get(resourceId, at)
+    restoredState: (resourceId, at = timeNow()) => restored.get(resourceId, at)
   };
 }

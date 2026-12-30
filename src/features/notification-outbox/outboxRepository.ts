@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../shared/clock.js";
 import { isDuplicateKeyError } from "../../shared/errors.js";
 import type { EnqueueOutboxJobInput, OutboxJob, OutboxLeaseToken, OutboxRuntimeDeps } from "../notification-delivery/outboxTypes.js";
 import { modifiedDocuments } from "../../shared/persistenceOutcome.js";
@@ -58,7 +59,7 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
       await withMongoRetry(
         () => NotificationOutboxSentModel.updateOne(
           { dedupeKey },
-          { $setOnInsert: { dedupeKey, sentAt: new Date() } },
+          { $setOnInsert: { dedupeKey, sentAt: dateNow() } },
           { upsert: true }
         ),
         { label: "outboxMarkSent" }
@@ -135,7 +136,7 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
     const res = await NotificationOutboxModel.updateOne(
       leaseGuard(lease),
       {
-        $set: { attempts, availableAt, status: "queued", statusChangedAt: new Date() },
+        $set: { attempts, availableAt, status: "queued", statusChangedAt: dateNow() },
         $unset: { lockedUntil: "", lockedBy: "" }
       }
     );

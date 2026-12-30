@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildExistsModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { isOneOf } from "../../shared/unknownValues.js";
@@ -150,7 +151,7 @@ function notificationEmbed(notification: FutureReleaseNotification): Record<stri
 }
 export function createFutureReleaseNotificationService(deps: FutureReleaseNotificationServiceDeps) {
   const { GuildModel, logger, resolveOutboundChannel } = deps;
-  const clock = deps.now ?? (() => new Date());
+  const clock = deps.now ?? dateNow;
 
   async function fetchObservation(entry: FutureReleaseGameEntry, currency: string, at: Date): Promise<ObservationResult | null> {
     let appId = entry.sourceAppId?.trim() || "";

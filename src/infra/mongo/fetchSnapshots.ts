@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { dateOrNull, recordOf } from "../../shared/unknownValues.js";
 
@@ -66,7 +67,7 @@ export function createFetchSnapshots(context: FetchSnapshotsContext) {
       await withMongoRetry(
         () => FetchSnapshotModel.updateOne(
           { _id: id },
-          { $set: { payload, fetchedAt: new Date() } },
+          { $set: { payload, fetchedAt: dateNow() } },
           { upsert: true }
         ),
         { label: `saveFetchSnapshot:${id}` }

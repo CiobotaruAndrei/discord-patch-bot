@@ -6,6 +6,7 @@ import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { createRaidIncidentRepository } from "../antiRaidIncidentRepository.js";
 import type { RaidIncidentModelLike } from "../antiRaidIncidentRepository.js";
 import { formatDuration, readThresholds } from "../antiRaidThresholds.js";
+import { timeNow } from "../../../shared/clock.js";
 import { participantLines, statusLines } from "./antiRaidMessages.js";
 import { addTrustedBot, listTrustedBots, removeTrustedBot } from "./antiRaidTrustedBotsCommand.js";
 import type { TrustedRaidBotSettings } from "../trustedRaidBots.js";
@@ -64,7 +65,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const thresholds = await thresholdsFor(guild.id);
     return sendTextPages(
       out,
-      statusLines(incident, thresholds.safetyPeriodMs, Date.now()),
+      statusLines(incident, thresholds.safetyPeriodMs, timeNow()),
       tr`Nu exista niciun incident anti-raid pentru acest server.`,
       true
     );

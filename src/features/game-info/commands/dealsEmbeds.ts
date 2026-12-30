@@ -3,6 +3,7 @@
 import type { DealInfo } from "../../../sources/sourceTypes.js";
 import { dealEndLabel, dealEndOf } from "../../../domain/deals/dealEndDate.js";
 import { comparableDealPrice, dealPriceText } from "../../../domain/deals/comparablePrice.js";
+import { timeNow } from "../../../shared/clock.js";
 import { matchGameTitle } from "../../../shared/gameTitleMatching.js";
 import {
   DEAL_COLOR,
@@ -85,7 +86,7 @@ async function withEndInformation(deps: EndingDealsEmbedDeps, deals: readonly De
   return [...known, ...enriched];
 }
 
-export async function buildEndingDealsEmbed(deps: EndingDealsEmbedDeps, deals: DealInfo[], currency: string, limit: number, now: number = Date.now()): Promise<DiscordEmbed> {
+export async function buildEndingDealsEmbed(deps: EndingDealsEmbedDeps, deals: DealInfo[], currency: string, limit: number, now: number = timeNow()): Promise<DiscordEmbed> {
   const ending = (await withEndInformation(deps, deals, currency, now))
     .map(deal => ({ deal, end: dealEndOf(deal, now), label: dealEndLabel(deal, now) }))
     .filter(item => item.end !== null ? item.end.atMs >= now : item.label !== null)

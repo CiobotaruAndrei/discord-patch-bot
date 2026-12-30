@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow, timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
 import type { CommandPath } from "../../command-catalog/commandPaths.js";
@@ -189,7 +190,7 @@ function createModerationInteractionHandler(deps: Deps) {
         userId,
         username: user?.username || userId,
         moderatorId,
-        warnedAt: new Date()
+        warnedAt: dateNow()
       }),
       dropWarning: warningId => removeWarningById(GuildModel, guild.id, warningId).then(() => true),
       newWarningId: () => randomUUID(),
@@ -197,7 +198,7 @@ function createModerationInteractionHandler(deps: Deps) {
         deps.logger?.("ERROR", "MODERATION", "Livrarea warn-ului a esuat, iar compensarea nu a putut sterge inregistrarea salvata", errorDetail(error)),
       reportFailedAutoBan: error =>
         deps.logger?.("ERROR", "MODERATION", "Auto-ban-ul dupa warn a esuat; avertismentul ramane valid pentru reconciliere", errorDetail(error)),
-      now: () => Date.now()
+      now: timeNow
     };
   }
 

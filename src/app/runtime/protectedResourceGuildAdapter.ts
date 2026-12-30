@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { OwnStructureChanges } from "./ownStructureChanges.js";
 import { PROCESSED_AUDIT_ENTRY_LIMIT, rememberBounded } from "../../shared/boundedMemory.js";
 import type { ProtectedResourceGuild } from "../../features/protected-resources/protectedResourceRuntime.js";
@@ -9,7 +10,7 @@ import { findChangeAuthor } from "../../shared/changeAuthor.js";
 import { createStructureRestorer } from "./structureRestorer.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 import { mayHaveCaused } from "../../features/protected-resources/protectedResourceAuditEvents.js";
-import { captureSnapshot, type ResourceChangeAction } from "../../features/resource-state/resourceState.js";
+import { captureSnapshot, type ProtectedResourceSnapshot, type ResourceChangeAction } from "../../features/resource-state/resourceState.js";
 import { msg, translated } from "../../shared/language/botLanguage.js";
 
 const RESTORE_REASON = msg("Protectie resurse: resursa protejata este readusa la starea salvata");
@@ -23,17 +24,17 @@ export function adaptProtectedResourceGuild(
   guild: unknown,
   guildId: string,
   ownChanges: OwnStructureChanges,
-  eventTime: number = Date.now(),
+  eventTime: number = timeNow(),
   processedAuditEntries: Set<string> = new Set(),
   correlation: AuditCorrelationDeps = {}
 ): ProtectedResourceGuild {
   const restorer = createStructureRestorer(guild, ownChanges, () => translated(RESTORE_REASON));
 
-  async function findAuditActor(resourceId: string, events: readonly number[], actions: readonly ResourceChangeAction[] = []): Promise<string | null> {
+  async function findAuditActor(resourceId: string, events: readonly number[], actions: readonly ResourceChangeAction[] = [], after: ProtectedResourceSnapshot | null = null): Promise<string | null> {
     const author = await findChangeAuthor({
       guild, types: events, eventTime, wait: correlation.wait,
       concerns: entry => entry.targetId === resourceId
-        && mayHaveCaused(entry, actions)
+        && mayHaveCaused(entry, actions, after)
         && !(entry.id !== null && processedAuditEntries.has(entry.id))
     });
     if (author && author.id !== null) {

@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { errorMessage } from "../../shared/errors.js";
 import { createAdProtectionRepository } from "./adProtectionRepository.js";
@@ -50,7 +51,7 @@ export type AdOutcome =
 
 export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
   const repository = createAdProtectionRepository(deps.AdRequestModel, deps.AdAttemptModel);
-  const now = deps.now ?? Date.now;
+  const now = deps.now ?? timeNow;
 
   async function handleMessage(message: AdMessage): Promise<AdOutcome> {
     if (!message.authorId) return { kind: "not-an-ad" };

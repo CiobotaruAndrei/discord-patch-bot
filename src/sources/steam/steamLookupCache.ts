@@ -1,3 +1,5 @@
+import { timeNow } from "../../shared/clock.js";
+
 export const STEAM_LOOKUP_TTL_MS = 5 * 60_000;
 export const STEAM_LOOKUP_MAX_ENTRIES = 300;
 
@@ -11,7 +13,7 @@ interface SteamLookupCacheOptions<T> {
   now?: () => number;
 }
 
-export function createSteamLookupCache<T>({ worthKeeping, now = Date.now }: SteamLookupCacheOptions<T>) {
+export function createSteamLookupCache<T>({ worthKeeping, now = timeNow }: SteamLookupCacheOptions<T>) {
   const entries = new Map<string, CachedLookup<T>>();
   const loading = new Map<string, Promise<T>>();
 

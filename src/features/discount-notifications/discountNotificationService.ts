@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
@@ -168,7 +169,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
       orderedHashes,
       dealsByHash,
       seenSet,
-      now: new Date(),
+      now: dateNow(),
       maxAttempts: PENDING_DISCOUNT_MAX_ATTEMPTS,
       graceCycles: PENDING_DISCOUNT_GRACE_CYCLES,
       limit: PENDING_DISCOUNTS_LIMIT,

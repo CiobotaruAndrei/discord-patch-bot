@@ -1,3 +1,4 @@
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { CacheEntry, CommandCacheSizes, CommandRuntimeCache } from "./commandCacheTypes.js";
 import type { DealInfo, DlcCacheEntry, FetchResult, NormalizedUpdate } from "../../sources/sourceTypes.js";
@@ -5,7 +6,7 @@ import type { DealInfo, DlcCacheEntry, FetchResult, NormalizedUpdate } from "../
 export function cacheGetLRU<T>(map: Map<string, CacheEntry<T>>, key: string): T | null {
   const value = map.get(key);
   if (!value) return null;
-  if (value.expiresAt <= Date.now()) {
+  if (value.expiresAt <= timeNow()) {
     map.delete(key);
     return null;
   }
@@ -26,7 +27,7 @@ export function evictLRU<K, V>(map: Map<K, V>, maxSize: number): void {
 
 export function cacheSetLRU<T>(map: Map<string, CacheEntry<T>>, key: string, data: T, ttlMs: number, maxSize: number): void {
   if (map.has(key)) map.delete(key);
-  map.set(key, { data, expiresAt: Date.now() + ttlMs });
+  map.set(key, { data, expiresAt: timeNow() + ttlMs });
   evictLRU(map, maxSize);
 }
 
@@ -68,7 +69,7 @@ export function createCommandCaches(deps: CommandCachesDeps) {
 
   function getUpdatesCacheData(): FetchResult[] | null {
     if (!cache.updates.data) return null;
-    if (cache.updates.expiresAt <= Date.now()) {
+    if (cache.updates.expiresAt <= timeNow()) {
       cache.updates = { data: null, expiresAt: 0 };
       return null;
     }
@@ -76,14 +77,14 @@ export function createCommandCaches(deps: CommandCachesDeps) {
   }
 
   function setUpdatesCache(data: FetchResult[] | null): void {
-    cache.updates = { data, expiresAt: Date.now() + GLOBAL_CACHE_TTL_MS };
+    cache.updates = { data, expiresAt: timeNow() + GLOBAL_CACHE_TTL_MS };
   }
 
   function getDealsCacheData(currency: unknown): DealInfo[] | null {
     const key = normalizeCurrencyKey(currency);
     const entry = cache.dealsByCurrency.get(key);
     if (!entry) return null;
-    if (entry.expiresAt <= Date.now()) {
+    if (entry.expiresAt <= timeNow()) {
       cache.dealsByCurrency.delete(key);
       return null;
     }
@@ -95,12 +96,12 @@ export function createCommandCaches(deps: CommandCachesDeps) {
   function setDealsCache(currency: unknown, data: DealInfo[]): void {
     const key = normalizeCurrencyKey(currency);
     if (cache.dealsByCurrency.has(key)) cache.dealsByCurrency.delete(key);
-    cache.dealsByCurrency.set(key, { data, expiresAt: Date.now() + GLOBAL_CACHE_TTL_MS });
+    cache.dealsByCurrency.set(key, { data, expiresAt: timeNow() + GLOBAL_CACHE_TTL_MS });
     evictLRU(cache.dealsByCurrency, DEALS_CURRENCY_CACHE_MAX_SIZE);
   }
 
   function cleanCache(): void {
-    const now = Date.now();
+    const now = timeNow();
     if (cache.updates.expiresAt <= now) cache.updates = { data: null, expiresAt: 0 };
     for (const [currency, entry] of cache.dealsByCurrency.entries()) {
       if (entry.expiresAt <= now) cache.dealsByCurrency.delete(currency);
@@ -121,7 +122,7 @@ export function createCommandCaches(deps: CommandCachesDeps) {
     return {
       single: cache.single.size,
       dlc: cache.dlc.size,
-      updatesValid: cache.updates.expiresAt > Date.now(),
+      updatesValid: cache.updates.expiresAt > timeNow(),
       dealsCurrenciesValid: cache.dealsByCurrency.size,
       userCooldowns: getUserCooldownsSize()
     };

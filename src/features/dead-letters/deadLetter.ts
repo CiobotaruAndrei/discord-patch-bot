@@ -2,6 +2,7 @@
 
 export const NOTIFICATION_DEAD_LETTER_LIMIT = 50;
 
+import { dateNow } from "../../shared/clock.js";
 import type { DeadLetterKind } from "../../shared/notificationKinds.js";
 
 export interface DeadLetterEntry {
@@ -41,6 +42,6 @@ export function buildDeadLetterEntry(input: DeadLetterInput): DeadLetterEntry {
     dedupeKey: String(input.dedupeKey ?? ""),
     reason: input.reason,
     attempts: input.attempts,
-    failedAt: new Date()
+    failedAt: dateNow()
   };
 }

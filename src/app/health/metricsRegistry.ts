@@ -1,3 +1,4 @@
+import { timeNow } from "../../shared/clock.js";
 import type { BotMetrics } from "./metricsTypes.js";
 import { DURATION_BUCKETS_MS, type DurationHistograms } from "../../shared/durationHistogram.js";
 import type { CommandCacheSizes } from "../../features/command-cache/commandCacheTypes.js";
@@ -75,7 +76,7 @@ function renderPrometheusMetrics(input: MetricsSnapshotInput): string {
   const { metrics, cacheSizes, guildCacheSize, enrichedDealsCacheSize, rateLimitMapSize, activeLocksSize } = input;
   const lines: string[] = [];
   const seenMetricNames = new Set<string>();
-  pushMetric(lines, seenMetricNames, "bot_uptime_seconds", "gauge", "Bot uptime", Math.floor((Date.now() - metrics.startedAt) / 1000));
+  pushMetric(lines, seenMetricNames, "bot_uptime_seconds", "gauge", "Bot uptime", Math.floor((timeNow() - metrics.startedAt) / 1000));
   pushMetric(lines, seenMetricNames, "bot_fetch_success", "counter", "Fetch reusite", metrics.fetchSuccess);
   pushMetric(lines, seenMetricNames, "bot_fetch_fail", "counter", "Fetch esuate", metrics.fetchFail);
   pushMetric(lines, seenMetricNames, "bot_http_retries", "counter", "HTTP retries", metrics.httpRetries);
@@ -114,7 +115,7 @@ function renderPrometheusMetrics(input: MetricsSnapshotInput): string {
   pushMetric(lines, seenMetricNames, "bot_outbox_mark_sent_failures", "counter", "Outbox deliveries that could not be recorded in the sent-dedupe history", metrics.outboxMarkSentFailures);
   pushMetric(lines, seenMetricNames, "bot_outbox_delete_failures", "counter", "Outbox jobs that could not be deleted after processing (remain queued, deduped/retried)", metrics.outboxDeleteFailures);
   pushMetric(lines, seenMetricNames, "bot_outbox_deadletter_write_failures", "counter", "Outbox dead-letter audit writes that failed (terminal jobs stay queued; an already-delivered job is deleted without audit)", metrics.outboxDeadLetterWriteFailures);
-  pushMetric(lines, seenMetricNames, "bot_outbox_last_drain_age_seconds", "gauge", "Seconds since the last completed outbox drain (0 = never; grows when the worker is paused/not draining)", metrics.outboxLastDrainAt > 0 ? Math.max(0, Math.round((Date.now() - metrics.outboxLastDrainAt) / 1000)) : 0);
+  pushMetric(lines, seenMetricNames, "bot_outbox_last_drain_age_seconds", "gauge", "Seconds since the last completed outbox drain (0 = never; grows when the worker is paused/not draining)", metrics.outboxLastDrainAt > 0 ? Math.max(0, Math.round((timeNow() - metrics.outboxLastDrainAt) / 1000)) : 0);
   pushMetric(lines, seenMetricNames, "bot_redis_connect_success", "counter", "Redis connection successes at boot (0 when REDIS_URL is unset)", metrics.redisConnectSuccess);
   pushMetric(lines, seenMetricNames, "bot_redis_connect_failure", "counter", "Redis connection failures at boot", metrics.redisConnectFailure);
   pushMetric(lines, seenMetricNames, "bot_redis_cache_hit", "counter", "Redis cache reads that returned a value (JSON cache)", metrics.redisCacheHit);
@@ -130,7 +131,7 @@ function renderPrometheusMetrics(input: MetricsSnapshotInput): string {
     pushMetric(lines, seenMetricNames, "bot_threat_engine_failures_total", "counter", "Reputation/AV engine calls that produced no usable verdict, per failure reason (verdict stays unknown, protection stays heuristic-only)", threatFailureTotals[reason] || 0, { reason });
   }
   pushMetric(lines, seenMetricNames, "bot_threat_engine_version_changes_total", "counter", "Times the observed engine or signature-database version changed after the first observation", metrics.threatEngineVersionChanges ?? 0);
-  pushMetric(lines, seenMetricNames, "bot_threat_engine_last_scan_age_seconds", "gauge", "Seconds since the last successful engine response (0 = never scanned this process lifetime)", metrics.threatEngineLastScanAt !== undefined && metrics.threatEngineLastScanAt > 0 ? Math.max(0, Math.round((Date.now() - metrics.threatEngineLastScanAt) / 1000)) : 0);
+  pushMetric(lines, seenMetricNames, "bot_threat_engine_last_scan_age_seconds", "gauge", "Seconds since the last successful engine response (0 = never scanned this process lifetime)", metrics.threatEngineLastScanAt !== undefined && metrics.threatEngineLastScanAt > 0 ? Math.max(0, Math.round((timeNow() - metrics.threatEngineLastScanAt) / 1000)) : 0);
   pushMetric(lines, seenMetricNames, "bot_threat_engine_info", "gauge", "Last observed reputation/AV engine and signature-database versions (labels carry the values)", 1, {
     engine_version: metrics.threatEngineVersion !== undefined && metrics.threatEngineVersion !== "" ? metrics.threatEngineVersion : "unknown",
     database_version: metrics.threatEngineDatabaseVersion !== undefined && metrics.threatEngineDatabaseVersion !== "" ? metrics.threatEngineDatabaseVersion : "unknown"

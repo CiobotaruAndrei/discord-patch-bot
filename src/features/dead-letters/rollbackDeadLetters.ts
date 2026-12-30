@@ -1,3 +1,4 @@
+import { dateNow } from "../../shared/clock.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { ReportRollbackFailure } from "../notification-delivery/rollbackReporter.js";
@@ -19,7 +20,7 @@ export function createReportRollbackFailure(deps: RollbackReportDeps): ReportRol
       title: "Rollback reconciliation required",
       reason: message,
       attempts: 1,
-      failedAt: new Date()
+      failedAt: dateNow()
     }], { ordered: false }).catch(persistError => {
       deps.logger("WARN", "ROLLBACK", `Persistarea reconcilierii rollback a esuat pentru ${context.kind}/${context.itemId}`, persistError);
     });

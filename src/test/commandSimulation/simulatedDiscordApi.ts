@@ -1,3 +1,4 @@
+import { dateNow } from "../../shared/clock.js";
 import { jsonRecord, listOf, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { componentsOf, payloadProblems } from "./discordPayloadLimits.js";
 import { neverAnswered, processStopped } from "./simulatedProcess.js";
@@ -49,6 +50,7 @@ export interface SimulatedDiscordApi {
   failRequests(choose: ((path: string) => SimulatedFailure | null) | null): void;
   loseConnectionAfter(requests: number, onLost: () => void): void;
   reconnect(): void;
+  bannedUsers(): readonly string[];
 }
 
 const MODAL_RESPONSE = 9;
@@ -100,7 +102,7 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
     return {
       id, channel_id: channelId, guild_id: SIMULATED_IDS.guild, author: simulatedUser(SIMULATED_IDS.bot, "botul", true),
       content: textOf(message.content), embeds: recordsIn(message.embeds), components: recordsIn(message.components),
-      timestamp: new Date().toISOString(), edited_timestamp: null, tts: false, mention_everyone: false, mentions: [], mention_roles: [],
+      timestamp: dateNow().toISOString(), edited_timestamp: null, tts: false, mention_everyone: false, mentions: [], mention_roles: [],
       attachments: [], pinned: false, type: 0, flags: message.flags ?? 0
     };
   }
@@ -239,6 +241,7 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
   ];
 
   return {
+    bannedUsers: () => [...bans.keys()],
     async makeRequest(url, init) {
       const target = new URL(url);
       const path = decodeURIComponent(target.pathname.replace(/^\/api\/v\d+/, ""));

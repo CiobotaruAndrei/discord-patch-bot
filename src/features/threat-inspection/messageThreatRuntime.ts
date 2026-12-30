@@ -1,6 +1,7 @@
 "use strict";
 
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
+import { timeNow } from "../../shared/clock.js";
 import { collectStepFailures } from "../../shared/stepFailures.js";
 import { recordServerAuditEntry } from "../admin-records/auditLogRepository.js";
 import { createThreatInspectionService } from "./threatInspectionService.js";
@@ -31,7 +32,7 @@ export interface MessageThreatRuntimeDeps {
 }
 
 export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
-  const now = deps.now ?? Date.now;
+  const now = deps.now ?? timeNow;
   const threatInspector = createThreatInspectionService({ inspectContent: deps.inspectContent, httpReq: deps.httpReq, reputationScan: deps.reputationScan });
   const observeBotMessage = deps.observeBotMessage;
   const unreachableNotices = createUnreachableHostNotices(now);

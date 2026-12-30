@@ -1,5 +1,6 @@
 import { AuditLogEvent } from "discord.js";
 
+import { timeNow } from "./clock.js";
 import { identifier, identifierAt } from "./discordGuildReading.js";
 import { asyncMethodOf, recordsInCollection } from "./objectMethods.js";
 import { numberOrNull, recordOf, recordsIn, textOf, textOrNull } from "./unknownValues.js";
@@ -58,7 +59,7 @@ function auditEntryOf(raw: Record<string, unknown>, type: number | null): AuditE
   };
 }
 
-export function deliverAuditEntry(guild: unknown, raw: unknown, receivedAt = Date.now()): void {
+export function deliverAuditEntry(guild: unknown, raw: unknown, receivedAt = timeNow()): void {
   if (typeof guild !== "object" || guild === null) return;
   const delivered = deliveredByGuild.get(guild) ?? { entries: [], waiting: new Set() };
   deliveredByGuild.set(guild, delivered);
@@ -82,13 +83,13 @@ function nextDelivery(delivered: DeliveredEntries, timeoutMs: number): Promise<v
 async function deliveredMatches(guild: unknown, types: readonly number[], eventTime: number, isExpected: (entry: AuditEntry) => boolean): Promise<AuditEntry[]> {
   const delivered = typeof guild === "object" && guild !== null ? deliveredByGuild.get(guild) : undefined;
   if (!delivered) return [];
-  const deadline = Math.min(eventTime, Date.now()) + DELIVERY_WAIT_MS;
+  const deadline = Math.min(eventTime, timeNow()) + DELIVERY_WAIT_MS;
   for (;;) {
     const candidates = delivered.entries.filter(({ entry, receivedAt }) =>
       receivedAt >= eventTime - DELIVERED_BEFORE_EVENT_MS && isExpected(entry));
     const certain = candidates.filter(({ entry, receivedAt }) =>
       receivedAt >= eventTime || (types.length > 0 && entry.type !== null && UNREPEATABLE_TYPES.has(entry.type)));
-    const remaining = deadline - Date.now();
+    const remaining = deadline - timeNow();
     if (candidates.length > 0 || remaining <= 0) return certain.map(({ entry }) => entry);
     await nextDelivery(delivered, remaining);
   }

@@ -1,4 +1,5 @@
 import type * as Mongoose from "mongoose";
+import { dateNow } from "../../shared/clock.js";
 
 interface GuildYoutubeStateSchemasDeps {
   mongoose: typeof Mongoose;
@@ -29,7 +30,7 @@ export function buildGuildYoutubeStateSchemas({
     youtubeMessageTemplate: { type: String, default: null, maxlength: 1000 },
     youtubeChannelRoutes: { type: [youtubeChannelRouteSchema], default: [] },
     youtubeTitleIncludeWords: { type: [String], default: [] }
-  }, { versionKey: false, timestamps: true, minimize: false });
+  }, { versionKey: false, timestamps: { currentTime: dateNow }, minimize: false });
 
   guildYoutubeStateSchema.index(
     { youtubeNotificationsEnabled: 1, youtubeNotificationChannelId: 1 },

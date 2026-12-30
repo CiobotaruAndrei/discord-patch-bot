@@ -1,4 +1,5 @@
 import type * as Mongoose from "mongoose";
+import { timeNow } from "../../shared/clock.js";
 import type { MongoModelEnv } from "./mongoModelEnv.js";
 
 interface AuditLogSchemasDeps {
@@ -20,7 +21,7 @@ export function buildAuditLogSchemas({ mongoose, ONE_DAY_MS, env }: AuditLogSche
     action: { type: String, default: "" },
     result: { type: String, default: "" },
     details: { type: String, default: "" },
-    at: { type: Date, default: Date.now, expires: GUILD_AUDIT_LOG_TTL_DAYS * ONE_DAY_MS / 1000 }
+    at: { type: Date, default: timeNow, expires: GUILD_AUDIT_LOG_TTL_DAYS * ONE_DAY_MS / 1000 }
   }, { minimize: false });
   guildAuditLogSchema.index({ guildId: 1, kind: 1, at: -1 }, { background: true });
   guildAuditLogSchema.index(

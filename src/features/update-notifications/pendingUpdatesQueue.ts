@@ -3,6 +3,7 @@
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { PendingUpdate } from "../guild-config/notificationSettingsTypes.js";
 import type { FetchResult } from "../../sources/sourceTypes.js";
+import { timeNow } from "../../shared/clock.js";
 
 export type { PendingUpdate };
 
@@ -41,7 +42,7 @@ export function buildPendingUpdatesQueue(
     PENDING_UPDATES_PER_GAME_LIMIT
   } = deps;
   const { guild, latestResults } = input;
-  const now = input.now ?? Date.now();
+  const now = input.now ?? timeNow();
   const digestMaxAgeMs = deps.digestMaxAgeMs ?? null;
 
   function expired(item: PendingUpdate): boolean {

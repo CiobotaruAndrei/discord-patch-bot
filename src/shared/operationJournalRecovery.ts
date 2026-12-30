@@ -1,3 +1,4 @@
+import { dateNow } from "./clock.js";
 import { errorText } from "./operationJournalContracts.js";
 
 import type { LoggerFunction } from "./logging.js";
@@ -9,7 +10,6 @@ interface OperationRecoveryDeps {
   store: OperationJournalStore;
   execution: OperationExecution;
   logger: LoggerFunction;
-  now: () => Date;
   maxAttempts: number;
   executorFor: (kind: string) => OperationExecutor | undefined;
 }
@@ -18,18 +18,18 @@ function createOperationRecovery(deps: OperationRecoveryDeps) {
   const { store, execution, logger, maxAttempts } = deps;
 
   async function recoverPending(options: { olderThanMs: number; limit: number; now?: Date }): Promise<RecoverPendingResult> {
-    const at = options.now ?? deps.now();
-    const stale = await store.listStale(at, options.olderThanMs, options.limit);
+    const momentNow = (): Date => options.now ?? dateNow();
+    const stale = await store.listStale(momentNow(), options.olderThanMs, options.limit);
     let recovered = 0;
     let failed = 0;
     let superseded = 0;
     for (const candidate of stale) {
       if (candidate.attempts >= maxAttempts) {
-        await store.failUnclaimed(candidate, `Numarul maxim de incercari (${maxAttempts}) a fost atins`, at);
+        await store.failUnclaimed(candidate, `Numarul maxim de incercari (${maxAttempts}) a fost atins`, momentNow());
         failed++;
         continue;
       }
-      const entry = await store.claim(candidate._id, at);
+      const entry = await store.claim(candidate._id, momentNow());
       if (!entry) continue;
       const executor = deps.executorFor(entry.kind);
       if (!executor) {

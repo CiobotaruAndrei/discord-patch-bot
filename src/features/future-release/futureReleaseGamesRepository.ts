@@ -1,6 +1,7 @@
 "use strict";
 
 import type { GuildExistsModel, GuildReadWriteModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
+import { dateNow } from "../../shared/clock.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { FutureReleaseGameEntry } from "../guild-config/gameListSettingsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
@@ -69,7 +70,7 @@ export async function saveFutureReleaseGame(
 ): Promise<{ record: FutureReleaseGameEntry; saved: boolean }> {
   const record: FutureReleaseGameEntry = {
     ...entry,
-    addedAt: new Date(),
+    addedAt: dateNow(),
     sourceAppId: "",
     ...PENDING_BASELINE
   };
@@ -151,7 +152,7 @@ export function stopFutureReleaseAfterChannelLoss(
         futureReleaseSubscribed: false,
         futureReleaseChannelId: null,
         futureReleaseInitializing: false,
-        futureReleaseLastError: { message, channelId, at: new Date() }
+        futureReleaseLastError: { message, channelId, at: dateNow() }
       },
       $unset: { futureReleaseActivationId: "" }
     },

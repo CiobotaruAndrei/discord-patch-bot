@@ -1,3 +1,5 @@
+import { timeNow } from "../shared/clock.js";
+
 const nativeFallbackTotals = new Map<string, number>();
 const nativeFallbackLastLogged = new Map<string, number>();
 const NATIVE_FALLBACK_LOG_THROTTLE_MS = 60_000;
@@ -16,7 +18,7 @@ export const NATIVE_FALLBACK_FUNCTIONS = [
 export function recordNativeFallback(fnName: string, err: unknown): void {
   const total = (nativeFallbackTotals.get(fnName) || 0) + 1;
   nativeFallbackTotals.set(fnName, total);
-  const now = Date.now();
+  const now = timeNow();
   const last = nativeFallbackLastLogged.get(fnName) || 0;
   if (now - last >= NATIVE_FALLBACK_LOG_THROTTLE_MS) {
     nativeFallbackLastLogged.set(fnName, now);

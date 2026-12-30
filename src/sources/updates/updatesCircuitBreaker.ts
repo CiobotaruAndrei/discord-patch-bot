@@ -1,3 +1,4 @@
+import { dateNow, timeNow } from "../../shared/clock.js";
 import { technicalText } from "../../shared/language/operatorText.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { FetchResult, NormalizedUpdate } from "../sourceTypes.js";
@@ -37,7 +38,7 @@ export function createUpdatesCircuitBreaker(deps: UpdatesDeps, fetchGameUpdate: 
       getHttpMetrics().fetchFail++;
       return { game, latest: null, error: errorMessage(cbGetErr), outcome: "transient-error" };
     }
-    if (cb.cooldownUntil && new Date() < new Date(cb.cooldownUntil)) {
+    if (cb.cooldownUntil && dateNow() < new Date(cb.cooldownUntil)) {
       return { game, latest: null, error: "Circuit Breaker Activ", outcome: "rate-limited" };
     }
     try {
@@ -54,9 +55,9 @@ export function createUpdatesCircuitBreaker(deps: UpdatesDeps, fetchGameUpdate: 
         if (error instanceof SchemaDriftError) {
           const updatedCb = await circuitBreakerStore.registerSchemaDrift(game.key);
           if (updatedCb && (updatedCb.schemaDriftFails ?? 0) >= SCHEMA_DRIFT_THRESHOLD
-              && (!updatedCb.cooldownUntil || new Date() >= new Date(updatedCb.cooldownUntil))) {
+              && (!updatedCb.cooldownUntil || dateNow() >= new Date(updatedCb.cooldownUntil))) {
             const jitter = Math.floor(Math.random() * CIRCUIT_BREAKER_JITTER_MS);
-            await circuitBreakerStore.openCircuit(game.key, new Date(Date.now() + CIRCUIT_BREAKER_COOLDOWN_MS + jitter));
+            await circuitBreakerStore.openCircuit(game.key, new Date(timeNow() + CIRCUIT_BREAKER_COOLDOWN_MS + jitter));
             if (!updatedCb.schemaDriftAlertSent) {
               const delivered = await adminAlert(
                 `drift:${game.key}`,
@@ -72,9 +73,9 @@ export function createUpdatesCircuitBreaker(deps: UpdatesDeps, fetchGameUpdate: 
 
         const updatedCb = await circuitBreakerStore.registerFailure(game.key);
         if (updatedCb && (updatedCb.fails ?? 0) >= CIRCUIT_BREAKER_FAIL_THRESHOLD
-            && (!updatedCb.cooldownUntil || new Date() >= new Date(updatedCb.cooldownUntil))) {
+            && (!updatedCb.cooldownUntil || dateNow() >= new Date(updatedCb.cooldownUntil))) {
           const jitter = Math.floor(Math.random() * CIRCUIT_BREAKER_JITTER_MS);
-          await circuitBreakerStore.openCircuit(game.key, new Date(Date.now() + CIRCUIT_BREAKER_COOLDOWN_MS + jitter));
+          await circuitBreakerStore.openCircuit(game.key, new Date(timeNow() + CIRCUIT_BREAKER_COOLDOWN_MS + jitter));
           if (!updatedCb.alertSent) {
             const delivered = await adminAlert(
               `cb:${game.key}`,

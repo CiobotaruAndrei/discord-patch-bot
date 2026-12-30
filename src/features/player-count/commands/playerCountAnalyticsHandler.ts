@@ -1,6 +1,7 @@
 "use strict";
 
 import { matchesGuildCommand, subcommandOf } from "../../command-routing/commandMatch.js";
+import { dateNow, timeNow } from "../../../shared/clock.js";
 import { memberOf } from "../../../shared/unknownValues.js";
 import type {
   ChatInputInteraction,
@@ -79,7 +80,7 @@ function resolveGame(interaction: DiscordInteraction, games: readonly GameConfig
 function timeZoneOrUtc(value: unknown): string {
   const timezone = String(value || "UTC");
   try {
-    new Intl.DateTimeFormat("ro-RO", { timeZone: timezone }).format(new Date());
+    new Intl.DateTimeFormat("ro-RO", { timeZone: timezone }).format(dateNow());
     return timezone;
   } catch {
     return "UTC";
@@ -91,7 +92,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
     const resolved = resolveGame(interaction, games, deps);
     if (!resolved.game) throw refusal(resolved.error);
     const period = memberOf(PERIODS, optionsOf(interaction, "player-count trend").text("period")) ?? "24h";
-    const to = new Date();
+    const to = dateNow();
     const from = new Date(to.getTime() - periodMs(period));
     const points = await deps.readPlayerCountHistory([String(resolved.game.appId)], from);
     const stats = calculatePlayerCountStats(points, { from, to });
@@ -123,7 +124,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
     const record = records.get(appId);
     if (!record) return deps.safeEdit(interaction, tr`Nu exista inca un record istoric pentru **${resolved.game.name}**.`);
     const snapshot = snapshots.get(appId);
-    const fresh = snapshot !== undefined && Date.now() - snapshot.fetchedAt.getTime() <= PLAYER_COUNT_SNAPSHOT_FRESH_MS;
+    const fresh = snapshot !== undefined && timeNow() - snapshot.fetchedAt.getTime() <= PLAYER_COUNT_SNAPSHOT_FRESH_MS;
     const live = fresh ? null : await deps.fetchSteamCurrentPlayers(appId).catch(() => null);
     const current = live?.success ? live.playerCount : snapshot?.playerCount;
     const difference = current === undefined ? null : current - record.playerCount;
@@ -139,7 +140,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
   async function gainers(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const period = memberOf(PERIODS, optionsOf(interaction, "player-count gainers").text("period")) ?? "24h";
     const candidates = games.filter(game => Boolean(game.appId));
-    const endpoints = await deps.readPlayerCountEndpoints(candidates.map(game => String(game.appId)), new Date(Date.now() - periodMs(period)));
+    const endpoints = await deps.readPlayerCountEndpoints(candidates.map(game => String(game.appId)), new Date(timeNow() - periodMs(period)));
     const seen = new Set<string>();
     const rows = candidates.flatMap(game => {
       const appId = String(game.appId);
@@ -166,7 +167,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
     const resolved = resolveGame(interaction, games, deps);
     if (!resolved.game) throw refusal(resolved.error);
     const period = memberOf(PERIODS, optionsOf(interaction, "player-count peak-time").text("period")) ?? "7d";
-    const points = await deps.readPlayerCountHistory([String(resolved.game.appId)], new Date(Date.now() - periodMs(period)));
+    const points = await deps.readPlayerCountHistory([String(resolved.game.appId)], new Date(timeNow() - periodMs(period)));
     if (points.length < 6) return deps.safeEdit(interaction, tr`Nu exista suficiente date pentru intervalele de varf ale jocului **${resolved.game.name}**.`);
     const settings = interaction.guild?.id ? await deps.getGuildSettings(interaction.guild.id) : null;
     const timezone = timeZoneOrUtc(settings?.timezone);

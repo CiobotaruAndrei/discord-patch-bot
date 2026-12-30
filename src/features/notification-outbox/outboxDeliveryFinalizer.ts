@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { DeliverResult, OutboxJob, OutboxLeaseToken } from "../notification-delivery/outboxTypes.js";
 
@@ -33,7 +34,7 @@ export interface FinalizeOutcome {
 
 export function createOutboxDeliveryFinalizer({ deliver, markSent, recordDeadLetterBeforeDelete, markDeliveryAccepted, saveFollowUp, finalizeDelivered, logger }: OutboxDeliveryFinalizerDeps) {
   async function deliverClaimedJob(job: OutboxJob): Promise<DeliveryAttemptOutcome> {
-    const startedAt = Date.now();
+    const startedAt = timeNow();
     let result: DeliverResult;
     let threw = false;
     try {
@@ -45,7 +46,7 @@ export function createOutboxDeliveryFinalizer({ deliver, markSent, recordDeadLet
       threw = true;
       result = { ok: false, permanent: false };
     }
-    return { result, deliveryMs: Math.max(0, Date.now() - startedAt), threw };
+    return { result, deliveryMs: Math.max(0, timeNow() - startedAt), threw };
   }
 
   async function finalizeDeliveredJob(job: OutboxJob, result: Extract<DeliverResult, { ok: true }>): Promise<FinalizeOutcome> {

@@ -2,6 +2,7 @@
 
 import { isDeepStrictEqual } from "node:util";
 
+import { dateNow } from "../../shared/clock.js";
 import { decodeProtectedResource } from "./protectedResourceDecoder.js";
 import { createdDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 
@@ -72,7 +73,7 @@ export function createProtectedResourceRepository(model: ProtectedResourceModelL
     return decodeProtectedResource(await model.findOne({ _id: documentId(guildId, resourceId) }).lean());
   }
 
-  async function add(input: AddProtectedResourceInput, now = new Date()): Promise<AddProtectedResourceOutcome> {
+  async function add(input: AddProtectedResourceInput, now = dateNow()): Promise<AddProtectedResourceOutcome> {
     const existing = await read(input.guildId, input.resourceId);
     if (existing) return { kind: "already-protected" };
 
@@ -132,7 +133,7 @@ export function createProtectedResourceRepository(model: ProtectedResourceModelL
     guildId: string,
     resourceId: string,
     snapshot: ProtectedResourceSnapshot,
-    now = new Date()
+    now = dateNow()
   ): Promise<boolean> {
     const result = await model.updateOne(
       { _id: documentId(guildId, resourceId) },
@@ -146,7 +147,7 @@ export function createProtectedResourceRepository(model: ProtectedResourceModelL
     resourceId: string,
     previous: ProtectedResourceSnapshot,
     next: ProtectedResourceSnapshot,
-    now = new Date()
+    now = dateNow()
   ): Promise<boolean> {
     const before = new Map<string, unknown>(Object.entries(previous));
     const changed = Object.entries(next).filter(([field, value]) => !isDeepStrictEqual(before.get(field), value));
@@ -175,7 +176,7 @@ export function createProtectedResourceRepository(model: ProtectedResourceModelL
   async function markRestored(
     guildId: string,
     resourceId: string,
-    now = new Date(),
+    now = dateNow(),
     recreatedFromId: string | null = null
   ): Promise<boolean> {
     const set: Record<string, unknown> = { lastRestoredAt: now };
@@ -188,7 +189,7 @@ export function createProtectedResourceRepository(model: ProtectedResourceModelL
     guildId: string,
     previousResourceId: string,
     nextResourceId: string,
-    now = new Date()
+    now = dateNow()
   ): Promise<ProtectedResourceRecord | null> {
     const previous = await read(guildId, previousResourceId);
     if (!previous) return null;

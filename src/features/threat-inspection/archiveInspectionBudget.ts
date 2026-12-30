@@ -1,5 +1,7 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
+
 export interface PassiveArchiveFinding {
   status: "inspected" | "uncertain";
   indicators: string[];
@@ -63,6 +65,6 @@ export function enforceBudget(budget: InspectionBudget, compressedBytes: number,
   if (budget.entries > budget.limits.maxEntries) return `arhiva depaseste limita de ${budget.limits.maxEntries} intrari`;
   if (budget.expandedBytes > budget.limits.maxExpandedBytes) return `arhiva depaseste limita de ${budget.limits.maxExpandedBytes} bytes decomprimati`;
   if (compressedBytes > 0 && expandedBytes / compressedBytes > budget.limits.maxCompressionRatio) return `arhiva depaseste raportul maxim de compresie ${budget.limits.maxCompressionRatio}:1`;
-  if (Date.now() - budget.startedAt > budget.limits.timeoutMs) return `inspectia arhivei a depasit ${budget.limits.timeoutMs} ms`;
+  if (timeNow() - budget.startedAt > budget.limits.timeoutMs) return `inspectia arhivei a depasit ${budget.limits.timeoutMs} ms`;
   return null;
 }

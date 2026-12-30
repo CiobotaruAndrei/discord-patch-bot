@@ -1,3 +1,5 @@
+import { timeNow } from "../../shared/clock.js";
+
 const LOCK_MS = 15 * 60_000;
 const FAILURE_WINDOW_MS = 10 * 60_000;
 const MAX_FAILURES = 5;
@@ -15,7 +17,7 @@ export interface AccessCodeAttempts {
   clear(userId: string): void;
 }
 
-export function createAccessCodeAttempts(now: () => number = Date.now): AccessCodeAttempts {
+export function createAccessCodeAttempts(now: () => number = timeNow): AccessCodeAttempts {
   const failures = new Map<string, FailedAttempts>();
 
   function expired(attempts: FailedAttempts, at: number): boolean {

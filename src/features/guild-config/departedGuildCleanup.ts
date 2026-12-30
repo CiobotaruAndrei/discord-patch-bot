@@ -1,3 +1,4 @@
+import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { errorCode, errorMessage } from "../../shared/errors.js";
 
@@ -29,7 +30,7 @@ interface DepartedGuildCleanupDeps {
 
 const LOG_CONTEXT = "DEPARTED_GUILDS";
 
-export function createDepartedGuildCleanup({ store, client, logger, now = () => new Date() }: DepartedGuildCleanupDeps) {
+export function createDepartedGuildCleanup({ store, client, logger, now = dateNow }: DepartedGuildCleanupDeps) {
   async function membershipOf(guildId: string): Promise<"member" | "gone" | "unknown"> {
     if (!client.guilds?.fetch) return "unknown";
     try {

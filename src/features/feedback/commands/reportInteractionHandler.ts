@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
 import { handledCommandError } from "../../admin-access/commandOutcome.js";
@@ -97,7 +98,7 @@ async function awaitDescription(
   ephemeralFlag: number
 ): Promise<{ submit: ModalSubmit; description: string } | null> {
   if (!interaction.showModal || !interaction.awaitModalSubmit || !interaction.user?.id) return null;
-  const customId = `report:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
+  const customId = `report:${timeNow()}:${Math.random().toString(36).slice(2, 8)}`;
   await interaction.showModal(modalFor(customId, title, label));
   const submit = await interaction.awaitModalSubmit({
     time: MODAL_TIMEOUT_MS,

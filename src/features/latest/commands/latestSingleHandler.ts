@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import type {
@@ -65,7 +66,7 @@ export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
 
     const estMs = await loadEstimate.read();
     await safeEdit(interaction, tr`Se incarca: *Ma conectez... Durata estimata: **${Math.max(1, Math.ceil(estMs / 1000))} secunde**.*`);
-    const startTime = Date.now();
+    const startTime = timeNow();
     const { game, suggestion } = findGameAndSuggestion(gameText, games);
     if (!game) {
       endLog("not_found", { suggestion: suggestion?.key });
@@ -80,7 +81,7 @@ export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
         if (res.error) throw new Error(res.error);
         latest = res.latest ?? null;
         if (latest) cacheSetLRU(cache.single, game.key, latest, CACHE_TTL_MS, SINGLE_CACHE_MAX_SIZE);
-        await loadEstimate.record(estMs, Date.now() - startTime);
+        await loadEstimate.record(estMs, timeNow() - startTime);
       }
       if (!latest) {
         endLog("no_data", { gameKey: game.key });

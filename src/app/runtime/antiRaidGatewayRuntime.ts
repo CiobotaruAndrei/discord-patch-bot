@@ -2,6 +2,7 @@ import { createAntiRaidRuntime } from "../../features/anti-raid/antiRaidRuntime.
 import { createRaidIncidentRepository } from "../../features/anti-raid/antiRaidIncidentRepository.js";
 import { createRaidRecoveryRuntime } from "../../features/anti-raid/raidRecoveryRuntime.js";
 import { createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
+import { timeNow } from "../../shared/clock.js";
 import { cachedGuild } from "../../shared/discordGuildReading.js";
 import { saveProtectionEnabled, type ProtectionEnabledField } from "../../features/protection-settings/protectionSettingsRepository.js";
 import { errorMessage } from "../../shared/errors.js";
@@ -62,7 +63,7 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
     resolveGuild: async guildId => {
       const guild = cachedGuild(client, guildId);
       if (!guild) return null;
-      const port = adaptRaidGuild(guild, guildId, readGuildSettings, logger, Date.now, undefined, (id, body, subject) =>
+      const port = adaptRaidGuild(guild, guildId, readGuildSettings, logger, timeNow, undefined, (id, body, subject) =>
         mongo.adminAlert("security:protection-channel", "O alerta anti-raid nu a ajuns in canalul ei", body, id, subject));
       const recovery = adaptRecoveryGuild(guild, ownStructureChanges, readGuildSettings, applyProtection, body => port.publish(body));
       if (!recovery) return port;

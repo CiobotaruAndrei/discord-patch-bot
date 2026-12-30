@@ -11,6 +11,7 @@ import type {
   OutboxRuntimeDeps
 } from "../notification-delivery/outboxTypes.js";
 import { isDeliverableOutboxPayload } from "../notification-delivery/outboxTypes.js";
+import { dateNow } from "../../shared/clock.js";
 import { jsonRecord } from "../../shared/unknownValues.js";
 import { applyDedupeMarker, dedupeKeyFor, messageHasDedupeMarker, outboxDedupeMarker } from "./outboxDedupe.js";
 import { drainChannelLanes } from "./outboxChannelLanes.js";
@@ -39,12 +40,12 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
     const storedJob = { ...job, payload: jsonRecord(JSON.stringify(job.payload)) };
     const dedupeKey = dedupeKeyFor(storedJob);
     if (await repository.alreadySent(dedupeKey)) return "already-sent";
-    await repository.insertJob(storedJob, dedupeKey, new Date());
+    await repository.insertJob(storedJob, dedupeKey, dateNow());
     return "queued";
   }
 
   async function drainOutbox(options: DrainOutboxOptions): Promise<DrainOutboxResult> {
-    const nowFn = (): Date => options.now || new Date();
+    const nowFn = (): Date => options.now || dateNow();
     const leaseMs = options.leaseMs ?? DEFAULT_LEASE_MS;
     const workerId = options.workerId ?? "outbox-worker";
 

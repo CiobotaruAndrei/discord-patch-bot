@@ -1,6 +1,7 @@
 "use strict";
 
 import type { GuildReadWriteModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
+import { dateNow } from "../../shared/clock.js";
 import type { ServerAuditLogEntry } from "./adminRecordsTypes.js";
 import type { WatchlistGameSuggestionEntry } from "../guild-config/gameListSettingsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
@@ -39,7 +40,7 @@ export async function saveWatchlistGameSuggestion(
 ): Promise<{ record: WatchlistGameSuggestionEntry; added: boolean; evicted: string[] }> {
   const record: WatchlistGameSuggestionEntry = {
     ...entry,
-    createdAt: new Date()
+    createdAt: dateNow()
   };
   const before = await GuildModel.findOneAndUpdate(
     { _id: guildId },

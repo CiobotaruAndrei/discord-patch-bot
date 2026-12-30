@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { MaybePromise } from "../../shared/concurrentWork.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
@@ -59,7 +60,7 @@ function createCommandSnoozeGuard(deps: CommandSnoozeGuardDeps) {
       return null;
     });
     const until = readCommandSnoozeUntil(guild?.commandSnoozes, commandPath);
-    if (!until || until.getTime() <= Date.now()) {
+    if (!until || until.getTime() <= timeNow()) {
       if (typeof next === "function") return next(interaction, games);
       return undefined;
     }

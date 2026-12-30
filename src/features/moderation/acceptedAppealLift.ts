@@ -1,3 +1,4 @@
+import { timeNow } from "../../shared/clock.js";
 import { isMemberMissingError } from "../../shared/errors.js";
 import { tr } from "../../shared/language/botLanguage.js";
 import { attributeReason } from "./moderationAttribution.js";
@@ -37,7 +38,7 @@ export function createAcceptedAppealLift({ cases, GuildModel }: AppealLiftDeps) 
     }
     await removeModeration(GuildModel, record.guildId, sanction === "timeout" ? "moderationTimeouts" : "moderationMutes", record.userId);
     if (member) return "lifted";
-    return active.expiresAt.getTime() > Date.now() ? "on-return" : "inactive";
+    return active.expiresAt.getTime() > timeNow() ? "on-return" : "inactive";
   }
 
   return async function liftAppealed(guild: ModerationGuild, record: ModerationCase, moderatorId: string): Promise<AppealLift> {

@@ -1,3 +1,4 @@
+import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { createReadStream, createWriteStream } from "node:fs";
 import { mkdir, open, readdir, rename, rm } from "node:fs/promises";
@@ -220,7 +221,7 @@ interface DailyBackupDeps {
 
 const BACKUP_PERIOD_MS = 24 * 60 * 60 * 1000;
 
-export function createDailyDatabaseBackup({ source, directory, keep, logger, now = () => new Date() }: DailyBackupDeps) {
+export function createDailyDatabaseBackup({ source, directory, keep, logger, now = dateNow }: DailyBackupDeps) {
   return async function backUpIfDue(signal?: AbortSignal): Promise<void> {
     const startedAt = now();
     const [latest] = await listBackups(directory);

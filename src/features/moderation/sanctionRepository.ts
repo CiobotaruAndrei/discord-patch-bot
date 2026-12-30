@@ -1,4 +1,5 @@
 import { guildEntry, guildPath } from "../guild-config/guildDocumentWrites.js";
+import { dateNow } from "../../shared/clock.js";
 import { resolveDocument, type ModerationGuildModel } from "./moderationModel.js";
 import type { ModerationRecord, SanctionField } from "./moderationRecords.js";
 
@@ -11,11 +12,11 @@ function pullExpired(now: Date) {
   };
 }
 
-export async function cleanupExpiredSanctions(model: ModerationGuildModel, guildId: string, now = new Date()): Promise<void> {
+export async function cleanupExpiredSanctions(model: ModerationGuildModel, guildId: string, now = dateNow()): Promise<void> {
   await model.updateOne({ _id: guildId }, pullExpired(now));
 }
 
-export async function cleanupExpiredModeration(model: ModerationGuildModel, now = new Date()): Promise<void> {
+export async function cleanupExpiredModeration(model: ModerationGuildModel, now = dateNow()): Promise<void> {
   if (!model.updateMany) return;
   const expiredFilter = {
     $or: [

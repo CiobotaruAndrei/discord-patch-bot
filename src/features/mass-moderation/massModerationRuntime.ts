@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { decideChange, isTrustedAuthor, readGuardState, sanctionRefusedChange, type GuardSituationReader, type RefusedChange } from "../moderation-guard/guardedChangeReview.js";
 import { createMassModerationRepository } from "./massModerationRepository.js";
@@ -54,7 +55,7 @@ const REASON = msg("Protectie moderation-guard: moderare in masa fara aprobare d
 
 export function createMassModerationRuntime(deps: MassModerationDeps) {
   const windows = createMassModerationRepository(deps.MassModerationModel);
-  const now = deps.now ?? Date.now;
+  const now = deps.now ?? timeNow;
   const inOrder = createKeyedSerial();
 
   async function rollbackBans(

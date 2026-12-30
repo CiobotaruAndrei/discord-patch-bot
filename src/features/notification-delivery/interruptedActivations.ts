@@ -1,3 +1,4 @@
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { activationStartedAt } from "../../shared/activationId.js";
 import { errorMessage } from "../../shared/errors.js";
@@ -31,7 +32,7 @@ function interrupted(activationId: string, now: number): boolean {
 export async function resumeInterruptedActivations(deps: InterruptedActivationDeps, spec: ActivationRecoverySpec): Promise<void> {
   const { GuildModel, logger } = deps;
   const { kind, initializing, activationId: activationField, resume } = spec;
-  const now = (deps.now ?? Date.now)();
+  const now = (deps.now ?? timeNow)();
   try {
     const guilds = await GuildModel.find(guildField(initializing, true)).lean();
     for (const guild of guilds) {

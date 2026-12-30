@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow, timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
@@ -134,7 +135,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
   });
 
   function operationKey(interaction: DiscordInteraction, kind: string, scope: string): string {
-    return `${kind}:${interaction.guild?.id || "unknown"}:${interaction.id || `${interaction.user?.id || "unknown"}:${Date.now()}`}:${scope}`;
+    return `${kind}:${interaction.guild?.id || "unknown"}:${interaction.id || `${interaction.user?.id || "unknown"}:${timeNow()}`}:${scope}`;
   }
 
   async function authorizeOwner(interaction: DiscordInteraction): Promise<DiscordInteraction | null> {
@@ -159,7 +160,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
     if (!scope) {
       throw refusal(tr`${displayAdminCommandAccessScope(readTargetScope(interaction))} nu este o comanda admin pe care o pot restrictiona, deci regula nu ar fi aplicata niciodata. Alege o comanda admin reala din autocomplete sau lasa \`command\` gol pentru regula globala.`);
     }
-    const access = { mode, roleId: role.id, updatedBy: interaction.user?.id || "", updatedAt: new Date() };
+    const access = { mode, roleId: role.id, updatedBy: interaction.user?.id || "", updatedAt: dateNow() };
     const legacyKeys = scope === "global" ? [] : buildAdminCommandAccessScopeLookupKeys(scope).filter(key => key !== scope);
     await operationJournal.runJournaled(operationKey(interaction, ADMIN_ACCESS_SAVE_KIND, scope), ADMIN_ACCESS_SAVE_KIND, {
       guildId,

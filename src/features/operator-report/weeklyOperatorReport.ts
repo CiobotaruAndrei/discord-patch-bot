@@ -1,3 +1,4 @@
+import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { errorMessage } from "../../shared/errors.js";
 import { msg, tr, translated } from "../../shared/language/botLanguage.js";
@@ -92,7 +93,7 @@ interface WeeklyOperatorReportDeps {
   now?: () => Date;
 }
 
-export function createWeeklyOperatorReport({ activity, client, loadSourceHealth, send, logger, now = () => new Date() }: WeeklyOperatorReportDeps) {
+export function createWeeklyOperatorReport({ activity, client, loadSourceHealth, send, logger, now = dateNow }: WeeklyOperatorReportDeps) {
   return async function sendWeeklyReportIfDue(): Promise<void> {
     if (!client.isReady() || !client.guilds) return;
     const moment = now();

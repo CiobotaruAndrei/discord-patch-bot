@@ -1,3 +1,5 @@
+import { timeNow } from "../../shared/clock.js";
+
 export interface ScheduledTaskResult {
   status: "completed" | "failed" | "skipped";
   durationMs: number;
@@ -14,14 +16,12 @@ interface CreateScheduledTaskRunnerDeps {
   intervalMs: number;
   task(signal: AbortSignal): void | Promise<void>;
   onResult?(result: ScheduledTaskResult): void;
-  now?: () => number;
   setIntervalFn?: typeof setInterval;
   clearIntervalFn?: typeof clearInterval;
   shutdownTimeoutMs?: number;
 }
 
 export function createScheduledTaskRunner(deps: CreateScheduledTaskRunnerDeps): ScheduledTaskRunner {
-  const now = deps.now ?? Date.now;
   const setIntervalFn = deps.setIntervalFn ?? setInterval;
   const clearIntervalFn = deps.clearIntervalFn ?? clearInterval;
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -34,15 +34,15 @@ export function createScheduledTaskRunner(deps: CreateScheduledTaskRunnerDeps): 
       deps.onResult?.(result);
       return result;
     }
-    const startedAt = now();
+    const startedAt = timeNow();
     const controller = new AbortController();
     abortController = controller;
     active = (async () => {
       try {
         await deps.task(controller.signal);
-        return { status: "completed", durationMs: Math.max(0, now() - startedAt) } satisfies ScheduledTaskResult;
+        return { status: "completed", durationMs: Math.max(0, timeNow() - startedAt) } satisfies ScheduledTaskResult;
       } catch (error) {
-        return { status: "failed", durationMs: Math.max(0, now() - startedAt), error } satisfies ScheduledTaskResult;
+        return { status: "failed", durationMs: Math.max(0, timeNow() - startedAt), error } satisfies ScheduledTaskResult;
       }
     })();
     try {

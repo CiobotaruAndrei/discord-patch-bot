@@ -17,6 +17,7 @@ import { countDeadLetters, type DeadLetterModelLike } from "../../dead-letters/d
 import { countUnresolvedNewAccountSends, type NewAccountAlertDeliveryModelLike } from "../../account-security/newAccountAlertDedup.js";
 import { countChannelLockRecoveries, type ChannelLockRecoveryModelLike } from "../../channel-lock/channelLockRecoveryRepository.js";
 
+import { timeNow } from "../../../shared/clock.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { type DeferredText, msg, tr, translated } from "../../../shared/language/botLanguage.js";
@@ -128,7 +129,7 @@ function outboxLine(queued: number, delayed: number): string {
 }
 
 async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string, channelExists: ChannelExists = () => true): Promise<string> {
-  const now = Date.now();
+  const now = timeNow();
   const [settings, queued, delayed, paused, newestBackup, youtubeErrors, deadLetters, unresolvedAlertSends, lockRecoveries] = await Promise.all([
     deps.getGuildSettings(guildId),
     countGuildQueuedJobs(deps.NotificationOutboxModel, guildId).then(count => count, () => -1),

@@ -1,4 +1,5 @@
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
+import { dateNow } from "../../shared/clock.js";
 import { isDuplicateKeyError } from "../../shared/errors.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
@@ -50,7 +51,7 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     const operations = uniqueIds.map(videoId => ({
       updateOne: {
         filter: { guildId, channelId, videoId },
-        update: { $setOnInsert: { guildId, channelId, videoId, seenAt: new Date() } },
+        update: { $setOnInsert: { guildId, channelId, videoId, seenAt: dateNow() } },
         upsert: true
       }
     }));
@@ -59,7 +60,7 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
 
   async function claimVideo(guildId: string, channelId: string, videoId: string): Promise<boolean> {
     try {
-      await GuildSeenYoutubeModel.create({ guildId, channelId, videoId, seenAt: new Date() });
+      await GuildSeenYoutubeModel.create({ guildId, channelId, videoId, seenAt: dateNow() });
       return true;
     } catch (error) {
       if (isDuplicateKeyError(error)) return false;

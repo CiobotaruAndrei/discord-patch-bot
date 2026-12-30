@@ -1,3 +1,4 @@
+import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { weekOf, type OperatorActivityStore, type OperatorEventKind } from "../../features/operator-report/operatorActivity.js";
 import { errorMessage, isDuplicateKeyError } from "../../shared/errors.js";
@@ -26,7 +27,7 @@ function amountOf(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
-export function createOperatorActivityStore({ OperatorActivityModel: model, logger }: OperatorActivityContext, now: () => Date = () => new Date()): OperatorActivityStore {
+export function createOperatorActivityStore({ OperatorActivityModel: model, logger }: OperatorActivityContext, now: () => Date = dateNow): OperatorActivityStore {
   const purgeAt = () => new Date(now().getTime() + KEPT_FOR_MS);
   const reportId = (week: string) => `${week}|report`;
   const serversId = (week: string) => `${week}|servers`;

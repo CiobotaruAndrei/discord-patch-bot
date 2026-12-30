@@ -1,4 +1,5 @@
 import type * as Mongoose from "mongoose";
+import { dateNow } from "../../shared/clock.js";
 
 interface GuildSecuritySchemasDeps {
   mongoose: typeof Mongoose;
@@ -34,7 +35,7 @@ export function buildGuildSecuritySchemas({
     botObservations: { type: [botObservationSchema], default: [] },
     lockedChannelIds: { type: [String], default: [] },
     lockedChannelPermissions: { type: [lockedChannelPermissionSchema], default: [] }
-  }, { versionKey: false, timestamps: true, minimize: false });
+  }, { versionKey: false, timestamps: { currentTime: dateNow }, minimize: false });
 
   guildSecurityStateSchema.index({ threatProtectionEnabled: 1, threatAlertChannelId: 1 }, { background: true });
   guildSecurityStateSchema.index({ newAccountAlertsEnabled: 1, newAccountAlertChannelId: 1 }, { background: true });

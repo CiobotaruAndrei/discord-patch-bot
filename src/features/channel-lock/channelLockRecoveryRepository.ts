@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { LockedChannelPermissionState } from "./lockedChannelsRepository.js";
 
 export type ChannelLockCommand = "lock-channel" | "unlock-channel";
@@ -46,7 +47,7 @@ interface ChannelLockDivergence {
 export async function recordChannelLockDivergence(
   model: Pick<ChannelLockRecoveryModelLike, "updateOne">,
   divergence: ChannelLockDivergence,
-  now: () => number = () => Date.now()
+  now: () => number = timeNow
 ): Promise<boolean> {
   try {
     await model.updateOne(

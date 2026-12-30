@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow, timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { decodeHostedStatusResponse, decodeStatusPageResponse } from "../../sources/responseDecoders.js";
 import type { GameConfig } from "../../config/configTypes.js";
@@ -83,7 +84,7 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, 
     statusUrl: string,
     read: (raw: unknown) => { state: GameServerState; description?: string }
   ): Promise<GameServerStatus> {
-    const checkedAt = new Date();
+    const checkedAt = dateNow();
     try {
       const response = await httpReq("GET", apiUrl);
       const { state, description } = read(response.data);
@@ -110,7 +111,7 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, 
       state: "unknown",
       label: labelFor("unknown"),
       detail: tr`Jocul nu are o sursa live de status integrata.`,
-      checkedAt: new Date(),
+      checkedAt: dateNow(),
       statusUrl
     };
   }
@@ -154,7 +155,7 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, 
         : (initialRaw > finalRaw ? Math.round(((initialRaw - finalRaw) / initialRaw) * 100) : 0);
       if (discountPct > 0) {
         embedDesc += tr`Este o reducere activa de **${discountPct}%**!\n\n~~${formatPrice(normalPrice, cur)}~~ -> **${formatPrice(currentPrice, cur)}**`;
-        embedDesc += tr`\n**Oferta expira la:** ${dealEndLabel({ endDateStr: offerEndDate }, Date.now()) ?? tr`necunoscut`}`;
+        embedDesc += tr`\n**Oferta expira la:** ${dealEndLabel({ endDateStr: offerEndDate }, timeNow()) ?? tr`necunoscut`}`;
         color = COLORS.ERROR;
       } else {
         embedDesc += tr`Nu este la reducere in acest moment.\n\nPret standard: **${formatPrice(normalPrice, cur)}**`;

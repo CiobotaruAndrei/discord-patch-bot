@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../shared/clock.js";
 import type { BotAuditLogEntry, ServerAuditLogEntry } from "./adminRecordsTypes.js";
 
 export interface GuildAuditLogRecord {
@@ -91,7 +92,7 @@ export async function recordBotAuditEntry(
     command: entry.command,
     result: entry.result,
     details: entry.details || "",
-    at: new Date()
+    at: dateNow()
   });
 }
 
@@ -112,7 +113,7 @@ export async function recordServerAuditEntry(
     targetId: entry.targetId || "",
     action: entry.action,
     details: entry.details || "",
-    at: new Date()
+    at: dateNow()
   };
   if (operationId && model.updateOne) {
     await model.updateOne(

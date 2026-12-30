@@ -2,6 +2,7 @@
 type SeenGuildModel = GuildWriteModel & GuildExistsModel<Promise<{ _id: unknown } | null>>;
 type WithMongoRetry = <T>(fn: () => Promise<T>, opts?: { label?: string; retries?: number }) => Promise<T>;
 import type { GuildExistsModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
+import { dateNow, timeNow } from "../../shared/clock.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import { createdDocument } from "../../shared/persistenceOutcome.js";
@@ -52,12 +53,12 @@ function otherIds(updateId: string, aliasIds: readonly string[] | undefined): st
 
 function publicationDate(value: string | Date | null | undefined): Date | null {
   const publishedMs = new Date(value || Number.NaN).getTime();
-  return Number.isFinite(publishedMs) ? new Date(Math.min(publishedMs, Date.now())) : null;
+  return Number.isFinite(publishedMs) ? new Date(Math.min(publishedMs, timeNow())) : null;
 }
 
 function firstSeenUpdate(guildId: string, entry: SeenUpdateEntry): SeenMark {
   const publishedAt = publicationDate(entry.publishedAt);
-  return { guildId, gameKey: entry.gameKey, updateId: entry.updateId, seenAt: new Date(), ...(publishedAt ? { publishedAt } : {}) };
+  return { guildId, gameKey: entry.gameKey, updateId: entry.updateId, seenAt: dateNow(), ...(publishedAt ? { publishedAt } : {}) };
 }
 
 export interface SeenRepositoryDeps {
@@ -125,7 +126,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
 
   async function olderThanKnownUpdates(guildId: string, gameKey: string, updateId: string, publishedAt: string | Date | null | undefined): Promise<boolean> {
     const published = publicationDate(publishedAt);
-    if (!published || Date.now() - published.getTime() < LATE_DISCOVERY_MARGIN_MS) return false;
+    if (!published || timeNow() - published.getTime() < LATE_DISCOVERY_MARGIN_MS) return false;
     const [latest] = await GuildSeenUpdateModel.find(
       { guildId, gameKey, updateId: { $ne: updateId }, publishedAt: { $type: "date" } },
       { publishedAt: 1 },
@@ -214,7 +215,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     });
     if (!subscribed) return { matchedCount: 0 };
 
-    const created = await markSeen(GuildSeenDiscountModel, { guildId, dealHash: hash }, { guildId, dealHash: hash, seenAt: new Date() });
+    const created = await markSeen(GuildSeenDiscountModel, { guildId, dealHash: hash }, { guildId, dealHash: hash, seenAt: dateNow() });
     return { matchedCount: created ? 1 : 0 };
   }
 
@@ -231,7 +232,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
       .map(hash => ({
         updateOne: {
           filter: { guildId, dealHash: hash },
-          update: { $setOnInsert: { guildId, dealHash: hash, seenAt: new Date() } },
+          update: { $setOnInsert: { guildId, dealHash: hash, seenAt: dateNow() } },
           upsert: true
         }
       }));
@@ -240,10 +241,10 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
   }
 
   async function keepActiveDiscountsSeen(guildId: string, docs: ReadonlyArray<{ dealHash?: unknown; seenAt?: unknown }>): Promise<void> {
-    const staleBefore = new Date(Date.now() - SEEN_DISCOUNT_REFRESH_MS);
+    const staleBefore = new Date(timeNow() - SEEN_DISCOUNT_REFRESH_MS);
     const stale = docs.flatMap(doc => doc.seenAt instanceof Date && doc.seenAt < staleBefore ? [String(doc.dealHash)] : []);
     if (!stale.length) return;
-    await GuildSeenDiscountModel.updateMany({ guildId, dealHash: { $in: stale } }, { $set: { seenAt: new Date() } }).catch(() => undefined);
+    await GuildSeenDiscountModel.updateMany({ guildId, dealHash: { $in: stale } }, { $set: { seenAt: dateNow() } }).catch(() => undefined);
   }
 
   async function loadSeenDiscountHashes(guildId: string, candidateHashes?: string[]): Promise<string[]> {
@@ -271,7 +272,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     });
     if (!subscribed) return { matchedCount: 0 };
 
-    const created = await markSeen(GuildSeenDlcModel, { guildId, gameKey, dlcKey }, { guildId, gameKey, dlcKey, seenAt: new Date() });
+    const created = await markSeen(GuildSeenDlcModel, { guildId, gameKey, dlcKey }, { guildId, gameKey, dlcKey, seenAt: dateNow() });
     return { matchedCount: created ? 1 : 0 };
   }
 
@@ -282,7 +283,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
       .map(entry => ({
         updateOne: {
           filter: { guildId, gameKey: entry.gameKey, dlcKey: entry.dlcKey },
-          update: { $setOnInsert: { guildId, gameKey: entry.gameKey, dlcKey: entry.dlcKey, seenAt: new Date() } },
+          update: { $setOnInsert: { guildId, gameKey: entry.gameKey, dlcKey: entry.dlcKey, seenAt: dateNow() } },
           upsert: true
         }
       }));

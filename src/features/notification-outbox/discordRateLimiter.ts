@@ -1,3 +1,5 @@
+import { timeNow } from "../../shared/clock.js";
+
 export interface DiscordRateLimiter {
   acquire(): Promise<void>;
 }
@@ -44,7 +46,7 @@ export function createDiscordRateLimiter(options: DiscordRateLimiterOptions): Di
   const intervalMs = Math.max(1, options.intervalMs);
   const maxWaitMs = Math.max(0, options.maxWaitMs);
   const maxQueue = Math.max(1, Math.floor(options.maxQueue ?? Math.ceil(capacity + (refillPerInterval * maxWaitMs) / intervalMs)));
-  const now = options.now || (() => Date.now());
+  const now = options.now || timeNow;
   const sleep = options.sleep || defaultSleep;
 
   let tokens = capacity;

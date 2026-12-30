@@ -1,6 +1,7 @@
 "use strict";
 
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
+import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type {
   InteractionGuildRef,
@@ -94,7 +95,7 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
 
     const tryLoadUpdatesSnapshot = async (): Promise<{ data: UpdateRecord[]; ageMin: number } | null> => {
       const snapshot = loadFetchSnapshot ? await loadFetchSnapshot("updates").catch(() => null) : null;
-      const ageMs = snapshot ? Date.now() - new Date(snapshot.fetchedAt).getTime() : Number.POSITIVE_INFINITY;
+      const ageMs = snapshot ? timeNow() - new Date(snapshot.fetchedAt).getTime() : Number.POSITIVE_INFINITY;
       const valid = snapshot && Array.isArray(snapshot.payload) && ageMs <= SNAPSHOT_FALLBACK_MAX_AGE_MS
         ? snapshot.payload.flatMap(item => { const result = decodeUpdateFetchSnapshot(item); return result ? [result] : []; })
         : [];
@@ -107,13 +108,13 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
     if (!data) {
       const estMs = await loadEstimate.read();
       await safeEdit(interaction, tr`Se incarca: *Durata estimata: **${Math.max(1, Math.ceil(estMs / 1000))} secunde***`);
-      const startTime = Date.now();
+      const startTime = timeNow();
       try {
         data = await getLatestForAllGames(games);
         const hasAnyData = data.some(record => record.latest !== null);
         if (hasAnyData) {
           setUpdatesCache(data);
-          await loadEstimate.record(estMs, Date.now() - startTime);
+          await loadEstimate.record(estMs, timeNow() - startTime);
         } else {
           const fromSnapshot = await tryLoadUpdatesSnapshot();
           if (fromSnapshot) {

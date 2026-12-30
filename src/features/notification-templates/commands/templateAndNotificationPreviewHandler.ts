@@ -13,6 +13,7 @@ import { allYoutubeChannelsHaveDestination, renderYouTubeMessageTemplate } from 
 import { invalidTemplatePlaceholders, templateSpecFor } from "../templateCatalog.js";
 import { saveMessageTemplate, type MessageTemplateField } from "../../guild-config/guildConfigRepository.js";
 import type { GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
+import { dateNow } from "../../../shared/clock.js";
 import { validateUserText } from "../../../shared/userTextPolicy.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
@@ -84,14 +85,14 @@ function createTemplatePreviewHandler(deps: TemplatePreviewDeps) {
         channelId: "demo-channel",
         channelName: tr`Canal demonstrativ`,
         channelUrl: "https://youtube.com/@demo",
-        subscribedAt: new Date()
+        subscribedAt: dateNow()
       }, {
         videoId: "demo-video",
         channelId: "demo-channel",
         channelName: tr`Canal demonstrativ`,
         title: tr`Patch notes demonstrative`,
         link: "https://youtube.com/watch?v=demo-video",
-        publishedAt: new Date().toISOString(),
+        publishedAt: dateNow().toISOString(),
         thumbnail: "https://i.ytimg.com/vi/demo-video/hqdefault.jpg"
       });
       return deps.safeEdit(interaction, {

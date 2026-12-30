@@ -2,6 +2,7 @@
 
 import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import type { GameConfig } from "../../../config/configTypes.js";
+import { dateNow } from "../../../shared/clock.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 import { activeSubscriptionChannel, baselineFailureText, createSubscriptionService } from "../subscriptionService.js";
 import { errorDetail, errorMessage } from "../../../shared/errors.js";
@@ -20,7 +21,7 @@ export function createPlayerCountSubscriptionFamily(deps: SubscriptionInteractio
     if (!eligible.length) throw refusal(tr`watchlist-ul nu contine niciun joc eligibil cu Steam appId.`);
     try {
       const outcome = await service.startPlayerCount(guildId, channel.id, async () => {
-        const fetchedAt = new Date();
+        const fetchedAt = dateNow();
         const values = await Promise.all(eligible.map(async game => {
           const result = await fetchSteamCurrentPlayers(String(game.appId)).catch((error: unknown) => {
             deps.logger("WARN", "START_PLAYER_COUNT", `Linia de start pentru ${game.key} nu a putut fi citita; o va seta prima verificare`, errorMessage(error));

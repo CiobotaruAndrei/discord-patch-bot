@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { ANTI_RAID_THRESHOLD_KEYS } from "./antiRaidThresholds.js";
 import { createRaidDetector, signalsFromMessage, structureSignal } from "./antiRaidDetection.js";
@@ -72,7 +73,7 @@ function listedMentions(ids: readonly string[], sign: "#" | "@"): string {
 
 export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   const incidents = createRaidIncidentRepository(deps.RaidIncidentModel);
-  const now = deps.now ?? Date.now;
+  const now = deps.now ?? timeNow;
   const baselines = createBaselineRefreshSchedule(now);
   const detectors = new Map<string, { detector: RaidDetector; thresholds: AntiRaidThresholds; touchedAt: number }>();
 
