@@ -17,7 +17,6 @@ import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { selectBestDeal } from "./dealScoreInteractionHandler.js";
 import type { DealPricePoint } from "../dealPriceHistoryService.js";
 import type { SteamDlcSource } from "../../../sources/steam/steamDlcSource.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { refusal } from "../../../shared/commandReply.js";
@@ -138,27 +137,3 @@ function buildGameOverviewHandler(target: GameOverviewDeps) {
 }
 
 export default { createGameOverviewHandler, buildCommandHandler: buildGameOverviewHandler };
-
-export const GAME_OVERVIEW_HANDLER_KEYS = [
-  "DEFAULT_CURRENCY",
-  "MessageFlags",
-  "enforceCooldown",
-  "executeFetchWithCircuitBreaker",
-  "fetchDeals",
-  "fetchGameStatusSummary",
-  "fetchSteamCurrentPlayers",
-  "findGameAndSuggestion",
-  "formatPrice",
-  "getCurrencyConfig",
-  "getDealsCacheData",
-  "getGuildSettings",
-  "fetchGameDlcs",
-  "readDealPriceHistory",
-  "recordDealPriceSnapshots",
-  "logger",
-  "safeDefer",
-  "safeEdit",
-  "setDealsCache"
-] as const;
-
-export type GameOverviewKeysProof = Proven<ExactKeys<Parameters<typeof buildGameOverviewHandler>[0], typeof GAME_OVERVIEW_HANDLER_KEYS>>;

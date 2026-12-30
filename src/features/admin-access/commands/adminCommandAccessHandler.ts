@@ -44,7 +44,6 @@ import { parseAdminScopeId } from "../adminScopeIds.js";
 import type { SecurityEnvSlice } from "../adminGuardContracts.js";
 import type { AccessCodeAttempts } from "../accessCodeAttempts.js";
 import adminCommandRouterGuard from "../adminCommandRouterGuard.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr, type TextPerLanguage } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { notice, refusal, success } from "../../../shared/commandReply.js";
@@ -255,19 +254,3 @@ export default {
   createAdminCommandAccessHandler,
   buildCommandHandler: buildAdminCommandAccessCommandHandler
 };
-
-export const ADMIN_ACCESS_HANDLER_KEYS = [
-  "GuildAuditLogModel",
-  "GuildModel",
-  "MessageFlags",
-  "OperationJournalModel",
-  "accessCodeAttempts",
-  "adminAlert",
-  "env",
-  "logger",
-  "safeDefer",
-  "safeEdit",
-  "transactionRunner"
-] as const;
-
-export type AdminAccessKeysProof = Proven<ExactKeys<Parameters<typeof buildAdminCommandAccessCommandHandler>[0], typeof ADMIN_ACCESS_HANDLER_KEYS>>;

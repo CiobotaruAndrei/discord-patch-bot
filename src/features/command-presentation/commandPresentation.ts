@@ -1,4 +1,3 @@
-import type { ExactKeys, Proven } from "../../shared/dependencyKeyContract.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { ActionRowComponent, ButtonComponent, ChainableEmbed } from "./presentationContracts.js";
 import { createInteractionReplyHelpers } from "./interactionReplyHelpers.js";
@@ -65,11 +64,3 @@ function createCommandPresentation(deps: CommandUiDeps) {
 const commandPresentation = { createCommandPresentation };
 
 export default commandPresentation;
-
-export const COMMAND_PRESENTATION_KEYS = [
-  "crypto", "EmbedBuilder", "ActionRowBuilder", "ButtonBuilder", "ButtonStyle", "ComponentType", "MessageFlags",
-  "logger", "checkUserCooldown", "COLORS", "truncate", "DEFAULT_CURRENCY", "formatPrice", "COLLECTOR_TIMEOUT_MS",
-  "MAX_FUZZY_SEARCH_INPUT", "fetchServerStatus"
-] as const;
-
-export type CommandPresentationKeysProof = Proven<ExactKeys<CommandUiDeps, typeof COMMAND_PRESENTATION_KEYS>>;

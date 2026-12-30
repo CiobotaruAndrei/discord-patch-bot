@@ -4,9 +4,13 @@ import assert from "node:assert/strict";
 import { MODERATION_FIELDS } from "../../shared/guildModerationFields.js";
 import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
 import { updateTouchesSlice, sliceOf } from "../../shared/guildDomainSliceStore.js";
-import { deriveCommandDomainKeys } from "./commandDomainKeys.js";
+import type { CommandAppServices } from "../../features/command-registry/appServices.js";
+import type moderationCommands from "../../features/moderation/commands/moderationInteractionHandler.js";
 
 import { loadModule, calls, callsWithin, functionNames, importedModules } from "./sourceStructureQueries.js";
+
+type ModerationDeps = Parameters<typeof moderationCommands.buildCommandHandler>[0];
+const moderationModelReachesTheCommand: "GuildModerationModel" extends keyof ModerationDeps & keyof CommandAppServices ? true : false = true;
 
 const models = loadModule("infra", "mongo", "models.ts");
 const mongoContext = loadModule("infra", "mongo", "mongoContext.ts");
@@ -26,12 +30,7 @@ test("fiecare domeniu scos din documentul Guild are colectia lui, pe un nume pro
 });
 
 test("modelele dedicate ajung pana la handler-e, nu se opresc in infrastructura", () => {
-  for (const model of ["GuildModerationModel"]) {
-    assert.ok(
-      deriveCommandDomainKeys().admin.includes(model),
-      `${model} e in lista de chei a domeniului admin; fara el, selectorul de dependinte nu il paseaza handler-ului`
-    );
-  }
+  assert.equal(moderationModelReachesTheCommand, true, "fara model, comenzile de moderare scriu unde nimeni nu mai citeste");
   const mirrored = calls(mongoContext).length;
   assert.ok(mirrored > 0, "contextul Mongo isi compune exporturile prin apeluri, nu prin mutatie");
 });

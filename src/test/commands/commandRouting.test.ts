@@ -1,17 +1,14 @@
 import { realSlashCommandDefinitions } from "../slashDefinitionsTestKit.js";
 import { createCommandHandlerDescriptors } from "../../features/command-registry/commandHandlerDescriptors.js";
 import type { CommandHandler } from "../../features/command-routing/commandHandler.js";
-import type { CommandDomainDeps } from "../../features/command-registry/commandDomainDeps.js";
+import type { CommandAppServices } from "../../features/command-registry/appServices.js";
 import { everyKeyContext, moduleContext } from "../moduleContextStub.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
 
-type AllDomainDeps = CommandDomainDeps["routing"] & CommandDomainDeps["core"] & CommandDomainDeps["admin"] & CommandDomainDeps["notifications"]
-  & CommandDomainDeps["youtube"] & CommandDomainDeps["game-info"] & CommandDomainDeps["configuration"];
-
 const deepStub: Record<string, unknown> = everyKeyContext<Record<string, unknown>>(() => deepStub);
-const stubContext = moduleContext<AllDomainDeps>(deepStub);
+const stubContext = moduleContext<CommandAppServices>(deepStub);
 
 const TEST_KEY_BY_DESCRIPTOR: Readonly<Record<string, string>> = {
   "autocomplete": "autocomplete",
@@ -61,7 +58,7 @@ const TEST_KEY_BY_DESCRIPTOR: Readonly<Record<string, string>> = {
 const descriptors = createCommandHandlerDescriptors().filter(descriptor => descriptor.id !== "fallback");
 
 const handlers: Record<string, CommandHandler> = Object.fromEntries(
-  descriptors.map(descriptor => [TEST_KEY_BY_DESCRIPTOR[descriptor.id] ?? descriptor.id, descriptor.buildFrom(stubContext)])
+  descriptors.map(descriptor => [TEST_KEY_BY_DESCRIPTOR[descriptor.id] ?? descriptor.id, descriptor.build(stubContext)])
 );
 
 test("fiecare descriptor de handler are o cheie de test (registrul si testul nu deriva)", () => {

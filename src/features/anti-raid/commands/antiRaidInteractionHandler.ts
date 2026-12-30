@@ -16,7 +16,6 @@ import type { TrustedRaidBotSettings } from "../trustedRaidBots.js";
 import type { GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
 import { sendTextPages } from "../../../shared/textPagination.js";
 import { deferEphemeralResponder, type EphemeralResponder } from "../../command-presentation/ephemeralResponder.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { isGuildOwnerOrGlobalCode } from "../../admin-access/adminAccessResolver.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
@@ -260,7 +259,3 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
 }
 
 export default { buildCommandHandler };
-
-export const ANTI_RAID_HANDLER_KEYS = ["RaidIncidentModel", "GuildModel", "getGuildSettings", "runRaidIntervention", "logger"] as const;
-
-export type AntiRaidKeysProof = Proven<ExactKeys<Parameters<typeof buildCommandHandler>[0], typeof ANTI_RAID_HANDLER_KEYS>>;

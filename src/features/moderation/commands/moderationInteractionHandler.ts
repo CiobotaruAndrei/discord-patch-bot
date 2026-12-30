@@ -51,7 +51,6 @@ import {
   type ModerationGuild,
   type ModerationUser
 } from "../moderationInteractionAdapters.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { DAY_MS, parseDurationWithin } from "../../../shared/durationText.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
@@ -250,17 +249,3 @@ function buildModerationCommandHandler(target: Deps) {
 }
 
 export default { createModerationInteractionHandler, buildCommandHandler: buildModerationCommandHandler };
-
-export const MODERATION_HANDLER_KEYS = [
-  "OperationJournalModel",
-  "GuildModel",
-  "GuildModerationModel",
-  "ModerationCaseModel",
-  "MessageFlags",
-  "getGuildSettings",
-  "logger",
-  "safeDefer",
-  "safeEdit"
-] as const;
-
-export type ModerationKeysProof = Proven<ExactKeys<Parameters<typeof buildModerationCommandHandler>[0], typeof MODERATION_HANDLER_KEYS>>;

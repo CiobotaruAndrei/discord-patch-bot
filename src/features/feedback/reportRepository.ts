@@ -3,7 +3,6 @@
 import { dateNow } from "../../shared/clock.js";
 import { isDuplicateKeyError } from "../../shared/errors.js";
 import { createHash } from "node:crypto";
-import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 export interface BugReportRecord {
   id: string;
@@ -166,10 +165,3 @@ export function createReportRepository(deps: ReportRepositoryDeps) {
 
   return { saveBug, saveComplaint, listBugs, listComplaints, removeBug, removeComplaint };
 }
-
-export const REPORT_REPOSITORY_KEYS = [
-  "BugReportModel",
-  "UserComplaintModel"
-] as const;
-
-export type ReportRepositoryKeysProof = Proven<ExactKeys<Parameters<typeof createReportRepository>[0], typeof REPORT_REPOSITORY_KEYS>>;

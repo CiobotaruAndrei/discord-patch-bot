@@ -1,28 +1,27 @@
 import { dealPassesFilters, mapToObject, rotateAfter, toEntries } from "../../domain/deals/filtersCore.js";
 import { createAttachmentBytesReader } from "../../infra/http/attachmentBytes.js";
-import { pickDeclaredKeys } from "../../shared/dependencyKeyContract.js";
+import { buildFromServices } from "../../shared/serviceComposition.js";
 import { createAccessCodeAttempts } from "../admin-access/accessCodeAttempts.js";
 import attachAdminCommandRouterGuard from "../admin-access/adminCommandRouterGuard.js";
-import commandCache, { COMMAND_CACHE_KEYS } from "../command-cache/commandCache.js";
-import slashCommandDefinitions, { SLASH_DEFINITIONS_KEYS } from "../command-definitions/slashCommandDefinitions.js";
-import commandPresentation, { COMMAND_PRESENTATION_KEYS } from "../command-presentation/commandPresentation.js";
+import commandCache from "../command-cache/commandCache.js";
+import slashCommandDefinitions from "../command-definitions/slashCommandDefinitions.js";
+import commandPresentation from "../command-presentation/commandPresentation.js";
 import { createCommandRuntimeDependencies, type CommandRuntimeDependencies, type CommandRuntimeInput } from "../command-runtime/commandRuntimeDependencies.js";
-import { createReportRepository, REPORT_REPOSITORY_KEYS } from "../feedback/reportRepository.js";
-import { createDealPriceHistoryService, DEAL_PRICE_HISTORY_KEYS } from "../game-info/dealPriceHistoryService.js";
-import { createReviewTrendSnapshotService, REVIEW_TREND_KEYS, reviewTrendPeriodicCheck } from "../game-info/reviewTrendSnapshotService.js";
+import { createReportRepository } from "../feedback/reportRepository.js";
+import { createDealPriceHistoryService } from "../game-info/dealPriceHistoryService.js";
+import { createReviewTrendSnapshotService, reviewTrendPeriodicCheck } from "../game-info/reviewTrendSnapshotService.js";
 import notificationsModule from "../notifications/index.js";
 import { notificationPeriodicChecks } from "../notifications/notificationPeriodicChecks.js";
-import { NOTIFICATION_RUNTIME_KEYS } from "../notifications/notificationRuntimeContracts.js";
 import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../notification-cycle/pendingQueueNormalization.js";
-import { createPersonalPriceAlertRuntime, PERSONAL_PRICE_ALERT_RUNTIME_KEYS, personalPriceAlertPeriodicCheck } from "../personal-alerts/personalPriceAlertRuntime.js";
+import { createPersonalPriceAlertRuntime, personalPriceAlertPeriodicCheck } from "../personal-alerts/personalPriceAlertRuntime.js";
 import cachedSteamPlayerCount from "../player-count/cachedSteamPlayerCount.js";
-import playerCountSnapshots, { PLAYER_COUNT_SNAPSHOT_KEYS, playerCountPeriodicCheck } from "../player-count/playerCountSnapshotService.js";
+import playerCountSnapshots, { playerCountPeriodicCheck } from "../player-count/playerCountSnapshotService.js";
 import { assertDistinctServiceNames } from "./distinctServiceNames.js";
 
 const PLAYER_COUNT_CACHE_TTL_SECONDS = 60;
 
 function createPriceServices({ mongo, sources }: Pick<CommandRuntimeDependencies, "mongo" | "sources">) {
-  const history = createDealPriceHistoryService(pickDeclaredKeys(mongo, DEAL_PRICE_HISTORY_KEYS));
+  const history = buildFromServices(createDealPriceHistoryService, mongo);
   return {
     ...history,
     fetchDeals: async (options: { currency?: string; fromCron?: boolean }) => {
@@ -41,14 +40,10 @@ export function createServiceGroups(input: CommandRuntimeInput) {
   const { fetchDeals: _storeDealsWithoutHistory, ...gameSources } = sources;
   const queues = { dealPassesFilters, normalizePendingUpdateArray, normalizePendingDiscountArray, toEntries, mapToObject, rotateAfter };
   const prices = createPriceServices({ mongo, sources });
-  const cache = commandCache.createCommandCache(pickDeclaredKeys({ ...discord, ...mongo }, COMMAND_CACHE_KEYS));
-  const presentation = commandPresentation.createCommandPresentation(
-    pickDeclaredKeys({ ...discord, ...mongo, ...gameSources, ...cache }, COMMAND_PRESENTATION_KEYS)
-  );
-  const notifications = notificationsModule.createNotificationRuntime(
-    pickDeclaredKeys({ ...mongo, ...platform, ...gameSources, ...prices, ...cache, ...queues, ...presentation }, NOTIFICATION_RUNTIME_KEYS)
-  );
-  const playerCounts = playerCountSnapshots.createPlayerCountSnapshotService(pickDeclaredKeys({
+  const cache = buildFromServices(commandCache.createCommandCache, { ...discord, ...mongo });
+  const presentation = buildFromServices(commandPresentation.createCommandPresentation, { ...discord, ...mongo, ...gameSources, ...cache });
+  const notifications = buildFromServices(notificationsModule.createNotificationRuntime, { ...mongo, ...platform, ...gameSources, ...prices, ...cache, ...queues, ...presentation });
+  const playerCounts = buildFromServices(playerCountSnapshots.createPlayerCountSnapshotService, {
     ...mongo,
     adminAlert: platform.adminAlert,
     fetchSteamCurrentPlayers: cachedSteamPlayerCount.createCachedSteamPlayerCount({
@@ -56,13 +51,11 @@ export function createServiceGroups(input: CommandRuntimeInput) {
       cache: platform.redisCache,
       ttlSeconds: PLAYER_COUNT_CACHE_TTL_SECONDS
     })
-  }, PLAYER_COUNT_SNAPSHOT_KEYS));
-  const personalAlerts = createPersonalPriceAlertRuntime(
-    pickDeclaredKeys({ ...mongo, ...gameSources, ...prices, ...cache, ...notifications }, PERSONAL_PRICE_ALERT_RUNTIME_KEYS)
-  );
-  const reviews = createReviewTrendSnapshotService(pickDeclaredKeys({ ...mongo, ...gameSources }, REVIEW_TREND_KEYS));
-  const feedback = createReportRepository(pickDeclaredKeys(mongo, REPORT_REPOSITORY_KEYS));
-  const definitions = slashCommandDefinitions.createSlashCommandDefinitions(pickDeclaredKeys({ ...discord, ...mongo }, SLASH_DEFINITIONS_KEYS));
+  });
+  const personalAlerts = buildFromServices(createPersonalPriceAlertRuntime, { ...mongo, ...gameSources, ...prices, ...cache, ...notifications });
+  const reviews = buildFromServices(createReviewTrendSnapshotService, { ...mongo, ...gameSources });
+  const feedback = buildFromServices(createReportRepository, mongo);
+  const definitions = buildFromServices(slashCommandDefinitions.createSlashCommandDefinitions, { ...discord, ...mongo });
   const accessCodeAttempts = createAccessCodeAttempts();
   const access = {
     accessCodeAttempts,

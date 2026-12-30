@@ -400,7 +400,6 @@
   "filtrul nu identifica un singur guild": "the filter does not identify a single guild",
   "getJson({0}) a esuat — cad pe fallback": "getJson({0}) failed — falling back",
   "getJson({0}) are o forma neasteptata — cad pe fallback": "getJson({0}) has an unexpected shape — falling back",
-  "helpInteractionHandler: needs either buildHelpEmbed or EmbedBuilder plus COLORS": "helpInteractionHandler: needs either buildHelpEmbed or EmbedBuilder plus COLORS",
   "html fetch fail appID {0}": "html fetch fail appID {0}",
   "httpServer error (port={0})": "httpServer error (port={0})",
   "httpServer.close() nu a terminat in {0}ms, fortez exit": "httpServer.close() did not finish in {0}ms, forcing exit",

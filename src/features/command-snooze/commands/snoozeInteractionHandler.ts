@@ -18,7 +18,6 @@ import {
   parseSnoozeDuration
 } from "../commandSnoozeState.js";
 import { findCommandHelpEntry } from "../../command-help/commandHelpCatalog.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { refusal, success } from "../../../shared/commandReply.js";
@@ -108,12 +107,3 @@ export default {
   createSnoozeInteractionHandler,
   buildCommandHandler: buildSnoozeCommandHandler
 };
-
-export const SNOOZE_HANDLER_KEYS = [
-  "GuildModel",
-  "MessageFlags",
-  "safeDefer",
-  "safeEdit"
-] as const;
-
-export type SnoozeKeysProof = Proven<ExactKeys<Parameters<typeof buildSnoozeCommandHandler>[0], typeof SNOOZE_HANDLER_KEYS>>;

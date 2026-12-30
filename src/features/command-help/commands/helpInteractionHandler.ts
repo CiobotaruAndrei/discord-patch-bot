@@ -13,7 +13,6 @@ import {
   renderCommandHelpEntry
 } from "../commandHelpCatalog.js";
 import { buildHelpMenuSections } from "../commandHelpMenu.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { refusal } from "../../../shared/commandReply.js";
@@ -36,9 +35,8 @@ type HelpDeclaredKeysDeps = {
 };
 
 type HelpContext = {
-  buildHelpEmbed?: () => HelpEmbed;
-  EmbedBuilder?: EmbedBuilderCtor;
-  COLORS?: { DARK: number } & Record<string, number>;
+  EmbedBuilder: EmbedBuilderCtor;
+  COLORS: { DARK: number } & Record<string, number>;
   MessageFlags: { Ephemeral: number };
 };
 
@@ -82,34 +80,14 @@ function isHelpCommand(interaction: unknown): boolean {
   return matchesGuildCommand(interaction, "help");
 }
 
-
-function resolveHelpEmbedBuilder(target: HelpContext): () => HelpEmbed {
-  if (typeof target.buildHelpEmbed === "function") return target.buildHelpEmbed;
-  if (!target.EmbedBuilder || !target.COLORS) {
-    throw new Error("helpInteractionHandler: needs either buildHelpEmbed or EmbedBuilder plus COLORS");
-  }
-  const EmbedBuilder = target.EmbedBuilder;
-  const COLORS = target.COLORS;
-  return () => buildHelpEmbedFromDeps(EmbedBuilder, COLORS);
-}
-
-function buildHelpCommandHandler(target: HelpContext): CommandHandler<DiscordInteraction> & { buildHelpEmbed: () => HelpEmbed } {
-  const resolvedBuildHelpEmbed = resolveHelpEmbedBuilder(target);
-  const handlers = createHelpHandler({ buildHelpEmbed: resolvedBuildHelpEmbed, MessageFlags: target.MessageFlags });
+function buildHelpCommandHandler({ EmbedBuilder, COLORS, MessageFlags }: HelpContext): CommandHandler<DiscordInteraction> & { buildHelpEmbed: () => HelpEmbed } {
+  const buildHelpEmbed = (): HelpEmbed => buildHelpEmbedFromDeps(EmbedBuilder, COLORS);
+  const handlers = createHelpHandler({ buildHelpEmbed, MessageFlags });
   return {
     canHandle: (interaction: unknown): boolean => isHelpCommand(interaction),
     handle: (interaction) => handlers.handleHelpInteraction(interaction),
-    buildHelpEmbed: resolvedBuildHelpEmbed
+    buildHelpEmbed
   };
 }
 
 export default { createHelpHandler, buildCommandHandler: buildHelpCommandHandler };
-
-export const HELP_HANDLER_KEYS = [
-  "COLORS",
-  "EmbedBuilder",
-  "MessageFlags",
-  "buildHelpEmbed"
-] as const;
-
-export type HelpKeysProof = Proven<ExactKeys<Parameters<typeof buildHelpCommandHandler>[0], typeof HELP_HANDLER_KEYS>>;

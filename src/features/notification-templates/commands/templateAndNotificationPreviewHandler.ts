@@ -15,7 +15,6 @@ import { saveMessageTemplate, type MessageTemplateField } from "../../guild-conf
 import type { GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
 import { dateNow } from "../../../shared/clock.js";
 import { validateUserText } from "../../../shared/userTextPolicy.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { refusal, success } from "../../../shared/commandReply.js";
@@ -143,12 +142,3 @@ function buildTemplatePreviewHandler(target: TemplatePreviewDeps) {
 }
 
 export default { createTemplatePreviewHandler, buildCommandHandler: buildTemplatePreviewHandler };
-
-export const TEMPLATE_PREVIEW_HANDLER_KEYS = [
-  "GuildModel",
-  "getGuildSettings",
-  "safeDefer",
-  "safeEdit"
-] as const;
-
-export type TemplatePreviewKeysProof = Proven<ExactKeys<Parameters<typeof buildTemplatePreviewHandler>[0], typeof TEMPLATE_PREVIEW_HANDLER_KEYS>>;

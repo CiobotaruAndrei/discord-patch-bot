@@ -23,7 +23,6 @@ import {
 import { errorMessage } from "../../../shared/errors.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption, PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
 type InteractionPayload = string | { content?: string; embeds?: SourcesStatusEmbed[]; flags?: number };
@@ -96,18 +95,3 @@ export default {
   buildCommandHandler: buildSourcesStatusCommandHandler,
   createSourcesStatusHandler
 };
-
-export const SOURCE_STATUS_HANDLER_KEYS = [
-  "MessageFlags",
-  "enforceCooldown",
-  "loadDealsFetchSnapshots",
-  "loadFetchSnapshot",
-  "loadSourceActivity",
-  "loadSourceHealth",
-  "logger",
-  "safeDefer",
-  "safeEdit",
-  "startCommandLog"
-] as const;
-
-export type SourceStatusKeysProof = Proven<ExactKeys<Parameters<typeof buildSourcesStatusCommandHandler>[0], typeof SOURCE_STATUS_HANDLER_KEYS>>;

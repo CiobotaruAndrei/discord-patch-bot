@@ -25,7 +25,6 @@ import type {
   PlayerCountSnapshotModelLike,
   SteamCurrentPlayersLike
 } from "./playerCountTypes.js";
-import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { createPlayerCountWatchRepository, forgetGuildPlayerCounts } from "./playerCountWatchRepository.js";
 import type { PlayerCountWatchCleanupModel, PlayerCountWatchModelLike, PlayerCountWatchRecord } from "./playerCountWatchRepository.js";
 interface PlayerCountSnapshotDeps {
@@ -225,19 +224,6 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
 const playerCountSnapshotModule = { createPlayerCountSnapshotService };
 
 export default playerCountSnapshotModule;
-
-export const PLAYER_COUNT_SNAPSHOT_KEYS = [
-  "PlayerCountSnapshotModel",
-  "PlayerCountWatchModel",
-  "PlayerCountHistoryModel",
-  "PlayerCountRecordModel",
-  "GuildModel",
-  "fetchSteamCurrentPlayers",
-  "logger",
-  "adminAlert"
-] as const;
-
-export type PlayerCountSnapshotKeysProof = Proven<ExactKeys<Parameters<typeof createPlayerCountSnapshotService>[0], typeof PLAYER_COUNT_SNAPSHOT_KEYS>>;
 
 export function playerCountPeriodicCheck({ refreshPlayerCountSnapshots }: Pick<ReturnType<typeof createPlayerCountSnapshotService>, "refreshPlayerCountSnapshots">): PeriodicCheck {
   return { label: "refreshPlayerCountSnapshots", run: ({ client, games, shouldAbort }) => refreshPlayerCountSnapshots(games, shouldAbort, client) };

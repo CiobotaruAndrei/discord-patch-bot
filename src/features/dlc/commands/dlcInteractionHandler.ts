@@ -18,7 +18,6 @@ import type { NotificationMode } from "../../guild-config/notificationSettingsTy
 import { STEAM_DLC_PAGE_LIMIT, type SteamDlcSource } from "../../../sources/steam/steamDlcSource.js";
 
 import { errorMessage } from "../../../shared/errors.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
@@ -200,25 +199,3 @@ function buildDlcCommandHandler(target: DlcContext) {
 }
 
 export default { createDlcInteractionHandler, buildCommandHandler: buildDlcCommandHandler };
-
-export const DLC_HANDLER_KEYS = [
-  "COLORS",
-  "DEFAULT_CURRENCY",
-  "DLC_ITEMS_PER_PAGE",
-  "EmbedBuilder",
-  "cache",
-  "enforceCooldown",
-  "findSteamGame",
-  "fetchSteamPriceDetails",
-  "getCurrencyConfig",
-  "getGuildSettings",
-  "handlePagination",
-  "fetchGameDlcs",
-  "logger",
-  "safeDefer",
-  "safeEdit",
-  "startCommandLog",
-  "truncate"
-] as const;
-
-export type DlcKeysProof = Proven<ExactKeys<Parameters<typeof buildDlcCommandHandler>[0], typeof DLC_HANDLER_KEYS>>;

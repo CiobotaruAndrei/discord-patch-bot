@@ -1,3 +1,4 @@
+import { pickDeclaredKeys } from "../../shared/dependencyKeyContract.js";
 import { callMethod, hasMethod } from "../../shared/objectMethods.js";
 import crypto from "crypto";
 import {
@@ -60,26 +61,28 @@ interface ChannelPermissions {
   readMessageHistory: boolean;
 }
 
-type CommandMongoKey =
-  | "logger" | "env" | "DEFAULT_CURRENCY" | "SUPPORTED_CURRENCIES" | "getCurrencyConfig" | "formatPrice"
-  | "getGuildSettings" | "guildLanguages" | "getGuildCacheSize" | "withMongoRetry"
-  | "saveFetchSnapshot" | "loadFetchSnapshot" | "loadDealsFetchSnapshots" | "loadSourceHealth" | "loadSourceActivity"
-  | "getOutboxPaused" | "getSystemTimes" | "saveSystemTime"
-  | "decodeUpdateFetchSnapshot" | "decodePendingDiscountSnapshot"
-  | "runRaidIntervention" | "captureRaidBaseline" | "captureWebhookBaseline"
-  | "transactionRunner" | "runConcurrent";
+const COMMAND_MONGO_SERVICES = [
+  "logger", "env", "DEFAULT_CURRENCY", "SUPPORTED_CURRENCIES", "getCurrencyConfig", "formatPrice",
+  "getGuildSettings", "guildLanguages", "getGuildCacheSize", "withMongoRetry",
+  "saveFetchSnapshot", "loadFetchSnapshot", "loadDealsFetchSnapshots", "loadSourceHealth", "loadSourceActivity",
+  "getOutboxPaused", "getSystemTimes", "saveSystemTime",
+  "decodeUpdateFetchSnapshot", "decodePendingDiscountSnapshot",
+  "runRaidIntervention", "captureRaidBaseline", "captureWebhookBaseline",
+  "transactionRunner", "runConcurrent"
+] as const;
 
-type CommandSourceKey =
-  | "MAX_DEALS" | "FETCH_CONCURRENCY"
-  | "truncate" | "safeCheerioLoad" | "httpReq"
-  | "fetchDeals" | "fetchSteamAppPrices" | "getLatestForAllGames" | "executeFetchWithCircuitBreaker"
-  | "fetchSteamCurrentPlayers" | "fetchSteamLatestUpdateSize" | "findSteamGame" | "fetchSteamPriceDetails"
-  | "enrichDealData" | "fetchSteamReviewData" | "extractSteamOfferEndDate"
-  | "fetchGameDlcs" | "fetchServerStatus" | "resolveYouTubeChannel" | "fetchYouTubeFeed" | "fetchYouTubeVideoMetadata"
-  | "dealHash";
+const COMMAND_SOURCE_SERVICES = [
+  "MAX_DEALS", "FETCH_CONCURRENCY",
+  "truncate", "safeCheerioLoad", "httpReq",
+  "fetchDeals", "fetchSteamAppPrices", "getLatestForAllGames", "executeFetchWithCircuitBreaker",
+  "fetchSteamCurrentPlayers", "fetchSteamLatestUpdateSize", "findSteamGame", "fetchSteamPriceDetails",
+  "enrichDealData", "fetchSteamReviewData", "extractSteamOfferEndDate",
+  "fetchGameDlcs", "fetchServerStatus", "resolveYouTubeChannel", "fetchYouTubeFeed", "fetchYouTubeVideoMetadata",
+  "dealHash"
+] as const;
 
-type CommandMongoDependencies = Pick<MongoContextExports, CommandMongoKey> & MongoContextExports["collections"];
-type CommandSourceDependencies = Pick<SourceRegistryApi, CommandSourceKey>;
+type CommandMongoDependencies = Pick<MongoContextExports, typeof COMMAND_MONGO_SERVICES[number]> & MongoContextExports["collections"];
+type CommandSourceDependencies = Pick<SourceRegistryApi, typeof COMMAND_SOURCE_SERVICES[number]>;
 export type CommandPlatformDependencies = {
   checkChannelPermissions: typeof checkChannelPermissions;
   redis: RedisRuntime;
@@ -141,68 +144,14 @@ export async function checkChannelPermissions(interaction: PermissionAwareIntera
 }
 
 export function selectCommandMongoDependencies(source: MongoContextExports): CommandMongoDependencies {
-  return {
-    ...source.collections,
-    logger: source.logger,
-    env: source.env,
-    DEFAULT_CURRENCY: source.DEFAULT_CURRENCY,
-    SUPPORTED_CURRENCIES: source.SUPPORTED_CURRENCIES,
-    getCurrencyConfig: source.getCurrencyConfig,
-    formatPrice: source.formatPrice,
-    getGuildSettings: source.getGuildSettings,
-    guildLanguages: source.guildLanguages,
-    getGuildCacheSize: source.getGuildCacheSize,
-    withMongoRetry: source.withMongoRetry,
-    saveFetchSnapshot: source.saveFetchSnapshot,
-    loadFetchSnapshot: source.loadFetchSnapshot,
-    loadDealsFetchSnapshots: source.loadDealsFetchSnapshots,
-    loadSourceHealth: source.loadSourceHealth,
-    loadSourceActivity: source.loadSourceActivity,
-    getOutboxPaused: source.getOutboxPaused,
-    getSystemTimes: source.getSystemTimes,
-    saveSystemTime: source.saveSystemTime,
-    decodeUpdateFetchSnapshot: source.decodeUpdateFetchSnapshot,
-    decodePendingDiscountSnapshot: source.decodePendingDiscountSnapshot,
-    runConcurrent: source.runConcurrent,
-    runRaidIntervention: source.runRaidIntervention,
-    captureRaidBaseline: source.captureRaidBaseline,
-    captureWebhookBaseline: source.captureWebhookBaseline,
-    transactionRunner: source.transactionRunner
-  };
-}
-
-function selectCommandSourceDependencies(source: SourceRegistryApi): CommandSourceDependencies {
-  return {
-    MAX_DEALS: source.MAX_DEALS,
-    FETCH_CONCURRENCY: source.FETCH_CONCURRENCY,
-    truncate: source.truncate,
-    safeCheerioLoad: source.safeCheerioLoad,
-    httpReq: source.httpReq,
-    fetchDeals: source.fetchDeals,
-    fetchSteamAppPrices: source.fetchSteamAppPrices,
-    getLatestForAllGames: source.getLatestForAllGames,
-    executeFetchWithCircuitBreaker: source.executeFetchWithCircuitBreaker,
-    fetchSteamCurrentPlayers: source.fetchSteamCurrentPlayers,
-    fetchSteamLatestUpdateSize: source.fetchSteamLatestUpdateSize,
-    findSteamGame: source.findSteamGame,
-    fetchSteamPriceDetails: source.fetchSteamPriceDetails,
-    enrichDealData: source.enrichDealData,
-    fetchSteamReviewData: source.fetchSteamReviewData,
-    extractSteamOfferEndDate: source.extractSteamOfferEndDate,
-    fetchGameDlcs: source.fetchGameDlcs,
-    fetchServerStatus: source.fetchServerStatus,
-    resolveYouTubeChannel: source.resolveYouTubeChannel,
-    fetchYouTubeFeed: source.fetchYouTubeFeed,
-    fetchYouTubeVideoMetadata: source.fetchYouTubeVideoMetadata,
-    dealHash: source.dealHash
-  };
+  return { ...source.collections, ...pickDeclaredKeys(source, COMMAND_MONGO_SERVICES) };
 }
 
 export function createCommandRuntimeDependencies(input: CommandRuntimeInput): CommandRuntimeDependencies {
   return {
     discord: createDiscordRuntimeBindings(),
     mongo: selectCommandMongoDependencies(input.mongo),
-    sources: selectCommandSourceDependencies(input.sources),
+    sources: pickDeclaredKeys(input.sources, COMMAND_SOURCE_SERVICES),
     platform: {
       checkChannelPermissions,
       redis: input.redis,

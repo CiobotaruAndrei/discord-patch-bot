@@ -4,7 +4,6 @@ import type { LoggerFunction } from "../../shared/logging.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import { cheapestMatchingDeal } from "../../domain/deals/priceAlertMatching.js";
 import { errorMessage } from "../../shared/errors.js";
-import type { ExactKeys, Proven } from "../../shared/dependencyKeyContract.js";
 import { inLanguage, tr } from "../../shared/language/botLanguage.js";
 import { PERSONAL_ALERT_KIND } from "../../shared/notificationKinds.js";
 import type { OutboxRuntime } from "../notification-delivery/outboxTypes.js";
@@ -97,13 +96,6 @@ export function createPersonalPriceAlertRuntime(deps: PersonalPriceAlertRuntimeD
 
   return { checkForPersonalPriceAlerts };
 }
-
-export const PERSONAL_PRICE_ALERT_RUNTIME_KEYS = [
-  "PersonalPriceAlertModel", "enqueueOutbox", "fetchDeals", "fetchSteamAppPrices", "formatPrice",
-  "getDealsCacheData", "logger", "setDealsCache", "withMongoRetry"
-] as const;
-
-export type PersonalPriceAlertRuntimeKeysProof = Proven<ExactKeys<PersonalPriceAlertRuntimeDeps, typeof PERSONAL_PRICE_ALERT_RUNTIME_KEYS>>;
 
 export function personalPriceAlertPeriodicCheck({ checkForPersonalPriceAlerts }: ReturnType<typeof createPersonalPriceAlertRuntime>): PeriodicCheck {
   return {

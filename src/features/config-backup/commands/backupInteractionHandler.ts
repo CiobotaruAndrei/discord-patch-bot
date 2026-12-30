@@ -50,7 +50,6 @@ import {
   type BackupDiscordResourceManager
 } from "../backupResourceRestoreRuntime.js";
 
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { msg, tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
@@ -242,17 +241,3 @@ export default {
   renderBackupPreview,
   buildCommandHandler: buildBackupCommandHandler
 };
-
-export const BACKUP_HANDLER_KEYS = [
-  "GuildAuditLogModel",
-  "GuildConfigBackupModel",
-  "GuildModel",
-  "OperationJournalModel",
-  "getGuildSettings",
-  "logger",
-  "safeDefer",
-  "safeEdit",
-  "transactionRunner"
-] as const;
-
-export type BackupKeysProof = Proven<ExactKeys<Parameters<typeof buildBackupCommandHandler>[0], typeof BACKUP_HANDLER_KEYS>>;

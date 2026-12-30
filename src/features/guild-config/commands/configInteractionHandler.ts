@@ -14,7 +14,6 @@ import type { GameConfig } from "../../../config/configTypes.js";
 import type { GuildSettings } from "../guildSettingsTypes.js";
 import { buildConfigEmbed, type ConfigEmbed } from "./configView.js";
 
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { refusal } from "../../../shared/commandReply.js";
 
@@ -80,16 +79,3 @@ export default {
   buildCommandHandler: buildConfigCommandHandler,
   createConfigInteractionHandler
 };
-
-export const CONFIGURATION_HANDLER_KEYS = [
-  "DEFAULT_CURRENCY",
-  "MessageFlags",
-  "enforceCooldown",
-  "getGuildSettings",
-  "logger",
-  "safeDefer",
-  "safeEdit",
-  "startCommandLog"
-] as const;
-
-export type ConfigurationKeysProof = Proven<ExactKeys<Parameters<typeof buildConfigCommandHandler>[0], typeof CONFIGURATION_HANDLER_KEYS>>;

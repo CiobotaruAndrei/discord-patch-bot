@@ -20,7 +20,6 @@ import { deleteFutureReleaseGame, listFutureReleaseGames, saveFutureReleaseGame,
 import { parseReleaseTimestamp } from "../futureReleaseNotifications.js";
 import { escapeInlineText, inlineCode, NO_MENTIONS } from "../../../shared/discordText.js";
 
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { msg, tr, translated } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { errorMessage } from "../../../shared/errors.js";
@@ -209,21 +208,3 @@ export default {
   futureReleaseListLines,
   buildCommandHandler: buildFutureReleaseCommandHandler
 };
-
-export const FUTURE_RELEASE_HANDLER_KEYS = [
-  "DEFAULT_CURRENCY",
-  "GuildModel",
-  "canSendEmbeds",
-  "checkChannelPermissions",
-  "fetchSteamPriceDetails",
-  "findSteamGame",
-  "getGuildSettings",
-  "listMissingChannelPerms",
-  "logger",
-  "makeActivationId",
-  "missingChannelPermsMessage",
-  "safeDefer",
-  "safeEdit"
-] as const;
-
-export type FutureReleaseKeysProof = Proven<ExactKeys<Parameters<typeof buildFutureReleaseCommandHandler>[0], typeof FUTURE_RELEASE_HANDLER_KEYS>>;

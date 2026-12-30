@@ -16,7 +16,6 @@ import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { PermissionFlagsBits } from "discord.js";
 import { fieldAt } from "../../../shared/discordGuildReading.js";
 import { callMethod } from "../../../shared/objectMethods.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { type DeferredText, msg, tr, translated } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
@@ -113,13 +112,3 @@ function buildRolePingCommandHandler(target: RolePingContext) {
 }
 
 export default { createRolePingInteractionHandlers, buildCommandHandler: buildRolePingCommandHandler };
-
-export const ROLE_PING_HANDLER_KEYS = [
-  "GuildModel",
-  "MessageFlags",
-  "logger",
-  "safeDefer",
-  "safeEdit"
-] as const;
-
-export type RolePingKeysProof = Proven<ExactKeys<Parameters<typeof buildRolePingCommandHandler>[0], typeof ROLE_PING_HANDLER_KEYS>>;

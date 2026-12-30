@@ -9,7 +9,6 @@ import { YOUTUBE_FILTER_SUBCOMMANDS, createYouTubeFilterCommands } from "./youtu
 import { YOUTUBE_LIST_EMPTY, formatYouTubeStatus, sendYouTubePages, youTubeListLines } from "./youtubePresentation.js";
 import { listYoutubeErrors } from "../youtubeErrorsRepository.js";
 
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr, translated } from "../../../shared/language/botLanguage.js";
 import { refusal, success } from "../../../shared/commandReply.js";
 
@@ -68,23 +67,3 @@ export default {
   createYouTubeInteractionHandler,
   buildCommandHandler: buildYouTubeCommandHandler
 };
-
-export const YOUTUBE_HANDLER_KEYS = [
-  "OperationJournalModel",
-  "GuildModel",
-  "GuildYoutubeErrorModel",
-  "MessageFlags",
-  "logger",
-  "checkChannelPermissions",
-  "clearYouTubeErrors",
- 
-  "fetchYouTubeFeed",
-  "getGuildSettings",
-  "removeSeenChannel",
-  "resolveYouTubeChannel",
-  "safeDefer",
-  "safeEdit",
-  "seedSeenVideos"
-] as const;
-
-export type YoutubeKeysProof = Proven<ExactKeys<Parameters<typeof buildYouTubeCommandHandler>[0], typeof YOUTUBE_HANDLER_KEYS>>;

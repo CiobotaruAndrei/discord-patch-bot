@@ -17,7 +17,6 @@ import type { GameServerStatus } from "../../command-presentation/gameStatusEmbe
 import { serverStatusProviderOf } from "../../../sources/gameServerStatus.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { errorMessage } from "../../../shared/errors.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { notice, success, refusal } from "../../../shared/commandReply.js";
@@ -138,18 +137,3 @@ function buildStatusCommandHandler(target: StatusDeclaredKeysDeps) {
 }
 
 export default { createStatusInteractionHandler, buildCommandHandler: buildStatusCommandHandler };
-
-export const STATUS_HANDLER_KEYS = [
-  "enforceCooldown",
-  "fetchGameStatus",
-  "fetchGameStatusSummary",
-  "findGameAndSuggestion",
-  "getGuildSettings",
-  "handlePagination",
-  "logger",
-  "safeDefer",
-  "safeEdit",
-  "startCommandLog"
-] as const;
-
-export type StatusKeysProof = Proven<ExactKeys<Parameters<typeof buildStatusCommandHandler>[0], typeof STATUS_HANDLER_KEYS>>;

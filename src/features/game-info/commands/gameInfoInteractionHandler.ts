@@ -46,7 +46,6 @@ import { assemblePlayerCount, assembleReviewTrend, assembleTopActive } from "../
 import { incompleteStoresNote } from "../../discount-notifications/discountRebaseline.js";
 import { errorMessage } from "../../../shared/errors.js";
 import { mapWithConcurrency } from "../../../shared/concurrentWork.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
@@ -261,31 +260,3 @@ export default {
   selectTopActiveGames,
   buildCommandHandler: buildGameInfoCommandHandler
 };
-
-export const GAME_INFO_HANDLER_KEYS = [
-  "DEFAULT_CURRENCY",
-  "enforceCooldown",
-  "enrichDealData",
-  "fetchDeals",
-  "findSteamGame",
-  "fetchSteamCurrentPlayers",
-  "fetchSteamLatestUpdateSize",
-  "fetchSteamPriceDetails",
-  "fetchSteamReviewData",
-  "formatPrice",
-  "getDealsCacheData",
-  "getGuildSettings",
-  "logger",
-  "readPlayerCountHistory",
-  "readPlayerCountRecords",
-  "readPlayerCountSnapshots",
-  "readReviewTrendHistory",
-  "recordReviewTrendSnapshot",
-  "safeCheerioLoad",
-  "safeDefer",
-  "safeEdit",
-  "setDealsCache",
-  "startCommandLog"
-] as const;
-
-export type GameInfoKeysProof = Proven<ExactKeys<Parameters<typeof buildGameInfoCommandHandler>[0], typeof GAME_INFO_HANDLER_KEYS>>;

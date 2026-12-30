@@ -5,7 +5,6 @@ import type { BaseChatInputInteraction } from "./discordInteractionPorts.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { CommandHandler } from "./commandHandler.js";
 
-import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
 import { failureText } from "../../shared/commandReply.js";
 
@@ -63,10 +62,3 @@ function buildFallbackCommandHandler(target: RouterContext): CommandHandler<Disc
 }
 
 export default { buildCommandHandler: buildFallbackCommandHandler };
-
-export const FALLBACK_HANDLER_KEYS = [
-  "MessageFlags",
-  "logger"
-] as const;
-
-export type FallbackKeysProof = Proven<ExactKeys<Parameters<typeof buildFallbackCommandHandler>[0], typeof FALLBACK_HANDLER_KEYS>>;

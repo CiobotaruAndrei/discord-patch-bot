@@ -30,7 +30,6 @@ import {
 import { validatePermissionRequest } from "../../approval-requests/permissionRequestValidation.js";
 import { deferEphemeralResponder } from "../../command-presentation/ephemeralResponder.js";
 import { sendTextPages } from "../../../shared/textPagination.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import type { DiscordReplyPayload } from "../../command-routing/discordInteractionPorts.js";
 import { isGuildOwnerOrGlobalCode } from "../../admin-access/adminAccessResolver.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
@@ -312,10 +311,3 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
 }
 
 export default { buildCommandHandler };
-
-export const PERMISSION_REQUEST_HANDLER_KEYS = [
-  "PermissionRequestModel",
-  "getGuildSettings", "logger"
-] as const;
-
-export type PermissionRequestKeysProof = Proven<ExactKeys<Parameters<typeof buildCommandHandler>[0], typeof PERMISSION_REQUEST_HANDLER_KEYS>>;

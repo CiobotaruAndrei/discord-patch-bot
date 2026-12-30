@@ -8,7 +8,6 @@ import type {
 } from "../../command-routing/discordInteractionPorts.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type GameConfig = { key: string; name: string; aliases?: readonly string[] } & Record<string, unknown>;
@@ -64,7 +63,6 @@ function isSimpleCommand(interaction: unknown): boolean {
   return matchesGuildCommand(interaction, "ping", "games");
 }
 
-
 function buildSimpleCommandsCommandHandler(target: SimpleCommandsContext) {
   const handlers = createSimpleCommandsHandler({
     COMMAND_OUTPUT_MAX_CHARS: target.COMMAND_OUTPUT_MAX_CHARS
@@ -81,9 +79,3 @@ function buildSimpleCommandsCommandHandler(target: SimpleCommandsContext) {
 }
 
 export default { buildCommandHandler: buildSimpleCommandsCommandHandler };
-
-export const SIMPLE_HANDLER_KEYS = [
-  "COMMAND_OUTPUT_MAX_CHARS"
-] as const;
-
-export type SimpleKeysProof = Proven<ExactKeys<Parameters<typeof buildSimpleCommandsCommandHandler>[0], typeof SIMPLE_HANDLER_KEYS>>;

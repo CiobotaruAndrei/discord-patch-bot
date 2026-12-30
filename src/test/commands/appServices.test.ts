@@ -4,22 +4,12 @@ import assert from "node:assert/strict";
 import { commandRuntimeInput } from "./commandTestInput.js";
 import { assertUniqueCheckLabels } from "../../app/scheduler/cronJobRunner.js";
 import { assertDistinctServiceNames } from "../../features/command-registry/distinctServiceNames.js";
-import { createCommandHandlerDescriptors } from "../../features/command-registry/commandHandlerDescriptors.js";
 
 const { createAppServices, createServiceGroups } = await import("../../features/command-registry/appServices.js");
-
-const SUPPLIED_ONLY_BY_TESTS = ["audit-log: auditBatchIntervalMs", "audit-log: scheduleAuditBatch", "help: buildHelpEmbed"];
 
 test("un nume de serviciu dat de doua grupuri opreste pornirea in loc sa inlocuiasca tacut primul", () => {
   assert.throws(() => assertDistinctServiceNames({ preturi: { fetchDeals: 1 }, surse: { fetchDeals: 2 } }), /fetchDeals.*preturi.*surse/);
   assert.doesNotThrow(() => assertDistinctServiceNames(createServiceGroups(commandRuntimeInput)));
-});
-
-test("fiecare serviciu cerut de o comanda chiar exista la pornire", () => {
-  const supplied = new Set(Object.keys(createAppServices(commandRuntimeInput)));
-  const missing = createCommandHandlerDescriptors()
-    .flatMap(descriptor => descriptor.needs.map(String).filter(name => !supplied.has(name)).map(name => `${descriptor.id}: ${name}`));
-  assert.deepEqual(missing.sort(), SUPPLIED_ONLY_BY_TESTS, "o dependinta optionala nefurnizata compileaza, dar comanda ramane tacut fara ea");
 });
 
 test("fiecare functie de verificare periodica ajunge in ciclul cron, cu numele ei din metrici", () => {

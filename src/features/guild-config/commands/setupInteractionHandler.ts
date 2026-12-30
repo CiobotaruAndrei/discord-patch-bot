@@ -4,7 +4,6 @@ import type { GameConfig } from "../../../config/configTypes.js";
 import type { InteractionMessage, MessageComponentInteraction } from "../../command-presentation/paginationTypes.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import type { DiscordChannel, SubscriptionContext, SubscriptionInteraction, SubscriptionInteractionDeps } from "../../subscriptions/commands/subscriptionCommandContracts.js";
-import type { ExactKeys, Proven } from "../../../shared/dependencyKeyContract.js";
 import { INTERACTION_EDIT_WINDOW_MS } from "../../command-presentation/paginationControls.js";
 import { buildSetupComponents, buildSetupEmbeds, SETUP_MODULES, setupControlId, type SetupModule, type SetupModuleKey, type SetupSelection } from "./setupPanel.js";
 import { saveNotificationRole } from "../guildConfigRepository.js";
@@ -12,7 +11,7 @@ import { errorDetail, errorMessage } from "../../../shared/errors.js";
 import { fieldAt } from "../../../shared/discordGuildReading.js";
 import { callMethod } from "../../../shared/objectMethods.js";
 import { isRecord } from "../../../shared/unknownValues.js";
-import { createSubscriptionFamilies, SUBSCRIPTION_HANDLER_KEYS } from "../../subscriptions/commands/subscriptionNotificationHandlers.js";
+import { createSubscriptionFamilies } from "../../subscriptions/commands/subscriptionNotificationHandlers.js";
 import { rolePingProblem } from "../../subscriptions/commands/rolePingHandlers.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { failureText, refusal, success, isRefusal } from "../../../shared/commandReply.js";
@@ -156,7 +155,3 @@ function buildSetupCommandHandler(target: SetupContext) {
 }
 
 export default { buildCommandHandler: buildSetupCommandHandler };
-
-export const SETUP_HANDLER_KEYS = [...SUBSCRIPTION_HANDLER_KEYS, "COLLECTOR_TIMEOUT_MS", "MessageFlags"] as const;
-
-export type SetupKeysProof = Proven<ExactKeys<SetupContext, typeof SETUP_HANDLER_KEYS>>;

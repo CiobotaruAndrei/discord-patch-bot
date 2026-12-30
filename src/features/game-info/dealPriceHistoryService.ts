@@ -2,7 +2,6 @@ import { dateNow, timeNow } from "../../shared/clock.js";
 import { parseNumericPrice } from "../../shared/priceParsing.js";
 import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
-import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 interface DailyPriceDoc {
   price?: unknown;
@@ -53,7 +52,6 @@ function medianOf(sorted: readonly number[]): number {
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle];
 }
-
 
 function numericPrice(value: PriceValue | undefined): number | null {
   const parsed = parseNumericPrice(value);
@@ -154,8 +152,3 @@ export function createDealPriceHistoryService(deps: DealPriceHistoryDeps) {
 
   return { recordDealPriceSnapshots, readDealPriceHistory };
 }
-export const DEAL_PRICE_HISTORY_KEYS = [
-  "DealPriceSnapshotModel"
-] as const;
-
-export type DealPriceHistoryKeysProof = Proven<ExactKeys<Parameters<typeof createDealPriceHistoryService>[0], typeof DEAL_PRICE_HISTORY_KEYS>>;

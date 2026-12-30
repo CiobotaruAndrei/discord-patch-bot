@@ -21,7 +21,6 @@ import {
 
 import { incompleteStoresNote } from "../../discount-notifications/discountRebaseline.js";
 import { errorMessage } from "../../../shared/errors.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
@@ -120,21 +119,3 @@ export default {
   createPriceCheckInteractionHandler,
   buildCommandHandler: buildPriceCheckCommandHandler
 };
-
-export const PRICE_CHECK_HANDLER_KEYS = [
-  "DEFAULT_CURRENCY",
-  "MessageFlags",
-  "enforceCooldown",
-  "fetchDeals",
-  "findSteamGame",
-  "fetchSteamPriceDetails",
-  "formatPrice",
-  "getDealsCacheData",
-  "getGuildSettings",
-  "safeDefer",
-  "safeEdit",
-  "setDealsCache",
-  "startCommandLog"
-] as const;
-
-export type PriceCheckKeysProof = Proven<ExactKeys<Parameters<typeof buildPriceCheckCommandHandler>[0], typeof PRICE_CHECK_HANDLER_KEYS>>;

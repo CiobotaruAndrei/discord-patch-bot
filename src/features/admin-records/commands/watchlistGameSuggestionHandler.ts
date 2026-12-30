@@ -22,7 +22,6 @@ import { requireGuildAdminAudited } from "../../admin-access/runtimeAdminAudit.j
 import { inlineCode, formatUserReference, NO_MENTIONS } from "../../../shared/discordText.js";
 
 import defaultRequireGuildAdminModule from "../../admin-access/adminPermissionGuard.js";
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { notice, refusal, success } from "../../../shared/commandReply.js";
@@ -147,17 +146,3 @@ export default {
   createWatchlistGameSuggestionHandler,
   buildCommandHandler: buildWatchlistGameSuggestionCommandHandler
 };
-
-export const WATCHLIST_SUGGESTION_HANDLER_KEYS = [
-  "GuildAuditLogModel",
-  "GuildModel",
-  "MessageFlags",
-  "enforceCooldown",
-  "getGuildSettings",
-  "logger",
-  "requireGuildAdmin",
-  "safeDefer",
-  "safeEdit"
-] as const;
-
-export type WatchlistSuggestionKeysProof = Proven<ExactKeys<Parameters<typeof buildWatchlistGameSuggestionCommandHandler>[0], typeof WATCHLIST_SUGGESTION_HANDLER_KEYS>>;

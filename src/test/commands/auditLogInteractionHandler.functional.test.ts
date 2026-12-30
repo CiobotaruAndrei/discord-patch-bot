@@ -216,13 +216,12 @@ function makeAutomaticDeliveryHarness(count: number, failFollowUp = false, kind:
     GuildAuditLogModel: model,
     safeDefer: async () => undefined,
     safeEdit: async (_interaction, payload) => { payloads.push(recordOf(payload)); return payload; },
-    scheduleAuditBatch: (task, delayMs) => {
-      const item = { task, delayMs, cancelled: false };
-      scheduled.push(item);
-      return { cancel: () => { item.cancelled = true; } };
-    },
     logger: (_level, _context, message) => { logs.push(message); },
     MessageFlags: { Ephemeral: 64 }
+  }, (task, delayMs) => {
+    const item = { task, delayMs, cancelled: false };
+    scheduled.push(item);
+    return { cancel: () => { item.cancelled = true; } };
   });
   async function runScheduled(): Promise<void> {
     while (scheduled.length > 0) {

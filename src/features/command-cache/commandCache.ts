@@ -11,7 +11,6 @@ import {
 } from "./channelPermissionChecks.js";
 import { buildActivationId } from "../../shared/activationId.js";
 import type { PermissionsBitFieldLike } from "./channelPermissionChecks.js";
-import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 interface CommandCacheDeps {
   crypto: {
@@ -70,13 +69,3 @@ const commandCacheModule = {
 };
 
 export default commandCacheModule;
-
-export const COMMAND_CACHE_KEYS = [
-  "crypto",
-  "PermissionsBitField",
-  "logger",
-  "DEFAULT_CURRENCY",
-  "env"
-] as const;
-
-export type CommandCacheKeysProof = Proven<ExactKeys<Parameters<typeof createCommandCache>[0], typeof COMMAND_CACHE_KEYS>>;

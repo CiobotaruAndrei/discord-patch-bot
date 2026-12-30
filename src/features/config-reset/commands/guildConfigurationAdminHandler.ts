@@ -24,7 +24,6 @@ import type { OperationJournalModelLike } from "../../../shared/operationJournal
 import type { TransactionRunner } from "../../../shared/transactionPort.js";
 import { createOperationJournalRuntime, journalResourceVersion, OPERATION_PAYLOAD_SCHEMA_VERSION, RESET_CONFIG_KIND } from "../../operation-journal/operationJournalRuntime.js";
 
-import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { refusal, success } from "../../../shared/commandReply.js";
@@ -151,22 +150,3 @@ export default {
   createGuildConfigurationAdminHandler,
   buildCommandHandler: buildGuildConfigurationAdminCommandHandler
 };
-
-export const CONFIGURATION_ADMIN_HANDLER_KEYS = [
-  "AdRequestModel",
-  "DEFAULT_CURRENCY",
-  "GuildAuditLogModel",
-  "GuildDeadLetterModel",
-  "GuildModel",
-  "GuildYoutubeErrorModel",
-  "OperationJournalModel",
-  "PermissionRequestModel",
-  "PlayerCountWatchModel",
-  "checkChannelPermissions",
-  "logger",
-  "safeDefer",
-  "safeEdit",
-  "transactionRunner"
-] as const;
-
-export type ConfigurationAdminKeysProof = Proven<ExactKeys<Parameters<typeof buildGuildConfigurationAdminCommandHandler>[0], typeof CONFIGURATION_ADMIN_HANDLER_KEYS>>;
