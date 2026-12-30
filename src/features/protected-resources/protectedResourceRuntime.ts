@@ -14,6 +14,7 @@ import type { ApprovedChange } from "../moderation-guard/permissionRequestReposi
 import { createProtectedResourceRepository } from "./protectedResourceRepository.js";
 import { acceptActions, diffSnapshot, withUntrackedFields } from "../resource-state/resourceState.js";
 import { withPermissionChange } from "../resource-state/permissionChange.js";
+import { withRefusedUndone } from "./refusedChangeReversal.js";
 import { ROLE_OVERWRITE, withRaidLockdown } from "./raidLockdownView.js";
 import { renderIncident } from "./protectedResourceSanction.js";
 import { refillRecreatedCategory, type CategoryRefill } from "../resource-state/recreatedCategory.js";
@@ -415,7 +416,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     if ("outcome" in decision) {
       if (guild.reviewsMissedChange && decision.byBot) return { kind: "own-change" };
       await rememberApproved(guild, record, decision.outcome, actions, before, live);
-      const accepted = guild.reviewsMissedChange && before
+      const accepted = before
         ? withStepAccepted(record.snapshot, before, live, actions)
         : decision.outcome.kind === "allowed-approval" ? acceptActions(record.snapshot, live, actions) : live;
       await repository.changeSnapshot(guild.id, resourceId, record.snapshot, accepted, new Date(now())).catch(failures.instead("repository.changeSnapshot", false, guild.id));
@@ -436,10 +437,11 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     }
 
     const report = await sanction(guild, decision, record, actions);
-    const target = guild.reviewsMissedChange && before ? before : record.snapshot;
-    const restored = record.type === "role"
-      ? await guild.restoreRole(resourceId, target).catch(failures.instead("guild.restoreRole", false, guild.id))
-      : await guild.restoreChannel(resourceId, target).catch(failures.instead("guild.restoreChannel", false, guild.id));
+    const current = guild.liveState?.(resourceId) ?? live;
+    const target = guild.reviewsMissedChange && before ? before : withRefusedUndone(record.snapshot, live, current, actions);
+    const restored = diffSnapshot(target, current).length === 0 || await (record.type === "role"
+      ? guild.restoreRole(resourceId, target).catch(failures.instead("guild.restoreRole", false, guild.id))
+      : guild.restoreChannel(resourceId, target).catch(failures.instead("guild.restoreChannel", false, guild.id)));
     if (restored) await repository.markRestored(guild.id, resourceId, new Date(now())).catch(failures.instead("repository.markRestored", false, guild.id));
 
     await report(restored, null);
