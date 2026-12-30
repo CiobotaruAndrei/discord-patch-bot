@@ -1,3 +1,4 @@
+import { noPersonalAlerts } from "../personalAlertRecipientStub.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -10,13 +11,13 @@ const updateJob = { guildId: "g1", channelId: "c1", kind: "update" as const, pay
 const futureReleaseJob = { guildId: "g1", channelId: "c1", kind: "future-release" as const, payload: {} };
 
 test("createIsStillSubscribed: o eroare Mongo la countDocuments se PROPAGA (fail-closed), nu mai e inghitita ca true (R21 #1)", async () => {
-  const predicate = createIsStillSubscribed({ countDocuments: () => Promise.reject(new Error("mongo down")) });
+  const predicate = createIsStillSubscribed({ countDocuments: () => Promise.reject(new Error("mongo down")) }, noPersonalAlerts);
   await assert.rejects(() => predicate(youtubeJob), /mongo down/, "predicate-ul lasa eroarea sa ajunga la drainOutbox (care amana livrarea), in loc sa returneze true si sa livreze orbeste");
 });
 
 test("createIsStillSubscribed: count > 0 -> abonat, count 0 -> nu (verificare reala, nu mascata)", async () => {
-  const yes = createIsStillSubscribed({ countDocuments: () => Promise.resolve(1) });
-  const no = createIsStillSubscribed({ countDocuments: () => Promise.resolve(0) });
+  const yes = createIsStillSubscribed({ countDocuments: () => Promise.resolve(1) }, noPersonalAlerts);
+  const no = createIsStillSubscribed({ countDocuments: () => Promise.resolve(0) }, noPersonalAlerts);
   assert.equal(await yes(youtubeJob), true);
   assert.equal(await no(youtubeJob), false);
 });

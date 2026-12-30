@@ -56,8 +56,6 @@ export interface DiscountNotificationServiceDeps {
   setSeenHashVersion: (guildId: string, field: SeenHashVersionField, version: number) => Promise<WriteCounts>;
   disableDiscountsForChannelError: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
   reportRollbackFailure?: ReportRollbackFailure;
-
-  isPermanentDiscordError: (err: unknown) => boolean;
   transientErrorMessage: (err: unknown) => string;
 
   normalizePendingDiscountArray: (arr: unknown) => PendingDiscount[];
@@ -75,8 +73,6 @@ export interface DiscountNotificationServiceDeps {
   enrichDealData: (deal: DealInfo, currency: string) => Promise<DealInfo>;
   readDealPriceHistory: (deal: DealInfo, fallbackCurrency: string, since: Date) => Promise<DealPricePoint[]>;
   buildDealEmbed: (deal: DealInfo, mode: NotificationMode, currency: string) => NotificationEmbed;
-
-  sleepIfPositive: (ms: number) => Promise<void>;
   processGuildPriceAlerts: ReturnType<typeof import("../price-alerts/priceAlertService.js").createPriceAlertService>["processGuildPriceAlerts"];
 
   DEFAULT_CURRENCY: string;
@@ -85,7 +81,6 @@ export interface DiscountNotificationServiceDeps {
   PENDING_DISCOUNT_GRACE_CYCLES: number;
   PENDING_DISCOUNTS_LIMIT: number;
   MAX_DEALS_PER_CYCLE: number;
-  DISCORD_SEND_DELAY_MS: number;
   GUILD_PROCESS_CONCURRENCY: number;
 }
 
@@ -108,20 +103,19 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
   const {
     GuildModel, GuildDeadLetterModel, logger, runConcurrent, resolveOutboundChannel,
     claimSeenDiscount, rollbackSeenDiscount, loadSeenDiscountHashes, seedSeenDiscounts, setSeenHashVersion, disableDiscountsForChannelError, reportRollbackFailure,
-    isPermanentDiscordError, transientErrorMessage,
+    transientErrorMessage,
     normalizePendingDiscountArray, decodePendingDiscountSnapshot,
     normalizeCurrencyKey, dealPassesFilters, dealHash,
     fetchDeals, fetchSteamAppPrices, getDealsCacheData, setDealsCache, persistFetchSnapshot, loadFetchSnapshot, enrichDealData, readDealPriceHistory, buildDealEmbed,
-    sleepIfPositive, processGuildPriceAlerts,
+    processGuildPriceAlerts,
     DEFAULT_CURRENCY, PENDING_DISCOUNT_MAX_ATTEMPTS, PENDING_DISCOUNT_GRACE_CYCLES,
-    PENDING_DISCOUNTS_LIMIT, MAX_DEALS_PER_CYCLE, DISCORD_SEND_DELAY_MS,
+    PENDING_DISCOUNTS_LIMIT, MAX_DEALS_PER_CYCLE,
     GUILD_PROCESS_CONCURRENCY
   } = deps;
 
   const cycleEnvironment: NotificationCycleEnvironment = {
-    logger, isPermanentDiscordError, transientErrorMessage, sleepIfPositive, reportRollbackFailure,
-    maxEmbedsPerMessage: DISCORD_ACTION_ROWS_PER_MESSAGE,
-    sendDelayMs: DISCORD_SEND_DELAY_MS
+    logger, transientErrorMessage, reportRollbackFailure,
+    maxEmbedsPerMessage: DISCORD_ACTION_ROWS_PER_MESSAGE
   };
 
   const dealsHashIndexCache = new WeakMap<DealInfo[], ReturnType<typeof buildDealsHashIndex>>();
@@ -226,7 +220,6 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
       },
       buildComponents: items => dealActionRows(items.flatMap(item => item.snapshot ?? []), currency),
       releaseClaim: item => rollbackSeenDiscount(String(guild._id), item.hash),
-      disableChannel: reason => disableDiscountsForChannelError(String(guild._id), channel.id, reason),
       onClaimFailure: (item, err) => { retryOrDeadLetter(item, err, claimRetries); },
       onSendFailure: (failed, err) => {
         for (const item of failed) retryOrDeadLetter(item, err, sendRetries);

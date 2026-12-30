@@ -220,7 +220,6 @@
   "Niciun patch note Steam in ultimele {0} stiri pentru {1}.": "No Steam patch note in the last {0} news items for {1}.",
   "Niciun set de reguli YARA configurat (YARA_RULES_PATH); scanarea pe reguli este inactiva": "No YARA rule set configured (YARA_RULES_PATH); rule-based scanning is inactive",
   "Notificarea milestone a esuat pentru guild {0}": "The milestone notification failed for guild {0}",
-  "Notificarile {0} sunt oprite pentru guild {1} - cod permanent de la Discord": "The {0} notifications are off for guild {1} - permanent code from Discord",
   "Nu am URL-uri de listing valide pentru {0} (verifica config.json).": "No valid listing URLs for {0} (check config.json).",
   "Nu am găsit ancore valide.": "No valid anchors found.",
   "Nu am găsit postări valide": "No valid posts found",
@@ -531,8 +530,6 @@
   "Eroare catalog GOG": "GOG catalog error",
   "Niciun produs GOG nu mai are forma asteptata": "No GOG product has the expected shape anymore",
   "Nu am putut numara un eveniment pentru raportul saptamanal": "Could not count an event for the weekly report",
-  "O alerta personala trimisa nu a putut fi incheiata; se incheie la ciclul urmator, fara alt mesaj": "A sent personal alert could not be closed; it will be closed on the next cycle, without another message",
-  "O alerta personala de pret nu a putut fi trimisa; se reincearca la ciclul urmator": "A personal price alert could not be sent; it is retried on the next cycle",
   "Preturile din {0} nu au putut fi citite; alertele personale se verifica din nou la ciclul urmator": "Prices from {0} could not be read; personal alerts are checked again on the next cycle",
   "Raportul saptamanal nu a putut fi trimis; reincerc la urmatoarea verificare": "The weekly report could not be sent; retrying at the next check",
   "Raspuns GOG catalog invalid": "Invalid GOG catalog response",
@@ -547,5 +544,8 @@
   "Utilizatorul nu a putut fi anuntat ca o comanda a esuat": "The user could not be told that a command failed",
   "Comanda /{0} a venit fara optiunea obligatorie {1}": "The /{0} command arrived without the required option {1}",
   "O schimbare permisa nu a putut fi retinuta; un raid ar putea-o anula la refacere": "A permitted change could not be remembered; a raid recovery might undo it",
-  "Referintele resursei protejate {0} s-au schimbat prea des ca sa fie mutate.": "The references of protected resource {0} changed too often to be moved."
+  "Referintele resursei protejate {0} s-au schimbat prea des ca sa fie mutate.": "The references of protected resource {0} changed too often to be moved.",
+  "O alerta personala de pret nu a putut fi pusa in coada; se reincearca la ciclul urmator": "A personal price alert could not be queued; it is retried on the next cycle",
+  "O alerta personala nu a putut fi livrata ({0})": "A personal alert could not be delivered ({0})",
+  "Urmarile livrarii jobului {0} nu au putut fi salvate; jobul ramane in coada pana reusesc, fara alt mesaj": "The follow-up of delivered job {0} could not be saved; the job stays queued until it succeeds, without another message"
 }

@@ -1,3 +1,4 @@
+import { noPersonalAlerts } from "../personalAlertRecipientStub.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -82,7 +83,7 @@ test("real Mongo: outbox-ul vede abonarea YouTube si joburile nu mai sunt arunca
   const guildModel = routeGuildSliceWrites(
     Object.assign(GuildModel, { findOne: GuildModel.findOne.bind(GuildModel) }),
     [{ domain: "youtube", fields: YOUTUBE_FIELDS, model: GuildYoutubeStateModel }], {});
-  const isStillSubscribed = notifications.createIsStillSubscribed(guildModel);
+  const isStillSubscribed = notifications.createIsStillSubscribed(guildModel, noPersonalAlerts);
   const job = { guildId, channelId: "c1", kind: "youtube" as const, payload: {} };
   try {
     await guildModel.updateOne(

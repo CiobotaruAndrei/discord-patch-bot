@@ -14,7 +14,6 @@ import { tr, translated } from "../../../shared/language/botLanguage.js";
 import { refusal, success } from "../../../shared/commandReply.js";
 
 type YouTubeContext = YouTubeInteractionDeps & {
-  env?: { NOTIFICATION_OUTBOX_ENABLED?: boolean };
 };
 
 function createYouTubeInteractionHandler(deps: YouTubeInteractionDeps) {
@@ -78,7 +77,7 @@ export const YOUTUBE_HANDLER_KEYS = [
   "logger",
   "checkChannelPermissions",
   "clearYouTubeErrors",
-  "env",
+ 
   "fetchYouTubeFeed",
   "getGuildSettings",
   "removeSeenChannel",

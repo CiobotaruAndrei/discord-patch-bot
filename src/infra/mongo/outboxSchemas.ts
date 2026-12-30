@@ -1,6 +1,6 @@
 import type * as Mongoose from "mongoose";
 import type { MongoModelEnv } from "./mongoModelEnv.js";
-import { NOTIFICATION_KINDS } from "../../shared/notificationKinds.js";
+import { OUTBOX_KINDS } from "../../shared/notificationKinds.js";
 
 interface OutboxSchemasDeps {
   mongoose: typeof Mongoose;
@@ -12,7 +12,7 @@ export function buildOutboxSchemas({ mongoose, ONE_DAY_MS, env }: OutboxSchemasD
   const notificationOutboxSchema = new mongoose.Schema({
     guildId: { type: String, required: true },
     channelId: { type: String, required: true },
-    kind: { type: String, enum: [...NOTIFICATION_KINDS], required: true },
+    kind: { type: String, enum: [...OUTBOX_KINDS], required: true },
     payload: { type: mongoose.Schema.Types.Mixed, required: true },
     attempts: { type: Number, default: 0 },
     deliveries: { type: Number, default: 0 },
@@ -21,6 +21,7 @@ export function buildOutboxSchemas({ mongoose, ONE_DAY_MS, env }: OutboxSchemasD
     lockedBy: { type: String, default: null },
     leaseVersion: { type: Number, default: 0 },
     dedupeKey: { type: String },
+    itemKey: { type: String },
     manual: { type: Boolean, default: false },
     deliveryAcceptedAt: { type: Date, default: null },
     status: { type: String, enum: ["queued", "leased", "delivered-pending", "delivered", "dead-lettered", "dropped"], default: "queued" },

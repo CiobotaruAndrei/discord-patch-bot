@@ -75,7 +75,7 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
     errorMessage, errorDetail,
     startHousekeeping: housekeeping.start,
     scheduleNextCron: schedulers?.cronController.scheduleNextCron,
-    startOutboxWorker: schedulers?.outboxEnabled === true ? schedulers.outboxWorker.start : undefined,
+    startOutboxWorker: schedulers?.outboxWorker.start,
     role: composition.role,
     moderationLifecycleRuntime,
     eventModules: gateway.eventModules

@@ -57,8 +57,6 @@ export interface UpdateNotificationServiceDeps {
   setSeenHashVersion: (guildId: string, field: SeenHashVersionField, version: number) => Promise<WriteCounts>;
   disableUpdatesForChannelError: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
   reportRollbackFailure?: ReportRollbackFailure;
-
-  isPermanentDiscordError: (err: unknown) => boolean;
   transientErrorMessage: (err: unknown) => string;
 
   normalizePendingUpdateArray: (arr: unknown) => PendingUpdate[];
@@ -73,13 +71,10 @@ export interface UpdateNotificationServiceDeps {
   loadFetchSnapshot?: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
   buildUpdateEmbed: (gameName: string, latest: EmbeddableUpdate, mode: NotificationMode) => NotificationEmbed;
 
-  sleepIfPositive: (ms: number) => Promise<void>;
-
   PENDING_UPDATE_MAX_AGE_MS: number;
   PENDING_UPDATE_MAX_ATTEMPTS: number;
   PENDING_UPDATES_PER_GAME_LIMIT: number;
   MAX_UPDATES_PER_CYCLE: number;
-  DISCORD_SEND_DELAY_MS: number;
   GUILD_PROCESS_CONCURRENCY: number;
 }
 
@@ -93,18 +88,17 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
   const {
     GuildModel, GuildDeadLetterModel, logger, runConcurrent, resolveOutboundChannel,
     claimSeenUpdate, rollbackSeenUpdate, seedSeenUpdates, loadSeenUpdates, setSeenHashVersion, disableUpdatesForChannelError, reportRollbackFailure,
-    isPermanentDiscordError, transientErrorMessage,
+    transientErrorMessage,
     normalizePendingUpdateArray, toEntries, rotateAfter, mapToObject,
-    getLatestForAllGames, decodeUpdateFetchSnapshot, setUpdatesCache, persistFetchSnapshot, loadFetchSnapshot, buildUpdateEmbed, sleepIfPositive,
+    getLatestForAllGames, decodeUpdateFetchSnapshot, setUpdatesCache, persistFetchSnapshot, loadFetchSnapshot, buildUpdateEmbed,
     PENDING_UPDATE_MAX_AGE_MS, PENDING_UPDATE_MAX_ATTEMPTS,
     PENDING_UPDATES_PER_GAME_LIMIT, MAX_UPDATES_PER_CYCLE,
-    DISCORD_SEND_DELAY_MS, GUILD_PROCESS_CONCURRENCY
+    GUILD_PROCESS_CONCURRENCY
   } = deps;
 
   const cycleEnvironment: NotificationCycleEnvironment = {
-    logger, isPermanentDiscordError, transientErrorMessage, sleepIfPositive, reportRollbackFailure,
-    maxEmbedsPerMessage: DISCORD_EMBEDS_PER_MESSAGE,
-    sendDelayMs: DISCORD_SEND_DELAY_MS
+    logger, transientErrorMessage, reportRollbackFailure,
+    maxEmbedsPerMessage: DISCORD_EMBEDS_PER_MESSAGE
   };
 
   async function processGuildUpdates(
@@ -203,8 +197,6 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
         return buildUpdateEmbed(game.name, selection.item, notificationMode);
       },
       releaseClaim: selection => rollbackSeenUpdate(String(guild._id), selection.gameKey, selection.item.id, selection.item.aliasIds),
-      disableChannel: reason => disableUpdatesForChannelError(String(guild._id), channel.id, reason),
-      claimFailureIsPermanent: () => false,
       onClaimFailure: (selection, err) => {
         requeueOrDeadLetter(selection, err);
         logger("WARN", CRON_CONTEXT, `buildUpdateEmbed a esuat pentru ${selection.gameKey}/${selection.item.id}; claim-ul a fost dat inapoi`, transientErrorMessage(err));

@@ -243,7 +243,7 @@ Gardat de `registryClosedContracts.test.ts` (fara `Record<string, unknown>` pe `
 fara `CommandInstallerTarget` / `isCommandModuleInstaller` / `installers` in `commandRegistry`).
 
 **Consistenta env in stratul progresiv (follow-up).** Boot-ul scheduler-ului si `notifications/index.ts`
-citesc deja toata configuratia outbox (`NOTIFICATION_OUTBOX_ENABLED` + `DRAIN_LIMIT` / `MAX_AGE_MS` /
+citesc deja toata configuratia outbox (`DRAIN_LIMIT` / `MAX_AGE_MS` /
 `RECOVERY_VERIFY` / `RECOVERY_STRICT` / `RECOVERY_HISTORY_LIMIT`) din env-ul centralizat (`RuntimeEnv`,
 parsat o singura data in `shared/env.ts` cu `parseEnvNumber`/`parseBooleanEnv`): `createNotificationRuntime`
 le ia din `deps.env`, deci sunt injectabile in teste, fara citiri `process.env` la nivel de modul. La fel,
@@ -251,7 +251,7 @@ boot-ul citeste acum `MIGRATIONS_CONTINUE_ON_ERROR` (din `appRuntime`), iar `cli
 `ALLOW_DEFAULT_PROXIES`, ambele din `RuntimeEnv` injectat in loc de `process.env` direct.
 **Citirile ramase** sunt: (1) ~~`outboxAdminHandler.ts`~~ **REZOLVAT (review manual R11 #3)**: handler-ul
 foloseste deja acelasi parser ca `RuntimeEnv`, deci parsarea era consistenta; problema ramasa era doar
-**sursa** (`process.env` in loc de `env` tipat injectat). Acum citeste `NOTIFICATION_OUTBOX_ENABLED` /
+**sursa** (`process.env` in loc de `env` tipat injectat). Acum citeste
 `NOTIFICATION_OUTBOX_RECOVERY_VERIFY` / `NOTIFICATION_OUTBOX_RECOVERY_STRICT` din `target.env` (tipat
 `RuntimeEnv` pe `OutboxAdminContext`). `env` era deja prezent in contextul command-runtime prin
 `MongoContextExports` (parte din `CommandRuntimeContext`), deci a fost suficient sa-l tipam pe contractul

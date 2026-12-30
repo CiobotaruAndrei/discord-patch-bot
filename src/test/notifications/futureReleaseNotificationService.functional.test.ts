@@ -9,7 +9,7 @@ const NOW = new Date("2026-07-18T00:00:00.000Z");
 
 function harness(entry: FutureReleaseGameEntry, initializing = false, stillDeliverable: () => boolean = () => true, failedWrites = 0) {
   let failuresLeft = failedWrites;
-  const sends: Array<{ payload: Record<string, unknown>; context: string }> = [];
+  const sends: Array<{ payload: Record<string, unknown>; context: string; itemKey?: string }> = [];
   const checks: Array<Record<string, unknown>> = [];
   const writes: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> | Array<Record<string, unknown>> }> = [];
   const guild = {
@@ -39,8 +39,8 @@ function harness(entry: FutureReleaseGameEntry, initializing = false, stillDeliv
       abort: false,
       channel: {
         id: "channel-1",
-        send: async (payload: Record<string, unknown>) => {
-          sends.push({ payload, context });
+        send: async (payload: Record<string, unknown>, meta?: { itemKey?: string }) => {
+          sends.push({ payload, context, itemKey: meta?.itemKey });
         }
       }
     }),
@@ -178,4 +178,18 @@ test("o cadere scurta a bazei de date dupa trimitere nu lasa alerta de lansare n
   await service.checkForFutureReleases({ user: { id: "bot" }, channels: { fetch: async () => null } });
   assert.ok(sends.length > 0);
   assert.equal(writes.length, 1);
+});
+
+test("alerta de lansare nesalvata se cere din nou cu aceeasi cheie, iar una noua dupa salvare are alta cheie", async () => {
+  const keysFor = async (entry: Partial<FutureReleaseGameEntry>, failedWrites = 0): Promise<Array<string | undefined>> => {
+    const { service, sends } = harness({ ...READY_ENTRY, baselineDone: true, ...entry }, false, () => true, failedWrites);
+    const client = { user: { id: "bot" }, channels: { fetch: async () => null } };
+    await service.checkForFutureReleases(client);
+    await service.checkForFutureReleases(client);
+    return sends.map(sent => sent.itemKey);
+  };
+  const [first, second, ...again] = await keysFor({ stateRevision: 3 }, 2);
+  assert.ok(first && second && first !== second);
+  assert.deepEqual(again, [first, second], "coada recunoaste mesajul deja pus sau trimis");
+  assert.notEqual((await keysFor({ stateRevision: 4 }))[0], first);
 });

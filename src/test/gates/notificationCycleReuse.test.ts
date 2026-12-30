@@ -131,5 +131,4 @@ test("nucleul acopera claim, trimitere, eliberare si persistare", () => {
 
   const claimLoop = callsWithin(claimStep, "claimIntoBatch").map(call => call.callee);
   assert.ok(claimLoop.includes("options.rollback"), "revendicarea esuata dupa succes se da inapoi");
-  assert.ok(claimLoop.includes("options.onPermanentError"), "eroarea permanenta opreste bucla");
 });

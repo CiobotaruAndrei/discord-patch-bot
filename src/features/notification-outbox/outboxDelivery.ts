@@ -2,21 +2,29 @@
 
 import { asyncMethodOf, itemsIn } from "../../shared/objectMethods.js";
 import { recordOf } from "../../shared/unknownValues.js";
-interface OutboxDeliveryJob {
-  channelId: string;
-  payload: unknown;
-  dedupeKey?: string;
-  deliveries?: number;
-}
-
+import { PERSONAL_ALERT_KIND } from "../../shared/notificationKinds.js";
+import { errorCode, isMemberMissingError } from "../../shared/errors.js";
+import type { DeliverResult, OutboxJob } from "../notification-delivery/outboxTypes.js";
 import type { OutboxDiscordClient } from "../notification-delivery/outboundChannel.js";
 import { sendTargetOf } from "../notification-delivery/outboundChannel.js";
 
 export type OutboxDeliveryClient = OutboxDiscordClient;
 
-type OutboxDeliveryResult =
-  | { ok: true; recoveryFetched?: boolean; recoveryDuplicate?: boolean; recoveryFailed?: boolean; recoveryMarkerMissing?: boolean }
-  | { ok: false; permanent: boolean; recoveryFailed?: boolean };
+type OutboxDeliveryJob = Pick<OutboxJob, "kind" | "channelId" | "payload" | "dedupeKey" | "itemKey" | "deliveries">;
+
+export interface PersonalAlertRecipient {
+  isWaiting(userId: string, itemKey: string): Promise<boolean>;
+  finish(userId: string, itemKey: string): Promise<void>;
+  pause(userId: string): Promise<void>;
+}
+
+const UNREACHABLE_USER_CODES: ReadonlySet<number> = new Set([50007, 50278]);
+const TEMPORARY_REFUSALS: ReadonlySet<number> = new Set([401, 408, 429]);
+
+function refusedByDiscord(error: unknown): boolean {
+  const status = Number(recordOf(error).status);
+  return status >= 400 && status < 500 && !TEMPORARY_REFUSALS.has(status);
+}
 
 interface OutboxDeliveryDeps {
   canSendEmbeds: (channel: unknown, botId: string) => boolean;
@@ -25,6 +33,7 @@ interface OutboxDeliveryDeps {
   applyDedupeMarker: (payload: unknown, dedupeKey: string | undefined) => unknown;
   messageHasDedupeMarker: (message: unknown, marker: string) => boolean;
   outboxDedupeMarker: (dedupeKey: string) => string;
+  personalAlerts: Pick<PersonalAlertRecipient, "finish" | "pause">;
   recoveryVerify: boolean;
   recoveryStrict?: boolean;
   historyLimit?: number;
@@ -36,7 +45,7 @@ export function createOutboxDelivery(deps: OutboxDeliveryDeps) {
   const {
     canSendEmbeds, isPermanentDiscordError, acquireSendSlot,
     applyDedupeMarker, messageHasDedupeMarker, outboxDedupeMarker,
-    recoveryVerify, recoveryStrict, historyLimit
+    personalAlerts, recoveryVerify, recoveryStrict, historyLimit
   } = deps;
   const limit = historyLimit ?? DEFAULT_HISTORY_LIMIT;
   const strict = recoveryStrict === true;
@@ -53,7 +62,27 @@ export function createOutboxDelivery(deps: OutboxDeliveryDeps) {
     }
   }
 
-  async function deliver(client: OutboxDeliveryClient, job: OutboxDeliveryJob): Promise<OutboxDeliveryResult> {
+  async function deliverPrivately(client: OutboxDeliveryClient, job: OutboxDeliveryJob): Promise<DeliverResult> {
+    if (!client.users) return { ok: false, permanent: false };
+    try {
+      await acquireSendSlot();
+      await client.users.send(job.channelId, recordOf(job.payload));
+      return { ok: true };
+    } catch (error: unknown) {
+      if (UNREACHABLE_USER_CODES.has(Number(errorCode(error)))) {
+        await personalAlerts.pause(job.channelId);
+        return { ok: false, permanent: true };
+      }
+      if (isMemberMissingError(error)) {
+        await personalAlerts.finish(job.channelId, job.itemKey ?? "");
+        return { ok: false, permanent: true };
+      }
+      return { ok: false, permanent: false, rejected: refusedByDiscord(error) };
+    }
+  }
+
+  async function deliver(client: OutboxDeliveryClient, job: OutboxDeliveryJob): Promise<DeliverResult> {
+    if (job.kind === PERSONAL_ALERT_KIND) return deliverPrivately(client, job);
     try {
       const botId = client.user?.id;
       if (!botId) return { ok: false, permanent: false };
@@ -77,7 +106,7 @@ export function createOutboxDelivery(deps: OutboxDeliveryDeps) {
       await channel.send(payload);
       return { ok: true };
     } catch (err) {
-      return { ok: false, permanent: isPermanentDiscordError(err) };
+      return { ok: false, permanent: isPermanentDiscordError(err), rejected: refusedByDiscord(err) };
     }
   }
 

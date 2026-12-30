@@ -1,7 +1,7 @@
 import type { OutboundChannelResolver } from "../notification-outbox/outboxRuntimeFactory.js";
 import type { SeenServices } from "../seen-items/seenRuntimeFactory.js";
 import { createReportRollbackFailure, type RollbackReportDeps } from "../dead-letters/rollbackDeadLetters.js";
-import { isPermanentDiscordError, transientErrorMessage } from "../notification-delivery/outboundChannel.js";
+import { transientErrorMessage } from "../notification-delivery/outboundChannel.js";
 import { stopModuleAfterChannelLoss } from "../notification-delivery/channelLoss.js";
 import { DAILY_DIGEST_CHANNEL_LOSS } from "./dailyDigestChannelLoss.js";
 import { createDailyDigestService, type DailyDigestServiceDeps } from "./dailyDigestService.js";
@@ -14,7 +14,6 @@ type GeneratedDeps =
   | "rollbackSeenDiscount"
   | "disableDigestForChannelError"
   | "reportRollbackFailure"
-  | "isPermanentDiscordError"
   | "transientErrorMessage"
   | "now";
 
@@ -37,7 +36,6 @@ export function createDailyDigestRuntime(deps: DailyDigestRuntimeDeps, resolveOu
       DAILY_DIGEST_CHANNEL_LOSS, guildId, channelId, message
     ),
     reportRollbackFailure: createReportRollbackFailure(deps),
-    isPermanentDiscordError,
     transientErrorMessage,
     normalizePendingUpdateArray: deps.normalizePendingUpdateArray,
     normalizePendingDiscountArray: deps.normalizePendingDiscountArray,

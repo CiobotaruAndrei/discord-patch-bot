@@ -41,6 +41,7 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
         payload: job.payload,
         attempts: 0,
         dedupeKey,
+        ...(job.itemKey ? { itemKey: job.itemKey } : {}),
         manual: job.manual === true,
         createdAt: at,
         availableAt: job.availableAt && job.availableAt.getTime() > at.getTime() ? job.availableAt : at

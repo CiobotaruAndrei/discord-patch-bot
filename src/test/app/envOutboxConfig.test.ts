@@ -36,13 +36,11 @@ function buildEnv(overrides: Record<string, string | undefined>): RuntimeEnv {
 
 test("env builder expune configuratia outbox in RuntimeEnv din variabilele de mediu (injectabila, parsata o singura data)", () => {
   const env = buildEnv({
-    NOTIFICATION_OUTBOX_ENABLED: "true",
     NOTIFICATION_OUTBOX_DRAIN_LIMIT: "77",
     NOTIFICATION_OUTBOX_MAX_AGE_MS: "7200000",
     NOTIFICATION_OUTBOX_RECOVERY_VERIFY: "1",
     NOTIFICATION_OUTBOX_RECOVERY_HISTORY_LIMIT: "40"
   });
-  assert.equal(env.NOTIFICATION_OUTBOX_ENABLED, true);
   assert.equal(env.NOTIFICATION_OUTBOX_DRAIN_LIMIT, 77);
   assert.equal(env.NOTIFICATION_OUTBOX_MAX_AGE_MS, 7200000);
   assert.equal(env.NOTIFICATION_OUTBOX_RECOVERY_VERIFY, true, "parseBooleanEnv accepta si '1', nu doar 'true'");
@@ -52,14 +50,12 @@ test("env builder expune configuratia outbox in RuntimeEnv din variabilele de me
 
 test("env builder aplica default-urile outbox cand variabilele lipsesc", () => {
   const env = buildEnv({
-    NOTIFICATION_OUTBOX_ENABLED: undefined,
     NOTIFICATION_OUTBOX_DRAIN_LIMIT: undefined,
     NOTIFICATION_OUTBOX_MAX_AGE_MS: undefined,
     NOTIFICATION_OUTBOX_RECOVERY_VERIFY: undefined,
     NOTIFICATION_OUTBOX_RECOVERY_STRICT: undefined,
     NOTIFICATION_OUTBOX_RECOVERY_HISTORY_LIMIT: undefined
   });
-  assert.equal(env.NOTIFICATION_OUTBOX_ENABLED, false);
   assert.equal(env.NOTIFICATION_OUTBOX_DRAIN_LIMIT, 50);
   assert.equal(env.NOTIFICATION_OUTBOX_MAX_AGE_MS, 6 * 24 * 3600_000);
   assert.equal(env.NOTIFICATION_OUTBOX_RECOVERY_VERIFY, false);

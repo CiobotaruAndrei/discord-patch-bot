@@ -1,5 +1,10 @@
 # Changelog
 
+- **Notificarile au un singur drum de trimitere: coada.** Pana acum, implicit, plecau direct din verificare, iar coada era optionala. Acum update-urile, reducerile, DLC-urile, YouTube, `/future-release`, rezumatul zilnic si alertele personale intra in `notificationOutbox` si pleaca de acolo, de obicei in cel mult 15 secunde. Au disparut `NOTIFICATION_OUTBOX_ENABLED` si `DISCORD_SEND_DELAY_MS`.
+- **O cadere lunga a Discordului nu mai pierde notificari.** Coada abandona un mesaj dupa 5 incercari, adica in aproximativ 10 minute. Acum il pastreaza pana la varsta maxima (implicit 6 zile); doar un mesaj refuzat de Discord se abandoneaza dupa 5 incercari.
+- **O alerta `/future-release` nu mai vine de doua ori** cand starea ei nu se poate salva dupa trimitere. Coada o recunoaste dupa joc, eveniment si revizia salvata.
+- **O alerta personala stearsa cat asteapta in coada nu mai este trimisa.**
+- **Coada se goleste fara pauze cand are multe mesaje.** Dupa un lot plin, urmatorul pleaca imediat, nu peste 15 secunde.
 - **Un canal YouTube cu multe videoclipuri noi nu mai intarzie tot botul.** Fara coada de livrare (implicit), botul astepta 10 minute dupa fiecare 5 videoclipuri, iar toate serverele primeau tarziu update-urile si reducerile. Acum trimite un lot si continua cu restul la verificarea urmatoare.
 - **O conexiune MongoDB cazuta se reincearca si pentru operatiile aflate la rand.** Primeau `MongoPoolClearedError`, pe care botul nu il recunostea ca trecator, deci renunta imediat.
 - **Un videoclip YouTube netrimis nu mai ramane marcat ca vazut dupa o cadere scurta a bazei de date.** Eliberarea lui se incerca de doua ori, nu de patru ca in restul botului.

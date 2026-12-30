@@ -17,6 +17,10 @@ export type PersonalPriceAlert = Pick<PriceAlertRule, "gameKey" | "gameName" | "
   pausedAt: Date | null;
 };
 
+export function personalAlertItemKey(alert: Pick<PersonalPriceAlert, "_id" | "createdAt">): string {
+  return `${alert._id}:${alert.createdAt.getTime()}`;
+}
+
 export interface PersonalPriceAlertModelLike {
   find(filter: Record<string, unknown>): { sort(spec: Record<string, 1 | -1>): { lean(): PromiseLike<readonly unknown[]> } };
   updateMany(filter: Record<string, unknown>, update: Record<string, unknown>): PromiseLike<unknown>;
@@ -95,6 +99,7 @@ export function createPersonalPriceAlertRepository(model: PersonalPriceAlertMode
   return {
     ofUser: (userId: string) => read({ userId }),
     active: () => read({ pausedAt: null }),
+    activeOfUser: (userId: string) => read({ userId, pausedAt: null }),
     save,
     finish,
     remove: async (userId: string, gameKey: string): Promise<boolean> => (await model.deleteOne({ _id: `${userId}:${gameKey}`, userId })).deletedCount === 1,

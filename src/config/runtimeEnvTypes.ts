@@ -21,7 +21,6 @@ export interface RuntimeIdentityEnv {
 }
 
 export interface NotificationPersistenceEnv {
-  NOTIFICATION_OUTBOX_ENABLED: boolean;
   NOTIFICATION_OUTBOX_DRAIN_LIMIT: number;
   NOTIFICATION_OUTBOX_CHANNEL_CONCURRENCY: number;
   NOTIFICATION_OUTBOX_MAX_AGE_MS: number;
@@ -69,7 +68,6 @@ export interface NetworkRuntimeEnv {
 export interface NotificationDeliveryEnv {
   METRICS_TOKEN: string;
   METRICS_PUBLIC: boolean;
-  DISCORD_SEND_DELAY_MS: number;
   DISCORD_SEND_RATE_CAPACITY: number;
   DISCORD_SEND_RATE_PER_SEC: number;
   DISCORD_SEND_RATE_MAX_WAIT_MS: number;

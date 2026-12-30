@@ -6,6 +6,11 @@ import { createPersonalPriceAlertRepository } from "../../features/personal-aler
 import { createPersonalPriceAlertRuntime } from "../../features/personal-alerts/personalPriceAlertRuntime.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
+import { createPersonalAlertRecipient } from "../../features/personal-alerts/personalAlertRecipient.js";
+import { createOutboxServices } from "../../features/notification-outbox/outboxRuntimeFactory.js";
+import { makeStore } from "../deliverableOutboxStore.js";
+import { createDeadLetterCollection } from "../notificationServiceTestKit.js";
+import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { personalPriceAlertStore } from "../personalPriceAlertStore.js";
 import { valueAt } from "../recordedValuePath.js";
 
@@ -27,6 +32,19 @@ async function runtimeWith(options: { feed?: DealInfo[]; steam?: DealInfo[]; fee
   const sent: Array<{ userId: string; payload: unknown }> = [];
   const steamRequests: string[][] = [];
   const logs: string[] = [];
+  const queue = makeStore();
+  const withMongoRetry = <T>(fn: () => Promise<T>): Promise<T> => fn().catch(fn);
+  const logger = (_level: string, _context: string, message: string): void => { logs.push(message); };
+  const outbox = createOutboxServices({
+    env: testRuntimeEnv({
+      NOTIFICATION_OUTBOX_DRAIN_LIMIT: 50, NOTIFICATION_OUTBOX_CHANNEL_CONCURRENCY: 1, NOTIFICATION_OUTBOX_MAX_AGE_MS: 0,
+      DISCORD_SEND_RATE_CAPACITY: 50, DISCORD_SEND_RATE_PER_SEC: 50, DISCORD_SEND_RATE_MAX_WAIT_MS: 5000
+    }),
+    GuildModel: { countDocuments: async () => { throw new Error("o alerta personala nu tine de un server"); } },
+    GuildDeadLetterModel: createDeadLetterCollection(),
+    NotificationOutboxModel: queue.model, NotificationOutboxSentModel: queue.sentModel,
+    logger, withMongoRetry, canSendEmbeds: () => true
+  }, createPersonalAlertRecipient({ PersonalPriceAlertModel: store, withMongoRetry }));
   const runtime = createPersonalPriceAlertRuntime({
     PersonalPriceAlertModel: store,
     fetchDeals: async () => { if (options.feedFails) throw new Error("feed cazut"); return options.feed ?? []; },
@@ -34,15 +52,22 @@ async function runtimeWith(options: { feed?: DealInfo[]; steam?: DealInfo[]; fee
     getDealsCacheData: () => null,
     setDealsCache: () => undefined,
     formatPrice: (value, currency) => `${value} ${currency}`,
-    sleepIfPositive: async () => undefined,
-    DISCORD_SEND_DELAY_MS: 0,
-    withMongoRetry: fn => fn().catch(fn),
-    logger: (_level, _context, message) => { logs.push(message); }
+    enqueueOutbox: outbox.enqueueOutbox,
+    withMongoRetry,
+    logger
   });
-  const client = { users: { send: async (userId: string, payload: unknown) => { await options.send?.(userId); sent.push({ userId, payload }); } } };
+  const client = { isReady: () => true, user: { id: "bot" }, channels: { fetch: async () => null }, users: { send: async (userId: string, payload: unknown) => { await options.send?.(userId); sent.push({ userId, payload }); } } };
   const watch = (userId: string, threshold: number, language: "ro" | "en" = "ro") =>
     alerts.save({ userId, game: { name: "Portal", appId: "400" }, threshold, currency: "EUR", language });
-  return { store, alerts, sent, steamRequests, logs, watch, check: (shouldAbort: (() => boolean) | null = null) => runtime.checkForPersonalPriceAlerts(client, shouldAbort) };
+  async function check(shouldAbort: (() => boolean) | null = null): Promise<void> {
+    await runtime.checkForPersonalPriceAlerts(shouldAbort);
+    for (const job of queue.jobs) {
+      job.availableAt = new Date(0);
+      job.lockedUntil = null;
+    }
+    await outbox.drainOutbox(client);
+  }
+  return { store, queue, alerts, sent, steamRequests, logs, watch, check };
 }
 
 test("alerta personala vine in privat o singura data, cand pretul ajunge la prag, si apoi se incheie", async () => {
@@ -87,7 +112,7 @@ test("cine nu mai are niciun server comun cu botul nu mai este incercat la fieca
   await check();
   assert.equal(attempts, 1);
   assert.ok(store.records[0].pausedAt instanceof Date);
-  assert.deepEqual(logs, []);
+  assert.equal(logs.filter(line => line.includes("nu a putut fi livrata")).length, 1);
 });
 
 test("un joc fara appId si cu nume prea scurt pentru potrivire nu primeste buton de alerta", () => {
@@ -171,8 +196,32 @@ test("o alerta trimisa ramane trimisa si daca baza de date cade mai mult decat r
   await watch("u2", 5);
   await check();
   assert.equal(sent.length, 2, "ceilalti primesc alerta in acelasi ciclu");
-  assert.match(logs[0], /fara alt mesaj/);
+  assert.match(logs[0], /jobul ramane in coada pana reusesc/);
   await check();
   assert.equal(sent.length, 2);
   assert.equal(store.records.length, 0);
+});
+
+test("o alerta stearsa de om cat sta in coada nu mai ajunge la el", async () => {
+  let failures = 1;
+  const { alerts, sent, watch, check } = await runtimeWith({ feed: [PORTAL], send: async () => { if (failures-- > 0) throw new Error("Discord 500"); } });
+  await watch("u1", 5);
+  await check();
+  assert.equal(await alerts.remove("u1", "steam-400"), true);
+  await check();
+  assert.deepEqual(sent, []);
+});
+
+test("o alerta trimisa se incheie si daca pretul a crescut intre timp", async () => {
+  const deal = { ...PORTAL };
+  const { store, queue, sent, watch, check } = await runtimeWith({ feed: [deal], finishFailures: 2 });
+  await watch("u1", 5);
+  await check();
+  assert.equal(store.records.length, 1);
+  assert.equal(queue.jobs[0].status, "delivered-pending");
+  deal.salePrice = "9.99";
+  await check();
+  assert.equal(sent.length, 1);
+  assert.deepEqual(store.records, []);
+  assert.equal(queue.jobs[0].status, "delivered");
 });

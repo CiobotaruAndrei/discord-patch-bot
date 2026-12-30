@@ -67,8 +67,6 @@ function makeService(claimMatched = true, rearmAbsentCycles = 3) {
     disableDiscountsForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     rollbackTriggeredAlert: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     formatPrice: (value, currency) => `${value} ${currency}`,
-    sleepIfPositive: async () => undefined,
-    DISCORD_SEND_DELAY_MS: 0,
     rearmAbsentCycles
   });
   return { service, updates, sent };
@@ -117,8 +115,6 @@ test("price alert: la esec de send urmat de esec de rollback, esecul e RAPORTAT 
     disableDiscountsForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     rollbackTriggeredAlert: async () => { throw new Error("mongo indisponibil la rollback"); },
     formatPrice: (value, currency) => `${value} ${currency}`,
-    sleepIfPositive: async () => undefined,
-    DISCORD_SEND_DELAY_MS: 0,
     rearmAbsentCycles: 3,
     reportRollbackFailure: (context) => { reported.push(context); }
   });
@@ -260,8 +256,6 @@ test("price alert: o alerta care nu se poate evalua nu le pierde pe cele deja de
     disableDiscountsForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     rollbackTriggeredAlert: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     formatPrice: (value, currency) => `${value} ${currency}`,
-    sleepIfPositive: async () => undefined,
-    DISCORD_SEND_DELAY_MS: 0,
     rearmAbsentCycles: 3
   });
   const hades: PriceAlertRule = { ...alert, gameKey: "hades", gameName: "Hades", appId: "1145360", aliases: [] };

@@ -276,7 +276,6 @@ test("YouTube cron imparte embed-urile si dupa bugetul Discord de caractere", as
       abort: false,
       channel: {
         id: "discord",
-        honorsAvailableAt: true,
         send: async payload => {
           const embeds = (payload as { embeds?: object[] }).embeds || [];
           sentCounts.push(embeds.length);

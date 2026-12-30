@@ -2,7 +2,7 @@ import type { LoggerFunction } from "../../shared/logging.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { errorMessage, errorCode } from "../../shared/errors.js";
-import type { OutboxMessagePayload } from "./outboxTypes.js";
+import type { EnqueueOutcome, OutboxMessagePayload } from "./outboxTypes.js";
 import { notificationKindForContext, DEFAULT_NOTIFICATION_KIND } from "../../shared/notificationKinds.js";
 import type { NotificationKind } from "../../shared/notificationKinds.js";
 import { tr } from "../../shared/language/botLanguage.js";
@@ -18,7 +18,10 @@ export interface NotificationDiscordClient {
   };
 }
 
-export type OutboxDiscordClient = NotificationDiscordClient & { isReady(): boolean };
+export type OutboxDiscordClient = NotificationDiscordClient & {
+  isReady(): boolean;
+  users?: { send(userId: string, payload: object): Promise<unknown> };
+};
 
 interface OutboundChannelGuild {
   _id: string | number;
@@ -30,17 +33,16 @@ interface ResolveOutboundChannelArgs {
   channelId: string | null | undefined;
   context: string;
   disableFn: DisableChannelFn;
-  bypassOutbox?: boolean;
   manual?: boolean;
 }
 
 export interface OutboundSendMeta {
   availableAt?: Date;
+  itemKey?: string;
 }
 
 export interface OutboundChannel {
   id: string;
-  honorsAvailableAt?: boolean;
   send(payload: OutboxMessagePayload, meta?: OutboundSendMeta): Promise<unknown>;
 }
 
@@ -48,32 +50,19 @@ export type ResolveOutboundChannelResult =
   | { abort: true; channel: null }
   | { abort: false; channel: OutboundChannel };
 
-export type EnqueueOutbox = (job: { guildId: string; channelId: string; kind: NotificationKind; payload: OutboxMessagePayload; manual?: boolean; availableAt?: Date }) => Promise<void>;
+export type EnqueueOutbox = (job: { guildId: string; channelId: string; kind: NotificationKind; payload: OutboxMessagePayload; itemKey?: string; manual?: boolean; availableAt?: Date }) => Promise<EnqueueOutcome>;
 
 export interface OutboundChannelResolverDeps {
   logger: LoggerFunction;
   canSendEmbeds(channel: unknown, botId: string): boolean;
-  acquireSendSlot: () => Promise<void>;
-  enqueueOutbox?: EnqueueOutbox;
-}
-
-function rateLimitedChannel(channel: { id?: unknown; send: (payload: unknown) => Promise<unknown> }, acquireSendSlot: () => Promise<void>): OutboundChannel {
-  const raw = channel;
-  return {
-    id: String(raw.id ?? ""),
-    send: async (payload: OutboxMessagePayload) => {
-      await acquireSendSlot();
-      return raw.send(payload);
-    }
-  };
+  enqueueOutbox: EnqueueOutbox;
 }
 
 function outboxChannel(channelId: string, guildId: string, kind: NotificationKind, enqueueOutbox: EnqueueOutbox, manual?: boolean): OutboundChannel {
   return {
     id: channelId,
-    honorsAvailableAt: true,
     send: async (payload: OutboxMessagePayload, meta?: OutboundSendMeta) =>
-      enqueueOutbox({ guildId, channelId, kind, payload, manual, availableAt: meta?.availableAt })
+      enqueueOutbox({ guildId, channelId, kind, payload, itemKey: meta?.itemKey, manual, availableAt: meta?.availableAt })
   };
 }
 
@@ -97,15 +86,13 @@ async function disableSafely(disableFn: DisableChannelFn, guildId: string, chann
   await Promise.resolve(disableFn(guildId, channelId, message)).catch(() => null);
 }
 
-export function createOutboundChannelResolver({ logger, canSendEmbeds, acquireSendSlot, enqueueOutbox }: OutboundChannelResolverDeps) {
-  const acquire = acquireSendSlot;
+export function createOutboundChannelResolver({ logger, canSendEmbeds, enqueueOutbox }: OutboundChannelResolverDeps) {
   return async function resolveOutboundChannel({
     client,
     guild,
     channelId,
     context,
     disableFn,
-    bypassOutbox,
     manual
   }: ResolveOutboundChannelArgs): Promise<ResolveOutboundChannelResult> {
     if (!channelId) {
@@ -138,18 +125,14 @@ export function createOutboundChannelResolver({ logger, canSendEmbeds, acquireSe
       return { channel: null, abort: true };
     }
 
-    const target = sendTargetOf(channel);
-    if (!canSendEmbeds(channel, botId) || !target) {
+    if (!canSendEmbeds(channel, botId) || !sendTargetOf(channel)) {
       const message = tr`Canal invalid sau fara permisiuni View Channel/Send Messages/Embed Links.`;
       await disableSafely(disableFn, String(guild._id), channelId, message);
       logger("WARN", context, `${message} Guild ${guild._id}`);
       return { channel: null, abort: true };
     }
 
-    if (enqueueOutbox && !bypassOutbox) {
-      const kind = notificationKindForContext(context) ?? DEFAULT_NOTIFICATION_KIND;
-      return { channel: outboxChannel(channelId, String(guild._id), kind, enqueueOutbox, manual), abort: false };
-    }
-    return { channel: rateLimitedChannel(target, acquire), abort: false };
+    const kind = notificationKindForContext(context) ?? DEFAULT_NOTIFICATION_KIND;
+    return { channel: outboxChannel(channelId, String(guild._id), kind, enqueueOutbox, manual), abort: false };
   };
 }

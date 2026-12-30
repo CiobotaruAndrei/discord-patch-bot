@@ -16,9 +16,7 @@ let simulation: CommandSimulation | undefined;
 
 test(`fiecare noutate ajunge o singura data, oricum ar cadea sursele, Discord sau baza de date (samanta ${SEED}, ${CYCLES} cicluri)`, async t => {
   if (!(await ready)) { t.skip("MongoDB indisponibil"); return; }
-  process.env.DISCORD_SEND_DELAY_MS = "0";
-  process.env.NOTIFICATION_OUTBOX_ENABLED = String(SEED % 2 === 0);
-  process.env.NOTIFICATION_OUTBOX_RECOVERY_VERIFY = "true";
+  process.env.NOTIFICATION_OUTBOX_RECOVERY_VERIFY = String(SEED % 2 === 0);
   const sources = createChangingSources(seededRandom(SEED));
   simulation = await startCommandSimulation("working", { acceleratedTime: true, adaptSources: sources.adapt });
   const english = SEED % 4 > 1;

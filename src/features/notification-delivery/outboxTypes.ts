@@ -6,9 +6,9 @@ type MongoUpdate = Record<string, unknown>;
 type MongoQueryOptions = Record<string, unknown>;
 
 import { isRecord } from "../../shared/unknownValues.js";
-import type { NotificationKind } from "../../shared/notificationKinds.js";
+import type { OUTBOX_KINDS, PERSONAL_ALERT_KIND } from "../../shared/notificationKinds.js";
 
-export type OutboxKind = NotificationKind;
+export type OutboxKind = (typeof OUTBOX_KINDS)[number];
 
 interface OutboxJobBase {
   _id?: unknown;
@@ -18,6 +18,7 @@ interface OutboxJobBase {
   attempts: number;
   deliveries?: number;
   dedupeKey?: string;
+  itemKey?: string;
   manual?: boolean;
   createdAt?: Date;
   availableAt?: Date;
@@ -40,8 +41,9 @@ interface YouTubeOutboxJob extends OutboxJobBase { kind: "youtube" }
 interface FutureReleaseOutboxJob extends OutboxJobBase { kind: "future-release" }
 interface DlcOutboxJob extends OutboxJobBase { kind: "dlc" }
 interface DigestOutboxJob extends OutboxJobBase { kind: "digest" }
+interface PersonalAlertOutboxJob extends OutboxJobBase { kind: typeof PERSONAL_ALERT_KIND }
 
-export type OutboxJob = UpdateOutboxJob | DiscountOutboxJob | YouTubeOutboxJob | FutureReleaseOutboxJob | DlcOutboxJob | DigestOutboxJob;
+export type OutboxJob = UpdateOutboxJob | DiscountOutboxJob | YouTubeOutboxJob | FutureReleaseOutboxJob | DlcOutboxJob | DigestOutboxJob | PersonalAlertOutboxJob;
 export interface OutboxMessagePayload {
   content?: string;
   embeds?: Array<Record<string, unknown>>;
@@ -77,12 +79,13 @@ export interface OutboxRuntimeDeps {
 
 export type DeliverResult =
   | { ok: true; recoveryFetched?: boolean; recoveryDuplicate?: boolean; recoveryFailed?: boolean; recoveryMarkerMissing?: boolean }
-  | { ok: false; permanent: boolean; recoveryFailed?: boolean };
+  | { ok: false; permanent: boolean; rejected?: boolean; recoveryFailed?: boolean };
 
 export interface DrainOutboxOptions {
   deliver: (job: OutboxJob) => Promise<DeliverResult>;
   isStillSubscribed?: (job: OutboxJob) => Promise<boolean>;
   recordDeadLetter: (job: OutboxJob, reason: string) => Promise<void>;
+  onDelivered?: (job: OutboxJob) => Promise<void>;
   maxAttempts: number;
   backoffMs: number;
   limit: number;
@@ -121,11 +124,14 @@ export interface EnqueueOutboxJobInput {
   channelId: string;
   kind: OutboxKind;
   payload: OutboxMessagePayload;
+  itemKey?: string;
   manual?: boolean;
   availableAt?: Date;
 }
 
+export type EnqueueOutcome = "queued" | "already-sent";
+
 export interface OutboxRuntime {
-  enqueueOutbox(job: EnqueueOutboxJobInput): Promise<void>;
+  enqueueOutbox(job: EnqueueOutboxJobInput): Promise<EnqueueOutcome>;
   drainOutbox(options: DrainOutboxOptions): Promise<DrainOutboxResult>;
 }

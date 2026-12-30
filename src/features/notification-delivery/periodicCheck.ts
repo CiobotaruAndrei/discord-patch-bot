@@ -2,7 +2,6 @@ import type { GameConfig } from "../../config/configTypes.js";
 import type { NotificationDiscordClient } from "./outboundChannel.js";
 
 export interface PeriodicCheckClient extends NotificationDiscordClient {
-  users?: { send(userId: string, payload: object): Promise<unknown> };
 }
 
 export interface PeriodicCheckCycle {

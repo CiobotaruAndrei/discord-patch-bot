@@ -187,12 +187,12 @@ test("drainOutbox: backoff-ul este plafonat (cap) chiar la attempts/backoff mari
   assert.ok(delay <= capMs * 1.5, `backoff plafonat la <= ${capMs * 1.5}ms (cu jitter), a fost ${delay}`);
 });
 
-test("drainOutbox: esec tranzitoriu la max attempts -> dead-letter + sters", async () => {
+test("drainOutbox: mesaj refuzat de Discord la max attempts -> dead-letter + sters", async () => {
   const job: OutboxJob = { _id: "j1", guildId: "g1", channelId: "c1", kind: "update", payload: {}, attempts: 4 };
   const { runtime, finalized, updated } = makeRuntime([job]);
   const deadLetters: Array<{ reason: string }> = [];
   const result = await runtime.drainOutbox({
-    deliver: async (): Promise<DeliverResult> => ({ ok: false, permanent: false }),
+    deliver: async (): Promise<DeliverResult> => ({ ok: false, permanent: false, rejected: true }),
     recordDeadLetter: async (_j, reason) => { deadLetters.push({ reason }); },
     maxAttempts: 5, backoffMs: 1000, limit: 50
   });

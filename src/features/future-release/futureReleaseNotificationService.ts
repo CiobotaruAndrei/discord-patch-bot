@@ -112,6 +112,15 @@ function launchCountdown(days: number): string {
   return days === 1 ? tr`lansare in o zi` : tr`lansare in ${days} ${days < 20 ? tr`zile` : tr`de zile`}`;
 }
 
+function notificationKey(notification: FutureReleaseNotification): string {
+  switch (notification.kind) {
+    case "threshold": return `prag ${notification.days} ${notification.releaseDate}`;
+    case "preorder-available": return `precomanda ${notification.price}`;
+    case "price-changed": return `pret ${notification.to}`;
+    case "preorder-removed": return "precomanda retrasa";
+  }
+}
+
 function notificationEmbed(notification: FutureReleaseNotification): Record<string, unknown> {
   if (notification.kind === "threshold") {
     return {
@@ -217,7 +226,9 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
           break;
         }
         try {
-          await resolved.channel.send({ embeds: [notificationEmbed(notification)] });
+          await resolved.channel.send({ embeds: [notificationEmbed(notification)] }, {
+            itemKey: [activationId, entry.gameName, entry.stateRevision ?? 0, notificationKey(notification)].join(":")
+          });
           deliveredCount += 1;
           if (notification.kind === "threshold") {
             for (const day of computed.nextState.notifiedThresholdDays) deliveredThresholds.add(day);

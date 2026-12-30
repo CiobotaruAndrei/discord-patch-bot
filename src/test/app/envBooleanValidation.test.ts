@@ -11,7 +11,7 @@ function schema(name: string): ZodTypeAny {
 }
 
 test("makeOptionalBooleanEnv: accepta valorile booleene documentate (true/false/1/0, case-insensitive)", () => {
-  const s = schema("NOTIFICATION_OUTBOX_ENABLED");
+  const s = schema("NOTIFICATION_OUTBOX_RECOVERY_VERIFY");
   for (const value of ["true", "false", "1", "0", "TRUE", "False"]) {
     assert.equal(s.safeParse(value).success, true, `"${value}" este o valoare booleana valida`);
   }

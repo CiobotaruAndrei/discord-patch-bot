@@ -1,4 +1,6 @@
 import { createPlayerCountWatchCollection } from "../playerCountWatchTestKit.js";
+import { makeStore } from "../deliverableOutboxStore.js";
+import { personalPriceAlertStore } from "../personalPriceAlertStore.js";
 import { decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot } from "../../sources/fetchSnapshotDecoding.js";
 import test from "node:test";
 import type { DealInfo } from "../../sources/sourceTypes.js";
@@ -60,11 +62,15 @@ const gogDeal: DealDoc = { ...oldDeal, id: "gog-old", title: "GOG old discount",
 
 function buildContext(guild: StoredGuild, channel: { id: string; send(payload: SentPayload): Promise<unknown> }, feeds: DealDoc[][] = [[oldDeal, epicDeal, gogDeal], [oldDeal, epicDeal, gogDeal, newDeal]]) {
   let fetchDealsCallCount = 0;
+  const outbox = makeStore();
   const replies: unknown[] = [];
   const dealsCacheWrites: Array<{ currency: string; deals: DealDoc[] }> = [];
   const GuildSeenDiscountModel = createSeenCollection(["guildId", "dealHash"]);
   const context: FlowDeps = {
     ...unusedNotificationPorts(),
+    NotificationOutboxModel: outbox.model,
+    NotificationOutboxSentModel: outbox.sentModel,
+    PersonalPriceAlertModel: personalPriceAlertStore(),
     GuildModel: createGuildModel(guild),
     PlayerCountWatchModel: createPlayerCountWatchCollection(),
     GuildSeenDiscountModel,
@@ -107,7 +113,6 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
     rotateAfter,
     mapToObject,
     dealPassesFilters,
-    sleepIfPositive: async () => undefined,
     withMongoRetry: async <T>(fn: () => Promise<T>) => fn(),
     OP_UPDATE_OPTS: {},
     SEEN_PER_GAME_LIMIT: 50,
@@ -115,7 +120,6 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
     PENDING_UPDATE_MAX_ATTEMPTS: 3,
     PENDING_UPDATES_PER_GAME_LIMIT: 10,
     MAX_UPDATES_PER_CYCLE: 5,
-    DISCORD_SEND_DELAY_MS: 0,
     GUILD_PROCESS_CONCURRENCY: 2,
     DEALS_HISTORY_LIMIT: 50,
     PENDING_DISCOUNT_MAX_ATTEMPTS: 3,
@@ -123,7 +127,6 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
     PENDING_DISCOUNTS_LIMIT: 10,
     MAX_DEALS_PER_CYCLE: 5,
     env: testRuntimeEnv({
-      NOTIFICATION_OUTBOX_ENABLED: false,
       NOTIFICATION_OUTBOX_DRAIN_LIMIT: 50,
       NOTIFICATION_OUTBOX_CHANNEL_CONCURRENCY: 4,
       NOTIFICATION_OUTBOX_MAX_AGE_MS: 6 * 24 * 3600_000,
@@ -148,6 +151,7 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
   const interactions = attachInteractions.createSubscriptionInteractionHandlers({ ...context, ...notifications });
 
   const client = {
+    isReady: () => true,
     user: { id: "bot-id" },
     channels: {
       fetch: async (channelId: string) => channelId === channel.id ? channel : null
@@ -178,6 +182,7 @@ test("/start reduceri baseline plus cron sends only the next unseen deal", async
 
   await context.handleStartInteraction(makeStartDiscountsInteraction(channel), []);
   await context.checkForDiscounts(client);
+  await context.drainOutbox(client);
 
   assert.deepEqual(replies, ["OK: Alerte reduceri activate pe acest canal. Valuta: **USD**."]);
   assert.equal(sentPayloads.length, 1);
@@ -210,14 +215,17 @@ test("/start reduceri cu Epic cazut: ofertele Epic existente la revenire nu se a
   assert.deepEqual(guild.discountsBaselinedStores, ["Steam"]);
 
   await context.checkForDiscounts(client);
+  await context.drainOutbox(client);
   assert.deepEqual(sent, ["epic-free"], "lista de rezerva a jocurilor gratuite se anunta, dar nu tine loc de raspuns complet");
   assert.deepEqual(guild.discountsBaselinedStores, ["Steam"]);
 
   await context.checkForDiscounts(client);
+  await context.drainOutbox(client);
   assert.deepEqual(sent, ["epic-free"], "prima lista completa Epic este doar linia de start");
   assert.deepEqual(guild.discountsBaselinedStores, ["Steam", "Epic Games"]);
 
   await context.checkForDiscounts(client);
+  await context.drainOutbox(client);
   assert.deepEqual(sent, ["epic-free", "epic-new"]);
 });
 
@@ -235,9 +243,11 @@ test("un server abonat inainte de GOG nu primeste ofertele GOG deja existente, d
   delete guild.discountsBaselinedStores;
 
   await context.checkForDiscounts(client);
+  await context.drainOutbox(client);
   assert.deepEqual(sent, [], "prima lista GOG este doar linia de start");
   assert.deepEqual(guild.discountsBaselinedStores, ["Steam", "Epic Games", "GOG"]);
 
   await context.checkForDiscounts(client);
+  await context.drainOutbox(client);
   assert.deepEqual(sent, ["gog-new"]);
 });
