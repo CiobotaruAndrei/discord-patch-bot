@@ -11,7 +11,7 @@ interface FakeAuditEntry {
   executor: { id: string; tag: string };
   target: { id: string; tag: string };
   createdTimestamp: number;
-  changes?: Array<{ key: string }>;
+  changes?: Array<{ key: string; new?: string }>;
 }
 
 function auditRecordOf(value: unknown): GuildAuditLogRecord | null {
@@ -217,6 +217,20 @@ test("un timeout nu este atribuit celui care tocmai a schimbat porecla membrului
   await suite.runtime.handleGuildMemberTimeout(
     { ...member, communicationDisabledUntil: null },
     { ...member, communicationDisabledUntil: new Date(100_000 + 600_000) }
+  );
+
+  assert.deepEqual(suite.observeCalls.map(call => call.actorId), ["mod-2"]);
+});
+
+test("din doua timeout-uri simultane, raspunde cel al carui termen a ramas", async () => {
+  const until = 100_000 + 600_000;
+  const timeout = (id: string, by: string, at: number) => ({ ...audit(id, by, "u1"), changes: [{ key: "communication_disabled_until", new: new Date(at).toISOString() }] });
+  const suite = harness({ [AuditLogEvent.MemberUpdate]: [timeout("scurt", "mod-1", until - 300_000), timeout("lung", "mod-2", until)] });
+  const member = { user: { id: "u1", tag: "victima" }, guild: suite.guild };
+
+  await suite.runtime.handleGuildMemberTimeout(
+    { ...member, communicationDisabledUntil: null },
+    { ...member, communicationDisabledUntil: new Date(until) }
   );
 
   assert.deepEqual(suite.observeCalls.map(call => call.actorId), ["mod-2"]);

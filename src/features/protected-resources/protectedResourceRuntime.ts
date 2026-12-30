@@ -10,7 +10,7 @@ import { acceptActions, diffSnapshot, withUntrackedFields } from "../resource-st
 import { withPermissionChange } from "../resource-state/permissionChange.js";
 import { withRaidLockdown } from "./raidLockdownView.js";
 import { renderIncident } from "./protectedResourceSanction.js";
-import { auditEventsFor } from "./protectedResourceAuditEvents.js";
+import { auditEventsFor } from "../resource-state/changeEvidence.js";
 import { changeLimitedTo, type RememberPermittedChange } from "../anti-raid/permittedChanges.js";
 import { RESOURCE_CHANGE_ACTIONS } from "../resource-state/resourceState.js";
 import { correctsDuringRaid, describeRaidCorrection } from "../anti-raid/raidSurfaceEnforcement.js";
@@ -40,13 +40,13 @@ export interface ProtectedResourceGuild extends SanctionServer {
   ownerId?: string | null;
   selfBotId?: string | null;
   eventTime?: number;
-  findAuditActor(resourceId: string, events: readonly number[], actions?: readonly ResourceChangeAction[], after?: ProtectedResourceSnapshot): Promise<string | null>;
+  findAuditActor(resourceId: string, events: readonly number[], actions?: readonly ResourceChangeAction[], after?: ProtectedResourceSnapshot, before?: ProtectedResourceSnapshot | null): Promise<string | null>;
   liveState?(resourceId: string): ProtectedResourceSnapshot | null;
   restoredState?(resourceId: string): ProtectedResourceSnapshot | null;
   hasChannel(channelId: string): boolean;
   restoreChannel(resourceId: string, snapshot: ProtectedResourceSnapshot): Promise<boolean>;
   restoreRole(resourceId: string, snapshot: ProtectedResourceSnapshot): Promise<boolean>;
-  recreateChannel(snapshot: ProtectedResourceSnapshot): Promise<string | null>;
+  recreateChannel(snapshot: ProtectedResourceSnapshot, resourceId: string): Promise<string | null>;
   recreateRole(snapshot: ProtectedResourceSnapshot): Promise<RecreatedRole>;
 }
 
@@ -147,11 +147,12 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     guild: ProtectedResourceGuild,
     record: ProtectedResourceRecord,
     actions: readonly string[],
-    after?: ProtectedResourceSnapshot
+    after?: ProtectedResourceSnapshot,
+    before?: ProtectedResourceSnapshot | null
   ): Promise<{ outcome: EnforcementOutcome; byBot: boolean } | RefusedChange> {
     const changes = resourceActions(actions);
     const actorId = await guild
-      .findAuditActor(record.resourceId, auditEventsFor(record.type, changes), changes, after)
+      .findAuditActor(record.resourceId, auditEventsFor(record.type, changes), changes, after, before)
       .catch(() => null);
     const requested = approvalActions(actions);
     const decision = await decideChange(guild, actorId, async author => {
@@ -238,7 +239,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
 
     const changedNow = before ? diffSnapshot(before, observed) : actions;
     const authored = actions.filter(action => changedNow.includes(action));
-    const decision = authored.length > 0 ? await authorize(guild, record, authored, observed) : null;
+    const decision = authored.length > 0 ? await authorize(guild, record, authored, observed, before) : null;
     if (decision && "outcome" in decision) {
       await rememberApproved(guild, record, decision.outcome, authored, before, observed);
       const accepted = acceptActions(record.snapshot, observed, authored.filter(action => action !== "permissions"));
@@ -340,7 +341,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       return { kind: "no-change" };
     }
 
-    const decision = await authorize(guild, record, actions, live);
+    const decision = await authorize(guild, record, actions, live, before);
     if ("outcome" in decision) {
       await rememberApproved(guild, record, decision.outcome, actions, before, live);
       const accepted = decision.outcome.kind === "allowed-approval" ? acceptActions(record.snapshot, live, actions) : live;
@@ -416,7 +417,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     const recreatedRole = record.type === "role" ? await guild.recreateRole(record.snapshot).catch(() => null) : null;
     const recreatedId = record.type === "role"
       ? recreatedRole?.roleId ?? null
-      : await guild.recreateChannel(record.snapshot).catch(() => null);
+      : await guild.recreateChannel(record.snapshot, resourceId).catch(() => null);
     let stillProtected = true;
     if (recreatedId) {
       stillProtected = await repository.rebind(guild.id, resourceId, recreatedId, new Date(now())).then(rebound => rebound !== null, () => false);

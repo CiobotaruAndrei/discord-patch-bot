@@ -9,7 +9,7 @@ import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifier
 import { findChangeAuthor } from "../../shared/changeAuthor.js";
 import { createStructureRestorer } from "./structureRestorer.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
-import { mayHaveCaused } from "../../features/protected-resources/protectedResourceAuditEvents.js";
+import { mayHaveCaused } from "../../features/resource-state/changeEvidence.js";
 import { captureSnapshot, type ProtectedResourceSnapshot, type ResourceChangeAction } from "../../features/resource-state/resourceState.js";
 import { msg, translated } from "../../shared/language/botLanguage.js";
 
@@ -30,11 +30,11 @@ export function adaptProtectedResourceGuild(
 ): ProtectedResourceGuild {
   const restorer = createStructureRestorer(guild, ownChanges, () => translated(RESTORE_REASON));
 
-  async function findAuditActor(resourceId: string, events: readonly number[], actions: readonly ResourceChangeAction[] = [], after: ProtectedResourceSnapshot | null = null): Promise<string | null> {
+  async function findAuditActor(resourceId: string, events: readonly number[], actions: readonly ResourceChangeAction[] = [], after: ProtectedResourceSnapshot | null = null, before: ProtectedResourceSnapshot | null = null): Promise<string | null> {
     const author = await findChangeAuthor({
       guild, types: events, eventTime, wait: correlation.wait,
       concerns: entry => entry.targetId === resourceId
-        && mayHaveCaused(entry, actions, after)
+        && mayHaveCaused(entry, actions, after, before)
         && !(entry.id !== null && processedAuditEntries.has(entry.id))
     });
     if (author && author.id !== null) {
@@ -64,7 +64,7 @@ export function adaptProtectedResourceGuild(
     hasChannel: channelId => Boolean(callMethod(fieldAt(guild, "channels", "cache"), "get", channelId)),
     restoreChannel: restorer.restoreChannel,
     restoreRole: restorer.restoreRole,
-    recreateChannel: restorer.recreateChannel,
+    recreateChannel: (snapshot, resourceId) => restorer.recreateChannel(snapshot, { id: resourceId, at: eventTime }),
     recreateRole: restorer.recreateRole
   };
 }

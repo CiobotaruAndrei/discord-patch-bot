@@ -29,7 +29,11 @@ export function protectedResourceEvents(
         guard(name, event, guild => runtime.handleResourceUpdate(guild, event.resourceId, event.state, event.previousState));
       const deleted = (name: string, event: ResourceEvent<unknown>): void =>
         guard(name, event, guild => runtime.handleResourceDelete(guild, event.resourceId));
-      guildEvents.on("channelUpdate", event => updated("channelUpdate", event));
+      guildEvents.on("channelUpdate", event => {
+        const { parentId } = event.previousState;
+        if (parentId && !event.state.parentId) ownStructureChanges.rememberLeftCategory(event.resourceId, parentId, event.at);
+        updated("channelUpdate", event);
+      });
       guildEvents.on("channelDelete", event => deleted("channelDelete", event));
       guildEvents.on("roleUpdate", event => updated("roleUpdate", event));
       guildEvents.on("roleDelete", event => deleted("roleDelete", event));

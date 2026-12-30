@@ -328,9 +328,12 @@ export function createSimulatedStructure(guild: SimulatedGuild, nextId: () => st
     editWebhook(by, id, data, reason = null) {
       const hook = hooks.find(candidate => candidate.id === id);
       if (!hook) return null;
-      const changes = changesBetween({ name: hook.name }, { name: data.name ?? hook.name });
+      const from = hook.channel_id;
+      const changes = changesBetween({ name: hook.name, channel_id: from }, { name: data.name ?? hook.name, channel_id: data.channel_id ?? from });
       hook.name = textOf(data.name, textOf(hook.name));
+      hook.channel_id = textOf(data.channel_id, from);
       if (changes.length > 0) webhookRecord(AuditLogEvent.WebhookUpdate, by, hook, changes, reason);
+      if (hook.channel_id !== from) send("WEBHOOKS_UPDATE", { channel_id: from });
       return hook;
     },
     deleteWebhook(by, id, reason = null) {

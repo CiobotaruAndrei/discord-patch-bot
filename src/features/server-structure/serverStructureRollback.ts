@@ -15,7 +15,7 @@ const ROLLBACK_OPERATIONS: Record<StructureChangeKind, StructureRollbackOperatio
 
 export interface StructureRollbackPort {
   removeCreatedResource(kind: StructureChangeKind, resourceId: string, reason: string): Promise<boolean>;
-  recreateDeletedResource(kind: StructureChangeKind, snapshot: ProtectedResourceSnapshot): Promise<string | null>;
+  recreateDeletedResource(kind: StructureChangeKind, snapshot: ProtectedResourceSnapshot, resourceId: string): Promise<string | null>;
   resourceExists(kind: StructureChangeKind, resourceId: string): Promise<boolean>;
 }
 
@@ -64,11 +64,12 @@ async function removeCreated(
 async function recreateDeleted(
   port: StructureRollbackPort,
   kind: StructureChangeKind,
+  resourceId: string,
   snapshot: ProtectedResourceSnapshot | null
 ): Promise<StructureRollbackOutcome> {
   if (!snapshot) return skipped("recreate-deleted", tr`resursa stearsa nu avea snapshot de recreat`);
 
-  const recreatedId = await port.recreateDeletedResource(kind, snapshot).catch(() => null);
+  const recreatedId = await port.recreateDeletedResource(kind, snapshot, resourceId).catch(() => null);
   if (!recreatedId) {
     return {
       operation: "recreate-deleted",
@@ -101,7 +102,7 @@ export async function executeStructureRollback(
   const operation = ROLLBACK_OPERATIONS[kind];
   return operation === "remove-created"
     ? removeCreated(port, kind, resourceId, reason)
-    : recreateDeleted(port, kind, snapshot);
+    : recreateDeleted(port, kind, resourceId, snapshot);
 }
 
 export function describeStructureRollback(outcome: StructureRollbackOutcome): string {

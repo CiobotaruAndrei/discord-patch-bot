@@ -20,7 +20,7 @@ export interface WebhookGuardChannel extends SanctionServer {
   ownerId: string | null;
   selfBotId?: string | null;
   listWebhooks(): Promise<WebhookSnapshotEntry[]>;
-  findAuditActor(change: Pick<WebhookChange, "kind" | "webhookId">): Promise<string | null>;
+  findAuditActor(change: Pick<WebhookChange, "kind" | "webhookId"> & Partial<WebhookChange>): Promise<string | null>;
   deleteWebhook(webhookId: string, reason: string): Promise<void>;
   editWebhook(webhookId: string, patch: { name: string; avatar: string | null }, reason: string): Promise<void>;
   recreateWebhook(entry: WebhookSnapshotEntry, reason: string): Promise<string | null>;

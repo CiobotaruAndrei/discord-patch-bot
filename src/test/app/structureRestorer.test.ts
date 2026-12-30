@@ -91,3 +91,26 @@ test("un webhook fara avatar este recreat dintr-o singura incercare, iar eroarea
   await assert.rejects(recreateWebhook(channel, { webhookId: "w1", name: "Anunturi", avatar: null }, REASON), /Missing Permissions/);
   assert.equal(attempts, 1);
 });
+
+test("o categorie refacuta isi primeste inapoi canalele ramase fara ea, nu si pe cele scoase mai demult", async () => {
+  const ownChanges = createOwnStructureChanges();
+  const requests: unknown[] = [];
+  const cache = new Map([
+    { id: "inca-legat", parentId: "veche", rawPosition: 1 },
+    { id: "ramas", parentId: null, rawPosition: 2 },
+    { id: "scos-demult", parentId: null, rawPosition: 3 },
+    { id: "mutat", parentId: "alta", rawPosition: 4 }
+  ].map(channel => [channel.id, channel]));
+  const restorer = createStructureRestorer({ channels: {
+    cache, create: async () => ({ id: "noua" }), setPositions: async (moves: unknown) => { requests.push(moves); }
+  } }, ownChanges, () => REASON);
+  const deletedAt = Date.now();
+  ownChanges.rememberLeftCategory("scos-demult", "veche", deletedAt - 60_000);
+  for (const id of ["ramas", "mutat"]) ownChanges.rememberLeftCategory(id, "veche", deletedAt);
+
+  assert.equal(await restorer.recreateChannel(captureSnapshot({ name: "Info", type: ChannelType.GuildCategory }), { id: "veche", at: deletedAt }), "noua");
+  assert.deepEqual(requests, [[
+    { channel: "inca-legat", position: 1, parent: "noua", lockPermissions: false },
+    { channel: "ramas", position: 2, parent: "noua", lockPermissions: false }
+  ]]);
+});

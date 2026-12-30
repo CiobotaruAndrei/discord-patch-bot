@@ -6,7 +6,8 @@ import { waitFor } from "../../shared/wait.js";
 import { AuditLogEvent } from "discord.js";
 import { errorMessage } from "../../shared/errors.js";
 import { findChangeAuthor } from "../../shared/changeAuthor.js";
-import { mayHaveChanged, type AuditEntry } from "../../shared/auditLogReading.js";
+import { mayHaveSet, type AuditEntry } from "../../shared/auditLogReading.js";
+import { textOf } from "../../shared/unknownValues.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "./auditLogRepository.js";
 
 const MODERATION_MEMORY_MS = 30_000;
@@ -71,6 +72,7 @@ function actorLabel(entry: AuditEntry | null): string {
 }
 
 const LOGGED_ACTION_WINDOW_MS = 20_000;
+const TIMEOUT_ROUNDING_MS = 1_000;
 
 export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
   const now = deps.now ?? timeNow;
@@ -102,15 +104,15 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     source: GuildRef,
     types: readonly AuditLogEvent[],
     expectedTargetId: string,
-    changedKey?: string,
-    eventTime = now()
+    eventTime = now(),
+    expected: Parameters<typeof mayHaveSet>[1] | null = null
   ): Promise<AuditEntry | null> {
     const guild = source?.guild;
     if (!guild?.fetchAuditLogs || !expectedTargetId) return null;
     return findChangeAuthor({
       guild, types, eventTime, wait: sleep,
       concerns: candidate => candidate.targetId === expectedTargetId
-        && mayHaveChanged(candidate, changedKey === undefined ? [] : [changedKey])
+        && (expected === null || mayHaveSet(candidate, expected))
         && Math.abs(eventTime - candidate.createdTimestamp) <= LOGGED_ACTION_WINDOW_MS,
       reportFailure: error => deps.logger?.("WARN", "SERVER_EVENT_LOG", `Audit Log indisponibil pentru ${types.join(", ")}`, error)
     });
@@ -199,7 +201,7 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     if (memberRemoveDelayMs > 0) await sleep(memberRemoveDelayMs);
     const recent = recentModeration(id, affectedId);
     if (recent?.action === "server-ban-added") return;
-    const audit = await findAuditEntry(member, [AuditLogEvent.MemberBanAdd, AuditLogEvent.MemberKick], affectedId, undefined, removedAt);
+    const audit = await findAuditEntry(member, [AuditLogEvent.MemberBanAdd, AuditLogEvent.MemberKick], affectedId, removedAt);
     if (audit) {
       const kind = audit.type === AuditLogEvent.MemberBanAdd ? "ban" : "kick";
       const action = kind === "ban" ? "server-ban-added" : "server-member-kicked";
@@ -219,7 +221,9 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     const before = timeoutUntilMs(previous);
     const after = timeoutUntilMs(next);
     if (!(after > now()) || after <= before) return;
-    const audit = await findAuditEntry(next, [AuditLogEvent.MemberUpdate], affectedId, "communication_disabled_until");
+    const audit = await findAuditEntry(next, [AuditLogEvent.MemberUpdate], affectedId, now(), new Map([
+      ["communication_disabled_until", value => Math.abs(new Date(textOf(value)).getTime() - after) <= TIMEOUT_ROUNDING_MS]
+    ]));
     if (!audit) return;
     const actorId = audit.executorId ?? "";
     await record(id, "server-member-timeout", actorId, affectedId, `actor=${actorLabel(audit)}; tinta=${labelUser(next?.user)}; pana la ${new Date(after).toISOString()}`, audit.id ?? "");
