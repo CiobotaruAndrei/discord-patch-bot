@@ -12,13 +12,12 @@ const EXTRA_WORDS = [
 ];
 const EXTRA_WORD_TOKENS = new Set(["dlc", "soundtrack", "demo", "expansion", "ost", "artbook", "playtest"]);
 const PREFIX_MIN_LENGTH = 3;
-const JOINED_MIN_LENGTH = 6;
 const SEQUEL_REACH = 3;
 const FIRST_RELEASE_YEAR = 1970;
 const NON_LATIN_LETTER = /[^\p{Script=Latin}\p{N}]/u;
 
 function numbersInDigits(normalized: string): string[] {
-  return normalized.split(" ").map(token => ROMAN_SEQUELS.get(token) ?? token);
+  return normalized.split(" ").map((token, index) => (index > 0 ? ROMAN_SEQUELS.get(token) : undefined) ?? token);
 }
 
 function isSequelNumber(token: string): boolean {
@@ -39,6 +38,14 @@ function sequelIsTheOneAsked(query: readonly string[], title: readonly string[])
   });
 }
 
+function isWrittenAcrossWords(joined: string, title: readonly string[]): boolean {
+  return title.some((_, start) => {
+    let written = "";
+    for (let index = start; index < title.length && written.length < joined.length; index += 1) written += title[index];
+    return written === joined;
+  });
+}
+
 function closeness(query: readonly string[], title: readonly string[]): number | null {
   const words = query.filter(token => !isSequelNumber(token));
   if (words.every(token => title.includes(token))) return 1;
@@ -47,15 +54,14 @@ function closeness(query: readonly string[], title: readonly string[]): number |
     title.some(word => word.startsWith(token) && (token.length >= PREFIX_MIN_LENGTH || position > 0));
   const abbreviates = (token: string, position: number): boolean =>
     token.length > 1 && (position > 0 ? initials.includes(token) : initials.startsWith(token));
-  const joined = title.join("");
-  const runsTogether = (token: string): boolean => token.length >= JOINED_MIN_LENGTH && joined.includes(token);
-  if (words.every((token, position) => begins(token, position) || abbreviates(token, position) || runsTogether(token))) return 2;
+  if (words.every((token, position) => begins(token, position) || abbreviates(token, position) || isWrittenAcrossWords(token, title))) return 2;
   return words.some(token => NON_LATIN_LETTER.test(token)) ? 3 : null;
 }
 
 function titleCloseness(wanted: string, asked: readonly string[], name: string): number | null {
   const title = numbersInDigits(name);
   if (title.join(" ") === numbersInDigits(wanted).join(" ") || name.replaceAll(" ", "") === wanted.replaceAll(" ", "")) return -1;
+  if (isWrittenAcrossWords(asked.join(""), title)) return isSameGameOrEdition(wanted, name) ? 0 : 1;
   if (!sequelIsTheOneAsked(asked, title)) return null;
   if (isSameGameOrEdition(wanted, name)) return 0;
   return closeness(asked, title) ?? (matchGameTitle(wanted, name) ? 2 : null);
