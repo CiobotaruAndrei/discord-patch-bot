@@ -5,7 +5,7 @@ import { UserFacingError } from "../../shared/errors.js";
 import type { RuntimeLimitsEnv } from "../../features/command-cache/runtimeLimits.js";
 import { createRuntimeLimits, COLORS } from "../../features/command-cache/runtimeLimits.js";
 import { createUserCooldowns } from "../../features/command-cache/userCooldowns.js";
-import { createCommandCaches, evictLRU } from "../../features/command-cache/commandCaches.js";
+import { createCommandCaches } from "../../features/command-cache/commandCaches.js";
 import { createChannelPermissionChecks, formatMissingChannelPerms } from "../../features/command-cache/channelPermissionChecks.js";
 import { createUserErrorFormatting } from "../../features/command-cache/userErrorFormatting.js";
 
@@ -58,6 +58,7 @@ test("commandCaches: LRU pe valute respecta limita, iar cleanCache deleaga la cl
   const caches = createCommandCaches({
     logger: () => undefined,
     DEFAULT_CURRENCY: "USD",
+    CACHE_TTL_MS: 1000,
     DEALS_CURRENCY_CACHE_MAX_SIZE: 2,
     SINGLE_CACHE_MAX_SIZE: 10,
     DLC_CACHE_MAX_SIZE: 10,
@@ -67,7 +68,7 @@ test("commandCaches: LRU pe valute respecta limita, iar cleanCache deleaga la cl
   caches.setDealsCache("USD", []);
   caches.setDealsCache("EUR", []);
   caches.setDealsCache("RON", []);
-  assert.equal(caches.cache.dealsByCurrency.size, 2, "evictLRU pastreaza doar ultimele 2 valute");
+  assert.equal(caches.getCacheSizes().dealsCurrenciesValid, 2, "se pastreaza doar ultimele 2 valute");
   assert.equal(caches.getDealsCacheData("USD"), null, "cea mai veche valuta a fost evacuata");
   assert.ok(Array.isArray(caches.getDealsCacheData("RON")));
   caches.cleanCache();
@@ -75,10 +76,17 @@ test("commandCaches: LRU pe valute respecta limita, iar cleanCache deleaga la cl
   assert.equal(caches.getCacheSizes().userCooldowns, 7, "marimea cooldown-urilor vine din modulul injectat");
 });
 
-test("commandCaches: evictLRU exportat elimina cele mai vechi chei pana la limita", () => {
-  const map = new Map([["a", 1], ["b", 2], ["c", 3]]);
-  evictLRU(map, 1);
-  assert.deepEqual(Array.from(map.keys()), ["c"]);
+test("commandCaches: update-urile raman pana sunt sterse explicit", () => {
+  const runtime = createCommandCaches({
+    logger: () => undefined, DEFAULT_CURRENCY: "USD", CACHE_TTL_MS: 1000,
+    DEALS_CURRENCY_CACHE_MAX_SIZE: 2, SINGLE_CACHE_MAX_SIZE: 10, DLC_CACHE_MAX_SIZE: 10,
+    cleanUserCooldowns: () => undefined, getUserCooldownsSize: () => 0
+  });
+  assert.equal(runtime.getCacheSizes().updatesValid, false);
+  runtime.setUpdatesCache([]);
+  assert.deepEqual([runtime.getUpdatesCacheData(), runtime.getCacheSizes().updatesValid], [[], true]);
+  runtime.setUpdatesCache(null);
+  assert.equal(runtime.getUpdatesCacheData(), null);
 });
 
 test("channelPermissionChecks: canSendEmbeds cere toate flag-urile, iar mesajul de permisiuni enumera lipsurile", () => {
@@ -123,7 +131,7 @@ test("createCommandCache compune modulele cu API-ul plat neschimbat", () => {
   for (const key of [
     "CACHE_TTL_MS", "COLORS", "OP_UPDATE_OPTS", "setGlobalCacheTtl", "normalizeCurrencyKey", "cache",
     "getUpdatesCacheData", "setUpdatesCache", "getDealsCacheData", "setDealsCache",
-    "cacheGetLRU", "cacheSetLRU", "checkUserCooldown", "cleanUserCooldowns",
+    "checkUserCooldown", "cleanUserCooldowns",
     "cleanCache", "getCacheSizes", "smoothTime", "formatUserError", "canSendEmbeds",
     "listMissingChannelPerms", "missingChannelPermsMessage", "makeActivationId"
   ]) {

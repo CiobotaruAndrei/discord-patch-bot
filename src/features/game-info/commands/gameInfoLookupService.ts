@@ -1,5 +1,6 @@
 "use strict";
 
+import { cachedDeals } from "../../command-cache/cachedDeals.js";
 import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
@@ -31,7 +32,7 @@ export interface GameInfoLookupDeps {
 export function createGameInfoLookupService(deps: GameInfoLookupDeps) {
   const {
     findSteamGame, fetchSteamPriceDetails,
-    getDealsCacheData, setDealsCache, fetchDeals, getGuildSettings, DEFAULT_CURRENCY
+    getGuildSettings, DEFAULT_CURRENCY
   } = deps;
 
   async function resolveCurrency(explicit: string | null, guildId: string | null): Promise<string> {
@@ -40,13 +41,7 @@ export function createGameInfoLookupService(deps: GameInfoLookupDeps) {
     return String(guild?.currency || DEFAULT_CURRENCY);
   }
 
-  async function loadDeals(currency: string): Promise<DealInfo[]> {
-    const cached = getDealsCacheData(currency);
-    if (cached) return cached;
-    const deals = await fetchDeals({ currency });
-    setDealsCache(currency, deals);
-    return deals;
-  }
+  const loadDeals = (currency: string): Promise<DealInfo[]> => cachedDeals(deps, currency);
 
   async function resolveSteam(query: string, currency: string, games: readonly GameConfig[] = []): Promise<{ appId: string | number; details: SteamAppDetailsSummary } | null> {
     const best = await findSteamGame(games, query, currency);

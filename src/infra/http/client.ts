@@ -243,7 +243,7 @@ function buildHttpClientFrom(target: HttpClientDeps) {
     assertSafeTarget: (rawUrl, label) => assertSafeExternalDnsTarget(rawUrl, label, dnsLookup)
   });
 
-  const { withInflightTimeout, trackInflight } = createInflightTracker(INFLIGHT_PROMISE_TIMEOUT_MS);
+  const { withInflightTimeout } = createInflightTracker(INFLIGHT_PROMISE_TIMEOUT_MS);
 
   return {
     FETCH_CONCURRENCY,
@@ -276,7 +276,6 @@ function buildHttpClientFrom(target: HttpClientDeps) {
     conditionalGet,
     fetchWithProxy,
     withInflightTimeout,
-    trackInflight,
     parseRetryAfter
   };
 }

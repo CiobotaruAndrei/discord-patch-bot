@@ -42,7 +42,6 @@ function makeUpdatesDeps(overrides: Record<string, unknown> = {}): Record<string
     logger: () => undefined,
     crypto: { createHash: () => ({ update: () => ({ digest: () => "deadbeefcafe" }) }) },
     withInflightTimeout: <T>(promise: Promise<T>) => promise,
-    trackInflight: () => undefined,
     runConcurrent: async (items: unknown[], _c: number, fn: (item: unknown, index: number) => Promise<void>) => {
       for (let i = 0; i < items.length; i++) await fn(items[i], i);
       return { errors: [] };
@@ -195,7 +194,6 @@ test("fixture deals reale: fetchDeals combina Steam specials + Epic GraphQL si c
       if (url.includes("store.epicgames.com/graphql")) return { data: epic };
       throw new Error(`URL neasteptat in test: ${url}`);
     },
-    trackInflight: () => undefined,
     withInflightTimeout: <T>(promise: Promise<T>) => promise,
     extractOfferEndFromHtml: () => null,
     STEAM_REVIEW_BATCH_SIZE: 5,

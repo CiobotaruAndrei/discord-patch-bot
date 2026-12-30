@@ -1,5 +1,6 @@
 "use strict";
 
+import { createExpiringMemory } from "../../shared/expiringMemory.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import { findGameKeys } from "./gameKeyMatching.js";
 import { catalogFor } from "../../config/gameCatalog.js";
@@ -16,7 +17,7 @@ interface GameLookupCacheDeps {
 const FIND_GAME_CACHE_MAX = 200;
 
 export function createGameLookupCache({ MAX_FUZZY_SEARCH_INPUT }: GameLookupCacheDeps) {
-  const findGameCache = new Map<string, FindGameResult>();
+  const findGameCache = createExpiringMemory<FindGameResult>({ maxEntries: FIND_GAME_CACHE_MAX });
   const findGameCacheGuard: {
     hash: string;
     gamesRef: readonly GameConfig[] | null;
@@ -38,10 +39,6 @@ export function createGameLookupCache({ MAX_FUZZY_SEARCH_INPUT }: GameLookupCach
   }
 
   function rememberFindGameResult(cacheKey: string, result: FindGameResult): FindGameResult {
-    if (findGameCache.size >= FIND_GAME_CACHE_MAX) {
-      const oldest = findGameCache.keys().next().value;
-      if (oldest !== undefined) findGameCache.delete(oldest);
-    }
     findGameCache.set(cacheKey, result);
     return result;
   }
@@ -51,11 +48,7 @@ export function createGameLookupCache({ MAX_FUZZY_SEARCH_INPUT }: GameLookupCach
     const search = String(text || "").toLowerCase().replace(/[-_]/g, " ").trim().slice(0, MAX_FUZZY_SEARCH_INPUT);
     const cacheKey = `${hash}::${search}`;
     const cached = findGameCache.get(cacheKey);
-    if (cached !== undefined) {
-      findGameCache.delete(cacheKey);
-      findGameCache.set(cacheKey, cached);
-      return cached;
-    }
+    if (cached !== undefined) return cached;
 
     const sameTitle = catalogFor(games).byKeyOrAlias(search);
     if (sameTitle) return rememberFindGameResult(cacheKey, { game: sameTitle, suggestion: null });
@@ -70,7 +63,7 @@ export function createGameLookupCache({ MAX_FUZZY_SEARCH_INPUT }: GameLookupCach
   }
 
   function getFindGameCacheSize(): number {
-    return findGameCache.size;
+    return findGameCache.size();
   }
 
   function clearFindGameCache(): void {

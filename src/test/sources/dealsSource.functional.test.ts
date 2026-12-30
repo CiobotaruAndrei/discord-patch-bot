@@ -1,7 +1,6 @@
 import test from "node:test";
 import attachDeals from "../../sources/deals/index.js";
 import assert from "node:assert/strict";
-import { makeDealInfo } from "../typedTestBuilders.js";
 
 interface FakeCurrencyConfig { cc: string; symbol: string; placement: "prefix" | "suffix" }
 interface FakeHttpResponse { data: unknown }
@@ -9,7 +8,6 @@ interface DealsDepsShape {
   logger: (level: string, context: string, message: string, meta?: unknown) => void;
   getCurrencyConfig: (code?: string | null) => FakeCurrencyConfig;
   httpReq: (method: string, url: string, options?: unknown, retries?: number, backoff?: number) => Promise<FakeHttpResponse>;
-  trackInflight: <T>(map: Map<string, Promise<T>>, key: string, promise: Promise<T>) => void;
   withInflightTimeout: <T>(promise: Promise<T>, label: string) => Promise<T>;
   extractOfferEndFromHtml: (html: unknown) => string | null;
   STEAM_REVIEW_BATCH_SIZE: number;
@@ -28,10 +26,6 @@ function makeDeps(overrides: Partial<DealsDepsShape> = {}): { deps: DealsDepsSha
     logger: () => undefined,
     getCurrencyConfig: () => ({ cc: "us", symbol: "$", placement: "prefix" }),
     httpReq: async (_method, url) => { calls.push(url); return { data: {} }; },
-    trackInflight: <T>(map: Map<string, Promise<T>>, key: string, promise: Promise<T>) => {
-      map.set(key, promise);
-      promise.finally(() => { if (map.get(key) === promise) map.delete(key); }).catch(() => undefined);
-    },
     withInflightTimeout: <T>(promise: Promise<T>) => promise,
     extractOfferEndFromHtml: () => null,
     STEAM_REVIEW_BATCH_SIZE: 5,
@@ -50,7 +44,7 @@ function makeDeps(overrides: Partial<DealsDepsShape> = {}): { deps: DealsDepsSha
 test("createDeals: factory decuplat cu deps explicit tipate (fara target/Object.assign)", () => {
   const { deps } = makeDeps();
   const api = attachDeals.createDeals(deps);
-  for (const fn of ["fetchSteamReviewData", "enrichCacheGet", "enrichCacheSet", "cleanEnrichedCache", "getEnrichedCacheSize", "enrichDealData", "fetchDeals"] as const) {
+  for (const fn of ["fetchSteamReviewData", "cleanEnrichedCache", "getEnrichedCacheSize", "enrichDealData", "fetchDeals"] as const) {
     assert.equal(typeof api[fn], "function", `api expune ${fn}`);
   }
 });
@@ -66,23 +60,44 @@ test("createDeals.fetchSteamReviewData foloseste deps.httpReq si calculeaza qual
   assert.ok(calls.some(u => u.includes("GetAppReviews") && decodeURIComponent(u).includes("\"appid\":730")), "a cerut endpoint-ul de review prin deps.httpReq");
 });
 
-test("createDeals enrich cache: set/get round-trip izolat pe moneda", () => {
-  const { deps } = makeDeps();
-  const api = attachDeals.createDeals(deps);
-  const before = api.getEnrichedCacheSize();
-  const enriched = makeDealInfo({ id: "func-test-deal-1", store: "Steam", title: "X" });
-  api.enrichCacheSet("func-test-deal-1", enriched, "USD");
-  const got = api.enrichCacheGet("func-test-deal-1", "USD");
-  assert.equal(got?.id, "func-test-deal-1", "get returneaza dealul cache-uit");
-  assert.ok(api.getEnrichedCacheSize() > before, "dimensiunea cache-ului a crescut");
-  assert.equal(api.enrichCacheGet("func-test-deal-1", "EUR"), null, "moneda diferita -> cache miss");
+function steamStore() {
+  const requested: string[] = [];
+  const httpReq: DealsDepsShape["httpReq"] = async (_method, url) => {
+    requested.push(url);
+    return { data: url.includes("appdetails") ? { 998: { success: true, data: { platforms: { windows: true } } } } : "<html></html>" };
+  };
+  const deal = (salePrice: string) => ({ id: "steam_998", store: "Steam", steamAppID: 998, link: "https://store.steampowered.com/app/998", salePrice, enriched: false });
+  return { requested, httpReq, deal };
+}
+
+test("enrichDealData: detaliile se cer o data pe moneda, iar pretul ramane al ofertei cerute", async () => {
+  const { requested, httpReq, deal } = steamStore();
+  const api = attachDeals.createDeals(makeDeps({ httpReq, extractOfferEndFromHtml: () => "31 Dec" }).deps);
+  await api.enrichDealData(deal("20.00"), "USD");
+  const oneLoad = requested.length;
+  const cheaper = await api.enrichDealData(deal("10.00"), "USD");
+  assert.equal(requested.length, oneLoad, "a doua cerere foloseste detaliile retinute");
+  assert.deepEqual([cheaper.salePrice, cheaper.endDateStr, cheaper.enriched], ["10.00", "31 Dec", true]);
+  assert.match(String(cheaper.extraDetails), /Win/);
+  await api.enrichDealData(deal("9.00"), "EUR");
+  assert.equal(requested.length, oneLoad * 2, "alta moneda se cere separat");
+  assert.equal(api.getEnrichedCacheSize(), 2);
 });
 
-test("createDeals enrich cache: dezactivat cand MAX_SIZE este 0", () => {
-  const { deps } = makeDeps({ ENRICHED_DEAL_CACHE_MAX_SIZE: 0 });
-  const api = attachDeals.createDeals(deps);
-  api.enrichCacheSet("func-test-deal-zero", { id: "func-test-deal-zero", enriched: true }, "USD");
-  assert.equal(api.enrichCacheGet("func-test-deal-zero", "USD"), null, "cache dezactivat -> niciun hit");
+test("enrichDealData: doua cereri simultane fac un singur drum, dar fiecare isi pastreaza pretul", async () => {
+  const { requested, httpReq, deal } = steamStore();
+  const api = attachDeals.createDeals(makeDeps({ httpReq }).deps);
+  const [first, second] = await Promise.all([api.enrichDealData(deal("20.00"), "USD"), api.enrichDealData(deal("10.00"), "USD")]);
+  assert.deepEqual([first.salePrice, second.salePrice], ["20.00", "10.00"]);
+  assert.equal(requested.length, 2, "un apel pentru detalii si unul pentru pagina");
+});
+
+test("enrichDealData: cu memoria oprita detaliile se cer de fiecare data", async () => {
+  const { requested, httpReq, deal } = steamStore();
+  const api = attachDeals.createDeals(makeDeps({ httpReq, ENRICHED_DEAL_CACHE_MAX_SIZE: 0 }).deps);
+  await api.enrichDealData(deal("20.00"), "USD");
+  await api.enrichDealData(deal("20.00"), "USD");
+  assert.equal(requested.length, 4);
 });
 
 test("createDeals.fetchDeals construieste oferte din deps.httpReq (Steam + Epic)", async () => {
@@ -232,15 +247,4 @@ test("createDeals.enrichDealData reincearca oferta cand una dintre cereri a esua
   const complete = await api.enrichDealData(deal, "USD");
   assert.equal(complete.enriched, true);
   assert.equal(complete.endDateStr, "31 Dec", "data expirarii nu lipseste pana la golirea cache-ului");
-});
-
-test("createDeals.enrichDealData nu inlocuieste pretul curent cu cel din cache", async () => {
-  const { deps } = makeDeps();
-  const api = attachDeals.createDeals(deps);
-  api.enrichCacheSet("enrich-price-1", { id: "enrich-price-1", store: "Steam", salePrice: "20.00", extraDetails: "Platforme", endDateStr: "31 Dec", enriched: true }, "USD");
-  const deal = await api.enrichDealData({ id: "enrich-price-1", store: "Steam", salePrice: "10.00", enriched: false }, "USD");
-  assert.equal(deal.salePrice, "10.00");
-  assert.equal(deal.extraDetails, "Platforme");
-  assert.equal(deal.endDateStr, "31 Dec");
-  assert.equal(deal.enriched, true);
 });

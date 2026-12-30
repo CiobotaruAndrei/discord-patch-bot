@@ -1,39 +1,14 @@
-import { timeNow } from "../../shared/clock.js";
+import { createExpiringMemory } from "../../shared/expiringMemory.js";
 import type { LoggerFunction } from "../../shared/logging.js";
-import type { CacheEntry, CommandCacheSizes, CommandRuntimeCache } from "./commandCacheTypes.js";
-import type { DealInfo, DlcCacheEntry, FetchResult, NormalizedUpdate } from "../../sources/sourceTypes.js";
+import type { CommandCacheSizes, CommandRuntimeCache } from "./commandCacheTypes.js";
+import type { DealInfo, FetchResult } from "../../sources/sourceTypes.js";
 
-export function cacheGetLRU<T>(map: Map<string, CacheEntry<T>>, key: string): T | null {
-  const value = map.get(key);
-  if (!value) return null;
-  if (value.expiresAt <= timeNow()) {
-    map.delete(key);
-    return null;
-  }
-  map.delete(key);
-  map.set(key, value);
-  return value.data;
-}
-
-export function evictLRU<K, V>(map: Map<K, V>, maxSize: number): void {
-  if (map.size <= maxSize) return;
-  const toDelete = map.size - maxSize;
-  let deleted = 0;
-  for (const key of map.keys()) {
-    map.delete(key);
-    if (++deleted >= toDelete) break;
-  }
-}
-
-export function cacheSetLRU<T>(map: Map<string, CacheEntry<T>>, key: string, data: T, ttlMs: number, maxSize: number): void {
-  if (map.has(key)) map.delete(key);
-  map.set(key, { data, expiresAt: timeNow() + ttlMs });
-  evictLRU(map, maxSize);
-}
+const ALL_GAMES = "all";
 
 interface CommandCachesDeps {
   logger: LoggerFunction;
   DEFAULT_CURRENCY: string;
+  CACHE_TTL_MS: number;
   DEALS_CURRENCY_CACHE_MAX_SIZE: number;
   SINGLE_CACHE_MAX_SIZE: number;
   DLC_CACHE_MAX_SIZE: number;
@@ -43,7 +18,7 @@ interface CommandCachesDeps {
 
 export function createCommandCaches(deps: CommandCachesDeps) {
   const {
-    logger, DEFAULT_CURRENCY,
+    logger, DEFAULT_CURRENCY, CACHE_TTL_MS,
     DEALS_CURRENCY_CACHE_MAX_SIZE, SINGLE_CACHE_MAX_SIZE, DLC_CACHE_MAX_SIZE,
     cleanUserCooldowns, getUserCooldownsSize
   } = deps;
@@ -60,70 +35,41 @@ export function createCommandCaches(deps: CommandCachesDeps) {
     return String(c || DEFAULT_CURRENCY).toUpperCase();
   }
 
+  const updates = createExpiringMemory<FetchResult[]>({ ttlMs: () => GLOBAL_CACHE_TTL_MS, maxEntries: 1 });
+  const deals = createExpiringMemory<DealInfo[]>({ ttlMs: () => GLOBAL_CACHE_TTL_MS, maxEntries: DEALS_CURRENCY_CACHE_MAX_SIZE });
   const cache: CommandRuntimeCache = {
-    updates: { data: null, expiresAt: 0 },
-    dealsByCurrency: new Map<string, CacheEntry<DealInfo[]>>(),
-    single: new Map<string, CacheEntry<NormalizedUpdate | null>>(),
-    dlc: new Map<string, CacheEntry<DlcCacheEntry>>()
+    single: createExpiringMemory({ ttlMs: CACHE_TTL_MS, maxEntries: SINGLE_CACHE_MAX_SIZE }),
+    dlc: createExpiringMemory({ ttlMs: CACHE_TTL_MS, maxEntries: DLC_CACHE_MAX_SIZE })
   };
 
   function getUpdatesCacheData(): FetchResult[] | null {
-    if (!cache.updates.data) return null;
-    if (cache.updates.expiresAt <= timeNow()) {
-      cache.updates = { data: null, expiresAt: 0 };
-      return null;
-    }
-    return cache.updates.data;
+    return updates.get(ALL_GAMES) ?? null;
   }
 
   function setUpdatesCache(data: FetchResult[] | null): void {
-    cache.updates = { data, expiresAt: timeNow() + GLOBAL_CACHE_TTL_MS };
+    if (data) updates.set(ALL_GAMES, data);
+    else updates.clear();
   }
 
   function getDealsCacheData(currency: unknown): DealInfo[] | null {
-    const key = normalizeCurrencyKey(currency);
-    const entry = cache.dealsByCurrency.get(key);
-    if (!entry) return null;
-    if (entry.expiresAt <= timeNow()) {
-      cache.dealsByCurrency.delete(key);
-      return null;
-    }
-    cache.dealsByCurrency.delete(key);
-    cache.dealsByCurrency.set(key, entry);
-    return entry.data;
+    return deals.get(normalizeCurrencyKey(currency)) ?? null;
   }
 
   function setDealsCache(currency: unknown, data: DealInfo[]): void {
-    const key = normalizeCurrencyKey(currency);
-    if (cache.dealsByCurrency.has(key)) cache.dealsByCurrency.delete(key);
-    cache.dealsByCurrency.set(key, { data, expiresAt: timeNow() + GLOBAL_CACHE_TTL_MS });
-    evictLRU(cache.dealsByCurrency, DEALS_CURRENCY_CACHE_MAX_SIZE);
+    deals.set(normalizeCurrencyKey(currency), data);
   }
 
   function cleanCache(): void {
-    const now = timeNow();
-    if (cache.updates.expiresAt <= now) cache.updates = { data: null, expiresAt: 0 };
-    for (const [currency, entry] of cache.dealsByCurrency.entries()) {
-      if (entry.expiresAt <= now) cache.dealsByCurrency.delete(currency);
-    }
-    for (const [key, value] of cache.single.entries()) {
-      if (value.expiresAt <= now) cache.single.delete(key);
-    }
-    for (const [key, value] of cache.dlc.entries()) {
-      if (value.expiresAt <= now) cache.dlc.delete(key);
-    }
-    evictLRU(cache.dealsByCurrency, DEALS_CURRENCY_CACHE_MAX_SIZE);
-    evictLRU(cache.single, SINGLE_CACHE_MAX_SIZE);
-    evictLRU(cache.dlc, DLC_CACHE_MAX_SIZE);
+    for (const memory of [updates, deals, cache.single, cache.dlc]) memory.sweep();
     cleanUserCooldowns();
   }
 
   function getCacheSizes(): CommandCacheSizes {
     return {
-      single: cache.single.size,
-      dlc: cache.dlc.size,
-      updatesValid: cache.updates.expiresAt > timeNow(),
-      dealsCurrenciesValid: cache.dealsByCurrency.size,
+      single: cache.single.size(),
+      dlc: cache.dlc.size(),
+      updatesValid: updates.get(ALL_GAMES) !== undefined,
+      dealsCurrenciesValid: deals.size(),
       userCooldowns: getUserCooldownsSize()
     };
   }
@@ -136,8 +82,6 @@ export function createCommandCaches(deps: CommandCachesDeps) {
     setUpdatesCache,
     getDealsCacheData,
     setDealsCache,
-    cacheGetLRU,
-    cacheSetLRU,
     cleanCache,
     getCacheSizes
   };

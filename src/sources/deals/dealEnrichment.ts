@@ -1,17 +1,12 @@
 import { requestOptionsFor } from "../sourcePolicies.js";
-import { timeNow } from "../../shared/clock.js";
+import { createExpiringMemory } from "../../shared/expiringMemory.js";
+import { createSharedRequests } from "../../shared/sharedRequests.js";
 import type { CurrencyConfig } from "../../shared/currencyTypes.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { DealInfo } from "../sourceTypes.js";
 import { errorMessage } from "../../shared/errors.js";
 import { decodeSteamDetailsResponse } from "../responseDecoders.js";
 import type { DealCurrencyCode, HttpReq, WithInflightTimeout } from "./dealHelpers.js";
-
-interface EnrichedCacheEntry {
-  enriched: DealInfo;
-  currency: string;
-  expiresAt: number;
-}
 
 interface DealEnrichmentDeps {
   httpReq: HttpReq;
@@ -23,51 +18,18 @@ interface DealEnrichmentDeps {
   ENRICHED_DEAL_CACHE_MAX_SIZE: number;
 }
 
+function withDetails(deal: DealInfo, details: DealInfo): DealInfo {
+  return {
+    ...deal,
+    extraDetails: details.extraDetails,
+    endDateStr: deal.endsAt ? deal.endDateStr : details.endDateStr,
+    enriched: details.enriched
+  };
+}
+
 export function createDealEnrichment(deps: DealEnrichmentDeps) {
-  const enrichedCache = new Map<string, EnrichedCacheEntry>();
-  const activeEnrichments = new Map<string, Promise<DealInfo>>();
-
-  function enrichCacheKey(dealId: unknown, currency: string): string {
-    return `${String(dealId)}:${currency}`;
-  }
-
-  function enrichCacheGet(dealId: unknown, currency: string): DealInfo | null {
-    const key = enrichCacheKey(dealId, currency);
-    const v = enrichedCache.get(key);
-    if (!v) return null;
-    if (v.expiresAt < timeNow()) { enrichedCache.delete(key); return null; }
-    enrichedCache.delete(key);
-    enrichedCache.set(key, v);
-    return v.enriched;
-  }
-
-  function enrichCacheSet(dealId: unknown, enriched: DealInfo, currency: string): void {
-    const { ENRICHED_DEAL_CACHE_MAX_SIZE, ENRICHED_DEAL_CACHE_TTL_MS } = deps;
-    if (ENRICHED_DEAL_CACHE_MAX_SIZE === 0 || ENRICHED_DEAL_CACHE_TTL_MS === 0) return;
-    const key = enrichCacheKey(dealId, currency);
-    if (enrichedCache.has(key)) enrichedCache.delete(key);
-    enrichedCache.set(key, {
-      enriched,
-      currency,
-      expiresAt: timeNow() + ENRICHED_DEAL_CACHE_TTL_MS
-    });
-    while (enrichedCache.size > ENRICHED_DEAL_CACHE_MAX_SIZE) {
-      const oldest = enrichedCache.keys().next().value;
-      if (oldest === undefined) break;
-      enrichedCache.delete(oldest);
-    }
-  }
-
-  function cleanEnrichedCache(): void {
-    const now = timeNow();
-    for (const [k, v] of enrichedCache.entries()) {
-      if (v.expiresAt < now) enrichedCache.delete(k);
-    }
-  }
-
-  function getEnrichedCacheSize(): number {
-    return enrichedCache.size;
-  }
+  const enrichedDeals = createExpiringMemory<DealInfo>({ ttlMs: deps.ENRICHED_DEAL_CACHE_TTL_MS, maxEntries: deps.ENRICHED_DEAL_CACHE_MAX_SIZE });
+  const enrichOnce = createSharedRequests<DealInfo>();
 
   async function enrichDealData(deal: DealInfo, currencyCode?: DealCurrencyCode): Promise<DealInfo> {
     const {
@@ -80,21 +42,11 @@ export function createDealEnrichment(deps: DealEnrichmentDeps) {
     const currency = String(currencyCode || "USD").toUpperCase();
     if (deal.enriched) return deal;
 
-    const cached = enrichCacheGet(deal.id, currency);
-    if (cached) {
-      return {
-        ...deal,
-        extraDetails: cached.extraDetails,
-        endDateStr: deal.endsAt ? deal.endDateStr : cached.endDateStr,
-        enriched: true
-      };
-    }
+    const key = `${deal.id}:${currency}`;
+    const cached = enrichedDeals.get(key);
+    if (cached) return withDetails(deal, cached);
 
-    const inflightKey = `${deal.id}:${currency}`;
-    const existing = activeEnrichments.get(inflightKey);
-    if (existing) return existing;
-
-    const enrichTask = withInflightTimeout((async () => {
+    const details = await enrichOnce(key, () => withInflightTimeout((async () => {
       const enriched: DealInfo = { ...deal };
       let complete = true;
       if (enriched.store === "Steam" && enriched.steamAppID) {
@@ -150,17 +102,11 @@ export function createDealEnrichment(deps: DealEnrichmentDeps) {
       }
       if (!complete) return enriched;
       enriched.enriched = true;
-      enrichCacheSet(deal.id, enriched, currency);
+      enrichedDeals.set(key, enriched);
       return enriched;
-    })(), `enrichDealData(${deal.id})`);
-
-    activeEnrichments.set(inflightKey, enrichTask);
-    try {
-      return await enrichTask;
-    } finally {
-      activeEnrichments.delete(inflightKey);
-    }
+    })(), `enrichDealData(${deal.id})`));
+    return withDetails(deal, details);
   }
 
-  return { enrichCacheGet, enrichCacheSet, cleanEnrichedCache, getEnrichedCacheSize, enrichDealData };
+  return { cleanEnrichedCache: enrichedDeals.sweep, getEnrichedCacheSize: enrichedDeals.size, enrichDealData };
 }

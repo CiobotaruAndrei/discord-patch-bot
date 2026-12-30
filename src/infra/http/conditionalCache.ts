@@ -1,3 +1,4 @@
+import { createExpiringMemory } from "../../shared/expiringMemory.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import type { HttpRequestOptions } from "../../sources/httpRequestTypes.js";
 
@@ -11,7 +12,7 @@ interface ConditionalCacheEntry<T> {
 }
 
 function createConditionalGet<T>(httpReq: ConditionalHttpReq, maxSize: number) {
-  const cache = new Map<string, ConditionalCacheEntry<T>>();
+  const cache = createExpiringMemory<ConditionalCacheEntry<T>>({ maxEntries: maxSize });
   return async function conditionalGet(
     url: string,
     parse: (data: unknown) => T | Promise<T>,
@@ -29,14 +30,8 @@ function createConditionalGet<T>(httpReq: ConditionalHttpReq, maxSize: number) {
     const responseHeaders = recordOf(response.headers);
     const etag = typeof responseHeaders.etag === "string" ? responseHeaders.etag : undefined;
     const lastModified = typeof responseHeaders["last-modified"] === "string" ? responseHeaders["last-modified"] : undefined;
-    cache.delete(url);
-    if (etag || lastModified) {
-      if (cache.size >= maxSize) {
-        const oldest = cache.keys().next().value;
-        if (oldest !== undefined) cache.delete(oldest);
-      }
-      cache.set(url, { etag, lastModified, result });
-    }
+    if (etag || lastModified) cache.set(url, { etag, lastModified, result });
+    else cache.delete(url);
     return result;
   };
 }

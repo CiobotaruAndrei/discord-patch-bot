@@ -2,7 +2,6 @@
 
 export interface InflightTracker {
   withInflightTimeout<T>(promise: Promise<T>, label: string): Promise<T>;
-  trackInflight<T>(map: Map<string, Promise<T>>, key: string, promise: Promise<T>): void;
 }
 
 export function createInflightTracker(timeoutMs: number): InflightTracker {
@@ -19,13 +18,5 @@ export function createInflightTracker(timeoutMs: number): InflightTracker {
     });
   }
 
-  function trackInflight<T>(map: Map<string, Promise<T>>, key: string, promise: Promise<T>): void {
-    map.set(key, promise);
-    const cleanup = () => {
-      if (map.get(key) === promise) map.delete(key);
-    };
-    promise.then(cleanup, cleanup);
-  }
-
-  return { withInflightTimeout, trackInflight };
+  return { withInflightTimeout };
 }

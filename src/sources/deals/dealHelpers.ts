@@ -12,7 +12,6 @@ export type HttpReq = (
   retries?: number,
   backoff?: number
 ) => Promise<HttpResponse<unknown>>;
-export type TrackInflight = <T>(map: Map<string, Promise<T>>, key: string, promise: Promise<T>) => void;
 export type WithInflightTimeout = <T>(promise: Promise<T>, label: string) => Promise<T>;
 
 function popularityOf(deal: DealInfo): number {

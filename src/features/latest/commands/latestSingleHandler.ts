@@ -1,5 +1,6 @@
 "use strict";
 
+import type { ExpiringMemory } from "../../../shared/expiringMemory.js";
 import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
@@ -22,8 +23,6 @@ type NotificationMode = "compact" | "detailed";
 
 type DiscordInteraction = { guild?: InteractionGuildRef | null; options: StringOption } & AlwaysReplies;
 
-type CacheEntry<T> = { data: T; expiresAt: number };
-type SingleCache = Map<string, CacheEntry<NormalizedUpdate | null>>;
 
 interface GuildSettingsLite {
   notificationMode?: NotificationMode;
@@ -37,23 +36,19 @@ export interface LatestSingleHandlerDeps {
   safeEdit: (interaction: DiscordInteraction, payload: unknown) => Promise<unknown | null>;
   findGameAndSuggestion: (query: string, games: readonly GameConfig[]) => { game: GameConfig | null; suggestion: GameConfig | null };
   executeFetchWithCircuitBreaker: (game: GameConfig) => Promise<{ latest?: NormalizedUpdate | null; error?: string | null }>;
-  cache: { single: SingleCache };
-  cacheGetLRU: <T>(map: Map<string, CacheEntry<T>>, key: string) => T | null;
-  cacheSetLRU: <T>(map: Map<string, CacheEntry<T>>, key: string, data: T, ttlMs: number, maxSize: number) => void;
+  cache: { single: ExpiringMemory<NormalizedUpdate> };
   getSystemTimes: () => Promise<{ single?: number }>;
   saveSystemTime: (key: string, value: number) => Promise<unknown>;
   smoothTime: (estimate: number, actual: number) => number;
   getGuildSettings: (guildId: string) => Promise<GuildSettingsLite | null>;
   buildUpdateEmbed: (gameName: string, latest: EmbeddableUpdate, mode: NotificationMode) => unknown;
-  CACHE_TTL_MS: number;
-  SINGLE_CACHE_MAX_SIZE: number;
 }
 
 export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
   const {
     enforceCooldown, startCommandLog, safeDefer, safeEdit,
     findGameAndSuggestion, executeFetchWithCircuitBreaker,
-    cache, cacheGetLRU, cacheSetLRU, CACHE_TTL_MS, SINGLE_CACHE_MAX_SIZE,
+    cache,
     getGuildSettings, buildUpdateEmbed,
   } = deps;
   const loadEstimate = createLoadEstimate(deps, "single");
@@ -75,12 +70,12 @@ export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
       throw refusal(errText);
     }
     try {
-      let latest = cacheGetLRU(cache.single, game.key);
+      let latest = cache.single.get(game.key) ?? null;
       if (latest === null) {
         const res = await executeFetchWithCircuitBreaker(game);
         if (res.error) throw new Error(res.error);
         latest = res.latest ?? null;
-        if (latest) cacheSetLRU(cache.single, game.key, latest, CACHE_TTL_MS, SINGLE_CACHE_MAX_SIZE);
+        if (latest) cache.single.set(game.key, latest);
         await loadEstimate.record(estMs, timeNow() - startTime);
       }
       if (!latest) {

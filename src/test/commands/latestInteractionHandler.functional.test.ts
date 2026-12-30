@@ -1,3 +1,4 @@
+import { createExpiringMemory } from "../../shared/expiringMemory.js";
 import latestHandlerModule from "../../features/latest/commands/latestInteractionHandler.js";
 import { routeThrough } from "../commandChainTestKit.js";
 import { valueAt } from "../recordedValuePath.js";
@@ -73,11 +74,7 @@ function makeContext(overrides: Partial<HandlerDeps> = {}) {
       log("executeFetch", game);
       return { latest: normalizedUpdate({ id: "u-cs2" }) };
     },
-    cache: { single: new Map<string, never>() },
-    cacheGetLRU: () => null,
-    cacheSetLRU: () => undefined,
-    CACHE_TTL_MS: 180_000,
-    SINGLE_CACHE_MAX_SIZE: 100,
+    cache: { single: createExpiringMemory({ maxEntries: 100 }) },
     findSteamGame: async () => ({ id: "100", name: "Demo" }),
     fetchSteamPriceDetails: async () => ({ header_image: "h", price_overview: { initial: 1000, final: 1000, discount_percent: 0 } }),
     extractSteamOfferEndDate: async () => null,

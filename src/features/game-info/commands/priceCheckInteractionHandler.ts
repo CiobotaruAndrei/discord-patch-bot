@@ -1,5 +1,6 @@
 "use strict";
 
+import { cachedDeals } from "../../command-cache/cachedDeals.js";
 import type { GameConfig } from "../../../config/configTypes.js";
 import type { SteamSourceApi } from "../../../sources/sourceApis.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
@@ -54,17 +55,12 @@ function noComparableDealText(deals: readonly DealInfo[]): string | null {
 function createPriceCheckInteractionHandler(deps: PriceCheckDeps) {
   const {
     enforceCooldown, startCommandLog, safeDefer, safeEdit, findSteamGame,
-    fetchSteamPriceDetails, getDealsCacheData, setDealsCache,
-    fetchDeals, getGuildSettings, formatPrice, DEFAULT_CURRENCY
+    fetchSteamPriceDetails, getGuildSettings, formatPrice, DEFAULT_CURRENCY
   } = deps;
 
   async function loadComparableDeals(currency: string): Promise<{ deals: DealInfo[]; failure: string | null }> {
-    const cached = getDealsCacheData(currency);
-    if (cached) return { deals: cached, failure: null };
     try {
-      const deals = await fetchDeals({ currency });
-      setDealsCache(currency, deals);
-      return { deals, failure: null };
+      return { deals: await cachedDeals(deps, currency), failure: null };
     } catch (err: unknown) {
       return { deals: [], failure: errorMessage(err) };
     }

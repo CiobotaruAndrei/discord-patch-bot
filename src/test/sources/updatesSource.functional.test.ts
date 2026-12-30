@@ -16,7 +16,6 @@ interface UpdatesDepsShape {
   logger: (level: string, context: string, message: string, meta?: unknown) => void;
   crypto: { createHash: (algo: string) => { update: (value: unknown) => { digest: (enc: string) => string } } };
   withInflightTimeout: <T>(promise: Promise<T>, label?: string) => Promise<T>;
-  trackInflight: <T>(map: Map<string, Promise<T>>, key: string, promise: Promise<T>) => void;
   runConcurrent: (
     items: Array<{ game: GameShape; idx: number }>,
     concurrency: number,
@@ -49,11 +48,6 @@ function makeDeps(overrides: Partial<UpdatesDepsShape> = {}): { deps: UpdatesDep
     logger: () => undefined,
     crypto: { createHash: () => ({ update: () => ({ digest: () => "deadbeefcafe" }) }) },
     withInflightTimeout: <T>(promise: Promise<T>) => promise,
-    trackInflight: <T>(map: Map<string, Promise<T>>, key: string, promise: Promise<T>) => {
-      map.set(key, promise);
-      const cleanup = () => { if (map.get(key) === promise) map.delete(key); };
-      promise.then(cleanup, cleanup);
-    },
     runConcurrent: async (items, concurrency, fn, options) => {
       runCalls.push({ count: items.length, concurrency });
       for (let i = 0; i < items.length; i++) {
