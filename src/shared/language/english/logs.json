@@ -547,5 +547,5 @@
   "Referintele resursei protejate {0} s-au schimbat prea des ca sa fie mutate.": "The references of protected resource {0} changed too often to be moved.",
   "O alerta personala de pret nu a putut fi pusa in coada; se reincearca la ciclul urmator": "A personal price alert could not be queued; it is retried on the next cycle",
   "O alerta personala nu a putut fi livrata ({0})": "A personal alert could not be delivered ({0})",
-  "Urmarile livrarii jobului {0} nu au putut fi salvate; se reiau la verificarea urmatoare": "The follow-up of delivered job {0} could not be saved; it is retried at the next check"
+  "Urmarile livrarii jobului {0} nu au putut fi salvate; jobul ramane in coada pana reusesc, fara alt mesaj": "The follow-up of delivered job {0} could not be saved; the job stays queued until it succeeds, without another message"
 }

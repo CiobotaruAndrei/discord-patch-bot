@@ -8,6 +8,7 @@ interface OutboxDeliveryFinalizerDeps {
   markSent(dedupeKey: string | undefined): Promise<boolean>;
   recordDeadLetterBeforeDelete(job: OutboxJob, reason: string): Promise<void>;
   markDeliveryAccepted(lease: OutboxLeaseToken): Promise<boolean>;
+  saveFollowUp(job: OutboxJob): Promise<boolean>;
   finalizeDelivered(lease: OutboxLeaseToken): Promise<FinalizeDeliveredResult>;
   logger: LoggerFunction;
 }
@@ -30,7 +31,7 @@ export interface FinalizeOutcome {
   leaseLost: boolean;
 }
 
-export function createOutboxDeliveryFinalizer({ deliver, markSent, recordDeadLetterBeforeDelete, markDeliveryAccepted, finalizeDelivered, logger }: OutboxDeliveryFinalizerDeps) {
+export function createOutboxDeliveryFinalizer({ deliver, markSent, recordDeadLetterBeforeDelete, markDeliveryAccepted, saveFollowUp, finalizeDelivered, logger }: OutboxDeliveryFinalizerDeps) {
   async function deliverClaimedJob(job: OutboxJob): Promise<DeliveryAttemptOutcome> {
     const startedAt = Date.now();
     let result: DeliverResult;
@@ -63,8 +64,7 @@ export function createOutboxDeliveryFinalizer({ deliver, markSent, recordDeadLet
     if (markSentFailed) {
       await recordDeadLetterBeforeDelete(job, "delivered-marksent-failed");
     }
-    const finalizeResult = await finalizeDelivered(job);
-    const leaseLostAtFinalize = finalizeResult === "lease-lost";
+    const leaseLostAtFinalize = await saveFollowUp(job) && await finalizeDelivered(job) === "lease-lost";
     return {
       stopDrain: markSentFailed || leaseLostAtFinalize,
       markSentFailed,

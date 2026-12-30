@@ -160,20 +160,22 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
           return "delete-failed";
         }
       },
+      saveFollowUp: async job => {
+        try {
+          await options.onDelivered?.(job);
+          return true;
+        } catch (err) {
+          logger("WARN", "OUTBOX", `Urmarile livrarii jobului ${String(job._id)} nu au putut fi salvate; jobul ramane in coada pana reusesc, fara alt mesaj`, err instanceof Error ? err.message : String(err));
+          return false;
+        }
+      },
       logger
     });
-
-    const afterDelivery = async (job: OutboxJob): Promise<void> => {
-      await options.onDelivered?.(job).catch((err: unknown) => {
-        logger("WARN", "OUTBOX", `Urmarile livrarii jobului ${String(job._id)} nu au putut fi salvate; se reiau la verificarea urmatoare`, err instanceof Error ? err.message : String(err));
-      });
-    };
 
     const processClaimedJob = async (job: OutboxJob): Promise<"continue" | "stop"> => {
       if (job.deliveryAcceptedAt || deliveredUnconfirmed.delete(String(job._id))) {
         const outcome = await finalizer.finalizeDeliveredJob(job, { ok: true });
         resumedFinalizations++;
-        await afterDelivery(job);
         if (outcome.markSentFailed) markSentFailures++;
         if (outcome.leaseLost) leaseLost++;
         return outcome.stopDrain ? "stop" : "continue";
@@ -215,7 +217,6 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
         if (outcome.markSentFailed) markSentFailures++;
         if (outcome.leaseLost) leaseLost++;
         sent++;
-        await afterDelivery(job);
         return outcome.stopDrain ? "stop" : "continue";
       }
       if (result.recoveryFailed) recoveryFailures++;

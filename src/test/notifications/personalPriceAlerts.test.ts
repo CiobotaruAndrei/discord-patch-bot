@@ -61,7 +61,10 @@ async function runtimeWith(options: { feed?: DealInfo[]; steam?: DealInfo[]; fee
     alerts.save({ userId, game: { name: "Portal", appId: "400" }, threshold, currency: "EUR", language });
   async function check(shouldAbort: (() => boolean) | null = null): Promise<void> {
     await runtime.checkForPersonalPriceAlerts(shouldAbort);
-    for (const job of queue.jobs) job.availableAt = new Date(0);
+    for (const job of queue.jobs) {
+      job.availableAt = new Date(0);
+      job.lockedUntil = null;
+    }
     await outbox.drainOutbox(client);
   }
   return { store, queue, alerts, sent, steamRequests, logs, watch, check };
@@ -193,7 +196,7 @@ test("o alerta trimisa ramane trimisa si daca baza de date cade mai mult decat r
   await watch("u2", 5);
   await check();
   assert.equal(sent.length, 2, "ceilalti primesc alerta in acelasi ciclu");
-  assert.match(logs[0], /se reiau la verificarea urmatoare/);
+  assert.match(logs[0], /jobul ramane in coada pana reusesc/);
   await check();
   assert.equal(sent.length, 2);
   assert.equal(store.records.length, 0);
@@ -207,4 +210,18 @@ test("o alerta stearsa de om cat sta in coada nu mai ajunge la el", async () => 
   assert.equal(await alerts.remove("u1", "steam-400"), true);
   await check();
   assert.deepEqual(sent, []);
+});
+
+test("o alerta trimisa se incheie si daca pretul a crescut intre timp", async () => {
+  const deal = { ...PORTAL };
+  const { store, queue, sent, watch, check } = await runtimeWith({ feed: [deal], finishFailures: 2 });
+  await watch("u1", 5);
+  await check();
+  assert.equal(store.records.length, 1);
+  assert.equal(queue.jobs[0].status, "delivered-pending");
+  deal.salePrice = "9.99";
+  await check();
+  assert.equal(sent.length, 1);
+  assert.deepEqual(store.records, []);
+  assert.equal(queue.jobs[0].status, "delivered");
 });
