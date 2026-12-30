@@ -5,11 +5,8 @@ import { createInteractionReplyHelpers } from "./interactionReplyHelpers.js";
 import { createNotificationEmbeds } from "./notificationEmbeds.js";
 import { createPaginationControls } from "./paginationControls.js";
 import { createGameLookupCache } from "./gameLookupCache.js";
+import type { ServerStatusSource } from "../../sources/gameServerStatus.js";
 import { createGameStatusEmbeds } from "./gameStatusEmbeds.js";
-
-interface HttpResponse<T = unknown> {
-  data: T;
-}
 
 type CommandUiDeps = {
   crypto: {
@@ -29,7 +26,7 @@ type CommandUiDeps = {
   formatPrice(value: unknown, currencyCode?: string): string;
   COLLECTOR_TIMEOUT_MS: number;
   MAX_FUZZY_SEARCH_INPUT: number;
-  httpReq(method: string, url: string, options?: Record<string, unknown>): Promise<HttpResponse>;
+  fetchServerStatus: ServerStatusSource["fetchServerStatus"];
 };
 
 function createCommandPresentation(deps: CommandUiDeps) {
@@ -37,14 +34,14 @@ function createCommandPresentation(deps: CommandUiDeps) {
     crypto, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle,
     ComponentType, MessageFlags, logger, checkUserCooldown, COLORS,
     truncate, DEFAULT_CURRENCY, formatPrice, COLLECTOR_TIMEOUT_MS,
-    MAX_FUZZY_SEARCH_INPUT, httpReq
+    MAX_FUZZY_SEARCH_INPUT, fetchServerStatus
   } = deps;
 
   const replyHelpers = createInteractionReplyHelpers({ logger, checkUserCooldown, MessageFlags });
   const notificationEmbeds = createNotificationEmbeds({ EmbedBuilder, COLORS, truncate, DEFAULT_CURRENCY, formatPrice });
   const pagination = createPaginationControls({ crypto, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, MessageFlags, COLLECTOR_TIMEOUT_MS, logger });
   const gameLookup = createGameLookupCache({ MAX_FUZZY_SEARCH_INPUT });
-  const statusEmbeds = createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, DEFAULT_CURRENCY, formatPrice });
+  const statusEmbeds = createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, fetchServerStatus, DEFAULT_CURRENCY, formatPrice });
 
   return {
     enforceCooldown: replyHelpers.enforceCooldown,
@@ -72,7 +69,7 @@ export default commandPresentation;
 export const COMMAND_PRESENTATION_KEYS = [
   "crypto", "EmbedBuilder", "ActionRowBuilder", "ButtonBuilder", "ButtonStyle", "ComponentType", "MessageFlags",
   "logger", "checkUserCooldown", "COLORS", "truncate", "DEFAULT_CURRENCY", "formatPrice", "COLLECTOR_TIMEOUT_MS",
-  "MAX_FUZZY_SEARCH_INPUT", "httpReq"
+  "MAX_FUZZY_SEARCH_INPUT", "fetchServerStatus"
 ] as const;
 
 export type CommandPresentationKeysProof = Proven<ExactKeys<CommandUiDeps, typeof COMMAND_PRESENTATION_KEYS>>;

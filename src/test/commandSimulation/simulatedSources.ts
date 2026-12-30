@@ -69,7 +69,7 @@ function stoppedSources(real: SourceRegistryApi): SourceRegistryApi {
     fetchGameUpdate: sourceIsDown, fetchDeals: sourceIsDown, fetchSteamReviewData: sourceIsDown, fetchSteamAppPrices: sourceIsDown,
     findSteamGame: sourceIsDown, fetchSteamCurrentPlayers: sourceIsDown, fetchSteamLatestUpdateSize: sourceIsDown,
     fetchGameDlcs: sourceIsDown, resolveYouTubeChannel: sourceIsDown, fetchYouTubeFeed: sourceIsDown, fetchYouTubeVideoMetadata: sourceIsDown,
-    fetchSteamPriceDetails: sourceIsDown, extractSteamOfferEndDate: sourceIsDown, httpReq: sourceIsDown, fetchWithProxy: sourceIsDown,
+    fetchSteamPriceDetails: sourceIsDown, extractSteamOfferEndDate: sourceIsDown, httpReq: sourceIsDown, fetchWithProxy: sourceIsDown, fetchServerStatus: sourceIsDown,
     executeFetchWithCircuitBreaker: async game => failed(game),
     getLatestForAllGames: async games => games.map(failed),
     enrichDealData: async deal => deal
@@ -109,6 +109,7 @@ export function createSimulatedSources(real: SourceRegistryApi, condition: Sourc
     },
     extractSteamOfferEndDate: async () => null,
     ...pageSourcesOver(async (_method, url) => ({ data: /youtube/.test(url) ? YOUTUBE_FEED : dlcPage(url, text) }), real),
+    fetchServerStatus: async () => ({ state: "degraded", description: `Probleme partiale${text}`, checkedAt: dateNow() }),
     fetchWithProxy: sourceIsDown
   };
 }

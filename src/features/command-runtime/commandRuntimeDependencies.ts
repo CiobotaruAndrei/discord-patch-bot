@@ -73,7 +73,7 @@ type CommandSourceKey =
   | "fetchDeals" | "fetchSteamAppPrices" | "getLatestForAllGames" | "executeFetchWithCircuitBreaker"
   | "fetchSteamCurrentPlayers" | "fetchSteamLatestUpdateSize" | "findSteamGame" | "fetchSteamPriceDetails"
   | "enrichDealData" | "fetchSteamReviewData" | "extractSteamOfferEndDate"
-  | "fetchGameDlcs" | "resolveYouTubeChannel" | "fetchYouTubeFeed" | "fetchYouTubeVideoMetadata"
+  | "fetchGameDlcs" | "fetchServerStatus" | "resolveYouTubeChannel" | "fetchYouTubeFeed" | "fetchYouTubeVideoMetadata"
   | "dealHash";
 
 type CommandMongoDependencies = Pick<MongoContextExports, CommandMongoKey> & MongoContextExports["collections"];
@@ -188,6 +188,7 @@ function selectCommandSourceDependencies(source: SourceRegistryApi): CommandSour
     fetchSteamReviewData: source.fetchSteamReviewData,
     extractSteamOfferEndDate: source.extractSteamOfferEndDate,
     fetchGameDlcs: source.fetchGameDlcs,
+    fetchServerStatus: source.fetchServerStatus,
     resolveYouTubeChannel: source.resolveYouTubeChannel,
     fetchYouTubeFeed: source.fetchYouTubeFeed,
     fetchYouTubeVideoMetadata: source.fetchYouTubeVideoMetadata,

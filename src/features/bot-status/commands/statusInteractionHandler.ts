@@ -14,6 +14,7 @@ import type { GameConfig } from "../../../config/configTypes.js";
 import type { InteractionMessage } from "../../command-presentation/paginationTypes.js";
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { GameServerStatus } from "../../command-presentation/gameStatusEmbeds.js";
+import { serverStatusProviderOf } from "../../../sources/gameServerStatus.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { errorMessage } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
@@ -44,10 +45,6 @@ type StatusDeclaredKeysDeps = {
 };
 
 const STATUS_PAGE_SIZE = 10;
-
-function supportsServerStatus(game: GameConfig): boolean {
-  return game.type === "epic_games" || game.key === "roblox";
-}
 
 function stateIcon(state: GameServerStatus["state"]): string {
   if (state === "online") return "🟢";
@@ -85,7 +82,7 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
     await safeDefer(interaction);
     const settings = deps.getGuildSettings ? await deps.getGuildSettings(guildId) : null;
     const enabled = Array.isArray(settings?.enabledGames) ? new Set(settings.enabledGames) : null;
-    const watched = games.filter(game => (!enabled || enabled.size === 0 || enabled.has(game.key)) && supportsServerStatus(game));
+    const watched = games.filter(game => (!enabled || enabled.size === 0 || enabled.has(game.key)) && serverStatusProviderOf(game) !== null);
     if (!watched.length) {
       endLog("no_supported_games");
       return safeEdit(interaction, notice(tr`niciun joc din watchlist nu are o sursa de server status integrata.`));

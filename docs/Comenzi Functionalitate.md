@@ -23,7 +23,7 @@ Acest fisier documenteaza comenzile slash expuse de bot si rolul fiecareia in co
 
 | Comanda | Permisiuni | Ce face |
 | --- | --- | --- |
-| `/snooze command:<comanda> durata:<timp>` | Admin, Ephemeral | Pune temporar pe pauza o comanda existenta a botului pentru server. Optiunea `command` are autocomplete ca `/help command`, iar `durata` accepta valori precum `30m`, `2h` sau `1d`. Nu poate opri `/snooze` sau `/unsnooze`, ca adminii sa poata gestiona mereu pauzele. |
+| `/snooze command:<comanda> durata:<timp>` | Admin, Ephemeral | Pune temporar pe pauza o comanda existenta a botului pentru server. Optiunea `command` are autocomplete ca `/help command`, iar `durata` accepta valori precum `30m`, `2h` sau `1d`, intre 1 minut si 30 de zile. Nu poate opri `/snooze` sau `/unsnooze`, ca adminii sa poata gestiona mereu pauzele. |
 | `/unsnooze command:<comanda>` | Admin, Ephemeral | Scoate pauza temporara de pe comanda aleasa inainte sa expire automat. Daca nu era in pauza, raspunsul o spune. Foloseste acelasi autocomplete pe comenzile existente. |
 
 ## Notificari automate
@@ -224,7 +224,7 @@ Concepte utile pentru admini:
 | `/player-count gainers period:<24h\|7d\|30d>` | Public | Compara prima si ultima valoare disponibila si afiseaza topul cresterilor numerice absolute, izolat per joc. |
 | `/player-count peak-time joc:<name> period:<7d\|30d>` | Public, Autocomplete | Grupeaza istoricul pe ore si afiseaza intervalele cu cea mai mare medie in fusul orar ales la `/start daily-digest` (implicit UTC). |
 | `/top active games` | Public | Afiseaza topul global al jocurilor cunoscute de bot care au Steam appId, sortat dupa player-count Steam. Nu este limitat de watchlist-ul sau filtrul de jocuri al serverului. Citeste intai snapshot-urile periodice salvate de cron (proaspete sub 15 minute), deci acopera toate jocurile candidate fara fanout de retea la comanda; doar jocurile fara snapshot proaspat sunt verificate live (concurenta marginita, maxim 25, cu continuare la esec per joc), iar topul partial si jocurile omise sunt mentionate explicit in embed. |
-| `/sources status` | Admin, Ephemeral | Afiseaza starea ultimelor snapshot-uri persistate pentru sursele externe: Steam/Epic/GOG, feed-urile de update pe joc, erori recente si varsta ultimei verificari cunoscute, ultimul raspuns de la YouTube, DLC-uri, recenzii, jucatori si cursul valutar, plus un sumar de sanatate al surselor din starea circuit breaker-elor (sanatoase / degradate / in cooldown / schema-drift) cu lista surselor cu probleme. Nu face fetch live; arata ce stie botul din ultima rulare salvata. Un magazin care a raspuns incomplet apare cu `date partiale`. |
+| `/sources status` | Admin, Ephemeral | Afiseaza starea ultimelor snapshot-uri persistate pentru sursele externe: Steam/Epic/GOG, feed-urile de update pe joc, erori recente si varsta ultimei verificari cunoscute, ultimul raspuns de la YouTube, DLC-uri, recenzii, jucatori, cursul valutar si paginile de stare ale serverelor Epic si Roblox, plus un sumar de sanatate al surselor din starea circuit breaker-elor (sanatoase / degradate / in cooldown / schema-drift) cu lista surselor cu probleme. Nu face fetch live; arata ce stie botul din ultima rulare salvata. Un magazin care a raspuns incomplet apare cu `date partiale`. |
 
 ## Raportare si sanatate
 

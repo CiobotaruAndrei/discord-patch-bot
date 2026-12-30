@@ -1,6 +1,7 @@
 "use strict";
 
 import type { ExactKeys, Proven } from "../../shared/dependencyKeyContract.js";
+import { formatDuration, parseDuration } from "../../shared/durationText.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export interface AntiRaidThresholds {
@@ -81,25 +82,6 @@ export const ANTI_RAID_THRESHOLD_KEYS = [
 ] as const;
 
 export type AntiRaidThresholdKeysComplete = Proven<ExactKeys<AntiRaidThresholds, typeof ANTI_RAID_THRESHOLD_KEYS>>;
-
-export function parseDuration(raw: string): number | null {
-  const match = /^\s*(\d{1,6})\s*(s|m|h|d)\s*$/i.exec(raw);
-  if (!match) return null;
-  const amount = Number(match[1]);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  const unit = match[2].toLowerCase();
-  if (unit === "s") return amount * 1_000;
-  if (unit === "m") return amount * 60_000;
-  if (unit === "h") return amount * 3_600_000;
-  return amount * 86_400_000;
-}
-
-export function formatDuration(ms: number): string {
-  if (ms >= 2 * 86_400_000 && ms % 86_400_000 === 0) return `${ms / 86_400_000}d`;
-  if (ms % 3_600_000 === 0) return `${ms / 3_600_000}h`;
-  if (ms % 60_000 === 0) return `${ms / 60_000}m`;
-  return `${Math.round(ms / 1_000)}s`;
-}
 
 export type ThresholdRejection = { key: string; reason: string };
 

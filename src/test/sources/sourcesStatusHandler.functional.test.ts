@@ -197,3 +197,13 @@ test("/sources status arata ultimul raspuns de la YouTube, DLC-uri, recenzii, ju
   ]);
   assert.equal(embed.color, 0xe67e22);
 });
+
+test("/sources status arata si daca paginile de stare ale serverelor raspund", () => {
+  const now = new Date("2026-12-30T12:00:00.000Z");
+  const { description } = buildSourcesStatusEmbed([], null, [], null, {
+    "epic-server-status": { lastAnsweredAt: now, lastFailedAt: null, lastFailure: "" },
+    "roblox-server-status": { lastAnsweredAt: null, lastFailedAt: now, lastFailure: "timeout" }
+  }, now);
+  assert.match(description, /Stare servere Epic: OK \(ultimul raspuns/);
+  assert.match(description, /Stare servere Roblox: eroare \(nu a raspuns niciodata, ultima cerere a esuat: timeout\)/);
+});

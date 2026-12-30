@@ -43,6 +43,7 @@ export const SOURCE_POLICIES = {
   "gog-catalog-deals": policy({ contentBudget: "json-large", failMode: "fail-open" }),
   "steam-price-batch": policy({ contentBudget: "json-large", failMode: "fail-closed" }),
   "exchange-rates": policy({ contentBudget: "html", failMode: "fail-open", timeoutMs: 8000 }),
+  "game-server-status": policy({ contentBudget: "json-large", failMode: "fail-open", timeoutMs: 8000 }),
   "listing-index": policy({ contentBudget: "html", failMode: "fail-closed" }),
   "listing-article": policy({ contentBudget: "html", failMode: "fail-open", timeoutMs: 8000 }),
   "platform-fortnite-blog": policy({ contentBudget: "html", failMode: "fail-open", viaProxy: true }),

@@ -15,9 +15,10 @@ import { createSourceRuntime } from "./runtime.js";
 import { createSourceObserver } from "./sourceActivity.js";
 import { observedSources, type ObservedSources } from "./observedSources.js";
 import { createSteamDlcSource } from "./steam/steamDlcSource.js";
+import { createServerStatusSource, type ServerStatusSource } from "./gameServerStatus.js";
 import { createYouTubeSource } from "./youtube/youtubeSource.js";
 
-export type SourceRegistryApi = ObservedSources & {
+export type SourceRegistryApi = ObservedSources & ServerStatusSource & {
   USER_AGENTS: readonly string[];
   MAX_HTML_BYTES: number;
   MAX_JSON_BYTES: number;
@@ -134,6 +135,7 @@ export function createSourceRegistry(deps: SourceRuntimeDeps): SourceRegistryApi
     fetchSteamPriceDetails: steam.fetchSteamPriceDetails,
     fetchSteamLatestUpdateSize: steam.fetchSteamLatestUpdateSize,
     ...observed,
+    ...createServerStatusSource({ httpReq: http.httpReq, observeSource }),
     extractOfferEndFromHtml: steam.extractOfferEndFromHtml,
     extractSteamOfferEndDate: steam.extractSteamOfferEndDate,
     cleanEnrichedCache: deals.cleanEnrichedCache,

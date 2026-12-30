@@ -2,18 +2,12 @@
 
 import { dateNow, timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
-import { decodeHostedStatusResponse, decodeStatusPageResponse } from "../../sources/responseDecoders.js";
+import { serverStatusPageOf, serverStatusProviderOf, type GameServerState, type ServerStatusSource } from "../../sources/gameServerStatus.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { ChainableEmbed } from "./presentationContracts.js";
 import { errorMessage } from "../../shared/errors.js";
 import { dealEndLabel } from "../../domain/deals/dealEndDate.js";
 import { tr } from "../../shared/language/botLanguage.js";
-
-interface HttpResponse<T = unknown> {
-  data: T;
-}
-
-type GameServerState = "online" | "maintenance" | "degraded" | "unknown";
 
 export interface GameServerStatus {
   state: GameServerState;
@@ -42,20 +36,12 @@ export interface GameStatusEmbedsDeps {
   EmbedBuilder: new () => ChainableEmbed;
   COLORS: Record<string, number>;
   logger: LoggerFunction;
-  httpReq(method: string, url: string, options?: Record<string, unknown>): Promise<HttpResponse>;
+  fetchServerStatus: ServerStatusSource["fetchServerStatus"];
   DEFAULT_CURRENCY: string;
   formatPrice(value: unknown, currencyCode?: string): string;
 }
 
-export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, DEFAULT_CURRENCY, formatPrice }: GameStatusEmbedsDeps) {
-  function classifyIndicator(indicator: string): GameServerState {
-    const normalized = indicator.toLowerCase();
-    if (normalized === "none") return "online";
-    if (normalized.includes("maintenance")) return "maintenance";
-    if (normalized) return "degraded";
-    return "unknown";
-  }
-
+export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, fetchServerStatus, DEFAULT_CURRENCY, formatPrice }: GameStatusEmbedsDeps) {
   function labelFor(state: GameServerState): string {
     if (state === "online") return tr`Online`;
     if (state === "maintenance") return tr`In mentenanta`;
@@ -63,57 +49,25 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, 
     return tr`Necunoscut`;
   }
 
-  function classifyHostedStatus(code: number | undefined): GameServerState {
-    if (code === undefined) return "unknown";
-    if (code === 100) return "online";
-    return code === 200 ? "maintenance" : "degraded";
-  }
-
-  function readStatusPage(raw: unknown): { state: GameServerState; description?: string } {
-    const { status } = decodeStatusPageResponse(raw);
-    return { state: classifyIndicator(String(status?.indicator || "")), description: status?.description };
-  }
-
-  function readHostedStatus(raw: unknown): { state: GameServerState; description?: string } {
-    const overall = decodeHostedStatusResponse(raw);
-    return { state: classifyHostedStatus(overall.status_code), description: overall.status };
-  }
-
-  async function loadStatus(
-    apiUrl: string,
-    statusUrl: string,
-    read: (raw: unknown) => { state: GameServerState; description?: string }
-  ): Promise<GameServerStatus> {
-    const checkedAt = dateNow();
-    try {
-      const response = await httpReq("GET", apiUrl);
-      const { state, description } = read(response.data);
-      return { state, label: labelFor(state), detail: description || labelFor(state), checkedAt, statusUrl };
-    } catch (err: unknown) {
-      logger("WARN", "STATUS", `Esec la verificarea ${apiUrl}`, errorMessage(err));
-      return { state: "unknown", label: labelFor("unknown"), detail: tr`Sursa de status nu a putut fi verificata.`, checkedAt, statusUrl };
-    }
+  function statusPageOf(game: GameConfig): string {
+    if (game.key === "valorant" || game.key === "lol") return "https://status.riotgames.com/";
+    if (game.key === "minecraft") return "https://help.minecraft.net/hc/en-us/articles/360052646271-Minecraft-Server-Status";
+    return String(game.url || game.baseUrl || "");
   }
 
   async function fetchGameStatusSummary(game: GameConfig): Promise<GameServerStatus> {
-    if (game.type === "epic_games") {
-      return loadStatus("https://status.epicgames.com/api/v2/status.json", "https://status.epicgames.com/", readStatusPage);
+    const unknown = (detail: string, statusUrl: string): GameServerStatus =>
+      ({ state: "unknown", label: labelFor("unknown"), detail, checkedAt: dateNow(), statusUrl });
+    const provider = serverStatusProviderOf(game);
+    if (!provider) return unknown(tr`Jocul nu are o sursa live de status integrata.`, statusPageOf(game));
+    const statusUrl = serverStatusPageOf(provider);
+    try {
+      const { state, description, checkedAt } = await fetchServerStatus(provider);
+      return { state, label: labelFor(state), detail: description || labelFor(state), checkedAt, statusUrl };
+    } catch (err: unknown) {
+      logger("WARN", "STATUS", `Esec la verificarea starii serverelor ${provider}`, errorMessage(err));
+      return unknown(tr`Sursa de status nu a putut fi verificata.`, statusUrl);
     }
-    if (game.key === "roblox") {
-      return loadStatus("https://4277980205320394.hostedstatus.com/1.0/status/59db90dbcdeb2f04dadcf16d", "https://status.roblox.com/", readHostedStatus);
-    }
-    const statusUrl = game.key === "valorant" || game.key === "lol"
-      ? "https://status.riotgames.com/"
-      : game.key === "minecraft"
-        ? "https://help.minecraft.net/hc/en-us/articles/360052646271-Minecraft-Server-Status"
-        : String(game.url || game.baseUrl || "");
-    return {
-      state: "unknown",
-      label: labelFor("unknown"),
-      detail: tr`Jocul nu are o sursa live de status integrata.`,
-      checkedAt: dateNow(),
-      statusUrl
-    };
   }
 
   async function fetchGameStatus(game: GameConfig): Promise<ChainableEmbed> {
