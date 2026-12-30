@@ -61,7 +61,7 @@ interface ChannelPermissions {
 type CommandMongoKey =
   | "logger" | "env" | "DEFAULT_CURRENCY" | "SUPPORTED_CURRENCIES" | "getCurrencyConfig" | "formatPrice"
   | "getGuildSettings" | "guildLanguages" | "getGuildCacheSize" | "adminAlert" | "withMongoRetry"
-  | "saveFetchSnapshot" | "loadFetchSnapshot" | "loadDealsFetchSnapshots" | "loadSourceHealth"
+  | "saveFetchSnapshot" | "loadFetchSnapshot" | "loadDealsFetchSnapshots" | "loadSourceHealth" | "loadSourceActivity"
   | "getOutboxPaused" | "getSystemTimes" | "saveSystemTime"
   | "decodeUpdateFetchSnapshot" | "decodePendingDiscountSnapshot"
   | "runRaidIntervention" | "captureRaidBaseline" | "captureWebhookBaseline"
@@ -73,6 +73,7 @@ type CommandSourceKey =
   | "fetchDeals" | "fetchSteamAppPrices" | "getLatestForAllGames" | "executeFetchWithCircuitBreaker"
   | "fetchSteamCurrentPlayers" | "fetchSteamLatestUpdateSize" | "findSteamGame" | "fetchSteamPriceDetails"
   | "enrichDealData" | "fetchSteamReviewData" | "extractSteamOfferEndDate"
+  | "fetchGameDlcs" | "resolveYouTubeChannel" | "fetchYouTubeFeed" | "fetchYouTubeVideoMetadata"
   | "dealHash";
 
 type CommandMongoDependencies = Pick<MongoContextExports, CommandMongoKey> & MongoContextExports["collections"];
@@ -154,6 +155,7 @@ export function selectCommandMongoDependencies(source: MongoContextExports): Com
     loadFetchSnapshot: source.loadFetchSnapshot,
     loadDealsFetchSnapshots: source.loadDealsFetchSnapshots,
     loadSourceHealth: source.loadSourceHealth,
+    loadSourceActivity: source.loadSourceActivity,
     getOutboxPaused: source.getOutboxPaused,
     getSystemTimes: source.getSystemTimes,
     saveSystemTime: source.saveSystemTime,
@@ -185,6 +187,10 @@ function selectCommandSourceDependencies(source: SourceRegistryApi): CommandSour
     enrichDealData: source.enrichDealData,
     fetchSteamReviewData: source.fetchSteamReviewData,
     extractSteamOfferEndDate: source.extractSteamOfferEndDate,
+    fetchGameDlcs: source.fetchGameDlcs,
+    resolveYouTubeChannel: source.resolveYouTubeChannel,
+    fetchYouTubeFeed: source.fetchYouTubeFeed,
+    fetchYouTubeVideoMetadata: source.fetchYouTubeVideoMetadata,
     dealHash: source.dealHash
   };
 }

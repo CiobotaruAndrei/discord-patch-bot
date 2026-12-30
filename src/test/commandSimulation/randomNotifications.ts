@@ -10,6 +10,7 @@ import { visibleTexts } from "./discordPayloadLimits.js";
 import { romanianText } from "./romanianWords.js";
 import { SIMULATED_IDS } from "./simulatedGuild.js";
 import { seededRandom } from "./randomCommandsRun.js";
+import { pageSourcesOver } from "./simulatedSources.js";
 import { createSimulatedOutages, type OutageKind } from "./simulatedOutages.js";
 
 const BETWEEN_CYCLES_MS = 31 * 60_000;
@@ -125,7 +126,7 @@ export function createChangingSources(random: () => number): ChangingSources {
       executeFetchWithCircuitBreaker: async game => resultOf(game),
       getLatestForAllGames: async games => games.map(resultOf),
       fetchDeals: async options => dealsIn(options?.currency ?? "EUR"),
-      httpReq: async (_method, url) => ({ data: pageAt(url) }),
+      ...pageSourcesOver(async (_method, url) => ({ data: pageAt(url) }), sources),
       findSteamGame: async (_games, name) => {
         const index = Array.from({ length: FUTURE_GAMES }, (_unused, position) => futureGameName(position)).indexOf(name);
         return index < 0 ? null : { id: String(FUTURE_APP_ID + index), name };

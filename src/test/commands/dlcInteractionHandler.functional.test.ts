@@ -3,7 +3,8 @@ import test from "node:test";
 import { textOf } from "../../shared/unknownValues.js";
 import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
-import { load, type CheerioAPI } from "cheerio";
+import { createSteamDlcSource, type SteamDlcSource } from "../../sources/steam/steamDlcSource.js";
+import { load } from "cheerio";
 import { createExpiringMemory } from "../../shared/expiringMemory.js";
 import { valueAt } from "../recordedValuePath.js";
 
@@ -30,7 +31,7 @@ function makeDlcInteraction(gameText: string | null = "cs2") {
   };
 }
 
-function steamPageLoad(markers: { hasAgeGate?: boolean; dlcRows?: Array<{ name: string; price: string; appId?: string }>; hasPurchaseGame?: boolean }): () => CheerioAPI {
+function steamPage(markers: { hasAgeGate?: boolean; dlcRows?: Array<{ name: string; price: string; appId?: string }>; hasPurchaseGame?: boolean }): SteamDlcSource["fetchGameDlcs"] {
   const rows = (markers.dlcRows ?? []).map(row => {
     const appId = row.appId === undefined ? "" : ` data-ds-appid="${row.appId}"`;
     return `<div class="game_area_dlc_row"${appId}><div class="game_area_dlc_name">${row.name}</div><div class="game_area_dlc_price">${row.price}</div></div>`;
@@ -38,7 +39,7 @@ function steamPageLoad(markers: { hasAgeGate?: boolean; dlcRows?: Array<{ name: 
   const ageGate = markers.hasAgeGate ? "<div id=\"agegate_box\"></div>" : "";
   const purchase = markers.hasPurchaseGame ? "<div class=\"game_area_purchase_game\"></div>" : "";
   const html = `<html><body>${ageGate}${purchase}${rows}</body></html>`;
-  return () => load(html);
+  return createSteamDlcSource({ httpReq: async () => ({ data: html }), safeCheerioLoad: page => load(String(page)), logger: () => undefined }).fetchGameDlcs;
 }
 
 type DlcCache = Parameters<typeof dlcHandler.createDlcInteractionHandler>[0]["cache"]["dlc"];
@@ -56,8 +57,7 @@ function makeBaseDeps(replies: unknown[], cacheMap: DlcCache) {
     findSteamGame: async (): Promise<SteamGame | null> => ({ id: "730", name: "Counter-Strike 2" }),
     fetchSteamPriceDetails: async () => ({ header_image: "https://example.test/cs2.jpg" }),
     getCurrencyConfig: () => ({ cc: "US", symbol: "$" }),
-    httpReq: async () => ({ data: "<html></html>" }),
-    safeCheerioLoad: steamPageLoad({ dlcRows: [{ name: "Operation A", price: "$9.99", appId: "1" }] }),
+    fetchGameDlcs: steamPage({ dlcRows: [{ name: "Operation A", price: "$9.99", appId: "1" }] }),
     cache: { dlc: cacheMap },
     DLC_ITEMS_PER_PAGE: 10,
     truncate: (s: unknown) => String(s || ""),
@@ -88,7 +88,7 @@ test("dlc handler factory reports not-found when Steam search returns empty", as
 test("dlc handler factory detects age-gate via cheerio selectors", async () => {
   const { interaction, replies } = makeDlcInteraction("nsfw-game");
   const deps = makeBaseDeps(replies, createExpiringMemory({ maxEntries: 100 }));
-  deps.safeCheerioLoad = steamPageLoad({ hasAgeGate: true });
+  deps.fetchGameDlcs = steamPage({ hasAgeGate: true });
   const handlers = dlcHandler.createDlcInteractionHandler(deps);
 
   await showingRefusal(handlers.handleDlcInteraction(interaction), text => replies.push(text));
@@ -100,7 +100,7 @@ test("dlc handler factory falls back to schema-drift message when no DLC rows AN
 
   const { interaction, replies } = makeDlcInteraction("cs2");
   const deps = makeBaseDeps(replies, createExpiringMemory({ maxEntries: 100 }));
-  deps.safeCheerioLoad = steamPageLoad({ dlcRows: [], hasPurchaseGame: false });
+  deps.fetchGameDlcs = steamPage({ dlcRows: [], hasPurchaseGame: false });
   const handlers = dlcHandler.createDlcInteractionHandler(deps);
 
   await showingRefusal(handlers.handleDlcInteraction(interaction), text => replies.push(text));
@@ -111,7 +111,7 @@ test("dlc handler factory falls back to schema-drift message when no DLC rows AN
 test("dlc handler factory reports no-DLC when purchase block exists but rows are empty", async () => {
   const { interaction, replies } = makeDlcInteraction("cs2");
   const deps = makeBaseDeps(replies, createExpiringMemory({ maxEntries: 100 }));
-  deps.safeCheerioLoad = steamPageLoad({ dlcRows: [], hasPurchaseGame: true });
+  deps.fetchGameDlcs = steamPage({ dlcRows: [], hasPurchaseGame: true });
   const handlers = dlcHandler.createDlcInteractionHandler(deps);
 
   await showingRefusal(handlers.handleDlcInteraction(interaction), text => replies.push(text));
@@ -148,7 +148,7 @@ test("dlc installer intercepts only /dlc and delegates everything else", async (
 test("/dlc spune ca numarul este minim cand pagina Steam isi atinge limita de 200 de DLC-uri", async () => {
   const { interaction, replies } = makeDlcInteraction("cs2");
   const deps = makeBaseDeps(replies, createExpiringMemory({ maxEntries: 100 }));
-  deps.safeCheerioLoad = steamPageLoad({
+  deps.fetchGameDlcs = steamPage({
     dlcRows: Array.from({ length: 200 }, (_value, index) => ({ name: `Pachet ${index}`, price: "$1.00", appId: String(index + 1) }))
   });
   await dlcHandler.createDlcInteractionHandler(deps).handleDlcInteraction(interaction);

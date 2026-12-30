@@ -80,8 +80,8 @@ test("fisierele si functiile numite in documentatie exista in cod", () => {
 });
 
 test("un fisier mutat, sters sau o functie redenumita sunt gasite, iar textul obisnuit nu", () => {
-  const code: KnownCode = { paths: ["/src/native/core/src/url_identity.rs", "/src/features/dlc/dlcSourceService.ts"], names: new Set(["fetchGameDlcs"]) };
-  const text = "`dlcSourceService.ts` si `features/dlc/dlcSourceService.js` au `fetchGameDlcs()`; `compact` si `discord.js` sunt altceva.";
+  const code: KnownCode = { paths: ["/src/native/core/src/url_identity.rs", "/src/sources/steam/steamDlcSource.ts"], names: new Set(["fetchGameDlcs"]) };
+  const text = "`steamDlcSource.ts` si `sources/steam/steamDlcSource.js` au `fetchGameDlcs()`; `compact` si `discord.js` sunt altceva.";
   assert.deepEqual(missingFrom(text, code), []);
   assert.deepEqual(
     missingFrom("`sources/url_identity.rs`, `sters_de_mult.rs`, `functieVeche()`, `CONSTANTA_VECHE`", code),

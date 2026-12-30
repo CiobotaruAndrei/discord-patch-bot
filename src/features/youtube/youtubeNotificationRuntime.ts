@@ -4,12 +4,12 @@ import type { SeenRepositoryDeps } from "../seen-items/seenRepository.js";
 import type { OutboundChannelResolver } from "../notification-outbox/outboxRuntimeFactory.js";
 
 import { transientErrorMessage } from "../notification-delivery/outboundChannel.js";
-import { createYouTubeSource, type YouTubeSourceDeps } from "./youtubeSource.js";
+import type { YouTubeSource } from "../../sources/youtube/youtubeSource.js";
 import { createYouTubeRepository, type YouTubeRepositoryDeps } from "./youtubeRepository.js";
 import { createYouTubeNotificationService, type YouTubeNotificationServiceDeps } from "./youtubeNotificationService.js";
 import { createYoutubeStateReader, type YoutubeSliceReaderModel, type YoutubeStateReaderDeps } from "./youtubeStateReader.js";
 
-export type YouTubeNotificationRuntimeDeps = Pick<YouTubeSourceDeps, "httpReq" | "safeCheerioLoad">
+export type YouTubeNotificationRuntimeDeps = Pick<YouTubeSource, "fetchYouTubeFeed" | "fetchYouTubeVideoMetadata">
   & Pick<YouTubeRepositoryDeps, "GuildYoutubeErrorModel" | "logger" | "withMongoRetry">
   & Pick<YouTubeNotificationServiceDeps, "runConcurrent" | "GUILD_PROCESS_CONCURRENCY" | "FETCH_CONCURRENCY">
   & Pick<SeenRepositoryDeps, "adminAlert">
@@ -25,10 +25,6 @@ export function createYouTubeNotificationRuntime(
 ) {
   const { logger, runConcurrent, GUILD_PROCESS_CONCURRENCY } = deps;
 
-  const youtubeSource = createYouTubeSource({
-    httpReq: deps.httpReq,
-    safeCheerioLoad: deps.safeCheerioLoad
-  });
   const youtubeRepository = createYouTubeRepository({
     GuildModel: deps.GuildModel,
     GuildSeenYoutubeModel: deps.GuildSeenYoutubeModel,
@@ -47,9 +43,8 @@ export function createYouTubeNotificationRuntime(
     listActiveGuilds: youtubeStateReader.listActiveGuilds,
     logger,
     runConcurrent,
-    fetchYouTubeFeed: youtubeSource.fetchYouTubeFeed,
-    fetchYouTubeVideoMetadata: youtubeSource.fetchYouTubeVideoMetadata,
-    videoPassesYouTubeFilters: youtubeSource.videoPassesYouTubeFilters,
+    fetchYouTubeFeed: deps.fetchYouTubeFeed,
+    fetchYouTubeVideoMetadata: deps.fetchYouTubeVideoMetadata,
     loadSeenVideoIds: youtubeRepository.loadSeenVideoIds,
     seedSeenVideos: youtubeRepository.seedSeenVideos,
     recordChannelSuccess: youtubeRepository.recordChannelSuccess,
@@ -62,5 +57,5 @@ export function createYouTubeNotificationRuntime(
     FETCH_CONCURRENCY: deps.FETCH_CONCURRENCY
   });
 
-  return { youtubeSource, youtubeRepository, youtubeService, youtubeStateReader };
+  return { youtubeRepository, youtubeService, youtubeStateReader };
 }

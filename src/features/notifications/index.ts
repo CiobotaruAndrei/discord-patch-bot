@@ -32,7 +32,7 @@ function createNotificationDispatchServices(
   const priceAlertService = createPriceAlertRuntime(deps, resolveOutboundChannel, seenRepository);
   const discountService = createDiscountNotificationRuntime(deps, resolveOutboundChannel, seenRepository, priceAlertService.processGuildPriceAlerts);
   const dlcService = createDlcNotificationRuntime(deps, resolveOutboundChannel, seenRepository);
-  const { youtubeSource, youtubeRepository, youtubeService } = createYouTubeNotificationRuntime(deps, resolveOutboundChannel);
+  const { youtubeRepository, youtubeService } = createYouTubeNotificationRuntime(deps, resolveOutboundChannel);
   const futureReleaseService = createFutureReleaseNotificationRuntime(deps, resolveOutboundChannel);
   const digestService = createDailyDigestRuntime(deps, resolveOutboundChannel, seenRepository);
 
@@ -42,7 +42,6 @@ function createNotificationDispatchServices(
     discountService,
     priceAlertService,
     dlcService,
-    youtubeSource,
     youtubeRepository,
     youtubeService,
     futureReleaseService
@@ -58,7 +57,6 @@ function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
     discountService,
     priceAlertService,
     dlcService,
-    youtubeSource,
     youtubeRepository,
     youtubeService,
     futureReleaseService
@@ -102,10 +100,6 @@ function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
     seedBaselineDlc: dlcService.seedBaselineDlc,
     checkForFutureReleases: futureReleaseService.checkForFutureReleases,
     checkForDailyDigests: digestService.checkForDailyDigests,
-    resolveYouTubeChannel: youtubeSource.resolveYouTubeChannel,
-    fetchYouTubeFeed: youtubeSource.fetchYouTubeFeed,
-    fetchYouTubeVideoMetadata: youtubeSource.fetchYouTubeVideoMetadata,
-    videoPassesYouTubeFilters: youtubeSource.videoPassesYouTubeFilters,
     seedSeenVideos: youtubeRepository.seedSeenVideos,
     removeSeenChannel: youtubeRepository.removeSeenChannel,
     clearYouTubeErrors: youtubeRepository.clearErrors,

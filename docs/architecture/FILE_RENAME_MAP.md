@@ -12,6 +12,8 @@ Repo-ul de pe `main` foloseste deja nume descriptive pentru agregatoarele care e
 
 - Module fara cercuri: `operationJournalRuntime` si `operationCodec` -> `features/operation-journal/`; `configBackupRepository` si `backupResourceRestore*` -> `features/config-backup/`; `futureReleaseGamesRepository` -> `features/future-release/`; `commandMatch` si `commandHandler` -> `features/command-routing/`; `dlcSourceService` si `dlcSteamPage` -> `features/dlc/`; `outboundChannel`, `outboxTypes`, `rollbackReporter`, `channelLoss` si `interruptedActivations` -> `features/notification-delivery/`; `notificationTypes` -> `features/guild-config/notificationSettingsTypes`; `textPagination` -> `shared/`; resetarea configuratiei -> `features/config-reset/`.
 
+- Sursele langa surse: `features/youtube/youtubeSource.ts` si `youtubeTypes.ts` -> `sources/youtube/`; `features/dlc/dlcSourceService.ts` si `dlcSteamPage.ts` -> `sources/steam/steamDlcSource.ts` si `steamDlcPage.ts`; filtrele YouTube raman in `features/youtube/youtubeVideoFilters.ts`.
+
 ## Importuri actualizate
 
 - `src/app/main.ts` foloseste `mongoContext`, `commandRegistry` si `sourceRegistry` direct.

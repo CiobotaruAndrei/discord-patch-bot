@@ -18,7 +18,7 @@ export type MongoMigrationsBundle = Pick<MongoContextValue, "runMigrations" | "A
 
 export type MongoSnapshotsBundle = Pick<
   MongoContextValue,
-  "saveFetchSnapshot" | "loadFetchSnapshot" | "loadDealsFetchSnapshots" | "loadSourceHealth"
+  "saveFetchSnapshot" | "loadFetchSnapshot" | "loadDealsFetchSnapshots" | "loadSourceHealth" | "loadSourceActivity"
 >;
 
 export type MongoAdministrationBundle = Pick<MongoContextValue, "adminAlert" | "sendOperatorReport" | "setAdminAlertDiscordClient">;
@@ -77,7 +77,8 @@ function selectMongoSnapshots(context: MongoSnapshotsBundle): MongoSnapshotsBund
     saveFetchSnapshot: context.saveFetchSnapshot,
     loadFetchSnapshot: context.loadFetchSnapshot,
     loadDealsFetchSnapshots: context.loadDealsFetchSnapshots,
-    loadSourceHealth: context.loadSourceHealth
+    loadSourceHealth: context.loadSourceHealth,
+    loadSourceActivity: context.loadSourceActivity
   };
 }
 

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import type { SourceActivities } from "../../sources/sourceActivity.js";
 import { createCommandActivityRecorder } from "../../features/operator-report/commandActivityRecorder.js";
 import { lastDayOf, weekOf, type OperatorActivityEntry, type OperatorActivityStore, type OperatorEvent } from "../../features/operator-report/operatorActivity.js";
 import { buildWeeklyOperatorReport, createWeeklyOperatorReport, type OperatorReportPayload } from "../../features/operator-report/weeklyOperatorReport.js";
@@ -15,7 +16,7 @@ const ENTRIES: OperatorActivityEntry[] = [
   { kind: "problem", title: "Cron a esuat", count: 1, failures: 0 }
 ];
 
-function reportOver(options: { entries?: OperatorActivityEntry[]; servers?: Record<string, number>; ready?: boolean; sendFails?: boolean; now?: Date } = {}) {
+function reportOver(options: { entries?: OperatorActivityEntry[]; servers?: Record<string, number>; ready?: boolean; sendFails?: boolean; now?: Date; activities?: SourceActivities } = {}) {
   const claimed = new Set<string>();
   const sent: OperatorReportPayload[] = [];
   const recordedServers: number[] = [];
@@ -32,6 +33,7 @@ function reportOver(options: { entries?: OperatorActivityEntry[]; servers?: Reco
     activity,
     client: { isReady: () => options.ready ?? true, guilds: { cache: { values: () => ["a", "b", "c"] } } },
     loadSourceHealth: async () => state.healthUnreadable ? Promise.reject(new Error("baza de date nu raspunde")) : [{ key: "steam", fails: 2, cooldownUntil: null, schemaDriftFails: 0 }, { key: "gog", fails: 0, cooldownUntil: null, schemaDriftFails: 0 }],
+    loadSourceActivity: async () => options.activities ?? {},
     send: async build => { if (state.sendFails) throw new Error("webhook 503"); sent.push(build()); },
     logger: () => undefined,
     now: () => options.now ?? MONDAY_MORNING
@@ -48,7 +50,10 @@ test("saptamana incepe luni, inclusiv duminica si la trecerea dintre ani", () =>
 });
 
 test("raportul arata serverele, comenzile cele mai folosite, sursele cu probleme si ce s-a stricat", async () => {
-  const { run, sent } = reportOver({ entries: ENTRIES, servers: { "2026-12-21": 12, "2026-12-14": 10 } });
+  const { run, sent } = reportOver({
+    entries: ENTRIES, servers: { "2026-12-21": 12, "2026-12-14": 10 },
+    activities: { youtube: { lastAnsweredAt: null, lastFailedAt: MONDAY_MORNING, lastFailure: "503" }, "steam-dlc": { lastAnsweredAt: MONDAY_MORNING, lastFailedAt: null, lastFailure: "" } }
+  });
   await run();
 
   assert.equal(sent.length, 1);
@@ -57,7 +62,7 @@ test("raportul arata serverele, comenzile cele mai folosite, sursele cu probleme
   assert.deepEqual(embed.fields, [
     { name: "Servere", value: "12 (+2 fata de saptamana trecuta)" },
     { name: "Comenzi folosite: 43 (2 cu eroare)", value: "`/latest` — 40 (2 cu eroare)\n`/ping` — 3" },
-    { name: "Surse cu probleme", value: "Acum: `steam` raspunde cu erori\nEpic nu mai raspunde — 2×" },
+    { name: "Surse cu probleme", value: "Acum: `steam` raspunde cu erori\nAcum: YouTube nu mai raspunde\nEpic nu mai raspunde — 2×" },
     { name: "Ce s-a stricat", value: "Cron a esuat — 1×" }
   ]);
   assert.deepEqual(sent[0].allowed_mentions, { parse: [] });
@@ -103,7 +108,7 @@ test("raportul nu pleaca luni noaptea, fara conexiune la Discord sau dupa o sapt
 });
 
 test("o saptamana linistita spune explicit ca nu a fost nimic, iar listele lungi raman in limita Discord", () => {
-  const facts = { week: "2026-12-21", servers: 5, serversBefore: 5, entries: [], unhealthySources: [] };
+  const facts = { week: "2026-12-21", servers: 5, serversBefore: 5, entries: [], unhealthySources: [], silentSources: [] };
   const quiet = buildWeeklyOperatorReport(facts, MONDAY_MORNING).embeds[0].fields.map(field => field.value);
   assert.deepEqual(quiet, ["5 (la fel ca saptamana trecuta)", "Nicio comanda folosita.", "Nicio sursa cu probleme.", "Nimic."]);
 
@@ -114,7 +119,7 @@ test("o saptamana linistita spune explicit ca nu a fost nimic, iar listele lungi
 });
 
 test("raportul are varianta engleza", () => {
-  const report = inLanguage("en", () => buildWeeklyOperatorReport({ week: "2026-12-21", servers: 5, serversBefore: 6, entries: ENTRIES, unhealthySources: [] }, MONDAY_MORNING));
+  const report = inLanguage("en", () => buildWeeklyOperatorReport({ week: "2026-12-21", servers: 5, serversBefore: 6, entries: ENTRIES, unhealthySources: [], silentSources: [] }, MONDAY_MORNING));
   assert.equal(report.embeds[0].title, "Weekly report 21.12 – 27.12");
   assert.equal(report.embeds[0].fields[0].value, "5 (-1 compared to last week)");
   assert.equal(report.embeds[0].fields[1].name, "Commands used: 43 (2 with an error)");

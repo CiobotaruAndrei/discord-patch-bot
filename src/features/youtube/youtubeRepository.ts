@@ -3,7 +3,7 @@ import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { YouTubeChannelSubscription } from "../guild-config/youtubeSettingsTypes.js";
-import type { YouTubeVideo } from "./youtubeTypes.js";
+import type { YouTubeVideo } from "../../sources/youtube/youtubeTypes.js";
 import { clearYoutubeErrors, recordYoutubeError, type YoutubeErrorModelLike } from "./youtubeErrorsRepository.js";
 import {
   clearChannelErrors, dropEmptyRoutes, dropLostNotificationChannel, dropLostRouteDestination, saveChannelError, saveChannelSuccess

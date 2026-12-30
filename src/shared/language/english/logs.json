@@ -1,4 +1,9 @@
 {
+  "Nu am putut nota ultimul raspuns al sursei {0}": "Could not record the last answer of source {0}",
+  "pagina de magazin nu a putut fi citita": "the store page could not be read",
+  "pagina de magazin nu a raspuns": "the store page did not answer",
+  "raspunsul nu contine numarul de jucatori": "the answer has no player count",
+  "raspunsul nu contine recenzii": "the answer has no reviews",
   "Alerta despre canalele ramase fara categorie nu a putut fi trimisa": "The alert about channels left without a category could not be sent",
   "Unele canale nu au putut fi puse inapoi in categoria recreata": "Some channels could not be put back into the recreated category",
   "Serviciul {0} apare in doua grupuri: {1} si {2}": "Service {0} appears in two groups: {1} and {2}",

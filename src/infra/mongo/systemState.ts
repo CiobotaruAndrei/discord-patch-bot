@@ -1,4 +1,7 @@
 
+import { TRACKED_SOURCES, type SourceActivities, type SourceAnswer } from "../../sources/sourceActivity.js";
+import { dateOrNull, isRecord, recordOf, textOf } from "../../shared/unknownValues.js";
+
 export interface SystemTimes {
   all: number;
   single: number;
@@ -13,6 +16,7 @@ interface SystemStateDoc {
   _id: string;
   executionTimes?: SystemTimes;
   outboxPaused?: boolean;
+  sourceActivity?: unknown;
 }
 
 interface SystemStateModelLike {
@@ -79,7 +83,29 @@ export function createSystemState(context: SystemStateContext) {
     );
   };
 
+  const saveSourceAnswer = async ({ source, at, failure }: SourceAnswer): Promise<void> => {
+    const field = `sourceActivity.${source}`;
+    const update = failure === null
+      ? { $max: { [`${field}.lastAnsweredAt`]: at } }
+      : { $max: { [`${field}.lastFailedAt`]: at }, $set: { [`${field}.lastFailure`]: failure } };
+    await SystemModel.findByIdAndUpdate("system_state", update, { upsert: true });
+  };
+
+  const loadSourceActivity = async (): Promise<SourceActivities> => {
+    const stored = recordOf((await SystemModel.findById("system_state").lean())?.sourceActivity);
+    return Object.fromEntries(TRACKED_SOURCES.filter(source => isRecord(stored[source])).map(source => {
+      const activity = recordOf(stored[source]);
+      return [source, {
+        lastAnsweredAt: dateOrNull(activity.lastAnsweredAt),
+        lastFailedAt: dateOrNull(activity.lastFailedAt),
+        lastFailure: textOf(activity.lastFailure)
+      }];
+    }));
+  };
+
   return {
+    saveSourceAnswer,
+    loadSourceActivity,
     getSystemTimes,
     saveSystemTimes,
     saveSystemTime,

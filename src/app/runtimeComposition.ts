@@ -20,7 +20,8 @@ const sourceRuntimeDeps: SourceRuntimeDeps = {
   runConcurrent: mongoContext.runConcurrent,
   adminAlert: mongoContext.adminAlert,
   SchemaDriftError: mongoContext.SchemaDriftError,
-  circuitBreakerStore: createCircuitBreakerStore(mongoContext.CircuitBreakerModel)
+  circuitBreakerStore: createCircuitBreakerStore(mongoContext.CircuitBreakerModel),
+  saveSourceAnswer: mongoContext.saveSourceAnswer
 };
 const sourceRegistry = createSourceRegistry(sourceRuntimeDeps);
 

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { unobservedSource } from "./unobservedSource.js";
 import { createEpicDeals } from "../../sources/deals/epicDeals.js";
 import { createSteamDeals } from "../../sources/deals/steamDeals.js";
 
@@ -49,6 +50,7 @@ test("fetchEpicSpecials omite ofertele cu pret null fara sa le transforme in gra
 test("fetchSteamSpecials omite ofertele cu final_price sau original_price null", async () => {
   let reviewCalls = 0;
   const { fetchSteamSpecials } = createSteamDeals({
+    observeSource: unobservedSource,
     STEAM_SPECIALS_LIMIT: 10,
     STEAM_REVIEW_BATCH_SIZE: 5,
     STEAM_REVIEW_BATCH_DELAY_MS: 0,

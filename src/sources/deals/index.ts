@@ -5,6 +5,7 @@ import type { DealInfo, FetchDealsOptions } from "../sourceTypes.js";
 import type { DealsApi } from "../sourceApis.js";
 import type { DealCurrencyCode, HttpReq, WithInflightTimeout } from "./dealHelpers.js";
 import { dedupeAndRankDeals } from "./dealHelpers.js";
+import type { ObserveSource } from "../sourceActivity.js";
 import { createSteamDeals } from "./steamDeals.js";
 import { createEpicDeals } from "./epicDeals.js";
 import { createGogDeals } from "./gogDeals.js";
@@ -27,6 +28,7 @@ interface DealsDeps {
   httpReq: HttpReq;
   withInflightTimeout: WithInflightTimeout;
   extractOfferEndFromHtml: (html: unknown) => string | null;
+  observeSource: ObserveSource;
 }
 
 function createDeals(d: DealsDeps): DealsApi {
@@ -36,6 +38,7 @@ function createDeals(d: DealsDeps): DealsApi {
   const { fetchSteamReviewData, fetchSteamSpecials, fetchAppPrices } = createSteamDeals({
     httpReq: deps.httpReq,
     logger: deps.logger,
+    observeSource: deps.observeSource,
     STEAM_SPECIALS_LIMIT: deps.STEAM_SPECIALS_LIMIT,
     STEAM_REVIEW_BATCH_SIZE: deps.STEAM_REVIEW_BATCH_SIZE,
     STEAM_REVIEW_BATCH_DELAY_MS: deps.STEAM_REVIEW_BATCH_DELAY_MS
@@ -67,7 +70,7 @@ function createDeals(d: DealsDeps): DealsApi {
     ENRICHED_DEAL_CACHE_MAX_SIZE: deps.ENRICHED_DEAL_CACHE_MAX_SIZE
   });
 
-  const exchangeRates = createExchangeRates({ httpReq: deps.httpReq, logger: deps.logger });
+  const exchangeRates = createExchangeRates({ httpReq: deps.httpReq, logger: deps.logger, observeSource: deps.observeSource });
 
   async function withConvertedPrices(deals: DealInfo[], currencyCode: DealCurrencyCode): Promise<DealInfo[]> {
     const target = String(currencyCode || "USD").toUpperCase();

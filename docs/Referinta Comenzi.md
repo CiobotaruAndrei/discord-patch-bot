@@ -111,7 +111,7 @@ Total comenzi documentate: 187.
 | `/latest reduceri` | Public | Afiseaza cele mai bune reduceri curente care trec filtrele serverului. | `/latest reduceri` |
 | `/latest update` | Public | Cauta ultimul update pentru un joc anume. | `/latest update joc:cs2` |
 | `/latest pret` | Public | Cauta pretul curent al unui joc pe Steam. | `/latest pret joc:Counter-Strike 2` |
-| `/sources status` | Admin, Ephemeral | Afiseaza starea ultimelor snapshot-uri pentru sursele de date: reduceri Steam/Epic/GOG, feed-uri de update si vechimea ultimului fetch. | `/sources status` |
+| `/sources status` | Admin, Ephemeral | Afiseaza starea ultimelor snapshot-uri pentru reducerile Steam/Epic/GOG si feed-urile de update, cu vechimea ultimului fetch. Arata si cand au raspuns ultima data YouTube, DLC-urile, recenziile si jucatorii Steam si cursul valutar. | `/sources status` |
 | `/youtube subscribe` | Admin, Ephemeral | Adauga un canal YouTube in lista urmarita folosind un link, un handle @nume sau un channel ID. Videoclipurile mai vechi de o luna sunt ignorate, iar cele recente pot fi livrate la prima activare. | `/youtube subscribe canal:@numeCanal` |
 | `/youtube unsubscribe` | Admin, Ephemeral | Scoate un canal YouTube din lista urmarita. Autocomplete afiseaza numai canalele salvate pe server. | `/youtube unsubscribe canal:UCxxxxxxxxxxxxxxxxxxxxxx` |
 | `/youtube list` | Admin, Ephemeral | Listeaza canalele YouTube urmarite, ultima verificare si ultima eroare cunoscuta pentru fiecare. | `/youtube list` |

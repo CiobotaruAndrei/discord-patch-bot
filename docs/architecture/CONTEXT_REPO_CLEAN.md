@@ -127,8 +127,7 @@ src/
     config-backup/
     config-reset/
     dlc/
-      dlcSourceService.ts
-      dlcSteamPage.ts
+      dlcNotificationService.ts
     future-release/
     operation-journal/
     notification-delivery/
@@ -190,8 +189,7 @@ src/
       youtubeDeliveryPolicy.ts
       youtubeNotificationService.ts
       youtubeRepository.ts
-      youtubeSource.ts
-      youtubeTypes.ts
+      youtubeVideoFilters.ts
   infra/
     http/
     mongo/
@@ -277,11 +275,11 @@ Routing-ul interactiunilor e compus de `commandRegistry` ca o **lista tipata `In
 - `maintenanceInteractionHandler.ts` - `/maintenance`, sumar operational pentru surse, outbox, dead-letter, backup-uri, canale si module active;
 - `snoozeInteractionHandler.ts` - `/snooze` si `/unsnooze`, cu comanda tinta validata prin catalogul `/help command`;
 - `latestInteractionHandler.ts` - `/latest`;
-- `dlcInteractionHandler.ts` - `/dlc`; parsarea paginii de magazin Steam e delegata modulului pur `dlcSteamPage.ts`;
-- `dlcSteamPage.ts` - functii pure de parsare a paginii Steam (`dlcPageHasAgeGate`/`parseDlcRows`/`dlcPageLooksLikeStorePage`) pe baza unui `CheerioAPI`, fara retea/DI;
+- `dlcInteractionHandler.ts` - `/dlc`; parsarea paginii de magazin Steam e delegata modulului pur `sources/steam/steamDlcPage.ts`;
+- `sources/steam/steamDlcPage.ts` - functii pure de parsare a paginii Steam (`dlcPageHasAgeGate`/`parseDlcRows`/`dlcPageLooksLikeStorePage`) pe baza unui `CheerioAPI`, fara retea/DI;
 - `statusInteractionHandler.ts` - `/status game` si `/status watchlist`, cu stari explicite, izolare per sursa si paginare;
 - `sourcesStatusHandler.ts` - `/sources status`, sumarul ultimelor snapshot-uri persistate pentru sursele externe; construirea embed-ului e delegata modulului pur `sourcesStatusView.ts`;
-- `sourcesStatusView.ts` - functii pure care transforma snapshot-urile + sumarul de sanatate al surselor in embed-ul de status (`buildSourcesStatusEmbed` + helpere + tipuri), fara acces la Mongo/Discord;
+- `sourcesStatusView.ts` - functii pure care transforma snapshot-urile, ultimul raspuns al fiecarei surse (`sources/sourceActivity.ts`) + sumarul de sanatate al surselor in embed-ul de status (`buildSourcesStatusEmbed` + helpere + tipuri), fara acces la Mongo/Discord;
 - `youtubeInteractionHandler.ts` - comenzile `/youtube` ramase: abonare, canal principal, rute, filtre, status si curatarea erorilor;
 - `reportInteractionHandler.ts` - formularele separate pentru bug-uri si reclamatii, plus listare/stergere admin pe colectii distincte;
 - `gameOverviewInteractionHandler.ts` - agregarea best-effort pentru `/game overview`;
@@ -302,7 +300,7 @@ Zona de notificari este impartita astfel:
 - `updateNotificationService.ts` construieste si trimite notificarile pentru update-uri;
 - `discountNotificationService.ts` construieste si trimite notificarile pentru reduceri;
 - `priceAlertService.ts` evalueaza regulile de pret peste aceleasi seturi de oferte grupate pe valuta, revendica atomic trecerea sub prag, trimite embed-ul pe canalul de reduceri si rearmeaza regula dupa revenirea pretului peste prag;
-- `features/youtube/youtubeSource.ts` rezolva link/handle/channel ID, citeste feed-ul Atom oficial si extrage metadatele necesare filtrelor Shorts/live/premiere/durata;
+- `sources/youtube/youtubeSource.ts` rezolva link/handle/channel ID, citeste feed-ul Atom oficial si extrage metadatele necesare filtrelor Shorts/live/premiere/durata;
 - `features/youtube/youtubeRepository.ts` gestioneaza baseline-ul mai vechi de o luna, claim/rollback atomic in `guildSeenYoutube`, starea ultimei verificari si rutele invalide; jurnalul de erori YouTube traieste in colectia dedicata `guildYoutubeErrors` prin `youtubeErrorsRepository.ts` (cap 20 per guild cu evictia celor mai vechi, listare/numarare descrescatoare, golire la `clear-errors` si `/reset-config`);
 - `features/youtube/youtubeDeliveryPolicy.ts` centralizeaza fereastra recenta, sablonul, filtrul de titlu, rutele si loturile de livrare;
 - `features/youtube/youtubeNotificationService.ts` grupeaza abonamentele dupa channel ID, face un singur fetch per canal pe ciclu si livreaza automat sau manual prin aceleasi filtre si rute;

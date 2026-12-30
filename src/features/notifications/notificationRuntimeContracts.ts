@@ -31,9 +31,9 @@ export const NOTIFICATION_RUNTIME_KEYS = [
   "PRICE_ALERT_REARM_ABSENT_CYCLES", "PersonalPriceAlertModel", "SEEN_PER_GAME_LIMIT", "adminAlert", "buildDealEmbed", "buildUpdateEmbed",
   "canSendEmbeds", "findSteamGame", "dealHash", "dealPassesFilters", "decodePendingDiscountSnapshot",
   "decodeUpdateFetchSnapshot", "enrichDealData", "env", "fetchDeals", "fetchSteamAppPrices", "fetchSteamPriceDetails",
-  "formatPrice", "getDealsCacheData", "getLatestForAllGames", "httpReq", "loadFetchSnapshot", "logger", "mapToObject",
+  "formatPrice", "getDealsCacheData", "getLatestForAllGames", "loadFetchSnapshot", "logger", "mapToObject",
   "normalizeCurrencyKey", "normalizePendingDiscountArray", "normalizePendingUpdateArray",
-  "readDealPriceHistory", "rotateAfter", "runConcurrent", "safeCheerioLoad",
+  "readDealPriceHistory", "rotateAfter", "runConcurrent", "fetchGameDlcs", "fetchYouTubeFeed", "fetchYouTubeVideoMetadata",
   "saveFetchSnapshot", "setDealsCache", "setUpdatesCache", "toEntries",
   "withMongoRetry"
 ] as const;

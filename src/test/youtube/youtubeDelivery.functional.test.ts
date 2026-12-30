@@ -17,7 +17,6 @@ function deliveryHarness(overrides: Partial<ServiceDeps> = {}) {
     runConcurrent: sequentialRunConcurrent,
     fetchYouTubeFeed: async () => [video],
     fetchYouTubeVideoMetadata: async () => metadata,
-    videoPassesYouTubeFilters: () => true,
     loadSeenVideoIds: async () => new Set(),
     seedSeenVideos: async (_guildId, _channelId, videos) => { marked.push(...videos.map(item => item.videoId)); },
     recordChannelSuccess: async () => undefined,
@@ -99,7 +98,6 @@ test("YouTube livreaza automat cel mult 5 videoclipuri per lot, esalonate prin c
       isLive: false,
       isPremiere: false
     }),
-    videoPassesYouTubeFilters: () => true,
     loadSeenVideoIds: async () => new Set(),
     seedSeenVideos: async () => undefined,
     recordChannelSuccess: async () => undefined,

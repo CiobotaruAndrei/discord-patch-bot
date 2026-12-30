@@ -6,6 +6,7 @@ import type { RunConcurrent } from "../shared/concurrencyPort.js";
 import * as cheerio from "cheerio";
 import Parser from "rss-parser";
 import crypto from "crypto";
+import type { SourceAnswer } from "./sourceActivity.js";
 import type { CircuitBreakerStore } from "./updates/circuitBreakerStore.js";
 import type { CurrencyCode, CurrencyConfig, PriceValue } from "../shared/currencyTypes.js";
 import type { RuntimeEnv } from "../config/runtimeEnvTypes.js";
@@ -20,6 +21,7 @@ export interface SourceRuntimeDeps {
   adminAlert(kind: string, title: TextPerLanguage, body: unknown, guildId?: string): Promise<boolean>;
   SchemaDriftError: new (message: string, source?: string) => Error;
   circuitBreakerStore: CircuitBreakerStore;
+  saveSourceAnswer(answer: SourceAnswer): Promise<void>;
 }
 
 export function createSourceRuntime(deps: SourceRuntimeDeps) {

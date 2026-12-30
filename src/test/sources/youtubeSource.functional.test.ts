@@ -1,4 +1,5 @@
-import { createYouTubeSource, normalizeYouTubeInput, parseLengthSeconds, videoPassesYouTubeFilters } from "../../features/youtube/youtubeSource.js";
+import { createYouTubeSource, normalizeYouTubeInput, parseLengthSeconds } from "../../sources/youtube/youtubeSource.js";
+import { videoPassesYouTubeFilters } from "../../features/youtube/youtubeVideoFilters.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { load as cheerioLoad } from "cheerio";
@@ -33,8 +34,7 @@ test("YouTube source rezolva @handle si normalizeaza identitatea canalului", asy
   assert.equal(requested[0], "https://www.youtube.com/@canal-test");
   assert.deepEqual(resolved, {
     channelId,
-    channelName: "Canal Test",
-    channelUrl: `https://www.youtube.com/channel/${channelId}`
+    channelName: "Canal Test"
   });
 });
 
@@ -45,8 +45,7 @@ test("YouTube source parseaza feed-ul oficial si construieste thumbnail stabil",
   });
   const videos = await source.fetchYouTubeFeed({
     channelId,
-    channelName: "Canal Test",
-    channelUrl: `https://www.youtube.com/channel/${channelId}`
+    channelName: "Canal Test"
   });
   assert.equal(videos.length, 1);
   assert.equal(videos[0].videoId, "abcdefghijk");

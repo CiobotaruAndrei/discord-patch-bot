@@ -2,6 +2,7 @@ import { timeNow } from "../shared/clock.js";
 import type { LoggerFunction } from "../shared/logging.js";
 import { errorMessage } from "../shared/errors.js";
 import { requestOptionsFor } from "./sourcePolicies.js";
+import type { ObserveSource } from "./sourceActivity.js";
 import type { HttpReq } from "./deals/dealHelpers.js";
 
 type ExchangeRates = ReadonlyMap<string, number>;
@@ -28,7 +29,7 @@ export function convertAmount(rates: ExchangeRates, amount: number, from: string
   return Math.round((amount / fromRate) * toRate * 100) / 100;
 }
 
-export function createExchangeRates(deps: { httpReq: HttpReq; logger: LoggerFunction; now?: () => number }) {
+export function createExchangeRates(deps: { httpReq: HttpReq; logger: LoggerFunction; observeSource: ObserveSource; now?: () => number }) {
   const now = deps.now ?? timeNow;
   let current: { rates: ExchangeRates; loadedAt: number } | null = null;
   let retryAt = 0;
@@ -36,9 +37,12 @@ export function createExchangeRates(deps: { httpReq: HttpReq; logger: LoggerFunc
 
   async function refresh(): Promise<void> {
     try {
-      const response = await deps.httpReq("GET", RATES_URL, requestOptionsFor("exchange-rates"));
-      const rates = parseEuroRates(response.data);
-      if (!rates) throw new Error("raspunsul nu contine cursuri valide");
+      const rates = await deps.observeSource("exchange-rates", async () => {
+        const response = await deps.httpReq("GET", RATES_URL, requestOptionsFor("exchange-rates"));
+        const valid = parseEuroRates(response.data);
+        if (!valid) throw new Error("raspunsul nu contine cursuri valide");
+        return valid;
+      });
       current = { rates, loadedAt: now() };
     } catch (err) {
       retryAt = now() + RATES_RETRY_MS;

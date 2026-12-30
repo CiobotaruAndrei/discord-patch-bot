@@ -2,6 +2,7 @@ import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { errorMessage } from "../../shared/errors.js";
 import { msg, tr, translated } from "../../shared/language/botLanguage.js";
+import { failingSources, TRACKED_SOURCE_NAMES, type SourceActivities, type TrackedSource } from "../../sources/sourceActivity.js";
 import { summarizeSourceHealth, type SourceHealthDoc, type SourceHealthSummary } from "../../sources/sourceHealth.js";
 import { lastDayOf, weekOf, type OperatorActivityEntry, type OperatorActivityStore } from "./operatorActivity.js";
 
@@ -29,6 +30,7 @@ interface WeeklyReportFacts {
   serversBefore: number | null;
   entries: readonly OperatorActivityEntry[];
   unhealthySources: SourceHealthSummary["unhealthy"];
+  silentSources: readonly TrackedSource[];
 }
 
 function dayAndMonth(isoDay: string): string {
@@ -65,6 +67,7 @@ export function buildWeeklyOperatorReport(facts: WeeklyReportFacts, now: Date): 
   const occurrences = (kind: "source" | "problem") => mostFrequent(facts.entries, kind).map(({ title, count }) => `${title} — ${count}×`);
   const sourceLines = [
     ...facts.unhealthySources.map(({ key, state }) => tr`Acum: \`${key}\` ${translated(SOURCE_STATES[state])}`),
+    ...facts.silentSources.map(source => tr`Acum: ${TRACKED_SOURCE_NAMES[source]} nu mai raspunde`),
     ...occurrences("source")
   ];
   return {
@@ -88,12 +91,13 @@ interface WeeklyOperatorReportDeps {
   activity: OperatorActivityStore;
   client: { isReady(): boolean; guilds?: { cache: { values(): Iterable<unknown> } } };
   loadSourceHealth(): Promise<SourceHealthDoc[]>;
+  loadSourceActivity(): Promise<SourceActivities>;
   send(buildPayload: () => OperatorReportPayload): Promise<void>;
   logger: LoggerFunction;
   now?: () => Date;
 }
 
-export function createWeeklyOperatorReport({ activity, client, loadSourceHealth, send, logger, now = dateNow }: WeeklyOperatorReportDeps) {
+export function createWeeklyOperatorReport({ activity, client, loadSourceHealth, loadSourceActivity, send, logger, now = dateNow }: WeeklyOperatorReportDeps) {
   return async function sendWeeklyReportIfDue(): Promise<void> {
     if (!client.isReady() || !client.guilds) return;
     const moment = now();
@@ -109,8 +113,9 @@ export function createWeeklyOperatorReport({ activity, client, loadSourceHealth,
     if (serversAtEnd === null && !entries.length) return;
     if (!await activity.claimReport(week)) return;
     try {
-      const { unhealthy } = summarizeSourceHealth(await loadSourceHealth(), moment);
-      await send(() => buildWeeklyOperatorReport({ week, servers: serversAtEnd ?? servers, serversBefore, entries, unhealthySources: unhealthy }, moment));
+      const [health, activities] = await Promise.all([loadSourceHealth(), loadSourceActivity()]);
+      const { unhealthy } = summarizeSourceHealth(health, moment);
+      await send(() => buildWeeklyOperatorReport({ week, servers: serversAtEnd ?? servers, serversBefore, entries, unhealthySources: unhealthy, silentSources: failingSources(activities) }, moment));
     } catch (err: unknown) {
       logger("WARN", "OPERATOR_REPORT", "Raportul saptamanal nu a putut fi trimis; reincerc la urmatoarea verificare", errorMessage(err));
       await activity.releaseReport(week);

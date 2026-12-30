@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { videoPassesYouTubeFilters } from "../../features/youtube/youtubeSource.js";
+import { videoPassesYouTubeFilters } from "../../features/youtube/youtubeVideoFilters.js";
 import { videoPassesYouTubeTitleFilter } from "../../features/youtube/youtubeDeliveryPolicy.js";
 import { createHarness, makeInteraction } from "../youtubeInteractionTestKit.js";
 import { textOf } from "../../shared/unknownValues.js";

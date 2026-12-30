@@ -22,7 +22,6 @@ function makeService(brokenChannels: readonly string[]) {
     runConcurrent: sequentialRunConcurrent,
     fetchYouTubeFeed: async source => [{ ...video, videoId: `video-${source.channelId}`, title: `video-${source.channelId}` }],
     fetchYouTubeVideoMetadata: async () => ({ durationSeconds: 120, isShort: false, isLive: false, isPremiere: false }),
-    videoPassesYouTubeFilters: () => true,
     loadSeenVideoIds: async (_guildId, channelId) => {
       if (brokenChannels.includes(channelId)) throw new Error("mongo indisponibil");
       return new Set();

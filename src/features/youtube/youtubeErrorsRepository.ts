@@ -1,7 +1,13 @@
 "use strict";
 
 import { dateNow } from "../../shared/clock.js";
-import type { YouTubeErrorEntry } from "./youtubeTypes.js";
+
+interface YouTubeErrorEntry {
+  channelId: string;
+  channelName: string;
+  message: string;
+  at: Date | string;
+}
 
 export interface GuildYoutubeErrorRecord {
   _id?: unknown;

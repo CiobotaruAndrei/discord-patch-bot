@@ -7,8 +7,9 @@ type UnusedRuntimeKey =
   | "GuildYoutubeErrorModel"
   | "GuildYoutubeStateModel"
   | "GuildFutureReleaseModel"
-  | "httpReq"
-  | "safeCheerioLoad"
+  | "fetchGameDlcs"
+  | "fetchYouTubeFeed"
+  | "fetchYouTubeVideoMetadata"
   | "findSteamGame"
   | "fetchSteamPriceDetails"
   | "formatPrice"
@@ -52,8 +53,9 @@ export function unusedNotificationPorts(): Pick<NotificationsRuntimeDeps, Unused
     GuildFutureReleaseModel: {
       find: unused("GuildFutureReleaseModel.find")
     },
-    httpReq: unused("httpReq"),
-    safeCheerioLoad: unused("safeCheerioLoad"),
+    fetchGameDlcs: unused("fetchGameDlcs"),
+    fetchYouTubeFeed: unused("fetchYouTubeFeed"),
+    fetchYouTubeVideoMetadata: unused("fetchYouTubeVideoMetadata"),
     findSteamGame: unused("findSteamGame"),
     fetchSteamPriceDetails: unused("fetchSteamPriceDetails"),
     formatPrice: unused("formatPrice"),

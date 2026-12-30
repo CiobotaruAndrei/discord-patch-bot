@@ -3,6 +3,7 @@ import { requestOptionsFor, SOURCE_POLICIES } from "../sourcePolicies.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { DealInfo, SteamReviewData } from "../sourceTypes.js";
 import { UNKNOWN_DEAL_END } from "../../domain/deals/dealEndDate.js";
+import type { ObserveSource } from "../sourceActivity.js";
 import { errorMessage } from "../../shared/errors.js";
 import type { DealCurrencyCode, HttpReq } from "./dealHelpers.js";
 import { decodeSteamPriceBatch, decodeSteamReviewResponse, decodeSteamSpecials } from "../responseDecoders.js";
@@ -18,6 +19,7 @@ interface SteamDealsDeps {
   STEAM_SPECIALS_LIMIT: number;
   STEAM_REVIEW_BATCH_SIZE: number;
   STEAM_REVIEW_BATCH_DELAY_MS: number;
+  observeSource: ObserveSource;
 }
 
 export function createSteamDeals(deps: SteamDealsDeps) {
@@ -28,12 +30,14 @@ export function createSteamDeals(deps: SteamDealsDeps) {
   }
 
   async function fetchSteamReviewData(appId: string | number): Promise<SteamReviewData> {
-    const { httpReq, logger } = deps;
+    const { httpReq, logger, observeSource } = deps;
     try {
-      const res = await httpReq("GET",
-        steamReviewsUrl(appId),
-        requestOptionsFor("steam-reviews"), SOURCE_POLICIES["steam-reviews"].retries, SOURCE_POLICIES["steam-reviews"].retryDelayMs);
-      const summary = decodeSteamReviewResponse(res.data).response?.query_summary;
+      const summary = await observeSource("steam-reviews", async () => {
+        const res = await httpReq("GET",
+          steamReviewsUrl(appId),
+          requestOptionsFor("steam-reviews"), SOURCE_POLICIES["steam-reviews"].retries, SOURCE_POLICIES["steam-reviews"].retryDelayMs);
+        return decodeSteamReviewResponse(res.data).response?.query_summary;
+      }, found => found ? null : "raspunsul nu contine recenzii");
       if (summary) {
         const totalReviews = summary.total_reviews || 0;
         const positiveReviews = summary.total_positive || 0;

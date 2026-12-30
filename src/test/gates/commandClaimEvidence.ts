@@ -588,8 +588,10 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "/latest pret <joc> calls findSteamGame + buildSteamPriceEmbed"]
   ],
   "/sources status": [
-    ["Afiseaza starea ultimelor snapshot-uri pentru sursele de date: reduceri Steam/Epic/GOG, feed-uri de update si vechimea ultimului fetch.",
-      "buildSourcesStatusEmbed afiseaza store-uri, feed-uri si vechimea ultimului fetch"]
+    ["Afiseaza starea ultimelor snapshot-uri pentru reducerile Steam/Epic/GOG si feed-urile de update, cu vechimea ultimului fetch.",
+      "buildSourcesStatusEmbed afiseaza store-uri, feed-uri si vechimea ultimului fetch"],
+    ["Arata si cand au raspuns ultima data YouTube, DLC-urile, recenziile si jucatorii Steam si cursul valutar.",
+      "/sources status arata ultimul raspuns de la YouTube, DLC-uri, recenzii, jucatori si cursul valutar"]
   ],
   "/youtube subscribe": [
     ["Adauga un canal YouTube in lista urmarita folosind un link, un handle @nume sau un channel ID.",

@@ -1,6 +1,8 @@
 import test from "node:test";
 import attachDeals from "../../sources/deals/index.js";
 import assert from "node:assert/strict";
+import type { ObserveSource } from "../../sources/sourceActivity.js";
+import { unobservedSource } from "./unobservedSource.js";
 
 interface FakeCurrencyConfig { cc: string; symbol: string; placement: "prefix" | "suffix" }
 interface FakeHttpResponse { data: unknown }
@@ -18,6 +20,7 @@ interface DealsDepsShape {
   EPIC_SPECIALS_LIMIT: number;
   GOG_SPECIALS_LIMIT: number;
   MAX_DEALS: number;
+  observeSource: ObserveSource;
 }
 
 function makeDeps(overrides: Partial<DealsDepsShape> = {}): { deps: DealsDepsShape; calls: string[] } {
@@ -28,6 +31,7 @@ function makeDeps(overrides: Partial<DealsDepsShape> = {}): { deps: DealsDepsSha
     httpReq: async (_method, url) => { calls.push(url); return { data: {} }; },
     withInflightTimeout: <T>(promise: Promise<T>) => promise,
     extractOfferEndFromHtml: () => null,
+    observeSource: unobservedSource,
     STEAM_REVIEW_BATCH_SIZE: 5,
     STEAM_REVIEW_BATCH_DELAY_MS: 0,
     ENRICHED_DEAL_CACHE_TTL_MS: 60_000,

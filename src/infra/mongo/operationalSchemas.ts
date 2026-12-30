@@ -29,7 +29,8 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS }: OperationalSch
       single: { type: Number, default: 2000 },
       reduceri: { type: Number, default: 10000 }
     },
-    outboxPaused: { type: Boolean, default: false }
+    outboxPaused: { type: Boolean, default: false },
+    sourceActivity: { type: mongoose.Schema.Types.Mixed }
   }, { minimize: false });
 
   const jobLockSchema = new mongoose.Schema({

@@ -727,9 +727,11 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 ### `src/features/dlc/commands/dlcInteractionHandler.ts`
 
 - Gestioneaza `/dlc`.
-- Delegheaza parsarea paginii Steam (`dlcPageHasAgeGate`/`parseDlcRows`/`dlcPageLooksLikeStorePage`) modulului pur `dlcSteamPage.ts`.
+- Delegheaza parsarea paginii Steam (`dlcPageHasAgeGate`/`parseDlcRows`/`dlcPageLooksLikeStorePage`) modulului pur `steamDlcPage.ts`.
 
-### `src/features/dlc/dlcSteamPage.ts`
+### `src/sources/steam/steamDlcSource.ts` + `src/sources/steam/steamDlcPage.ts`
+
+- `createSteamDlcSource` citeste pagina jocului si intoarce `fetchGameDlcs(appId, country)`; sursa este creata o singura data, in `sourceRegistryFactory.ts`.
 
 - Functii pure de parsare a paginii de magazin Steam pe baza unui `CheerioAPI` deja incarcat: `dlcPageHasAgeGate` (detecteaza age-gate-ul), `parseDlcRows` (extrage numele + pretul DLC-urilor, deduplicat dupa `data-ds-appid`, cu `Pret indisponibil` la pret lipsa) si `dlcPageLooksLikeStorePage` (distinge schema drift de o pagina fara DLC-uri).
 - Fara acces la retea/DI; testabil izolat cu cheerio real pe HTML-fixtura.
@@ -791,7 +793,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - Leaga modulele de notificari; nu contine logica lor.
 - Conecteaza serviciile de update-uri, reduceri, YouTube si alerte de pret la runtime.
 - `priceAlertService` primeste ofertele ciclului plus pretul Steam al fiecarui joc cu alerta, o cerere pe valuta; valutele citite incomplet (`incompleteCurrencies`) nu rearmeaza alerte.
-- Compune `youtubeSource`, `youtubeRepository` si `youtubeNotificationService`, apoi expune functiile necesare comenzilor si cron-ului prin contractul inchis al registrului.
+- Compune `youtubeRepository` si `youtubeNotificationService`, apoi expune functiile necesare comenzilor si cron-ului prin contractul inchis al registrului.
 - Verificarea abonarii din `drainOutbox` traieste in `createIsStillSubscribed(GuildModel)` + `outboxSubscriptionFilter(job)` (fara `.catch(() => true)`): o eroare Mongo se **propaga** la `notificationOutbox.drainOutbox`, care e **fail-closed** (amana livrarea / dead-letter, nu livreaza orbeste intr-un canal posibil dezabonat). Pentru job-urile YouTube automate filtrul cere `youtubeNotificationsEnabled: true` si existenta destinatiei. Acoperit de `outboxSubscriptionFilter.test.ts`.
 - Trebuie sa ramana wiring, nu locul principal pentru logica de notificari.
 - `checkForUpdates`, `checkForDiscounts` si `checkForDlcs` ruleaza intai `resumeInterruptedActivations` (`interruptedActivations.ts`); player-count o cheama din `refreshPlayerCountSnapshots`. O pornire cu `<modul>Initializing: true` mai veche de 20 de minute este reluata cu linie de start noua (la player-count se sterg intai masuratorile vechi). Varsta se citeste din `activationId` (`shared/activationId.ts`); un identificator fara moment este considerat vechi. Scrierea cere acelasi `activationId`, deci o pornire noua castiga. Fiecare modul isi descrie campurile: `SUBSCRIPTION_ACTIVATIONS` pentru update-uri, reduceri si DLC, `PLAYER_COUNT_ACTIVATION` pentru player-count.
@@ -891,11 +893,11 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 - `stopModuleAfterChannelLoss` opreste un modul al carui canal a devenit inaccesibil: conditionat de canalul curent, salveaza `lastError` si trimite alerta pentru admini. `SUBSCRIPTION_CHANNEL_LOSS` (`features/subscriptions/subscriptionChannelLoss.ts`; pentru player-count, `PLAYER_COUNT_CHANNEL_LOSS` din `playerCountRecoverySpecs.ts`) leaga fiecare modul de functia de oprire a proprietarului campurilor lui si de textul alertei.
 
-### `src/features/youtube/youtubeSource.ts`
+### `src/sources/youtube/youtubeSource.ts`
 
 - Accepta link YouTube, handle `@nume` sau channel ID si rezolva identitatea canonica a canalului numai pe hosturi YouTube aprobate.
 - Citeste feed-ul Atom oficial `feeds/videos.xml`, normalizeaza videoclipurile si obtine metadatele paginii necesare filtrelor Shorts, live, premiere si durata minima.
-- Filtrul de durata este fail-closed cand durata nu poate fi confirmata.
+- Filtrele de tip si durata stau in `features/youtube/youtubeVideoFilters.ts`. Filtrul de durata este fail-closed cand durata nu poate fi confirmata.
 
 ### `src/features/youtube/youtubeRepository.ts`
 
@@ -1043,6 +1045,13 @@ Teste E2E:
 - flux update: `/start updates` -> guild in Mongo -> cron gaseste update -> trimite embed -> marcheaza seen;
 - flux reduceri: `/start reduceri` -> baseline reduceri -> cron -> deal embed -> `seenDiscounts`;
 - flux YouTube: `/youtube subscribe` -> baseline `guildSeenYoutube` -> `/youtube notify on` -> cron grupeaza feed-urile -> filtre/metadate -> embed/outbox/history.
+
+### `src/sources/sourceActivity.ts` + `src/sources/observedSources.ts`
+
+- `createSourceObserver` noteaza cand a raspuns si cand a esuat ultima data fiecare sursa fara snapshot: YouTube, DLC-uri, recenzii, jucatori si curs valutar. Un 404, un refuz pentru user sau o cerere anulata nu spun nimic despre sursa.
+- Se scrie cel mult o data pe minut per sursa, plus la fiecare trecere intre raspuns si esec, in `sourceActivity` din documentul `system_state` (`saveSourceAnswer` si `loadSourceActivity` din `infra/mongo/systemState.ts`).
+- `sourceActivityState` considera o sursa in eroare abia dupa peste 30 de minute de la ultimul raspuns, ca un singur canal sau joc cu probleme sa nu para o cadere. Rezultatul apare in `/sources status` si in raportul saptamanal.
+- `observedSources` leaga urmarirea de functiile din registru; recenziile si cursul valutar sunt urmarite la locul cererii.
 
 ### `src/sources/sourceHealth.ts` + `src/infra/mongo/sourceHealth.ts`
 
