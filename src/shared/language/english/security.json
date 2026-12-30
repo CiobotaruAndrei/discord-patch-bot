@@ -207,6 +207,7 @@
   "canal sters": "channel deleted",
   "rol creat": "role created",
   "rol sters": "role deleted",
+  "Revenirea care nu reusise a fost incercata din nou.": "The rollback that had failed was tried again.",
   "<@{0}> a modificat structura serverului fara aprobare.": "<@{0}> changed the server structure without approval.",
   "<@{0}> a modificat structura serverului, iar aprobarea nu a putut fi verificata.": "<@{0}> changed the server structure, and the approval could not be checked.",
   "Modificare: {0} `{1}`": "Change: {0} `{1}`",

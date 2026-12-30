@@ -36,6 +36,19 @@ test("o aprobare valabila cand a fost facuta schimbarea este buna si dupa ce a e
   assert.equal((await requests.consume("g1", "server-structure", "mod-1", attempt, NOW, change("la timp", at(-HOUR / 2))))?._id, "p1");
 });
 
+test("o aprobare data dupa schimbare nu o acopera si ramane pentru urmatoarea", async () => {
+  const store = permissionRequestStore([approved({ respondedAt: at(-10 * 60_000) })]);
+  const requests = createPermissionRequestRepository(store);
+  assert.equal(await requests.consume("g1", "server-structure", "mod-1", attempt, NOW, change("inainte de aprobare", at(-HOUR / 2))), null);
+  assert.equal(store.records[0].status, "approved");
+  assert.equal((await requests.consume("g1", "server-structure", "mod-1", attempt, NOW, change("dupa aprobare", at(-5 * 60_000))))?._id, "p1");
+});
+
+test("ceasul botului putin inaintea celui de la Discord nu strica o aprobare folosita imediat", async () => {
+  const requests = createPermissionRequestRepository(permissionRequestStore([approved({ respondedAt: at(0) })]));
+  assert.equal((await requests.consume("g1", "server-structure", "mod-1", attempt, at(3_000), change("e1", at(-2_000))))?._id, "p1");
+});
+
 test("o cerere expirata inainte de raspunsul ownerului nu devine aprobare", async () => {
   const requests = createPermissionRequestRepository(permissionRequestStore([approved({ status: "expired", respondedAt: null })]));
   assert.equal(await requests.consume("g1", "server-structure", "mod-1", attempt, NOW, change("e1", at(-60_000))), null);

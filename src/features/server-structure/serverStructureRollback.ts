@@ -104,6 +104,10 @@ export async function executeStructureRollback(
     : recreateDeleted(port, kind, snapshot);
 }
 
+export function rollbackFailed({ attempted, verified }: StructureRollbackOutcome): boolean {
+  return attempted && !verified;
+}
+
 export function describeStructureRollback(outcome: StructureRollbackOutcome): string {
   if (!outcome.attempted) return tr`Revenire neincercata: ${outcome.reason ?? tr`motiv necunoscut`}.`;
   if (outcome.operation === "remove-created") {

@@ -11,7 +11,7 @@ import { describeSanctionOutcome, type SanctionServer } from "../moderation-guar
 
 import { refillRecreatedCategory, type CategoryRefill } from "../resource-state/recreatedCategory.js";
 import { STRUCTURE_ACTIONS, STRUCTURE_RESOURCE_KINDS } from "./serverStructureActions.js";
-import { describeStructureRollback, executeStructureRollback } from "./serverStructureRollback.js";
+import { describeStructureRollback, executeStructureRollback, rollbackFailed } from "./serverStructureRollback.js";
 import { correctsDuringRaid } from "../anti-raid/raidSurfaceEnforcement.js";
 
 import type { StructureChangeKind } from "./serverStructureActions.js";
@@ -151,6 +151,14 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     await deps.publish(guild.id, lines.join("\n")).catch(() => undefined);
   }
 
+  async function reportLateRollback(guildId: string, kind: StructureChangeKind, resourceId: string, reverted: StructureRollbackOutcome): Promise<void> {
+    await deps.publish(guildId, [
+      tr`Revenirea care nu reusise a fost incercata din nou.`,
+      tr`Modificare: ${STRUCTURE_LABELS[kind]} \`${resourceId}\``,
+      describeStructureRollback(reverted)
+    ].join("\n")).catch(() => undefined);
+  }
+
   async function reportUnknownActor(
     guildId: string,
     kind: StructureChangeKind,
@@ -259,7 +267,7 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
       : { kind: "approval-unreadable", actorId, rollback: reverted };
   }
 
-  async function reviewMissedChange(guild: StructureGuardGuild, { kind, resourceId, snapshot, author, reverted }: MissedStructureChange): Promise<StructureGuardOutcome> {
+  async function reviewMissedChange(guild: StructureGuardGuild, { kind, resourceId, snapshot, author, reverted, reported }: MissedStructureChange): Promise<StructureGuardOutcome> {
     const decision = await decideChange(guild, author.executorId, requesterId => deps.gate
       .consumeApproval(guild.id, requesterId, resourceId, STRUCTURE_ACTIONS[kind], STRUCTURE_RESOURCE_KINDS[kind], author));
     if (decision.kind === "trusted") return { kind: "allowed-owner" };
@@ -267,7 +275,8 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     if (!decision.approvalReadable) return { kind: "guard-unavailable" };
     const outcome = reverted ?? await rollback(guild, kind, resourceId, snapshot);
     if (reverted?.recreatedId && kind === "channelDelete") await refillRecreatedCategory(guild, resourceId, reverted.recreatedId, deps);
-    await sanction(guild, author.executorId, decision, kind, resourceId, outcome, author.madeAt);
+    if (!reported) await sanction(guild, author.executorId, decision, kind, resourceId, outcome, author.madeAt);
+    else if (!rollbackFailed(outcome)) await reportLateRollback(guild.id, kind, resourceId, outcome);
     return { kind: "sanctioned", actorId: author.executorId, rollback: outcome };
   }
 
@@ -280,6 +289,7 @@ interface MissedStructureChange {
   snapshot: ProtectedResourceSnapshot | null;
   author: FoundAuthor;
   reverted: StructureRollbackOutcome | null;
+  reported: boolean;
 }
 
 export interface ServerStructureGuardRuntime {

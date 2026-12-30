@@ -16,6 +16,7 @@ import type {
 
 const PENDING_TTL_MS = 24 * 60 * 60 * 1000;
 const APPROVED_TTL_MS = 60 * 60 * 1000;
+const CLOCK_DIFFERENCE_MS = 5_000;
 export const DELIVERY_FAILED_REASON = "delivery-failed";
 export const CLAIM_RECOVERY_MS = 60 * 1000;
 
@@ -200,9 +201,12 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
       if (earlier.claimBatchId) await model.updateOne({ _id: earlier._id, guildId }, { $set: { claimBatchId: batchId } });
       return earlier;
     }
-    const candidates = await matching({ status: { $in: change ? ["approved", "expired"] : ["approved"] }, expiresAt: { $gt: validAt } });
+    const candidates = await matching({
+      status: { $in: change ? ["approved", "expired"] : ["approved"] },
+      expiresAt: { $gt: validAt },
+      ...change ? { respondedAt: { $lte: new Date(validAt.getTime() + CLOCK_DIFFERENCE_MS) } } : {}
+    });
     for (const candidate of candidates) {
-      if (candidate.status === "expired" && !candidate.respondedAt) continue;
       const usable = { _id: candidate._id, guildId, status: candidate.status, expiresAt: { $gt: validAt } };
 
       if (isBatchApproval(candidate)) {

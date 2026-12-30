@@ -5,8 +5,9 @@ import { createRaidSnapshotRepository } from "../../../features/anti-raid/raidSn
 import { captureSnapshot } from "../../../features/resource-state/resourceState.js";
 import type { StructureChangeKind } from "../../../features/server-structure/serverStructureActions.js";
 import type { ServerStructureGuardRuntime } from "../../../features/server-structure/serverStructureGuardRuntime.js";
-import type { StructureRollbackOutcome } from "../../../features/server-structure/serverStructureRollback.js";
+import { rollbackFailed, type StructureRollbackOutcome } from "../../../features/server-structure/serverStructureRollback.js";
 import { readAuditEntriesSince, type AuditEntry } from "../../../shared/auditLogReading.js";
+import { timeNow } from "../../../shared/clock.js";
 import { fieldAt, identifierAt } from "../../../shared/discordGuildReading.js";
 import { callMethod } from "../../../shared/objectMethods.js";
 import { recordOf, textOf } from "../../../shared/unknownValues.js";
@@ -22,6 +23,7 @@ const KIND_BY_EVENT: ReadonlyMap<number, StructureChangeKind> = new Map<number, 
 ]);
 const INTEGRATION_LEFT_EVENTS = [AuditLogEvent.MemberKick, AuditLogEvent.MemberBanAdd, AuditLogEvent.IntegrationDelete];
 const WITH_INTEGRATION_MS = 5_000;
+const ROLLBACK_RETRY_MS = 60 * 60_000;
 
 interface StructureEntry extends AuditEntry {
   id: string;
@@ -45,6 +47,8 @@ function nameIn(entry: AuditEntry): string {
 export function createMissedStructureReview(context: ProtectionContext, guard: ServerStructureGuardRuntime) {
   const { guildOf, handledChanges, observedStructureChanges, ownStructureChanges, protectedResources } = context;
   const raidSnapshots = createRaidSnapshotRepository(context.mongo.RaidSnapshotModel);
+
+  const failedSince = new Map<string, number>();
 
   async function savedResource(guildId: string, { kind, targetId }: StructureEntry): Promise<ObservedResource | null> {
     const seen = observedStructureChanges.deleted(targetId);
@@ -88,6 +92,7 @@ export function createMissedStructureReview(context: ProtectionContext, guard: S
     let complete = true;
     for (const entry of waiting) {
       const { kind, targetId } = entry;
+      const failedAt = failedSince.get(entry.id);
       if (observedStructureChanges.isBeingReviewed(kind, targetId)) { complete = false; continue; }
       if (protectedIds.has(targetId)) continue;
       const deleted = kind === "channelDelete" || kind === "roleDelete";
@@ -101,11 +106,17 @@ export function createMissedStructureReview(context: ProtectionContext, guard: S
       if (!nothingLeft && !byIntegration) {
         const adapted = adaptStructureGuardGuild(guild, guildId, ownStructureChanges, entry.createdTimestamp);
         const outcome = await guard.reviewMissedChange(adapted, {
-          kind, resourceId: targetId, snapshot: saved?.state ?? null, reverted,
+          kind, resourceId: targetId, snapshot: saved?.state ?? null, reverted, reported: failedAt !== undefined,
           author: { executorId: entry.executorId, entryId: entry.id, madeAt: entry.createdTimestamp, settled: false }
         });
         if (outcome.kind === "guard-unavailable") { complete = false; continue; }
+        if (outcome.kind === "sanctioned" && rollbackFailed(outcome.rollback) && timeNow() - (failedAt ?? timeNow()) < ROLLBACK_RETRY_MS) {
+          failedSince.set(entry.id, failedAt ?? timeNow());
+          complete = false;
+          continue;
+        }
       }
+      failedSince.delete(entry.id);
       const tracker = trackChanges(handledChanges, guildId);
       tracker.found(entry.id);
       await tracker.settle();

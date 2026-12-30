@@ -6,7 +6,6 @@ import { asyncMethodOf, recordsInCollection } from "./objectMethods.js";
 import { numberOrNull, recordOf, recordsIn, textOf, textOrNull } from "./unknownValues.js";
 
 const AUDIT_LOG_PAGE_SIZE = 100;
-const AUDIT_LOG_PAGES = 10;
 const DELIVERED_ENTRY_LIMIT = 200;
 const DELIVERED_BEFORE_EVENT_MS = 2_000;
 const DELIVERY_WAIT_MS = 1_000;
@@ -127,15 +126,14 @@ export async function readAuditEntriesSince(guild: unknown, type: number, since:
   if (!fetchAuditLogs) throw new Error("Audit Log nu poate fi citit.");
   const found: AuditEntry[] = [];
   let before: string | null = null;
-  for (let page = 0; page < AUDIT_LOG_PAGES; page += 1) {
+  for (;;) {
     const payload: unknown = await fetchAuditLogs({ type, limit: AUDIT_LOG_PAGE_SIZE, ...(before ? { before } : {}) });
     const entries = recordsInCollection(recordOf(payload).entries).map(raw => auditEntryOf(raw, type));
     found.push(...entries.filter(entry => entry.createdTimestamp >= since));
     const oldest = entries.at(-1);
-    if (!oldest || oldest.id === null || entries.length < AUDIT_LOG_PAGE_SIZE || oldest.createdTimestamp < since) break;
+    if (!oldest || oldest.id === null || oldest.id === before || entries.length < AUDIT_LOG_PAGE_SIZE || oldest.createdTimestamp < since) return found;
     before = oldest.id;
   }
-  return found;
 }
 
 export async function readAuditEntries(

@@ -1,7 +1,7 @@
 # Changelog
 
 - **Schimbarile facute cat botul era oprit sunt acum verificate.** La pornire si apoi la fiecare 5 minute, `moderation-guard` compara resursele protejate si webhook-urile cu starea salvata si citeste din Audit Log canalele si rolurile create ori sterse, cel mult 7 zile in urma. Autorul se cauta la fel ca pentru o schimbare vazuta pe loc, cu aprobarile valabile atunci. Alerta spune cand a fost facuta schimbarea. La fel se reiau verificarile intrerupte de o cadere a bazei de date sau a Discordului.
-- **O sanctiune ratata fiindca Discord nu a raspuns este reluata singura** la cateva minute, timp de 24 de ore. Pana acum autorul isi pastra rolurile.
+- **O sanctiune ratata fiindca Discord nu a raspuns este reluata singura** la cateva minute, timp de 24 de ore. Pana acum autorul isi pastra rolurile. La fel, un canal sau rol facut ori sters cat botul era oprit, pe care Discord nu il lasa pe moment refacut, este incercat din nou timp de o ora.
 - **Oprirea botului in mijlocul unei corectari nu mai lasa autorul nesanctionat si nu mai dubleaza canalul recreat.** Sanctiunea se aplica inaintea refacerii, iar la reluare botul isi recunoaste propriul canal, rol sau webhook.
 - **O aprobare nu se mai pierde cand baza de date o consuma, dar raspunsul nu mai ajunge la bot.** Schimbarea aprobata era anulata, iar autorul ei isi pierdea rolurile.
 - **Cand doi oameni schimba deodata permisiunile aceluiasi rol, schimbarea aprobata ramane.** Botul isi confunda uneori propria corectare cu un al doilea autor.

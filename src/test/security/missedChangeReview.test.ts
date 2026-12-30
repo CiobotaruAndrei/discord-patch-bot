@@ -114,7 +114,7 @@ test("diferentele ramase se verifica una cate una", () => {
 
 test("autorul unei schimbari vechi se cauta pe toate paginile din Audit Log", async () => {
   const now = timeNow();
-  const total = 230;
+  const total = 1_230;
   const pages: unknown[] = [];
   const guild = {
     fetchAuditLogs: async (options: unknown) => {
@@ -124,7 +124,7 @@ test("autorul unei schimbari vechi se cauta pe toate paginile din Audit Log", as
       return {
         entries: Array.from({ length: Math.max(0, Math.min(100, total - start)) }, (_, index) => {
           const id = total - start - index;
-          return { id: String(id), executor: { id: `mod-${id}` }, target: { id: id === 5 ? "c1" : "alt" }, createdTimestamp: now - (total - id) * MINUTE };
+          return { id: String(id), executor: { id: `mod-${id}` }, target: { id: id === 5 ? "c1" : "alt" }, createdTimestamp: now - (total - id) * 1_000 };
         })
       };
     }
@@ -133,9 +133,10 @@ test("autorul unei schimbari vechi se cauta pe toate paginile din Audit Log", as
 
   const found = await findMissedChangeAuthor(search, { since: now - DAY, settled: async () => new Set() });
   assert.deepEqual([found?.executorId, found?.settled], ["mod-5", false]);
-  assert.deepEqual(pages, [undefined, "131", "31"]);
+  assert.deepEqual(pages.slice(0, 3), [undefined, "1131", "1031"]);
+  assert.equal(pages.at(-1), "31", "citirea ajunge pana la inceputul perioadei, oricate pagini ar fi");
   assert.equal((await findMissedChangeAuthor(search, { since: now - DAY, settled: async () => new Set(["5"]) }))?.settled, true);
-  assert.equal(await findMissedChangeAuthor(search, { since: now - 60 * MINUTE, settled: async () => new Set() }), null, "o schimbare dinaintea perioadei verificate nu are autor");
+  assert.equal(await findMissedChangeAuthor(search, { since: now - 10 * MINUTE, settled: async () => new Set() }), null, "o schimbare dinaintea perioadei verificate nu are autor");
 });
 
 test("alerta spune cand a fost facuta schimbarea verificata tarziu", () => {

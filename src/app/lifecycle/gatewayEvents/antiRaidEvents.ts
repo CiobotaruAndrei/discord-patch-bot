@@ -4,6 +4,7 @@ import type { AntiRaidRuntime } from "../../../features/anti-raid/antiRaidRuntim
 import type { ObservedChange, PermittedChangeMemory } from "../../../features/anti-raid/permittedChangeMemory.js";
 import type { StructureChangeKind } from "../../../features/server-structure/serverStructureActions.js";
 import type { ServerStructureGuardRuntime, StructureGuardOutcome } from "../../../features/server-structure/serverStructureGuardRuntime.js";
+import { rollbackFailed } from "../../../features/server-structure/serverStructureRollback.js";
 import { adaptStructureGuardGuild } from "../../runtime/serverStructureGuildAdapter.js";
 import { trackChanges, type HandledChanges } from "../../../features/change-review/handledChanges.js";
 import type { ObservedStructureChanges } from "../../runtime/observedStructureChanges.js";
@@ -15,7 +16,7 @@ import { createProtectionGuard } from "../protectionGuard.js";
 const LEFT_FOR_LATER: ReadonlySet<StructureGuardOutcome["kind"]> = new Set<StructureGuardOutcome["kind"]>(["guard-unavailable", "approval-unreadable", "protected-resource"]);
 
 function failedRollback(outcome: StructureGuardOutcome): boolean {
-  return outcome.kind === "sanctioned" && outcome.rollback.attempted && !outcome.rollback.verified;
+  return outcome.kind === "sanctioned" && rollbackFailed(outcome.rollback);
 }
 
 export function antiRaidEvents(
