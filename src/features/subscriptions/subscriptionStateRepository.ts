@@ -1,6 +1,6 @@
 "use strict";
 
-import { HASH_VERSION } from "../../native/fuzzy.js";
+import { HASH_VERSION } from "../../native/typescriptFallbacks.js";
 import { dateNow } from "../../shared/clock.js";
 import { errorMessage } from "../../shared/errors.js";
 import { subscriptionFilterFor } from "../../shared/notificationKinds.js";

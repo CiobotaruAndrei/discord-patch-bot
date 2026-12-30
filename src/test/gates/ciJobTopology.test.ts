@@ -73,7 +73,7 @@ test("suita foloseste addon-ul din cache doar daca vine din aceleasi surse si ch
   assert.ok(!check.includes("restore-keys"), "o potrivire partiala ar aduce un addon din alte surse");
   assert.match(check, /if: steps\.addon\.outputs\.cache-hit != 'true'\n {8}run: npm run build:rust/,
     "la cache gol, jobul isi compileaza singur addon-ul");
-  const loads = check.indexOf("isRustFuzzyAvailable");
+  const loads = check.indexOf("isNativeAddonAvailable");
   assert.ok(loads > 0 && loads < check.indexOf("npm run test:prebuilt"),
     "un addon care nu se incarca pica jobul inainte de teste, nu trece tacut pe varianta TypeScript");
 });

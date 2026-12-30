@@ -1,7 +1,7 @@
 "use strict";
 
-import { getNativeFuzzy, recordNativeFallback } from "../../native/fuzzy.js";
-import type { NativeBrandIdentity } from "../../native/fuzzyNativeBridge.js";
+import { callNative } from "../../native/nativeCalls.js";
+import type { NativeBrandIdentity } from "../../native/nativeAddon.js";
 
 export const PROTECTED_BRANDS: NativeBrandIdentity[] = [
   {
@@ -44,14 +44,7 @@ function hostOf(url: string): string | null {
 }
 
 export function brandImitations(urls: readonly string[]): string[] {
-  const native = getNativeFuzzy();
-  const analyze = native?.analyzeUrlHost;
-  if (!analyze) return [];
   const hosts = new Set(urls.map(hostOf).filter(host => host !== null));
-  try {
-    return [...hosts].flatMap(host => analyze.call(native, host, PROTECTED_BRANDS).brandFindings);
-  } catch (error) {
-    recordNativeFallback("analyzeUrlHost", error);
-    return [];
-  }
+  return [...hosts].flatMap(host =>
+    callNative("analyzeUrlHost", addon => addon.analyzeUrlHost?.(host, PROTECTED_BRANDS), report => report.brandFindings) ?? []);
 }

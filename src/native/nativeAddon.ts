@@ -7,23 +7,17 @@ const __dirname = __pathDirname(__filename);
 import fs from "fs";
 import path from "path";
 
-export interface NativeFuzzyModule {
+export interface NativeAddon {
   stableUpdateId?(title: string, link: string): string;
-  stable_update_id?(title: string, link: string): string;
   dealHash?(store: string, steamAppId: string, id: string, title: string, salePrice: string, normalPrice: string, savings: string): string;
-  deal_hash?(store: string, steamAppId: string, id: string, title: string, salePrice: string, normalPrice: string, savings: string): string;
   cleanText?(text: string): string;
-  clean_text?(text: string): string;
   extractAndRankListingCandidates?(anchors: Array<{ href: string; rawText: string }>, keywords: string[], maxResults: number): Array<{ href: string; text: string }>;
-  extract_and_rank_listing_candidates?(anchors: Array<{ href: string; rawText: string }>, keywords: string[], maxResults: number): Array<{ href: string; text: string }>;
   inspectMagic?(bytes: Buffer, filename: string, declaredMime: string): NativeMagicReport;
-  inspect_magic?(bytes: Buffer, filename: string, declaredMime: string): NativeMagicReport;
   scanYara?(bytes: Buffer, timeoutMs: number, maxMatches: number): Promise<NativeYaraScanReport>;
   loadYaraRules?(source: string): NativeYaraRulesetInfo;
   yaraRulesetInfo?(): NativeYaraRulesetInfo;
   analyzeUrlHost?(host: string, brands: NativeBrandIdentity[]): NativeUrlIdentityReport;
   inspectUntrustedContent?(input: NativeInspectionInput): Promise<NativeInspectionReport>;
-  inspect_untrusted_content?(input: NativeInspectionInput): Promise<NativeInspectionReport>;
 }
 
 export interface NativeBrandIdentity {
@@ -102,25 +96,20 @@ export interface NativeInspectionReport {
   analysisBlindSpots?: string[];
 }
 
-let nativeModule: NativeFuzzyModule | null | undefined;
-const NATIVE_FUZZY_LOAD_FAILURES: Array<{ file: string; error: string }> = [];
+let nativeModule: NativeAddon | null | undefined;
+const NATIVE_LOAD_FAILURES: Array<{ file: string; error: string }> = [];
 
-const CRITICAL_NATIVE_HASH_EXPORTS: Array<[keyof NativeFuzzyModule, keyof NativeFuzzyModule]> = [
-  ["stableUpdateId", "stable_update_id"],
-  ["dealHash", "deal_hash"]
-];
+const CRITICAL_NATIVE_HASH_EXPORTS = ["stableUpdateId", "dealHash"] as const;
 
-function isNativeModule(value: unknown): value is NativeFuzzyModule {
+function isNativeModule(value: unknown): value is NativeAddon {
   return typeof value === "object" && value !== null;
 }
 
-export function missingCriticalNativeExports(mod: NativeFuzzyModule): string[] {
-  return CRITICAL_NATIVE_HASH_EXPORTS
-    .filter(([camel, snake]) => typeof mod[camel] !== "function" && typeof mod[snake] !== "function")
-    .map(([camel]) => String(camel));
+export function missingCriticalNativeExports(mod: NativeAddon): string[] {
+  return CRITICAL_NATIVE_HASH_EXPORTS.filter(name => typeof mod[name] !== "function");
 }
 
-export function loadNativeFuzzy(): NativeFuzzyModule | null {
+export function loadNativeAddon(): NativeAddon | null {
   if (nativeModule !== undefined) return nativeModule;
 
   const searchDirs = [
@@ -142,18 +131,18 @@ export function loadNativeFuzzy(): NativeFuzzyModule | null {
             nativeModule = loaded;
             return nativeModule;
           }
-          NATIVE_FUZZY_LOAD_FAILURES.push({
+          NATIVE_LOAD_FAILURES.push({
             file: path.join(dir, file),
             error: `addon loaded but missing critical hash exports: ${missingCritical.join(", ")} (stale/partial build — hash-urile de dedupe ar diverge fata de Rust -> spam de notificari seen)`
           });
           continue;
         }
-        NATIVE_FUZZY_LOAD_FAILURES.push({
+        NATIVE_LOAD_FAILURES.push({
           file: path.join(dir, file),
           error: "addon loaded but it is not a module object (probably stale build)"
         });
       } catch (err) {
-        NATIVE_FUZZY_LOAD_FAILURES.push({
+        NATIVE_LOAD_FAILURES.push({
           file: path.join(dir, file),
           error: err instanceof Error ? err.message : String(err)
         });
@@ -161,30 +150,30 @@ export function loadNativeFuzzy(): NativeFuzzyModule | null {
     }
   }
 
-  const failureDetail = NATIVE_FUZZY_LOAD_FAILURES.length
-    ? JSON.stringify(NATIVE_FUZZY_LOAD_FAILURES)
+  const failureDetail = NATIVE_LOAD_FAILURES.length
+    ? JSON.stringify(NATIVE_LOAD_FAILURES)
     : `addon negasit in: ${searchDirs.join(", ")}`;
 
   if (!nativeFallbackAllowed()) {
     throw new Error(
-      `[NATIVE_FUZZY] Addon-ul Rust este obligatoriu in productie dar nu a putut fi incarcat (${failureDetail}). `
+      `[NATIVE] Addon-ul Rust este obligatoriu in productie dar nu a putut fi incarcat (${failureDetail}). `
       + "Fallback-ul TypeScript poate produce hash-uri divergente (dealHash / stableUpdateId) fata de o instanta Rust anterioara, "
       + "deci spam masiv de notificari `seen`. Re-build cu `npm run build:rust`, sau seteaza ALLOW_NATIVE_FALLBACK=true ca sa permiti explicit fallback-ul."
     );
   }
 
   nativeModule = null;
-  if (NATIVE_FUZZY_LOAD_FAILURES.length) {
+  if (NATIVE_LOAD_FAILURES.length) {
     console.error(
-      "[NATIVE_FUZZY] Rust addon nu a putut fi incarcat — folosesc fallback TypeScript.",
+      "[NATIVE] Rust addon nu a putut fi incarcat — folosesc fallback TypeScript.",
       "Risc: hash-urile dealHash / stableUpdateId pot diverge fata de cele stocate de o instanta Rust anterioara,",
       "ceea ce poate cauza mass-spam de notificari `seen` la prima cerere cron.",
       "Detalii:",
-      NATIVE_FUZZY_LOAD_FAILURES
+      NATIVE_LOAD_FAILURES
     );
   } else {
     console.error(
-      "[NATIVE_FUZZY] Rust addon `discord_patch_bot_core*.node` nu a fost gasit in search dirs.",
+      "[NATIVE] Rust addon `discord_patch_bot_core*.node` nu a fost gasit in search dirs.",
       searchDirs,
       "Folosesc fallback TypeScript. Re-build cu `npm run build:rust` daca esti in productie."
     );
@@ -199,14 +188,6 @@ export function nativeFallbackAllowed(
   return nodeEnv !== "production" || allowFlag === "true";
 }
 
-export function ensureNativeFuzzy(): boolean {
-  return loadNativeFuzzy() !== null;
-}
-
-export function isRustFuzzyAvailable(): boolean {
-  return loadNativeFuzzy() !== null;
-}
-
-export function getNativeFuzzy(): NativeFuzzyModule | null {
-  return loadNativeFuzzy();
+export function isNativeAddonAvailable(): boolean {
+  return loadNativeAddon() !== null;
 }

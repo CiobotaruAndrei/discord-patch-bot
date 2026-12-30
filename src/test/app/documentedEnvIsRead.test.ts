@@ -12,7 +12,7 @@ const envExample = fs.readFileSync(path.join(process.cwd(), ".env.example"), "ut
 const REQUIRED = { MONGO_URI: "mongodb://localhost/test", DISCORD_TOKEN: "test-token", DISCORD_CLIENT_ID: "test-client" };
 
 const READ_ELSEWHERE: Readonly<Record<string, string>> = {
-  ALLOW_NATIVE_FALLBACK: "native/fuzzyNativeBridge.ts",
+  ALLOW_NATIVE_FALLBACK: "native/nativeAddon.ts",
   BENCH_GUARD_REQUIRE_NATIVE: "scripts/benchmarkGuard.ts",
   BOT_OPERATOR_LANGUAGE: "shared/language/operatorText.ts",
   LOG_LEVEL: "shared/logging.ts"

@@ -10,9 +10,11 @@ export const NATIVE_FALLBACK_FUNCTIONS = [
   "inspectMagic",
   "scanYara",
   "analyzeUrlHost"
-];
+] as const;
 
-export function recordNativeFallback(fnName: string, err: unknown): void {
+export type NativeFallbackFunction = typeof NATIVE_FALLBACK_FUNCTIONS[number];
+
+export function recordNativeFallback(fnName: NativeFallbackFunction, err: unknown): void {
   const total = (nativeFallbackTotals.get(fnName) || 0) + 1;
   nativeFallbackTotals.set(fnName, total);
   const now = timeNow();
@@ -20,7 +22,7 @@ export function recordNativeFallback(fnName: string, err: unknown): void {
   if (now - last >= NATIVE_FALLBACK_LOG_THROTTLE_MS) {
     nativeFallbackLastLogged.set(fnName, now);
     console.warn(
-      `[NATIVE_FUZZY] Apelul nativ \`${fnName}\` a esuat — folosesc fallback TypeScript (total ${total}). `
+      `[NATIVE] Apelul nativ \`${fnName}\` a esuat — folosesc fallback TypeScript (total ${total}). `
       + "Risc de divergenta de rezultat/performanta fata de Rust; verifica build-ul nativ.",
       err instanceof Error ? err.message : String(err)
     );

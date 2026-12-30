@@ -147,8 +147,8 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 ### `src/infra/http/` (client compus din module pe responsabilitati)
 
 - `client.ts` leaga clientul HTTP: agentii keep-alive cu DNS lookup sigur, `httpReq` (retry cu backoff/Retry-After prin `retryPolicy`, limite de dimensiune, User-Agent rotativ, abort signal) si expunerea constantelor de env pe context. Valideaza hosturile externe si prin DNS/IP (`ssrfGuard`), inclusiv redirecturile.
-- Responsabilitatile sunt module dedicate compuse de client: `ssrfGuard` (validare URL/DNS/IP), `retryPolicy` (clasificare esecuri + backoff), `proxyTemplates` + `proxyClient` (fallback prin proxy-uri, extractie allorigins, epuizare raportata; portul `httpReq` cere doar `{ data: unknown }`, iar raspunsul allorigins e decodat cu `recordOf`), `conditionalCache` (ETag/Last-Modified), `httpMetrics`, `inflightTracker` (timeout pe promisiuni blocate + curatarea map-urilor de deduplicare), `contentNormalization` (`cleanText`, `truncate`, `normalizeUpdate`, `stableUpdateId`, `dealHash`, `safeCheerioLoad` cu taiere la limita de bytes fara sa rupa utf8).
-- `contentNormalization` foloseste wrapper-ele Rust din `src/native/fuzzy.ts` pentru hot-path-urile pure; contractul intors de `buildHttpClientFrom` e neschimbat.
+- Responsabilitatile sunt module dedicate compuse de client: `ssrfGuard` (validare URL/DNS/IP), `retryPolicy` (clasificare esecuri + backoff), `proxyTemplates` + `proxyClient` (fallback prin proxy-uri, extractie allorigins, epuizare raportata; portul `httpReq` cere doar `{ data: unknown }`, iar raspunsul allorigins e decodat cu `recordOf`), `conditionalCache` (ETag/Last-Modified), `httpMetrics`, `inflightTracker` (timeout pe promisiuni blocate), `contentNormalization` (`cleanText`, `truncate`, `normalizeUpdate`, `stableUpdateId`, `dealHash`, `safeCheerioLoad` cu taiere la limita de bytes fara sa rupa utf8).
+- `contentNormalization` foloseste wrapper-ele Rust din `src/native/nativeCalls.ts` pentru hot-path-urile pure; contractul intors de `buildHttpClientFrom` e neschimbat.
 - Boundary-ul e complet tipat: `buildHttpClientFrom(deps: HttpClientDeps)` primeste exact dependintele declarate (fara `& Record<string, unknown>`), iar modulul exporta un obiect (`buildFrom` + helper-ele SSRF/proxy/retry), nu un installer `attachHttpClient(target)` cu `Object.assign` — compunerea se face doar prin valoarea returnata (`{ ...base, ...client.buildFrom(base) }` in `sourceRegistry`).
 
 ### `src/infra/mongo/models.ts` (+ scheme pe domenii)
@@ -316,7 +316,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 ### `src/features/command-cache/commandCache.ts` (+ module pe responsabilitati)
 
 - `commandCache.ts` e orchestratorul: `createCommandCache(deps)` compune cele cinci module de responsabilitate si intoarce acelasi API plat ca inainte de split (limitele + functiile de cache + cooldown + permisiuni + formatare erori + utilitarele marunte `smoothTime`/`makeActivationId`); atasarea pe context ramane adapter de compatibilitate.
-- Responsabilitatile sunt module dedicate: `runtimeLimits.ts` (limitele mapate 1:1 din `RuntimeLimitsEnv`, adica doar cheile din `RuntimeEnv` pe care le citeste, + `COLORS`/`OP_UPDATE_OPTS` inghetate), `commandCaches.ts` (cache-urile LRU+TTL pentru updates/deals/single/DLC, `cacheGetLRU`/`evictLRU`/`cacheSetLRU` pure exportate, `cleanCache`/`getCacheSizes` cu delegare la cooldown-urile injectate), `userCooldowns.ts` (fereastra per user+comanda, curatare periodica cu prag si hard-max), `channelPermissionChecks.ts` (`computeMissingChannelPerms`/`formatMissingChannelPerms` pure + `createChannelPermissionChecks` cu `canSendEmbeds`), `userErrorFormatting.ts` (`formatUserError` cu logging conditionat).
+- Responsabilitatile sunt module dedicate: `runtimeLimits.ts` (limitele mapate 1:1 din `RuntimeLimitsEnv`, adica doar cheile din `RuntimeEnv` pe care le citeste, + `COLORS`/`OP_UPDATE_OPTS` inghetate), `commandCaches.ts` (ce se retine pentru updates/deals/single/DLC, peste `shared/expiringMemory.ts`; `cleanCache`/`getCacheSizes` cu delegare la cooldown-urile injectate), `userCooldowns.ts` (fereastra per user+comanda, curatare periodica cu prag si hard-max), `cachedDeals.ts` (reducerile unei monede: din memorie sau cerute o data, pentru `/game price-check`, `/game overview`, `/game search` si alertele personale), `channelPermissionChecks.ts` (`computeMissingChannelPerms`/`formatMissingChannelPerms` pure + `createChannelPermissionChecks` cu `canSendEmbeds`), `userErrorFormatting.ts` (`formatUserError` cu logging conditionat).
 - `canSendEmbeds` cere toate cele trei permisiuni din `requiredNotifyPerms` (View Channel + Send Messages + Embed Links) — paritate garantata prin `canSendEmbedsPermissions.test.ts`; modulele sunt acoperite de `commandCacheModules.test.ts`.
 - Foloseste tipuri structurale pentru permisiuni/canale, nu tipuri wildcard nesigure.
 
@@ -975,7 +975,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - `steamDeals.ts` — `createSteamDeals(deps)` -> `fetchSteamReviewData` + `fetchSteamSpecials` (featured categories + review-uri in batch-uri cu pauza, scor hibrid savings/quality/bonus). `fetchAppPrices(appIds, currency)` citeste preturile alertelor in loturi de 100.
 - `gogDeals.ts` — reducerile din catalogul GOG, in valuta ceruta; un raspuns cu alta forma opreste doar GOG.
 - `epicDeals.ts` — `createEpicDeals(deps)` -> `fetchEpicSpecials` (GraphQL searchStore, mapare pret/promotii/imagini). Cand GraphQL esueaza (Cloudflare 403), jocurile gratuite vin din `freeGamesPromotions`.
-- `dealEnrichment.ts` — `createDealEnrichment(deps)` -> `enrichDealData` + `enrichCacheGet`/`enrichCacheSet`/`cleanEnrichedCache`/`getEnrichedCacheSize`; cache-ul LRU `enrichedCache` (cheie `dealId:currency`) si `activeEnrichments` traiesc in closure-ul instantei.
+- `dealEnrichment.ts` — `createDealEnrichment(deps)` -> `enrichDealData` + `cleanEnrichedCache`/`getEnrichedCacheSize`. Detaliile se retin pe `dealId:currency` si se cer o singura data, dar pretul ramane al ofertei primite.
 
 ### `src/sources/steam/index.ts`
 
@@ -997,13 +997,18 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - Wrapper-ul cdylib N-API (`discord_patch_bot_core`): doar structuri `#[napi(object)]` si functii `#[napi]` care deleaga la `discord_patch_bot_logic`.
 - Numele cdylib-ului ramane neschimbat, deci fisierul `.node`, `index.js` si `index.d.ts` generate de `napi build` raman identice.
 
-### `src/native/fuzzy.ts` (+ `fuzzyNativeBridge.ts`, `fuzzyFallbacks.ts`, `fuzzyFallbackMetrics.ts`)
+### `src/shared/expiringMemory.ts` si `src/shared/sharedRequests.ts`
 
-- `fuzzy.ts` e API-ul public: wrapper-ele care incearca nativul si cad pe fallback-ul TypeScript, cu acelasi set de exporturi ca inainte de split (inclusiv fallback-urile si helper-ele re-exportate).
-- `fuzzyNativeBridge.ts` incarca addon-ul `.node` (cautare, validarea exporturilor critice de hash, fail-fast in productie fara ALLOW_NATIVE_FALLBACK, stare unica de modul incarcat) si expune `getNativeFuzzy`/`ensureNativeFuzzy`.
-- `fuzzyFallbacks.ts` tine implementarile TypeScript pure (curatare de text, ordonarea listarilor, hash-uri) + `HASH_VERSION`.
-- `fuzzyFallbackMetrics.ts` tine contoarele de fallback per functie (`recordNativeFallback` cu throttle de log, `getNativeFallbackTotals`, `NATIVE_FALLBACK_FUNCTIONS` pentru seriile de metrici).
-- Trebuie sa pastreze contract identic intre Rust si TypeScript; bridge-ul logheaza explicit cand addon-ul nativ lipseste in productie. Gardat de `fuzzyModuleSplit.test.ts` (re-exporturile sunt aceleasi referinte, stare nativa partajata, coerenta wrapper/fallback).
+- `createExpiringMemory` e singura memorie cu durata si limita din bot: iese intai ce a expirat, apoi ce nu s-a mai citit de cel mai mult timp. O folosesc cautarile si preturile Steam, detaliile ofertelor, cache-urile comenzilor, setarile serverelor, raspunsurile HTTP conditionale si gasirea jocurilor din catalog.
+- `createSharedRequests` porneste o singura data cererile simultane cu aceeasi cheie (cautari Steam, detalii de oferte, lista de reduceri, toate update-urile).
+
+### `src/native/nativeCalls.ts` (+ `nativeAddon.ts`, `typescriptFallbacks.ts`, `nativeFallbackMetrics.ts`)
+
+- `nativeCalls.ts` e singurul loc din care se cheama Rust: `callNative`/`callNativeAsync` primesc apelul si citirea raspunsului, numara exceptiile si rapoartele stricate si intorc `null` cand apelantul trebuie sa treaca pe varianta lui. Hash-urile nu trec prin ele: o exceptie acolo opreste operatia, fiindca un hash diferit ar retrimite notificari. Gate-ul `sharedMechanismsAreReused` nu lasa alt modul sa ia addon-ul direct.
+- `nativeAddon.ts` incarca addon-ul `.node` (cautare, validarea exporturilor critice de hash, fail-fast in productie fara ALLOW_NATIVE_FALLBACK, stare unica de modul incarcat) si expune `loadNativeAddon`/`isNativeAddonAvailable`.
+- `typescriptFallbacks.ts` tine implementarile TypeScript pure (curatare de text, ordonarea listarilor, hash-uri) + `HASH_VERSION`.
+- `nativeFallbackMetrics.ts` tine contoarele de fallback per functie (`recordNativeFallback` cu throttle de log, `getNativeFallbackTotals`, `NATIVE_FALLBACK_FUNCTIONS` pentru seriile de metrici).
+- Trebuie sa pastreze contract identic intre Rust si TypeScript; `nativeAddon.ts` logheaza explicit cand addon-ul nativ lipseste in productie. Gardat de `nativeTextParity.test.ts` (acelasi rezultat din Rust si TypeScript) si `nativeCalls.test.ts` (ce se numara ca esec).
 
 ## Test map
 
@@ -1030,7 +1035,7 @@ Teste functionale curente:
 - `updateNotificationService.functional.test.ts` si `discountNotificationService.functional.test.ts` (helpers partajate in `notificationServiceTestKit.ts`);
 - `seenRepository.functional.test.ts`;
 - `dealFiltersCore.functional.test.ts`;
-- `rustFuzzy.test.ts`.
+- `nativeTextParity.test.ts`.
 - `sourceScraperShapeDrift.test.ts`.
 
 Teste E2E:
@@ -1051,5 +1056,5 @@ Teste E2E:
 - `src/infra/http/requestSourceLabel.ts` - `requestSourceLabel` transforma adresa intr-un nume din lista fixa; orice alt domeniu devine `altele`.
 - `src/sources/steam/index.ts` - `findSteamGame(games, query, currency)` este singurul drum de la un nume scris la un joc de pe Steam: intai jocurile urmarite de bot, apoi cautarea. Il folosesc comenzile, alertele personale si lansarile viitoare.
 - `src/sources/steam/steamGameChoice.ts` - `chooseBestSteamMatch` alege jocul din rezultatele cautarii Steam: intai titlul identic sau o editie a lui, apoi cuvintele cerute, in ordinea data de Steam; un numar de continuare care lipseste din titlu inseamna alt joc.
-- `src/sources/steam/steamLookupCache.ts` - `createSteamLookupCache` retine 5 minute cautarile si preturile Steam (cel mult 300 de fiecare) si uneste cererile identice simultane. Cine astepta o cerere esuata face propria cerere.
+- `src/sources/steam/steamLookupCache.ts` - `createSteamLookupCache` retine 5 minute cautarile si preturile Steam (cel mult 300 de fiecare) si uneste cererile identice simultane, peste `shared/expiringMemory.ts` si `shared/sharedRequests.ts`. Cine astepta o cerere esuata face propria cerere.
 - `loadSeenUpdates` (`seenRepository.ts`) + `dropSeenPending` (`updateNotificationPlanner.ts`) - scot din coada unui server update-urile deja anuntate, dintr-o singura citire. Doua instante tot nu pot trimite acelasi update: coada nu primeste de doua ori aceeasi noutate.

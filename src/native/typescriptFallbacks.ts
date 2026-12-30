@@ -96,7 +96,7 @@ export interface RankedListingResult {
 }
 
 export function extractAndRankListingCandidatesFallback(
-  anchors: ListingAnchorInput[],
+  anchors: readonly ListingAnchorInput[],
   keywords: readonly string[],
   maxResults: number
 ): RankedListingResult[] {

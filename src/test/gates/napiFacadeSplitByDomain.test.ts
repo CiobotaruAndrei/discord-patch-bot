@@ -62,7 +62,7 @@ test("niciun modul de domeniu nu creste inapoi cat fisierul din care a fost taia
 
 const UNWIRED_CAPABILITIES: Readonly<Record<string, string>> = {};
 
-const DECLARATION_ONLY = /fuzzyNativeBridge\.ts$|\.d\.ts$/;
+const DECLARATION_ONLY = /nativeAddon\.ts$|\.d\.ts$/;
 
 test("fiecare functie Rust expusa catre TypeScript are cineva care o apeleaza", () => {
   const exported = DOMAIN_MODULES.flatMap(([file]) =>

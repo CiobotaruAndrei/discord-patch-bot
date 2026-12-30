@@ -1,11 +1,7 @@
 "use strict";
 
 import type { DealInfo, NormalizedUpdate, PatchUpdate } from "../../sources/sourceTypes.js";
-import {
-  cleanText as rustCleanText,
-  dealHash as rustDealHash,
-  stableUpdateId as rustStableUpdateId
-} from "../../native/fuzzy.js";
+import { cleanText as rustCleanText, dealHash as rustDealHash, stableUpdateId as rustStableUpdateId } from "../../native/nativeCalls.js";
 
 type CheerioModule = typeof import("cheerio");
 

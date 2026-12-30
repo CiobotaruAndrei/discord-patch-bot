@@ -9,7 +9,7 @@ import {
   type InspectionReport
 } from "../features/threat-inspection/passiveArchiveInspection.js";
 import { createUntrustedContentInspection } from "../features/threat-inspection/untrustedContentInspection.js";
-import { isRustFuzzyAvailable } from "../native/fuzzy.js";
+import { isNativeAddonAvailable } from "../native/nativeAddon.js";
 import { strictEnvInt } from "./benchmarkEnv.js";
 
 const { inspect: inspectUntrustedContent } = createUntrustedContentInspection({ isolated: null });
@@ -457,7 +457,7 @@ interface InspectionParityMismatch {
 export async function inspectionParityMismatches(
   fixtures: InspectionFixture[] = buildInspectionFixtures()
 ): Promise<InspectionParityMismatch[]> {
-  if (!isRustFuzzyAvailable()) return [];
+  if (!isNativeAddonAvailable()) return [];
   const mismatches: InspectionParityMismatch[] = [];
   for (const fixture of fixtures) {
     const nativeReport = await inspectUntrustedContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
@@ -507,7 +507,7 @@ export async function runInspectionBenchmark(
   iterations = strictEnvInt("INSPECTION_BENCH_ITER", 20)
 ): Promise<InspectionBenchmarkResult> {
   const heavy = buildHeavyFixture();
-  const rustAvailable = isRustFuzzyAvailable();
+  const rustAvailable = isNativeAddonAvailable();
 
   let tsBlockMs = 0;
   for (let i = 0; i < iterations; i++) {

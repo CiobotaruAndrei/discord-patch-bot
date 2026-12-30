@@ -33,7 +33,7 @@ test("jobul Windows valideaza exact ce e specific platformei: clippy, build si i
   const windows = readWorkflow(windowsPath);
   assert.match(windows, /npm run check:native/, "clippy -D warnings + testele cargo ruleaza si pe Windows");
   assert.match(windows, /npm run build:rust/, "addonul napi se compileaza pe Windows");
-  assert.match(windows, /isRustFuzzyAvailable/, "addonul compilat chiar se incarca in Node, nu doar se linkeaza");
+  assert.match(windows, /isNativeAddonAvailable/, "addonul compilat chiar se incarca in Node, nu doar se linkeaza");
   assert.match(windows, /zlib\.lib/, "capcana z.lib vs zlib.lib de pe Windows ramane tratata");
 });
 

@@ -10,7 +10,7 @@ import {
 import { textLinkIndicators } from "../../features/threat-inspection/archiveContentIndicators.js";
 import { inspectContent } from "./inProcessInspection.js";
 import { buildInspectionFixtures, buildHeavyFixture, inspectionParityMismatches } from "../../scripts/inspectionBenchmark.js";
-import { isRustFuzzyAvailable } from "../../native/fuzzy.js";
+import { isNativeAddonAvailable } from "../../native/nativeAddon.js";
 
 test("motorul Rust si fallback-ul TS dau acelasi raport pe tot corpusul de fixtures (paritate batch)", async () => {
   const mismatches = await inspectionParityMismatches();
@@ -84,7 +84,7 @@ test("limitele transmise sunt respectate identic de Rust si de fallback-ul TS", 
   const tsReport = inspectUntrustedContentFallback(heavy.bytes, heavy.filename, heavy.mime, heavy.mode, limits);
   assert.equal(tsReport.status, "uncertain", "peste bugetul de intrari verdictul ramane neconfirmat");
   assert.equal(tsReport.reason, "arhiva depaseste limita de 3 intrari");
-  if (!isRustFuzzyAvailable()) return;
+  if (!isNativeAddonAvailable()) return;
   const nativeReport = await inspectContent(heavy.bytes, heavy.filename, heavy.mime, heavy.mode, limits);
   assert.equal(nativeReport.status, tsReport.status);
   assert.equal(nativeReport.reason, tsReport.reason);
@@ -281,7 +281,7 @@ test("qpdf gaseste o actiune ascunsa intr-un filtru pe care calea rapida nu il d
     assert.ok(engine.indicators.includes(indicator), `motorul nativ nu pierde indicatorul rapid: ${indicator}`);
   }
 
-  if (!isRustFuzzyAvailable()) return;
+  if (!isNativeAddonAvailable()) return;
 
   assert.ok(
     engine.indicators.length > fallback.indicators.length,
@@ -418,7 +418,7 @@ test("un executabil intern impachetat produce indicatori structurali, nu doar re
   const pe = minimalPe("UPX0", highEntropy, 0xe0000020);
   const report = await inspectContent(pe, "setup.exe", "application/vnd.microsoft.portable-executable", "archive");
 
-  if (!isRustFuzzyAvailable()) return;
+  if (!isNativeAddonAvailable()) return;
 
   assert.ok(
     report.indicators.some(entry => /packer UPX/.test(entry)),
@@ -433,7 +433,7 @@ test("un executabil obisnuit nu primeste indicatorii de packer", async () => {
   const pe = minimalPe(".text", plain, 0x60000020);
   const report = await inspectContent(pe, "tool.exe", "application/vnd.microsoft.portable-executable", "archive");
 
-  if (!isRustFuzzyAvailable()) return;
+  if (!isNativeAddonAvailable()) return;
 
   assert.ok(
     report.indicators.some(entry => /fara semnatura Authenticode/.test(entry)),

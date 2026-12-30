@@ -15,7 +15,7 @@ import type { DeadLetterModelLike } from "../dead-letters/deadLetterRepository.j
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "../notification-delivery/outboundChannel.js";
 import { baselinedDiscountStores, confirmedDiscountStores, DISCOUNT_STORES, missingDiscountStores, steamDealsMissing } from "./discountRebaseline.js";
 import { planActiveGameBaseline } from "../notification-cycle/activeGameBaseline.js";
-import { HASH_VERSION } from "../../native/fuzzy.js";
+import { HASH_VERSION } from "../../native/typescriptFallbacks.js";
 
 import { deliversByDigest } from "../daily-digest/dailyDigestSchedule.js";
 import { persistGuildCycleState } from "../notification-cycle/notificationCycleRepository.js";

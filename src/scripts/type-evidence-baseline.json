@@ -5,7 +5,7 @@
   },
   "predicates": {
     "features/admin-access/adminScopeIds.ts": 1,
-    "native/fuzzyNativeBridge.ts": 1,
+    "native/nativeAddon.ts": 1,
     "shared/unknownValues.ts": 2
   },
   "indexLosses": {},

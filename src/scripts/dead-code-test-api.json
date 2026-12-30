@@ -10,7 +10,7 @@
     "dispose": "Testele simuleaza doua instante in acelasi proces si trebuie sa desprinda magistrala dintre ele.",
     "listenerCount": "Dovada ca abonatii sunt eliberati, adica lipsa scurgerii de memorie."
   },
-  "native/fuzzyFallbackMetrics.ts": {
+  "native/nativeFallbackMetrics.ts": {
     "resetNativeFallbackTotals": "Contorul e global pe proces; testele il aduc la zero intre scenarii."
   }
 }

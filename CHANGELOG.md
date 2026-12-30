@@ -1,5 +1,8 @@
 # Changelog
 
+- **O singura memorie temporara pentru raspunsurile magazinelor.** Sase locuri aveau fiecare varianta lor de durata, limita si stergere; acum folosesc `shared/expiringMemory.ts`, iar cererile identice pornite deodata trec prin `shared/sharedRequests.ts`. Citirea reducerilor „din memorie sau de pe site” era scrisa de patru ori si e acum in `cachedDeals.ts`.
+- **Doua oferte identice cerute deodata isi pastreaza fiecare pretul.** A doua primea pretul primei.
+- **Un singur loc pentru apelurile catre Rust** (`native/nativeCalls.ts`), cu aceeasi numarare a esecurilor. Fisierele din `native/` au nume dupa rol, fara „fuzzy”, iar o adresa care nu poate fi analizata nu mai opreste verificarea celorlalte din acelasi mesaj.
 - **Documentatia nu mai poate numi cod care nu exista.** Un test nou (`documentedCodeExists.test.ts`) pica daca `README.md`, `OPERATIONS.md` sau cele doua harti ale codului numesc un fisier mutat ori sters sau o functie redenumita. Aproape 90 de mentiuni vechi au fost corectate.
 - **Tara Steam pentru DLC-uri vine din aceeasi lista de monede ca restul botului.** Lista separata, cu 24 de monede pe care botul nu le accepta, a fost stearsa.
 - **Testele stau langa ce verifica.** Cele numite dupa runda de review (`auditBatch2`, `round4`, `auditFixesMay26` etc.) au fost impartite pe functionalitati, iar `gameInfo` si `game-info` sunt un singur folder. `commands-regression`, care doar cauta cuvinte in codul construit, a fost inlocuit cu verificari ale comportamentului (oprirea cererilor la sfarsitul unui ciclu, titlurile de drivere fara versiune, metrica ciclurilor sarite).

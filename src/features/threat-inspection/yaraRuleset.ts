@@ -3,7 +3,9 @@
 import type { LoggerFunction } from "../../shared/logging.js";
 import fs from "node:fs";
 import path from "node:path";
-import { getNativeFuzzy, recordNativeFallback } from "../../native/fuzzy.js";
+import { callNativeAsync, loadNativeYaraRules, nativeYaraRuleset } from "../../native/nativeCalls.js";
+import { recordNativeFallback } from "../../native/nativeFallbackMetrics.js";
+import type { NativeYaraScanReport } from "../../native/nativeAddon.js";
 
 export interface YaraMatch {
   rule: string;
@@ -79,10 +81,7 @@ export function loadYaraRuleset(
   rulesPath: string | undefined,
   logger?: LoggerFunction
 ): YaraRulesetInfo {
-  const native = getNativeFuzzy();
-  const info = native && typeof native.yaraRulesetInfo === "function" ? native.yaraRulesetInfo() : null;
-  const available = info ? info.available === true : false;
-  if (!available) {
+  if (nativeYaraRuleset()?.available !== true) {
     logger?.("INFO", "YARA", "Motorul YARA nu este disponibil in acest build; scanarea pe reguli este dezactivata");
     return { rulesetId: "", ruleCount: 0, loaded: false, available: false };
   }
@@ -90,11 +89,9 @@ export function loadYaraRuleset(
     logger?.("INFO", "YARA", "Niciun set de reguli YARA configurat (YARA_RULES_PATH); scanarea pe reguli este inactiva");
     return { rulesetId: "", ruleCount: 0, loaded: false, available: true };
   }
-  const loader = native && typeof native.loadYaraRules === "function" ? native.loadYaraRules : null;
-  if (!loader) return { rulesetId: "", ruleCount: 0, loaded: false, available: true };
   try {
-    const source = readRulesetSource(rulesPath);
-    const loaded = loader.call(native, source);
+    const loaded = loadNativeYaraRules(readRulesetSource(rulesPath));
+    if (!loaded) return { rulesetId: "", ruleCount: 0, loaded: false, available: true };
     logger?.("INFO", "YARA", "Set de reguli YARA incarcat", { rulesetId: loaded.rulesetId, ruleCount: loaded.ruleCount });
     return { rulesetId: loaded.rulesetId, ruleCount: loaded.ruleCount, loaded: true, available: true };
   } catch (error) {
@@ -102,7 +99,7 @@ export function loadYaraRuleset(
       rulesPath,
       detail: error instanceof Error ? error.message : String(error)
     });
-    const current = native && typeof native.yaraRulesetInfo === "function" ? native.yaraRulesetInfo() : null;
+    const current = nativeYaraRuleset();
     return {
       rulesetId: current?.rulesetId ?? "",
       ruleCount: current?.ruleCount ?? 0,
@@ -111,39 +108,35 @@ export function loadYaraRuleset(
     };
   }
 }
+
+function readScanReport(report: NativeYaraScanReport): YaraScanReport | null {
+  if (report.status !== "scanned" && report.status !== "unavailable" && report.status !== "error") return null;
+  return {
+    status: report.status,
+    reason: String(report.reason ?? ""),
+    rulesetId: String(report.rulesetId ?? ""),
+    matches: Array.isArray(report.matches)
+      ? report.matches.map(match => ({
+        rule: String(match.rule ?? ""),
+        namespace: String(match.namespace ?? ""),
+        tags: Array.isArray(match.tags) ? match.tags.map(tag => String(tag)) : [],
+        severity: String(match.severity ?? ""),
+        description: String(match.description ?? "")
+      }))
+      : [],
+    truncated: report.truncated === true
+  };
+}
+
 export async function scanWithYara(
   buffer: Buffer,
   timeoutMs: number = YARA_SCAN_TIMEOUT_MS,
   maxMatches: number = YARA_MAX_MATCHES
 ): Promise<YaraScanReport> {
-  const native = getNativeFuzzy();
-  const fn = native && typeof native.scanYara === "function" ? native.scanYara : null;
-  if (!fn) return unavailable("addonul nativ nu expune scanarea YARA");
-  try {
-    const report = await fn.call(native, buffer, timeoutMs, maxMatches);
-    if (report?.status === "error") recordNativeFallback("scanYara", new Error(String(report.reason ?? "")));
-    if (report && (report.status === "scanned" || report.status === "unavailable" || report.status === "error")) {
-      return {
-        status: report.status,
-        reason: String(report.reason ?? ""),
-        rulesetId: String(report.rulesetId ?? ""),
-        matches: Array.isArray(report.matches)
-          ? report.matches.map(match => ({
-            rule: String(match.rule ?? ""),
-            namespace: String(match.namespace ?? ""),
-            tags: Array.isArray(match.tags) ? match.tags.map(tag => String(tag)) : [],
-            severity: String(match.severity ?? ""),
-            description: String(match.description ?? "")
-          }))
-          : [],
-        truncated: report.truncated === true
-      };
-    }
-    recordNativeFallback("scanYara", new Error("raport YARA invalid"));
-  } catch (error) {
-    recordNativeFallback("scanYara", error);
-  }
-  return unavailable("scanarea YARA a esuat; verdictul local ramane neschimbat");
+  const scanned = await callNativeAsync("scanYara", addon => addon.scanYara?.(buffer, timeoutMs, maxMatches), readScanReport);
+  if (scanned?.status === "error") recordNativeFallback("scanYara", new Error(scanned.reason));
+  if (scanned) return scanned;
+  return unavailable("scanarea YARA nu este disponibila sau a esuat; verdictul local ramane neschimbat");
 }
 
 export function yaraIndicators(report: YaraScanReport): string[] {

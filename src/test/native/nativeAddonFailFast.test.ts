@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nativeFallbackAllowed, ensureNativeFuzzy, missingCriticalNativeExports } from "../../native/fuzzy.js";
+import { nativeFallbackAllowed, isNativeAddonAvailable, missingCriticalNativeExports } from "../../native/nativeAddon.js";
 
 type NativeLike = Parameters<typeof missingCriticalNativeExports>[0];
 const hashFn = () => "";
@@ -21,15 +21,13 @@ test("nativeFallbackAllowed: in productie fallback-ul e permis doar cu ALLOW_NAT
   assert.equal(nativeFallbackAllowed("production", "true"), true);
 });
 
-test("ensureNativeFuzzy: intoarce un boolean fara sa arunce in mediul de test", () => {
-  assert.equal(typeof ensureNativeFuzzy(), "boolean");
+test("isNativeAddonAvailable: intoarce un boolean fara sa arunce in mediul de test", () => {
+  assert.equal(typeof isNativeAddonAvailable(), "boolean");
 });
 
 test("missingCriticalNativeExports: un build complet (hash-uri prezente) nu raporteaza lipsuri", () => {
-  const fullCamel: NativeLike = { stableUpdateId: hashFn, dealHash: hashFn };
-  assert.deepEqual(missingCriticalNativeExports(fullCamel), []);
-  const fullSnake: NativeLike = { stable_update_id: hashFn, deal_hash: hashFn };
-  assert.deepEqual(missingCriticalNativeExports(fullSnake), [], "varianta snake_case satisface contractul critic");
+  const complete: NativeLike = { stableUpdateId: hashFn, dealHash: hashFn };
+  assert.deepEqual(missingCriticalNativeExports(complete), []);
 });
 
 test("missingCriticalNativeExports: un build partial (fara stableUpdateId) e respins ca incomplet", () => {
