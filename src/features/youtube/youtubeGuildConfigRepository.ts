@@ -1,5 +1,6 @@
 "use strict";
 
+import { isRecord } from "../../shared/unknownValues.js";
 import { guildPath, type GuildReadWriteModel, type GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { dateNow } from "../../shared/clock.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
@@ -126,6 +127,11 @@ export async function removeYouTubeChannelSubscription(
     { $pull: { youtubeChannels: { channelId }, youtubeChannelRoutes: { channelId } } }
   );
   return updatedDocument(result);
+}
+
+export function restoredYouTubeChannels(snapshot: Record<string, unknown>, restoredAt: Date): Record<string, unknown> | null {
+  if (snapshot.youtubeHasActivated !== true || !Array.isArray(snapshot.youtubeChannels)) return null;
+  return { youtubeChannels: snapshot.youtubeChannels.filter(isRecord).map(channel => ({ ...channel, announceAfter: restoredAt })) };
 }
 
 export async function setYouTubeNotificationChannel(GuildModel: YouTubeConfigGuildModel, guildId: string, channelId: string): Promise<void> {

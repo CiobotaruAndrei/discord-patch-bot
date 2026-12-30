@@ -25,7 +25,7 @@ import {
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 
-import { findGameByKey } from "../../../config/gameCatalog.js";
+import { findGameByName } from "../../../config/gameCatalog.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
@@ -67,7 +67,7 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
     const gameKey = options.text("joc");
     const threshold = options.number("price");
     const currency = options.text("currency");
-    const game = findGameByKey(games, gameKey);
+    const game = findGameByName(games, gameKey);
     if (!game) {
       throw refusal(tr`jocul \`${gameKey}\` nu exista. Foloseste autocomplete sau \`/games\`.`);
     }
@@ -96,7 +96,7 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
 
   async function handleRemove(interaction: DiscordInteraction, games: readonly GameConfig[], guildId: string): Promise<unknown> {
     const gameKey = optionsOf(interaction, "remove price-alert").text("joc");
-    const game = findGameByKey(games, gameKey);
+    const game = findGameByName(games, gameKey);
     const removedCount = await removePriceAlertsForGame(GuildModel, guildId, game?.key ?? gameKey);
     if (removedCount === 0) {
       return safeEdit(interaction, notice(tr`nu exista nicio alerta de pret pentru \`${gameKey}\`.`));

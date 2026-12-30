@@ -91,7 +91,7 @@
   "pragurile curente nu au putut fi citite, deci nu se poate calcula ce se schimba. Nimic nu a fost modificat; reincearca.": "the current thresholds could not be read, so the change cannot be computed. Nothing was modified; try again.",
   "praguri actualizate: {0}.": "thresholds updated: {0}.",
   "Refuzate (valorile valide de mai sus au fost salvate): {0}.": "Rejected (the valid values above were saved): {0}.",
-  "niciun prag nu a fost acceptat, deci nimic nu s-a schimbat.": "no threshold was accepted, so nothing changed.",
+  "niciun prag nu a fost acceptat, deci nimic nu s-a schimbat: {0}.": "no threshold was accepted, so nothing changed: {0}.",
   "... si inca {0} (lista scurtata ca sa incapa in limita Discord)": "... and {0} more (list shortened to fit Discord's limit)",
   "Online": "Online",
   "In mentenanta": "Under maintenance",

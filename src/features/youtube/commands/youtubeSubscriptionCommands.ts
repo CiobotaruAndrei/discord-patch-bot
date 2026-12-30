@@ -4,6 +4,7 @@ import { dateNow } from "../../../shared/clock.js";
 import { escapeInlineText } from "../../../shared/discordText.js";
 import type { YouTubeChannelSubscription } from "../../guild-config/youtubeSettingsTypes.js";
 import type { DiscordInteraction, YouTubeInteractionDeps } from "./youtubeCommandTypes.js";
+import { followedYouTubeChannel } from "./followedYouTubeChannel.js";
 import { isRecentYouTubeVideo } from "../youtubeDeliveryPolicy.js";
 import {
   MAX_YOUTUBE_CHANNELS,
@@ -70,9 +71,10 @@ export function createYouTubeSubscriptionCommands(deps: YouTubeInteractionDeps) 
   }
 
   async function unsubscribe(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
-    const channelId = optionsOf(interaction, "youtube unsubscribe").text("canal");
+    const input = optionsOf(interaction, "youtube unsubscribe").text("canal");
     const settings = await getGuildSettings(guildId);
-    const channel = settings?.youtubeChannels?.find(item => item.channelId === channelId);
+    const channel = await followedYouTubeChannel(resolveYouTubeChannel, settings?.youtubeChannels, input);
+    const channelId = channel?.channelId ?? input;
     const removed = await removeYouTubeChannelSubscription(GuildModel, guildId, channelId);
     if (!removed) {
       return safeEdit(interaction, notice(tr`canalul \`${channelId}\` nu era urmarit.`));

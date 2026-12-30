@@ -29,32 +29,35 @@ export function initialFutureReleaseState(): FutureReleaseGameState {
   return { baselineDone: false, notifiedThresholdDays: [], preorderSeen: false, observedPreorderPrice: null };
 }
 
-const ROMANIAN_MONTHS: Readonly<Record<string, string>> = { ian: "Jan", mai: "May", iun: "Jun", iul: "Jul", noi: "Nov" };
+const MONTHS = ["ian|jan", "feb", "mar", "apr", "mai|may", "iun|jun", "iul|jul", "aug", "sep", "oct", "noi|nov", "dec"]
+  .map(prefixes => new RegExp(`^(?:${prefixes})`, "i"));
+const DAY_FIRST = /^(\d{1,2})[./\s-]+(\d{1,2})[./\s-]+(\d{4}|\d{2})(?!\d)/;
+const YEAR_FIRST = /^(\d{4})[./\s-]+(\d{1,2})[./\s-]+(\d{1,2})(?!\d)/;
+const DAY_THEN_MONTH_NAME = /\b(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,})\.?,?\s+(\d{4})\b/i;
+const MONTH_NAME_THEN_DAY = /\b([a-z]{3,})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/i;
 
-function dayFirstTimestamp(value: string): number | null | undefined {
-  const match = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(value);
-  if (!match) return undefined;
-  const [day, month, year] = match.slice(1).map(Number);
+function dayStart(year: number, month: number, day: number): number | null {
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date.getTime() : null;
 }
 
-function withEnglishMonth(value: string): string {
-  return value.replace(/\b(ian|mai|iun|iul|noi)[a-z]*\b/i, (_name, prefix: string) => ROMANIAN_MONTHS[prefix.toLowerCase()] ?? prefix);
-}
-
-function namesExactDay(value: string): boolean {
-  const numbers = value.match(/\b\d+/g) ?? [];
-  return numbers.length >= (/[a-z]{3}/i.test(value) ? 2 : 3);
+function monthNumber(name: string): number {
+  return MONTHS.findIndex(prefix => prefix.test(name)) + 1;
 }
 
 export function parseReleaseTimestamp(value: string | null | undefined): number | null {
-  if (!value) return null;
-  const dayFirst = dayFirstTimestamp(value.trim());
-  if (dayFirst !== undefined) return dayFirst;
-  if (!namesExactDay(value)) return null;
-  const parsed = Date.parse(withEnglishMonth(value));
-  return Number.isFinite(parsed) ? parsed : null;
+  const text = (value ?? "").trim();
+  const dayFirst = DAY_FIRST.exec(text);
+  if (dayFirst) {
+    const year = Number(dayFirst[3]);
+    return dayStart(year < 100 ? 2000 + year : year, Number(dayFirst[2]), Number(dayFirst[1]));
+  }
+  const yearFirst = YEAR_FIRST.exec(text);
+  if (yearFirst) return dayStart(Number(yearFirst[1]), Number(yearFirst[2]), Number(yearFirst[3]));
+  const dayThenMonth = DAY_THEN_MONTH_NAME.exec(text);
+  if (dayThenMonth) return dayStart(Number(dayThenMonth[3]), monthNumber(dayThenMonth[2]), Number(dayThenMonth[1]));
+  const monthThenDay = MONTH_NAME_THEN_DAY.exec(text);
+  return monthThenDay ? dayStart(Number(monthThenDay[3]), monthNumber(monthThenDay[1]), Number(monthThenDay[2])) : null;
 }
 
 function daysUntil(releaseTs: number, now: number): number {

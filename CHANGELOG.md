@@ -1,5 +1,13 @@
 # Changelog
 
+- **`/future-release add` citeste corect datele scrise scurt.** `05.12.26` era citit ca 12 mai, iar 30 februarie ca 2 martie, deci alertele cu 30, 7 si 1 zi puteau pleca la data gresita. O zi care nu exista este acum tratata ca data necunoscuta.
+- **`/set anti-raid-thresholds` nu mai spune ca a salvat valori cand le-a refuzat pe toate.** Arata motivul pentru fiecare prag.
+- **Canalele YouTube urmarite se gasesc si dupa nume, link sau `@nume`.** `/youtube unsubscribe` si rutele acceptau doar ID-ul, asa ca pentru linkul cu care fusese adaugat canalul raspundeau ca nu e urmarit.
+- **`/admin-command-access list` nu mai descrie accesul unor comenzi care nu exista sau nu sunt de admin.** Spune acum ca numele dat nu este o comanda admin.
+- **Watchlist-ul si alertele de pret gasesc jocul si dupa nume.** `/remove watchlist joc:Dead by Daylight` si `/remove price-alert joc:Dead by Daylight` raspundeau ca jocul nu e in lista chiar cand era, iar `/add` refuza numele. Merg acum cheia, numele si aliasurile, ca la celelalte comenzi.
+- **`/personal-price-alert remove` gaseste jocul cu orice cuvant acceptat la adaugare.** O alerta adaugata cu `joc:dbd` nu putea fi stearsa cu `joc:dbd`: raspundea ca nu exista.
+- **`/backup load` nu mai anunta din nou videoclipuri YouTube vechi.** Dupa refacerea unui canal scos intre timp, plecau din nou toate videoclipurile din ultima luna. Acum se anunta doar ce apare dupa refacere, ca la celelalte module.
+- **`/backup preview` arata doar setarile care chiar difera.** Compara si date tinute de bot, ca ora ultimei verificari, asa ca YouTube, alertele de pret si lansarile viitoare apareau mereu ca schimbate.
 - **Doua comenzi `/lock-channel` date aproape deodata pe acelasi canal se executa acum pe rand.** Pana acum mesajul de blocare aparea de doua ori, iar a doua comanda putea retine canalul gata blocat drept starea lui initiala.
 - **`/contest` spune cand moderatorii nu au putut fi anuntati.** Contestatia era salvata, dar membrul citea ca a fost trimisa si cand mesajul nu ajungea in canal.
 - **Moderatorul afla cand o sanctiune nu a putut fi inregistrata.** La `/warn add`, `/mute add`, `/timeout add` si `/kick`, membrul nu o putea contesta si nimeni nu era anuntat.

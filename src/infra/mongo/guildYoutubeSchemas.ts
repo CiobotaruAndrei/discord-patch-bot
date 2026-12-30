@@ -18,6 +18,7 @@ export function buildGuildYoutubeSchemas({ mongoose }: GuildYoutubeSchemasDeps) 
     channelUrl: { type: String, required: true },
     subscribedAt: { type: Date, default: timeNow },
     lastCheckedAt: { type: Date, default: null },
+    announceAfter: { type: Date, default: null },
     lastVideoId: { type: String, default: "" },
     lastError: { type: youtubeLastErrorSchema, default: () => ({}) }
   }, { _id: false });

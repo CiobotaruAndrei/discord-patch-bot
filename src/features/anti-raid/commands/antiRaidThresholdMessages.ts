@@ -18,19 +18,10 @@ export function renderThresholdOutcome(outcome: ThresholdOutcome): CommandReply 
     return commandFailure(outcome.error, tr`pragurile NU au fost salvate. Valorile anterioare au ramas active.`);
   }
 
-  const lines: string[] = [];
-  if (outcome.applied.length > 0) {
-    lines.push(success(tr`praguri actualizate: ${outcome.applied.join(", ")}.`));
+  const rejected = outcome.rejected.map(rejection => `\`${rejection.key}\` ${rejection.reason}`).join("; ");
+  if (outcome.applied.length === 0) {
+    return refusal(tr`niciun prag nu a fost acceptat, deci nimic nu s-a schimbat: ${rejected}.`);
   }
-  if (outcome.rejected.length > 0) {
-    lines.push(
-      tr`Refuzate (valorile valide de mai sus au fost salvate): ${outcome.rejected
-        .map(rejection => `\`${rejection.key}\` ${rejection.reason}`)
-        .join("; ")}.`
-    );
-  }
-  if (lines.length === 0) {
-    return refusal(tr`niciun prag nu a fost acceptat, deci nimic nu s-a schimbat.`);
-  }
-  return lines.join("\n");
+  const saved = success(tr`praguri actualizate: ${outcome.applied.join(", ")}.`);
+  return rejected ? `${saved}\n${tr`Refuzate (valorile valide de mai sus au fost salvate): ${rejected}.`}` : saved;
 }

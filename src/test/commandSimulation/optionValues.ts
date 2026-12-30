@@ -35,6 +35,7 @@ const EVERYDAY_VALUES: Readonly<Record<string, OptionValue>> = {
 };
 
 const VALUES_OF_COMMAND: Readonly<Record<string, OptionValue>> = {
+  "admin-command-access list.command": "ban",
   "delete admin-command-access.command": "ban",
   "set admin-command-access.command": "ban",
   "template set.command": "latest reduceri",

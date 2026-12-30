@@ -20,7 +20,7 @@ import mongoose from "mongoose";
 import { SUPPORTED_CURRENCIES } from "../../shared/domain.js";
 import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { valueAt } from "../recordedValuePath.js";
-import { recordOf, textsIn } from "../../shared/unknownValues.js";
+import { listOf, recordOf, textsIn } from "../../shared/unknownValues.js";
 import { backupFieldsOf, loadConfigBackup, saveConfigBackup } from "../configBackupTestKit.js";
 import { GUILD_SETTINGS_FIELD_ROLES } from "./guildSettingsFieldRoles.js";
 import attachModels from "../../infra/mongo/models.js";
@@ -295,6 +295,17 @@ test("incarcarea unui backup cu reduceri pornite cere linie de start noua, fiind
   assert.equal(valueAt(restore(true), "$set", "seenHashVersionDiscounts"), 0);
   assert.deepEqual(valueAt(restore(true), "$set", "pendingDiscounts"), []);
   assert.equal(valueAt(restore(false), "$set", "seenHashVersionDiscounts"), undefined);
+});
+
+test("restaurarea anunta doar videoclipurile YouTube aparute dupa ea, daca modulul a mai fost pornit", () => {
+  const before = Date.now();
+  const restored = (youtubeHasActivated: boolean) => recordOf(listOf(valueAt(buildConfigRestoreUpdate({
+    name: "b", createdBy: "u", createdAt: new Date(), snapshot: { youtubeHasActivated, youtubeChannels: [{ channelId: "UC1" }] }
+  }, "act"), "$set", "youtubeChannels"))[0]);
+  const { announceAfter, channelId } = restored(true);
+  assert.equal(channelId, "UC1");
+  assert.ok(announceAfter instanceof Date && announceAfter.getTime() >= before);
+  assert.deepEqual(restored(false), { channelId: "UC1" });
 });
 
 test("restaurarea reface linia de start pentru update-uri si DLC doar cand backup-ul le porneste", () => {

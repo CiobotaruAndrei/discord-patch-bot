@@ -15,6 +15,7 @@
   "trebuie sa alegi un rol valid.": "you must choose a valid role.",
   "mode accepta doar `role` sau `role-or-higher`.": "mode only accepts `role` or `role-or-higher`.",
   "{0} nu este o comanda admin pe care o pot restrictiona, deci regula nu ar fi aplicata niciodata. Alege o comanda admin reala din autocomplete sau lasa `command` gol pentru regula globala.": "{0} is not an admin command I can restrict, so the rule would never apply. Choose a real admin command from the autocomplete or leave `command` empty for the global rule.",
+  "{0} nu este o comanda admin, deci nu are reguli de acces. Alege o comanda din autocomplete.": "{0} is not an admin command, so it has no access rules. Choose a command from the autocomplete.",
   "{0} poate fi folosita de Administrator si de {1}: <@&{2}>.": "{0} can be used by Administrator and by {1}: <@&{2}>.",
   "Stergerea a fost anulata. Foloseste `confirm:true` numai daca vrei sa revii la accesul implicit.": "Deletion cancelled. Use `confirm:true` only if you want to go back to the default access.",
   "regula globala": "the global rule",

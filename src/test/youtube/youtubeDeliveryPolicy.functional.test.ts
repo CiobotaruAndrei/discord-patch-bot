@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   MAX_YOUTUBE_ROUTE_DESTINATIONS,
+  isAnnounceableYouTubeVideo,
   isRecentYouTubeVideo,
   normalizeYouTubeTitleWord,
   parseDiscordChannelReference,
@@ -79,4 +80,12 @@ test("sablonul YouTube pastreaza titlurile cu $ exact si nu depaseste limita unu
   assert.equal(renderYouTubeMessageTemplate("{title}", channel, pricey), pricey.title);
   const long = renderYouTubeMessageTemplate("{title}".repeat(140), channel, { ...video, title: "x".repeat(100) });
   assert.equal(long.length, 2000, "peste 2000 de caractere Discord respinge mesajul, iar livrarea s-ar relua la fiecare ciclu");
+});
+
+test("un canal refacut dintr-un backup anunta doar videoclipurile de dupa refacere", () => {
+  const now = new Date("2026-06-25T06:00:00Z");
+  const restored = { ...channel, announceAfter: "2026-06-24T12:00:00Z" };
+  assert.equal(isAnnounceableYouTubeVideo(channel, video, now), true);
+  assert.equal(isAnnounceableYouTubeVideo(restored, video, now), false);
+  assert.equal(isAnnounceableYouTubeVideo(restored, { ...video, publishedAt: "2026-06-24T13:00:00Z" }, now), true);
 });

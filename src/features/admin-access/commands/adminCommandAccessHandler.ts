@@ -184,6 +184,9 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
     const scope = readTargetScope(interaction);
     const doc = await loadAdminAccessDoc(GuildModel, guildId);
     if (scope !== "global") {
+      if (!parseAdminScopeId(scope) && !hasStoredRule(doc, scope)) {
+        throw refusal(tr`${displayAdminCommandAccessScope(scope)} nu este o comanda admin, deci nu are reguli de acces. Alege o comanda din autocomplete.`);
+      }
       return safeEdit(interaction, formatScopedAccess(doc, scope));
     }
     return sendPaginatedEditFlags(interaction, payload => safeEdit(interaction, payload), MessageFlags.Ephemeral, formatAccessList(doc).split("\n"));

@@ -98,6 +98,16 @@ test("/youtube unsubscribe foloseste channel ID-ul din autocomplete si curata de
   assert.match(JSON.stringify(harness.writes[0].update), /\$pull/);
 });
 
+test("/youtube unsubscribe gaseste canalul dupa nume, link sau @nume", async () => {
+  const channelId = "UC1234567890123456789012";
+  const channelUrl = `https://www.youtube.com/channel/${channelId}`;
+  for (const canal of ["canal test", channelUrl, "@canal-test"]) {
+    const harness = createHarness({ youtubeChannels: [{ channelId, channelName: "Canal Test", channelUrl, subscribedAt: new Date() }] });
+    await harness.handler.handleYouTubeInteraction(makeInteraction({ subcommand: "unsubscribe", strings: { canal } }));
+    assert.deepEqual(harness.removed, [channelId], canal);
+  }
+});
+
 test("/youtube subscribe salveaza atomic si refuza la limita atinsa concurent (R[Medium] #1)", async () => {
   const ok = createHarness({ youtubeChannels: [] });
   await showingRefusal(ok.handler.handleYouTubeInteraction(makeInteraction({ subcommand: "subscribe", strings: { canal: "https://www.youtube.com/@x" } })), text => full.replies.push(text));

@@ -16,7 +16,7 @@ import type { GuildSettings } from "../guildSettingsTypes.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 
-import { findGameByKey } from "../../../config/gameCatalog.js";
+import { findGameByKey, findGameByName } from "../../../config/gameCatalog.js";
 import { updatedDocument } from "../../../shared/persistenceOutcome.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
@@ -74,7 +74,7 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
     }
 
     const gameKey = optionsOf(interaction, "set add games", "set remove games", "add watchlist", "remove watchlist").text("joc");
-    const game = findGameByKey(games, gameKey);
+    const game = findGameByName(games, gameKey);
     const storedKey = game?.key ?? gameKey;
 
     try {

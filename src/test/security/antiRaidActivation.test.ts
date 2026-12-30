@@ -158,6 +158,12 @@ test("comanda fara nicio optiune spune explicit ca nu schimba nimic (F-26)", () 
   assert.match(shownReplyText(renderThresholdOutcome({ kind: "nothing-provided" })), /nu ai dat niciun prag/);
 });
 
+test("cand toate pragurile date sunt refuzate, raspunsul spune de ce si nu pretinde ca a salvat ceva", () => {
+  const answer = shownReplyText(renderThresholdOutcome({ kind: "applied", ...planThresholdUpdate(null, { "quiet-period": "nimic" }) }));
+  assert.match(answer, /nimic nu s-a schimbat: `quiet-period`/);
+  assert.doesNotMatch(answer, /au fost salvate/);
+});
+
 test("fiecare optiune expusa de comanda ajunge la un prag real (F-26)", () => {
   const durationOptions = new Set(Object.keys(THRESHOLD_OPTION_FIELDS).filter(name =>
     name.endsWith("window") || name === "quiet-period" || name === "mute-duration" || name === "timeout-duration" || name === "max-lockdown"
