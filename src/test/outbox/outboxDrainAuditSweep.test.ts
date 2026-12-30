@@ -20,6 +20,7 @@ test("drainOutbox: o stergere esuata nu opreste drain-ul si se numara in deleteF
     logger: () => undefined
   });
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: true }),
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 50
@@ -44,6 +45,7 @@ test("drainOutbox: sweep-ul TTL care nu poate sterge job-ul numara deleteFailure
     logger: () => undefined
   });
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: true }),
     recordDeadLetter: async (_job, reason) => { deadLetters.push(reason); },
     maxAttempts: 5, backoffMs: 1000, limit: 5, maxAgeMs: 1000
@@ -66,6 +68,7 @@ test("drainOutbox: sweep-ul TTL scrie audit dead-letter inainte de a sterge jobu
     logger: () => undefined
   });
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: true }),
     recordDeadLetter: async (_job, reason) => { deadLetters.push(reason); },
     maxAttempts: 5, backoffMs: 1000, limit: 5, maxAgeMs: 1000
@@ -85,6 +88,7 @@ test("drainOutbox: sweep-ul TTL NU sterge jobul daca auditul dead-letter esueaza
     logger: () => undefined
   });
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: true }),
     recordDeadLetter: async () => { throw new Error("colectia dead-letter cazuta"); },
     maxAttempts: 5, backoffMs: 1000, limit: 5, maxAgeMs: 1000
@@ -111,6 +115,7 @@ test("drainOutbox: expirarea in bucla principala NU sterge jobul daca auditul de
     logger: () => undefined
   });
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: true }),
     recordDeadLetter: async () => { throw new Error("dead-letter cazut"); },
     maxAttempts: 5, backoffMs: 1000, limit: 5, maxAgeMs: 1000
@@ -130,6 +135,7 @@ test("drainOutbox: livrare permanent-esuata NU sterge jobul daca auditul dead-le
     logger: () => undefined
   });
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: false, permanent: true }),
     recordDeadLetter: async () => { throw new Error("colectia dead-letter cazuta"); },
     maxAttempts: 5, backoffMs: 1000, limit: 5, maxAgeMs: 0
@@ -150,6 +156,7 @@ test("drainOutbox: livrare permanent-esuata cu audit reusit sterge jobul si il n
     logger: () => undefined
   });
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: false, permanent: true }),
     recordDeadLetter: async (_job, reason) => { deadLetters.push(reason); },
     maxAttempts: 5, backoffMs: 1000, limit: 5, maxAgeMs: 0
@@ -170,6 +177,7 @@ test("drainOutbox: livrare la max-attempts NU sterge jobul daca auditul dead-let
     logger: () => undefined
   });
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: false, permanent: false, rejected: true }),
     recordDeadLetter: async () => { throw new Error("colectia dead-letter cazuta"); },
     maxAttempts: 5, backoffMs: 1000, limit: 5, maxAgeMs: 0
@@ -190,6 +198,7 @@ test("drainOutbox: livrare la max-attempts cu audit reusit sterge jobul cu motiv
     logger: () => undefined
   });
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: false, permanent: false, rejected: true }),
     recordDeadLetter: async (_job, reason) => { deadLetters.push(reason); },
     maxAttempts: 5, backoffMs: 1000, limit: 5, maxAgeMs: 0
@@ -213,6 +222,7 @@ test("drainOutbox: markSent esuat + audit dead-letter esuat -> esecul auditului 
     logger: () => undefined
   });
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: true }),
     recordDeadLetter: async () => { throw new Error("colectia dead-letter cazuta"); },
     maxAttempts: 5, backoffMs: 1000, limit: 5
@@ -248,6 +258,7 @@ test("drainOutbox: sweep — joburi mai vechi decat maxAgeMs -> dead-letter (exp
   });
   const deadLetters: Array<{ reason: string; id: unknown }> = [];
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: true }),
     recordDeadLetter: async (j, reason) => { deadLetters.push({ reason, id: (j as OutboxJob)._id }); },
     maxAttempts: 5, backoffMs: 1000, limit: 50, maxAgeMs: 6 * 24 * 3600_000, now: new Date(10 * 24 * 3600_000)
@@ -291,6 +302,7 @@ test("drainOutbox: job revendicat mai vechi decat maxAgeMs e expirat INAINTE de 
   });
   const deadLetters: Array<{ reason: string }> = [];
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => { delivered++; return { ok: true }; },
     recordDeadLetter: async (_j, reason) => { deadLetters.push({ reason }); },
     maxAttempts: 5, backoffMs: 1000, limit: 50, maxAgeMs: 6 * 24 * 3600_000, now: new Date(10 * 24 * 3600_000)
@@ -307,6 +319,7 @@ test("drainOutbox: fara maxAgeMs (sau 0) nu face sweep (expired=0)", async () =>
   const job: OutboxJob = { _id: "j1", guildId: "g1", channelId: "c1", kind: "update", payload: {}, attempts: 0 };
   const { runtime } = makeRuntime([job]);
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: true }),
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 50
@@ -318,6 +331,7 @@ test("drainOutbox sweep: NU sterge/dead-letter un job vechi inca LEASED (lockedU
   const job = { _id: "j1", guildId: "g", channelId: "c", kind: "update" as const, payload: {}, attempts: 0, createdAt: new Date(0), lockedUntil: new Date(Date.now() + 60_000) };
   const { runtime, deleted, deadLettered } = makeSweepRuntime(job);
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: true }),
     recordDeadLetter: async (j) => { deadLettered.push(j); },
     maxAttempts: 5, backoffMs: 1000, limit: 10, maxAgeMs: 1
@@ -331,6 +345,7 @@ test("drainOutbox sweep: sterge + dead-letter un job vechi FARA lease activ", as
   const job = { _id: "j2", guildId: "g", channelId: "c", kind: "update" as const, payload: {}, attempts: 0, createdAt: new Date(0), lockedUntil: null };
   const { runtime, deleted, deadLettered } = makeSweepRuntime(job);
   await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: true }),
     recordDeadLetter: async (j) => { deadLettered.push(j); },
     maxAttempts: 5, backoffMs: 1000, limit: 10, maxAgeMs: 1
@@ -353,6 +368,7 @@ test("drainOutbox metrics: oldestJobAgeMs numara doar joburile DUE (availableAt<
     logger: () => undefined
   });
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: true }),
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 50, now, maxAgeMs: 0
@@ -374,6 +390,7 @@ test("drainOutbox metrics: oldestJobAgeMs se calculeaza din availableAt, nu crea
     logger: () => undefined
   });
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: true }),
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 50, now, maxAgeMs: 0
@@ -385,6 +402,7 @@ test("drainOutbox: o cadere a Discordului nu arunca mesajul, oricate incercari a
   const job: OutboxJob = { _id: "cadere", guildId: "g1", channelId: "c1", kind: "update", payload: {}, attempts: 40 };
   const { runtime, finalized } = makeRuntime([job]);
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: false, permanent: false }),
     recordDeadLetter: async () => { throw new Error("mesajul nu trebuie abandonat"); },
     maxAttempts: 5, backoffMs: 1000, limit: 5

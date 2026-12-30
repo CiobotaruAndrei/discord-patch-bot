@@ -25,10 +25,10 @@ interface SlashCommandContext {
   };
   SUPPORTED_CURRENCIES: CurrencyRegistry;
   logger: LoggerFunction;
-  env?: { DISCORD_DEV_GUILD_ID?: string };
-  CURRENCY_CHOICES?: SlashChoice[];
-  buildSlashCommandDefinitions?: () => SlashCommandJson[];
-  registerSlashCommands?: (token: string, clientId: string) => Promise<void>;
+  env: { DISCORD_DEV_GUILD_ID?: string };
+  CURRENCY_CHOICES: SlashChoice[];
+  buildSlashCommandDefinitions: () => SlashCommandJson[];
+  registerSlashCommands: (token: string, clientId: string) => Promise<void>;
 }
 
 type SlashCommandDefinitionsDeps = Pick<SlashCommandContext, "SlashCommandBuilder" | "PermissionsBitField" | "Routes" | "REST" | "SUPPORTED_CURRENCIES" | "logger" | "env">;
@@ -67,7 +67,7 @@ function createSlashCommandDefinitions(deps: SlashCommandDefinitionsDeps): Slash
   async function registerSlashCommands(token: string, clientId: string): Promise<void> {
     const rest = new REST({ version: "10" }).setToken(token);
     const body = buildSlashCommandDefinitions();
-    const devGuildId = env?.DISCORD_DEV_GUILD_ID;
+    const devGuildId = env.DISCORD_DEV_GUILD_ID;
     if (devGuildId) {
       await rest.put(Routes.applicationGuildCommands(clientId, devGuildId), { body });
       logger("INFO", "SLASH", `Inregistrate ${body.length} slash commands GUILD-scoped pe ${devGuildId} (propagare instant).`);

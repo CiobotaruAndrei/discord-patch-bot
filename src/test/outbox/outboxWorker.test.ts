@@ -43,8 +43,6 @@ function makeWorker(overrides: {
   drainResults?: DrainResult[];
   drainLimit?: number;
   perJobBudgetMs?: number;
-  paused?: boolean;
-  pauseThrows?: boolean;
   renewDbLock?: (jobName: string, token: string, ttlMs: number) => Promise<boolean>;
   drainGate?: Promise<void>;
 } = {}) {
@@ -82,9 +80,6 @@ function makeWorker(overrides: {
     lifecycle,
     metrics: createMetricRecorders(harness.metrics).outbox,
     adminAlert: async (kind: string) => { harness.alertKinds.push(kind); return undefined; },
-    isPaused: overrides.pauseThrows
-      ? async () => { throw new Error("pause check boom"); }
-      : overrides.paused === undefined ? undefined : async () => overrides.paused === true,
     errorMessage: (err: unknown) => err instanceof Error ? err.message : String(err),
     drainLimit: overrides.drainLimit ?? 50,
     perJobBudgetMs: overrides.perJobBudgetMs ?? 7000
@@ -100,31 +95,6 @@ test("outboxWorker: drainTick drenza sub lock si elibereaza lock-ul", async () =
   assert.equal(harness.releaseCalls.length, 1, "lock-ul este eliberat dupa drain");
   assert.deepEqual(harness.releaseCalls[0], { jobName: OUTBOX_DRAIN_LOCK_NAME, token: "lock-token" });
   assert.ok(harness.metrics.outboxLastDrainAt > 0, "o drenare reusita actualizeaza timestamp-ul ultimei drenari");
-  worker.stop();
-});
-
-test("outboxWorker: pe pauza -> nu acceseaza lock-ul, nu drenza si nu actualizeaza timestamp-ul (staleness vizibil)", async () => {
-  const { worker, harness } = makeWorker({ paused: true });
-  await worker.drainTick();
-  assert.equal(harness.acquireCalls, 0, "pe pauza nu incearca lock-ul");
-  assert.equal(harness.drainCalls, 0, "pe pauza nu drenza");
-  assert.equal(harness.metrics.outboxLastDrainAt, 0, "fara drenare, timestamp-ul ramane vechi -> bot_outbox_last_drain_age_seconds creste");
-  worker.stop();
-});
-
-test("outboxWorker: nu pe pauza -> drenza normal", async () => {
-  const { worker, harness } = makeWorker({ paused: false });
-  await worker.drainTick();
-  assert.equal(harness.drainCalls, 1, "fara pauza drenza normal");
-  worker.stop();
-});
-
-test("outboxWorker: citirea flagului de pauza esueaza -> fail-closed (nu drenza, incrementeaza outboxPauseCheckFailures)", async () => {
-  const { worker, harness } = makeWorker({ pauseThrows: true });
-  await worker.drainTick();
-  assert.equal(harness.acquireCalls, 0, "fail-closed: nu atinge lock-ul daca starea de pauza nu poate fi citita");
-  assert.equal(harness.drainCalls, 0, "fail-closed: nu drenza cand starea de pauza e necunoscuta (vs fail-open vechi care continua)");
-  assert.equal(harness.metrics.outboxPauseCheckFailures, 1, "esecul de citire a pauzei e numarat in metrica");
   worker.stop();
 });
 

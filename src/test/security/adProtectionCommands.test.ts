@@ -21,6 +21,8 @@ function harness(settings: Record<string, unknown> = { adProtectionEnabled: true
   const handler = attachAdHandler.buildCommandHandler(moduleContext<Parameters<typeof attachAdHandler.buildCommandHandler>[0]>({
     AdRequestModel: requests,
     AdAttemptModel: attempts,
+    logger: () => undefined,
+    fetchAttachmentBytes: async () => Buffer.from("imagine"),
     getGuildSettings: async () => settings
   }));
   return { requests, attempts, sent, handler, repo: createAdProtectionRepository(requests, attempts) };

@@ -2,7 +2,7 @@ import type { RuntimeServices, SchedulerCapabilities, Schedulers, SharedRuntimeD
 
 function createSchedulers(deps: SharedRuntimeDeps & SchedulerCapabilities, services: RuntimeServices): Schedulers {
   const { mongoose, performance, crypto, createCronController, createOutboxWorker, errorMessage, errorDetail, commands, mongo } = deps;
-  const { logger, env, acquireDbLock, renewDbLock, releaseDbLock, adminAlert, requestContext, getOutboxPaused } = mongo;
+  const { logger, env, acquireDbLock, renewDbLock, releaseDbLock, adminAlert, requestContext } = mongo;
   const { client, recorders, lifecycle, config, games } = services;
   const cronController = createCronController({
     mongoose, performance, crypto, logger, env,
@@ -13,7 +13,7 @@ function createSchedulers(deps: SharedRuntimeDeps & SchedulerCapabilities, servi
   const outboxWorker = createOutboxWorker({
     mongoose, client, logger, env, acquireDbLock, renewDbLock, releaseDbLock,
     drainOutbox: async (drainClient, shouldAbort) => commands.drainOutbox(drainClient, shouldAbort),
-    lifecycle, metrics: recorders.outbox, errorMessage, adminAlert, isPaused: () => getOutboxPaused(),
+    lifecycle, metrics: recorders.outbox, errorMessage, adminAlert,
     drainLimit: env.NOTIFICATION_OUTBOX_DRAIN_LIMIT, perJobBudgetMs: outboxPerJobBudgetMs
   });
   return { cronController, outboxWorker };

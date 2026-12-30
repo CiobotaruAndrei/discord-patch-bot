@@ -53,12 +53,12 @@ export interface WebhookGuardDeps {
   gate: WebhookGuardGate;
   publish: (guildId: string, message: string) => Promise<unknown>;
   recordAudit: (guildId: string, entry: { userId: string; action: string; details: string }) => Promise<void>;
-  reportRaidActor?: ReportRaidActor;
-  rememberPermitted?: RememberPermittedChange;
-  rememberRecreated?: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
-  reportRaidWebhook?: (guildId: string, webhookId: string) => Promise<unknown>;
-  logger?: LoggerFunction;
-  retrySanctionLater?: RememberUnfinishedSanction;
+  reportRaidActor: ReportRaidActor;
+  rememberPermitted: RememberPermittedChange;
+  rememberRecreated: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
+  reportRaidWebhook: (guildId: string, webhookId: string) => Promise<unknown>;
+  logger: LoggerFunction;
+  retrySanctionLater: RememberUnfinishedSanction;
   now?: () => number;
 }
 
@@ -83,7 +83,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
 
   async function capture(channel: Pick<WebhookGuardChannel, "guildId" | "channelId">, entries: readonly WebhookSnapshotEntry[], stillUnresolved = false): Promise<void> {
     await snapshots.write(channel.guildId, channel.channelId, entries, new Date(now()), stillUnresolved).catch(error => {
-      deps.logger?.("WARN", "WEBHOOK_GUARD", "Snapshotul de webhook-uri nu a putut fi salvat", {
+      deps.logger("WARN", "WEBHOOK_GUARD", "Snapshotul de webhook-uri nu a putut fi salvat", {
         guildId: channel.guildId,
         channelId: channel.channelId,
         error: error instanceof Error ? error.message : String(error)
@@ -102,7 +102,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     }
     if (change.kind === "delete" && change.previous) {
       const recreated = await channel.recreateWebhook(change.previous, translated(REASON));
-      if (recreated) await deps.rememberRecreated?.(channel.guildId, change.webhookId, recreated).catch(failures.instead("rememberRecreated", undefined, channel.guildId));
+      if (recreated) await deps.rememberRecreated(channel.guildId, change.webhookId, recreated).catch(failures.instead("rememberRecreated", undefined, channel.guildId));
       return recreated !== null;
     }
     return false;
@@ -110,7 +110,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
 
   async function advanceSnapshot(channel: WebhookGuardChannel, corrected: boolean, expected: readonly WebhookSnapshotEntry[], reverted: readonly WebhookChange[], unresolved: readonly WebhookChange[]): Promise<void> {
     if (!corrected) {
-      deps.logger?.("WARN", "WEBHOOK_GUARD", "Snapshotul NU avanseaza: o corectie a esuat, deci starea live nu e de incredere", {
+      deps.logger("WARN", "WEBHOOK_GUARD", "Snapshotul NU avanseaza: o corectie a esuat, deci starea live nu e de incredere", {
         guildId: channel.guildId,
         channelId: channel.channelId
       });
@@ -118,7 +118,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     }
     const verified = await channel.listWebhooks().catch(failures.instead("channel.listWebhooks", null, channel.guildId));
     if (!verified) {
-      deps.logger?.("WARN", "WEBHOOK_GUARD", "Snapshotul NU avanseaza: recitirea de dupa corectie a esuat", {
+      deps.logger("WARN", "WEBHOOK_GUARD", "Snapshotul NU avanseaza: recitirea de dupa corectie a esuat", {
         guildId: channel.guildId,
         channelId: channel.channelId
       });
@@ -136,7 +136,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       const restored = change.kind === "delete" ? accepted.find(({ kind, name, current }) =>
         kind === "create" && name === change.name && current?.creatorId === channel.selfBotId) : undefined;
       if (restored) {
-        await deps.rememberRecreated?.(channel.guildId, change.webhookId, restored.webhookId).catch(failures.instead("rememberRecreated", undefined, channel.guildId));
+        await deps.rememberRecreated(channel.guildId, change.webhookId, restored.webhookId).catch(failures.instead("rememberRecreated", undefined, channel.guildId));
         continue;
       }
       const done = await correct(channel, change).catch(failures.instead("correct", false, channel.guildId));
@@ -178,7 +178,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
   async function reportRaidCreatedWebhooks(guildId: string, changes: readonly WebhookChange[]): Promise<void> {
     for (const change of changes) {
       if (change.kind !== "create") continue;
-      await deps.reportRaidWebhook?.(guildId, change.webhookId).catch(failures.instead("reportRaidWebhook", undefined, guildId));
+      await deps.reportRaidWebhook(guildId, change.webhookId).catch(failures.instead("reportRaidWebhook", undefined, guildId));
     }
   }
 
@@ -197,7 +197,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     const { mode, raidConfirmed } = await readGuardState(deps.gate, channel.guildId, failures);
     if (channel.reviewsMissedChange && (mode === "off" || mode === "raid")) return mode === "off" ? { kind: "guard-disabled" } : { kind: "raid-active" };
     if (mode === "unreadable") {
-      deps.logger?.("WARN", "WEBHOOK_GUARD", "Setarile guard-ului nu au putut fi citite; snapshotul anterior se pastreaza", {
+      deps.logger("WARN", "WEBHOOK_GUARD", "Setarile guard-ului nu au putut fi citite; snapshotul anterior se pastreaza", {
         guildId: channel.guildId,
         channelId: channel.channelId
       });
@@ -209,7 +209,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       record = await snapshots.read(channel.guildId, channel.channelId);
     } catch (error: unknown) {
       failures.note("snapshots.read", error, channel.guildId);
-      deps.logger?.("WARN", "WEBHOOK_GUARD", "Snapshotul webhook nu a putut fi citit; starea curenta nu suprascrie baseline-ul", {
+      deps.logger("WARN", "WEBHOOK_GUARD", "Snapshotul webhook nu a putut fi citit; starea curenta nu suprascrie baseline-ul", {
         guildId: channel.guildId,
         channelId: channel.channelId
       });
@@ -218,7 +218,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
 
     const current = await channel.listWebhooks().catch(failures.instead("channel.listWebhooks", null, channel.guildId));
     if (!current) {
-      deps.logger?.("WARN", "WEBHOOK_GUARD", "Webhook-urile canalului nu au putut fi citite; modificarea nu a fost verificata", {
+      deps.logger("WARN", "WEBHOOK_GUARD", "Webhook-urile canalului nu au putut fi citite; modificarea nu a fost verificata", {
         guildId: channel.guildId,
         channelId: channel.channelId
       });
@@ -282,7 +282,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       .markOwnerIntervention(channel.guildId, channel.channelId, new Date(now()))
       .catch(failures.instead("snapshots.markOwnerIntervention", true, channel.guildId));
     if (!firstReport && channel.reviewsMissedChange) return;
-    deps.logger?.("ERROR", "WEBHOOK_GUARD", "Webhook modificat fara autor identificabil; snapshotul anterior se pastreaza", {
+    deps.logger("ERROR", "WEBHOOK_GUARD", "Webhook modificat fara autor identificabil; snapshotul anterior se pastreaza", {
       guildId: channel.guildId,
       channelId: channel.channelId,
       modificari: changes.length,
@@ -319,7 +319,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
         accepted.push(change);
         if (decision.kind === "approved") approvals.push(decision.approval._id);
         if (decision.kind === "approved" && change.kind === "delete") {
-          await deps.rememberPermitted?.(channel.guildId, { at: new Date(now()), kind: "webhook", resourceId: change.webhookId, before: null, after: null }).catch(failures.instead("rememberPermitted", undefined, channel.guildId));
+          await deps.rememberPermitted(channel.guildId, { at: new Date(now()), kind: "webhook", resourceId: change.webhookId, before: null, after: null }).catch(failures.instead("rememberPermitted", undefined, channel.guildId));
         }
         continue;
       }
@@ -348,7 +348,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       await snapshots.removeOtherChannels(guildId, channels.map(channel => channel.channelId));
       return true;
     } catch (error: unknown) {
-      deps.logger?.("WARN", "WEBHOOK_GUARD", "Baseline-ul webhook al serverului nu a putut fi salvat", {
+      deps.logger("WARN", "WEBHOOK_GUARD", "Baseline-ul webhook al serverului nu a putut fi salvat", {
         guildId,
         error: error instanceof Error ? error.message : String(error)
       });

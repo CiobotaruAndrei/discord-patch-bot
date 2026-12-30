@@ -1,3 +1,4 @@
+import { createIngressActivityTracker } from "../../app/lifecycle/ingressActivityTracker.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -15,6 +16,11 @@ function harness() {
   const scanned: string[] = [];
   const ads: AdMessage[] = [];
   registerDiscordEvents({
+    startHousekeeping: () => undefined,
+    role: "all",
+    moderationLifecycleRuntime: { cleanupExpired: async () => undefined },
+    ingress: createIngressActivityTracker(),
+    isShuttingDown: () => false,
     client,
     logger: () => undefined,
     metrics: createMetricRecorders(createMetrics()),

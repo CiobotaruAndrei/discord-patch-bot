@@ -8,98 +8,10 @@ import {
   reconcileStuckNewAccountSends,
   countUnresolvedNewAccountSends
 } from "../../features/account-security/newAccountAlertDedup.js";
-
-const FIXED_NOW = Date.parse("2026-07-18T12:00:00.000Z");
-
-interface Row {
-  guildId?: string;
-  userId?: string;
-  status: string;
-  claimToken?: string;
-  leaseUntil: Date;
-  sendingAt?: Date;
-  deliveredAt?: Date;
-}
-
-interface MemoryOptions {
-  failStatuses?: string[];
-}
-
-function statusMatches(expected: unknown, actual: string): boolean {
-  if (typeof expected === "string") return expected === actual;
-  if (expected && typeof expected === "object" && "$in" in expected) {
-    const allowed = (expected as { $in?: unknown }).$in;
-    return Array.isArray(allowed) && allowed.includes(actual);
-  }
-  return false;
-}
-
-function duplicateKey(): Error {
-  return Object.assign(new Error("duplicate key"), { code: 11000 });
-}
-
-function memoryModel(nowFn: () => number = () => FIXED_NOW, opts: MemoryOptions = {}) {
-  const rows = new Map<string, Row>();
-  const failing = new Set(opts.failStatuses ?? []);
-  return {
-    rows,
-    model: {
-      findOneAndUpdate: async (filter: Record<string, object | string | object[]>, update: { $set?: Record<string, string | Date> }) => {
-        const id = String(filter._id);
-        const current = rows.get(id);
-        const now = nowFn();
-        if (current && ["delivered", "sent-unconfirmed", "sending"].includes(current.status)) throw duplicateKey();
-        if (current && current.leaseUntil.getTime() > now) throw duplicateKey();
-        const row: Row = {
-          guildId: String(update.$set?.guildId ?? ""),
-          userId: String(update.$set?.userId ?? ""),
-          status: String(update.$set?.status),
-          claimToken: String(update.$set?.claimToken),
-          leaseUntil: new Date(String(update.$set?.leaseUntil))
-        };
-        rows.set(id, row);
-        return row;
-      },
-      updateOne: async (filter: Record<string, unknown>, update: { $set?: Record<string, string | Date>; $unset?: Record<string, string> }) => {
-        const nextStatus = update.$set?.status;
-        if (typeof nextStatus === "string" && failing.has(nextStatus)) throw new Error("mongo down");
-        const row = rows.get(String(filter._id));
-        if (!row || row.claimToken !== filter.claimToken || !statusMatches(filter.status, row.status)) return { modifiedCount: 0 };
-        if (update.$set?.status) row.status = String(update.$set.status);
-        if (update.$set?.deliveredAt) row.deliveredAt = new Date(String(update.$set.deliveredAt));
-        if (update.$set?.leaseUntil) row.leaseUntil = new Date(String(update.$set.leaseUntil));
-        if (update.$set?.sendingAt) row.sendingAt = new Date(String(update.$set.sendingAt));
-        if (update.$unset?.claimToken !== undefined) delete row.claimToken;
-        if (update.$unset?.sendingAt !== undefined) delete row.sendingAt;
-        return { modifiedCount: 1 };
-      },
-      updateMany: async (filter: Record<string, unknown>, update: { $set?: Record<string, string | Date>; $unset?: Record<string, string> }) => {
-        const before = filter.sendingAt && typeof filter.sendingAt === "object" && "$lte" in filter.sendingAt
-          ? new Date(String((filter.sendingAt as { $lte?: unknown }).$lte)).getTime()
-          : Number.POSITIVE_INFINITY;
-        let modifiedCount = 0;
-        for (const row of rows.values()) {
-          if (row.status !== filter.status) continue;
-          if (!row.sendingAt || row.sendingAt.getTime() > before) continue;
-          row.status = String(update.$set?.status);
-          delete row.sendingAt;
-          modifiedCount++;
-        }
-        return { modifiedCount };
-      },
-      countDocuments: async (filter: Record<string, unknown>) => {
-        let total = 0;
-        for (const row of rows.values()) {
-          if (row.guildId === filter.guildId && row.status === filter.status) total++;
-        }
-        return total;
-      }
-    }
-  };
-}
+import { FIXED_NOW, newAccountAlertStore } from "./newAccountAlertStore.js";
 
 test("new-account delivery: claim concurent, delivered si deduplicare persistenta", async () => {
-  const memory = memoryModel();
+  const memory = newAccountAlertStore();
   let token = 0;
   const delivery = createNewAccountAlertDelivery(memory.model, () => `token-${++token}`, () => FIXED_NOW);
   const [first, second] = await Promise.all([delivery.claim("guild-1", "user-1"), delivery.claim("guild-1", "user-1")]);
@@ -111,7 +23,7 @@ test("new-account delivery: claim concurent, delivered si deduplicare persistent
 });
 
 test("new-account delivery: markDelivered esuat dupa send -> sent-unconfirmed, fara re-revendicare (audit 154b #3)", async () => {
-  const memory = memoryModel(() => FIXED_NOW, { failStatuses: ["delivered"] });
+  const memory = newAccountAlertStore(() => FIXED_NOW, { failStatuses: ["delivered"] });
   let token = 0;
   const delivery = createNewAccountAlertDelivery(memory.model, () => `token-${++token}`, () => FIXED_NOW);
   const claim = await delivery.claim("guild-1", "user-1");
@@ -127,7 +39,7 @@ test("new-account delivery: markDelivered esuat dupa send -> sent-unconfirmed, f
 });
 
 test("new-account delivery: release dupa send esuat permite retry", async () => {
-  const memory = memoryModel();
+  const memory = newAccountAlertStore();
   let token = 0;
   const delivery = createNewAccountAlertDelivery(memory.model, () => `token-${++token}`, () => FIXED_NOW);
   const first = await delivery.claim("guild-1", "user-1");
@@ -137,7 +49,7 @@ test("new-account delivery: release dupa send esuat permite retry", async () => 
 });
 
 test("outage Mongo TOTAL dupa un send reusit: starea ramane nedeterminata si NU se retrimite dupa expirarea lease-ului (audit 154c #2)", async () => {
-  const memory = memoryModel(() => FIXED_NOW, { failStatuses: ["delivered", "sent-unconfirmed"] });
+  const memory = newAccountAlertStore(() => FIXED_NOW, { failStatuses: ["delivered", "sent-unconfirmed"] });
   let token = 0;
   const delivery = createNewAccountAlertDelivery(memory.model, () => `token-${++token}`, () => FIXED_NOW);
   const claim = await delivery.claim("guild-1", "user-1");
@@ -159,7 +71,7 @@ test("outage Mongo TOTAL dupa un send reusit: starea ramane nedeterminata si NU 
 
 test("scrierea protectoare esuata INAINTE de send opreste trimiterea (fail-closed), nu trimite orbeste", async () => {
   let clock = FIXED_NOW;
-  const memory = memoryModel(() => clock, { failStatuses: ["sending"] });
+  const memory = newAccountAlertStore(() => clock, { failStatuses: ["sending"] });
   let token = 0;
   const delivery = createNewAccountAlertDelivery(memory.model, () => `token-${++token}`, () => clock);
   const claim = await delivery.claim("guild-1", "user-1");
@@ -175,7 +87,7 @@ test("scrierea protectoare esuata INAINTE de send opreste trimiterea (fail-close
 });
 
 test("un send esuat elibereaza claim-ul, deci alerta poate fi reincercata", async () => {
-  const memory = memoryModel();
+  const memory = newAccountAlertStore();
   let token = 0;
   const delivery = createNewAccountAlertDelivery(memory.model, () => `token-${++token}`, () => FIXED_NOW);
   const claim = await delivery.claim("guild-1", "user-1");
@@ -187,7 +99,7 @@ test("un send esuat elibereaza claim-ul, deci alerta poate fi reincercata", asyn
 });
 
 test("recovery-ul de la repornire inchide starea ambigua fara sa retrimita nimic (audit 154c #2)", async () => {
-  const memory = memoryModel(() => FIXED_NOW, { failStatuses: ["delivered", "sent-unconfirmed"] });
+  const memory = newAccountAlertStore(() => FIXED_NOW, { failStatuses: ["delivered", "sent-unconfirmed"] });
   let token = 0;
   const delivery = createNewAccountAlertDelivery(memory.model, () => `token-${++token}`, () => FIXED_NOW);
   const claim = await delivery.claim("guild-1", "user-1");
@@ -208,7 +120,7 @@ test("recovery-ul de la repornire inchide starea ambigua fara sa retrimita nimic
 });
 
 test("o eroare a bazei de date nu este confundata cu o alerta deja trimisa", async () => {
-  const memory = memoryModel();
+  const memory = newAccountAlertStore();
   const delivery = createNewAccountAlertDelivery(
     { ...memory.model, findOneAndUpdate: async () => { throw new Error("mongo cazut"); } },
     () => "token",

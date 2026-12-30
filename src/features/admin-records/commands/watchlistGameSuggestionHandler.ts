@@ -42,7 +42,7 @@ interface WatchlistGameSuggestionDeps extends CommandReplies<InteractionPayload>
 }
 
 type WatchlistGameSuggestionContext = Omit<WatchlistGameSuggestionDeps, "requireGuildAdmin"> & {
-  requireGuildAdmin?: RequireGuildAdmin;
+  requireGuildAdmin: RequireGuildAdmin;
 };
 
 function normalizeGameName(value: string): string {

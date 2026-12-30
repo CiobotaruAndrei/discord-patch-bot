@@ -31,7 +31,7 @@ interface SourcesStatusDeps extends CommandReplies<InteractionPayload>, CommandC
   logger: LoggerFunction;
   loadFetchSnapshot: (id: string) => Promise<LoadedFetchSnapshot | null>;
   loadDealsFetchSnapshots: () => Promise<LoadedDealsFetchSnapshot[]>;
-  loadSourceHealth?: () => Promise<SourceHealthDoc[]>;
+  loadSourceHealth: () => Promise<SourceHealthDoc[]>;
   loadSourceActivity: () => Promise<SourceActivities>;
   MessageFlags: { Ephemeral: number };
 }
@@ -48,15 +48,15 @@ function createSourcesStatusHandler(deps: SourcesStatusDeps) {
     const [updatesSnapshot, dealSnapshots, healthDocs, activities] = await Promise.all([
       loadFetchSnapshot("updates"),
       loadDealsFetchSnapshots(),
-      loadSourceHealth ? loadSourceHealth() : Promise.resolve([]),
+      loadSourceHealth(),
       loadSourceActivity()
     ]).catch((error: unknown) => {
       endLog("error", { errorMsg: errorMessage(error) });
       throw commandFailure(error, tr`Starea surselor nu a putut fi citita acum. Incearca din nou peste cateva minute.`);
     });
-    const healthSummary = loadSourceHealth ? summarizeSourceHealth(healthDocs) : null;
+    const healthSummary = summarizeSourceHealth(healthDocs);
     const embed = buildSourcesStatusEmbed(games, updatesSnapshot, dealSnapshots, healthSummary, activities);
-    endLog("ok", { dealSnapshots: dealSnapshots.length, unhealthySources: healthSummary ? healthSummary.total - healthSummary.healthy : 0 });
+    endLog("ok", { dealSnapshots: dealSnapshots.length, unhealthySources: healthSummary.total - healthSummary.healthy });
     return safeEdit(interaction, { embeds: [embed] });
   }
 

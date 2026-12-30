@@ -1,3 +1,5 @@
+import { inertModel } from "../app/inertRuntimeModels.js";
+import { inertRuntimeModels } from "../app/inertRuntimeModels.js";
 import { handledCommandError, refusedCommand } from "../../features/admin-access/commandOutcome.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -6,7 +8,7 @@ import type { TestGame, TestInteraction } from "../adminGuardTestKit.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { valueAt } from "../recordedValuePath.js";
 
-const NO_SECRETS = { env: { BOT_SENSITIVE_USER_IDS: [] } };
+const NO_SECRETS = { GuildModel: inertModel, GuildAuditLogModel: inertRuntimeModels().GuildAuditLogModel, adminAlert: async () => undefined, env: { BOT_SENSITIVE_USER_IDS: [] } };
 
 type GuardInteraction = Parameters<typeof adminCommandGuard.isAdminProtectedCommand>[0];
 function asGuardInteraction(interaction: TestInteraction): GuardInteraction {
@@ -37,7 +39,7 @@ test("admin command guard blocks sensitive commands for users outside BOT_SENSIT
     getSubcommand: () => "load",
     getSubcommandGroup: () => null
   };
-  const guard = adminCommandGuard.createAdminCommandGuard({ requireGuildAdmin: async () => true }, { env: { BOT_SENSITIVE_USER_IDS: ["trusted-user"] } });
+  const guard = adminCommandGuard.createAdminCommandGuard({ requireGuildAdmin: async () => true }, { GuildModel: inertModel, GuildAuditLogModel: inertRuntimeModels().GuildAuditLogModel, adminAlert: async () => undefined, env: { BOT_SENSITIVE_USER_IDS: ["trusted-user"] } });
 
   const result = await guard.handleAdminProtectedCommand(asGuardInteraction(interaction), [], async handledInteraction => {
     delegated.push(String(handledInteraction.commandName));

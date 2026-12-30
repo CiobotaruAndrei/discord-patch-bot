@@ -94,7 +94,7 @@ test("citirea imbinata trece prin acelasi cache: a doua cerere nu mai atinge Mon
 
 test("fara felii configurate citirea ramane exact pe documentul vechi", async () => {
   const reads: string[] = [];
-  const runtime = build({ GuildModel: guildModel({ g9: { _id: "g9", threatProtectionEnabled: true } }, reads) });
+  const runtime = build({ guildSlices: [], GuildModel: guildModel({ g9: { _id: "g9", threatProtectionEnabled: true } }, reads) });
 
   const settings = await runtime.getGuildSettings("g9");
 

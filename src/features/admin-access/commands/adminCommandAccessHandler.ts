@@ -88,12 +88,12 @@ type AdminCommandAccessDeps = CommandReplies<InteractionPayload> & {
   GuildModel: GuildModelLike;
   GuildAuditLogModel: GuildAuditLogModelLike;
   OperationJournalModel: OperationJournalModelLike;
-  transactionRunner?: TransactionRunner;
+  transactionRunner: TransactionRunner;
   accessCodeAttempts: AccessCodeAttempts;
   env: SecurityEnvSlice;
   logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
-  adminAlert?: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
+  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
 };
 
 type AdminCommandAccessContext = AdminCommandAccessDeps;

@@ -13,6 +13,8 @@ const ENV = { THREAT_REPUTATION_TIMEOUT_MS: 8_000, THREAT_REPUTATION_URL: "https
 function engineWith(responseData: unknown) {
   const captured: ReputationEngineDetails[] = [];
   const scan = createReputationEngine({
+    logger: () => undefined,
+    onFailure: () => undefined,
     env: ENV,
     httpReq: async () => ({ data: responseData, status: 200 }),
     onDetails: details => { captured.push(details); }

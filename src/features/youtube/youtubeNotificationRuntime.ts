@@ -28,7 +28,7 @@ export function createYouTubeNotificationRuntime(
   const youtubeRepository = createYouTubeRepository({
     ...deps,
     adminAlert: async (kind, title, body, guildId, subject) => {
-      await deps.adminAlert?.(kind, title, body, guildId, subject);
+      await deps.adminAlert(kind, title, body, guildId, subject);
     },
     logger
   });

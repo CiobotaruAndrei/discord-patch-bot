@@ -1,3 +1,4 @@
+import { createIngressActivityTracker } from "../../app/lifecycle/ingressActivityTracker.js";
 import { createMetrics } from "../../app/health/metrics.js";
 import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
@@ -21,6 +22,11 @@ function makeHarness(startOutboxWorker?: () => void) {
     on: () => undefined
   };
   registerDiscordEvents({
+    role: "all",
+    moderationLifecycleRuntime: { cleanupExpired: async () => undefined },
+    eventModules: [],
+    ingress: createIngressActivityTracker(),
+    isShuttingDown: () => false,
     client,
     logger: () => undefined,
     metrics: createMetricRecorders(createMetrics()),

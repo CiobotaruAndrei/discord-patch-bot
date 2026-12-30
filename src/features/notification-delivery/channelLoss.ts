@@ -23,7 +23,7 @@ export type ChannelLossAlert = (kind: string, title: TextPerLanguage, body: unkn
 
 interface ChannelLossDeps {
   GuildModel: GuildWriteModel;
-  adminAlert?: ChannelLossAlert;
+  adminAlert: ChannelLossAlert;
   updateOptions?: Record<string, unknown>;
 }
 
@@ -36,7 +36,7 @@ export async function stopModuleAfterChannelLoss(
 ): Promise<WriteCounts> {
   const result = await spec.stop(deps.GuildModel, guildId, channelId, message, deps.updateOptions);
   if (matchedDocument(result)) {
-    deps.adminAlert?.(spec.alertKind, spec.alertTitle, () => tr`Canal: ${channelId}\nMotiv: ${technicalText(message)}`, guildId, channelId).catch(() => undefined);
+    deps.adminAlert(spec.alertKind, spec.alertTitle, () => tr`Canal: ${channelId}\nMotiv: ${technicalText(message)}`, guildId, channelId).catch(() => undefined);
   }
   return result;
 }

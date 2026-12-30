@@ -1,3 +1,4 @@
+import { inertModel } from "../app/inertRuntimeModels.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import attachPlayerCountSnapshots from "../../features/player-count/playerCountSnapshotService.js";
@@ -13,6 +14,8 @@ function harness(record: PlayerCountRecordLeanDoc) {
   const failing = new Set<string>();
   const sent: string[] = [];
   const service = attachPlayerCountSnapshots.createPlayerCountSnapshotService({
+    PlayerCountHistoryModel: inertModel,
+    adminAlert: async () => undefined,
     PlayerCountWatchModel: createPlayerCountWatchCollection(),
     PlayerCountSnapshotModel: { updateOne: async () => ({}), find: () => ({ lean: async () => [] }) },
     PlayerCountRecordModel: {
@@ -101,6 +104,8 @@ function changeHarness(measuredHoursAgo: number, failingGuildId: string | null =
   const sent: string[] = [];
   let recordReads = 0;
   const service = attachPlayerCountSnapshots.createPlayerCountSnapshotService({
+    PlayerCountHistoryModel: inertModel,
+    adminAlert: async () => undefined,
     PlayerCountWatchModel: {
       ...collection,
       updateOne: async (filter, update) => {

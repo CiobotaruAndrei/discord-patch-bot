@@ -31,8 +31,8 @@ interface GameOverviewDeps extends CommandReplies<unknown>, CommandCooldown, Gui
   getDealsCacheData(currency: string): DealInfo[] | null;
   setDealsCache(currency: string, deals: DealInfo[]): void;
   fetchDeals(options: { currency: string }): Promise<DealInfo[]>;
-  recordDealPriceSnapshots?(deals: readonly DealInfo[], fallbackCurrency: string, at?: Date): Promise<number>;
-  readDealPriceHistory?(deal: DealInfo, fallbackCurrency: string, since: Date): Promise<DealPricePoint[]>;
+  recordDealPriceSnapshots(deals: readonly DealInfo[], fallbackCurrency: string, at?: Date): Promise<number>;
+  readDealPriceHistory(deal: DealInfo, fallbackCurrency: string, since: Date): Promise<DealPricePoint[]>;
   fetchSteamCurrentPlayers(appId: string | number): Promise<{ playerCount: number; success: boolean }>;
   fetchGameStatusSummary(game: GameConfig): Promise<GameServerStatus>;
   getCurrencyConfig(code?: string): { cc: string };

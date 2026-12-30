@@ -121,6 +121,8 @@ test("kick-ul primit direct este atribuit autorului fara nicio cerere, chiar dac
   const moderated: string[] = [];
   const query = { sort: () => query, skip: () => query, limit: () => query, lean: async () => [] };
   const runtime = createServerEventLogRuntime({
+    logger: () => undefined,
+    observeBotAction: async () => undefined,
     GuildAuditLogModel: { create: async doc => doc, updateOne: async () => ({ upsertedCount: 1 }), find: () => query },
     memberRemoveDelayMs: 0,
     observeMassModeration: async event => { moderated.push(`${event.action}:${event.actorId}:${event.targetId}:${event.auditId}`); }

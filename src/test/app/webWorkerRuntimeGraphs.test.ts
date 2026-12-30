@@ -1,3 +1,4 @@
+import { createIngressActivityTracker } from "../../app/lifecycle/ingressActivityTracker.js";
 import { createGuildLanguages } from "../../shared/language/guildLanguage.js";
 import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import { testBootEnv } from "../runtimeEnvTestKit.js";
@@ -42,6 +43,9 @@ function makeGraphHarness<R extends BotRole>(role: R) {
 
   const deps = {
     ports: stubRuntimePorts(),
+    recoverOperationJournal: async () => ({ recovered: 0, failed: 0 }),
+    startOperationJournalRecovery: () => undefined,
+    stopOperationJournalRecovery: async () => undefined,
     raidIntervention: createRaidInterventionSeam(silentFailures),
     mongoose: {
       connect: async () => undefined,
@@ -112,7 +116,6 @@ function makeGraphHarness<R extends BotRole>(role: R) {
       getGuildCacheSize: () => 0,
       adminAlert: async () => true,
       setAdminAlertDiscordClient: () => undefined,
-      getOutboxPaused: async () => false,
       runMigrations: async () => ({ applied: [] }),
       requestContext: { run: <T>(_store: { requestId: string }, callback: () => T) => callback() },
       loadFetchSnapshot: async () => null,
@@ -201,6 +204,13 @@ test("createAppRuntime dispatch pe rol: 'web' -> graf web, 'worker' -> graf work
 test("shutdown-ul real functioneaza fara subgraful de schedulere (graful web se inchide curat)", async () => {
   const logs: string[] = [];
   const controller = createShutdownController({
+    ingress: createIngressActivityTracker(),
+    housekeeping: { stop: async () => undefined },
+    stopOperationJournalRecovery: async () => undefined,
+    backgroundTasks: [],
+    stopIsolatedInspection: () => undefined,
+    redis: { close: async () => undefined },
+    guildInvalidationChannel: { stop: async () => undefined },
     lifecycle: { isShuttingDown: false },
     logger: (_level, _ctx, message) => { logs.push(message); },
     env: { SHUTDOWN_DRAIN_MS: 0 } as Pick<RuntimeEnv, "SHUTDOWN_DRAIN_MS">,

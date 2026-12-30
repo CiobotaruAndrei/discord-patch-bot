@@ -17,8 +17,8 @@ export type ReviewTrendData = { review: SteamReviewData; analysis: ReviewTrendAn
 
 type ReviewTrendPorts = {
   fetchReview: (appId: string | number) => Promise<SteamReviewData>;
-  readHistory?: (appId: string | number, since: Date) => Promise<StoredReviewSnapshot[]>;
-  recordSnapshot?: (appId: string | number, gameKey: string, review: SteamReviewData, at: Date) => Promise<boolean>;
+  readHistory: (appId: string | number, since: Date) => Promise<StoredReviewSnapshot[]>;
+  recordSnapshot: (appId: string | number, gameKey: string, review: SteamReviewData, at: Date) => Promise<boolean>;
   now: () => Date;
 };
 
@@ -29,13 +29,11 @@ export async function assembleReviewTrend(
 ): Promise<ReviewTrendData> {
   const review = await ports.fetchReview(appId);
   const now = ports.now();
-  const history = ports.readHistory
-    ? await ports.readHistory(appId, new Date(now.getTime() - REVIEW_TREND_WINDOW_MS)).catch(() => null)
-    : [];
+  const history = await ports.readHistory(appId, new Date(now.getTime() - REVIEW_TREND_WINDOW_MS)).catch(() => null);
   const older = selectHistoricalReviewSnapshot(history ?? [], now);
   const recent = review.success ? { totalReviews: review.totalReviews, qualityPercent: review.qualityPercent, at: now } : null;
   const analysis = analyzeReviewTrend(older, recent);
-  if (ports.recordSnapshot) await ports.recordSnapshot(appId, query, review, now).catch(() => false);
+  await ports.recordSnapshot(appId, query, review, now).catch(() => false);
   return { review, analysis, historyUnreadable: history === null };
 }
 
@@ -48,8 +46,8 @@ export type PlayerCountData = {
 type PlayerCountPorts = {
   readFreshSnapshots: (appIds: readonly string[]) => Promise<Map<string, FreshSnapshot>>;
   fetchCurrentPlayers: (appId: string | number) => Promise<SteamCurrentPlayersSummary>;
-  readHistory?: (appIds: readonly string[], since: Date) => Promise<PlayerCountHistoryPoint[]>;
-  readRecords?: (appIds: readonly string[]) => Promise<Map<string, PlayerCountRecord>>;
+  readHistory: (appIds: readonly string[], since: Date) => Promise<PlayerCountHistoryPoint[]>;
+  readRecords: (appIds: readonly string[]) => Promise<Map<string, PlayerCountRecord>>;
   now: () => Date;
 };
 
@@ -62,8 +60,8 @@ export async function assemblePlayerCount(appId: string | number, ports: PlayerC
   const players = snapshot
     ? { appId: key, playerCount: snapshot.playerCount, success: true }
     : await ports.fetchCurrentPlayers(appId);
-  const history = ports.readHistory ? await ports.readHistory([key], from).catch(() => []) : [];
-  const records = await ports.readRecords?.([key]).catch(() => null);
+  const history = await ports.readHistory([key], from).catch(() => []);
+  const records = await ports.readRecords([key]).catch(() => null);
   return { players, stats: calculatePlayerCountStats(history, { from, to }), record: records?.get(key) ?? null };
 }
 

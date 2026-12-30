@@ -73,7 +73,7 @@ const COMMAND_MONGO_SERVICES = [
   "transactionRunner", "withMongoRetry",
   "getGuildSettings", "guildLanguages", "getGuildCacheSize",
   "saveFetchSnapshot", "loadFetchSnapshot", "loadDealsFetchSnapshots", "loadSourceHealth", "loadSourceActivity",
-  "getOutboxPaused", "getSystemTimes", "saveSystemTime"
+  "getSystemTimes", "saveSystemTime"
 ] as const;
 
 const COMMAND_SOURCE_SERVICES = [

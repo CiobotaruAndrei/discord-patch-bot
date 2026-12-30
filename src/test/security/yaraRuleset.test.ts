@@ -41,24 +41,24 @@ function withRulesDir(contents: Record<string, string>): string {
   return dir;
 }
 
-const engineAvailable = loadYaraRuleset(undefined).available;
+const engineAvailable = loadYaraRuleset(undefined, () => undefined).available;
 
 test("motorul YARA raporteaza onest cand nu este compilat sau cand nu are reguli", () => {
-  const withoutPath = loadYaraRuleset(undefined);
+  const withoutPath = loadYaraRuleset(undefined, () => undefined);
   assert.equal(withoutPath.loaded, false, "fara YARA_RULES_PATH nu se incarca nimic");
   assert.equal(withoutPath.available, engineAvailable, "disponibilitatea motorului este raportata separat de incarcarea regulilor");
 });
 
 test("un set de reguli valid se incarca din director si isi raporteaza identitatea", { skip: !engineAvailable }, () => {
   const dir = withRulesDir({ "10-packer.yar": RULES });
-  const info = loadYaraRuleset(dir);
+  const info = loadYaraRuleset(dir, () => undefined);
   assert.equal(info.loaded, true);
   assert.equal(info.ruleCount, 2);
   assert.ok(info.rulesetId.length > 0, "ruleset-ul are un identificator pentru audit si cache key");
 });
 
 test("un set de reguli invalid NU inlocuieste setul valid deja incarcat", { skip: !engineAvailable }, () => {
-  const good = loadYaraRuleset(withRulesDir({ "10-packer.yar": RULES }));
+  const good = loadYaraRuleset(withRulesDir({ "10-packer.yar": RULES }), () => undefined);
   assert.equal(good.loaded, true);
 
   const logs: string[] = [];
@@ -70,13 +70,13 @@ test("un set de reguli invalid NU inlocuieste setul valid deja incarcat", { skip
 });
 
 test("un director fara fisiere de reguli este raportat ca eroare, nu ca set gol incarcat", { skip: !engineAvailable }, () => {
-  const before = loadYaraRuleset(withRulesDir({ "10-packer.yar": RULES }));
-  const empty = loadYaraRuleset(withRulesDir({ "citeste-ma.txt": "fara reguli aici" }));
+  const before = loadYaraRuleset(withRulesDir({ "10-packer.yar": RULES }), () => undefined);
+  const empty = loadYaraRuleset(withRulesDir({ "citeste-ma.txt": "fara reguli aici" }), () => undefined);
   assert.equal(empty.rulesetId, before.rulesetId, "un director gol nu sterge setul activ");
 });
 
 test("scanarea raporteaza regula, tag-urile si metadata, fara sa produca vreun verdict", { skip: !engineAvailable }, async () => {
-  loadYaraRuleset(withRulesDir({ "10-packer.yar": RULES }));
+  loadYaraRuleset(withRulesDir({ "10-packer.yar": RULES }), () => undefined);
   const report = await scanWithYara(Buffer.from("stub cu UPX0 inauntru", "latin1"));
   assert.equal(report.status, "scanned");
   assert.equal(report.matches.length, 1);
@@ -87,7 +87,7 @@ test("scanarea raporteaza regula, tag-urile si metadata, fara sa produca vreun v
 });
 
 test("continutul curat este scanat si raportat explicit ca fara potriviri", { skip: !engineAvailable }, async () => {
-  loadYaraRuleset(withRulesDir({ "10-packer.yar": RULES }));
+  loadYaraRuleset(withRulesDir({ "10-packer.yar": RULES }), () => undefined);
   const report = await scanWithYara(Buffer.from("continut complet inofensiv", "latin1"));
   assert.equal(report.status, "scanned");
   assert.deepEqual(report.matches, []);
@@ -125,7 +125,7 @@ test("un raport indisponibil sau eroare nu produce niciun indicator", () => {
 });
 
 test("o potrivire YARA NU produce verdict confirmed: verdictul ramane pe motorul extern", { skip: !engineAvailable }, async () => {
-  loadYaraRuleset(withRulesDir({ "10-packer.yar": RULES }));
+  loadYaraRuleset(withRulesDir({ "10-packer.yar": RULES }), () => undefined);
   const inspector = createThreatInspectionService({
     inspectContent,
     httpReq: async () => ({

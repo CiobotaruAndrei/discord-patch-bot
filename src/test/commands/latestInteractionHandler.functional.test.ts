@@ -48,6 +48,7 @@ function makeContext(overrides: Partial<HandlerDeps> = {}) {
   const buildEmbedStub = () => ({ setFooter: () => ({}) });
 
   const base: HandlerDeps = {
+    loadFetchSnapshot: async () => null,
     logger: () => undefined,
     enforceCooldown: async () => true,
     startCommandLog: () => () => undefined,

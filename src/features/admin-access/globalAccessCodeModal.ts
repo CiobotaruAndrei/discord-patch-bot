@@ -38,7 +38,7 @@ async function replyEphemeral(interaction: AdminGuardInteraction | ModalSubmitLi
 async function reportWrongCode(target: AccessCodeContext, interaction: AdminGuardInteraction, userId: string): Promise<void> {
   const { count, justLocked } = target.accessCodeAttempts.recordFailure(userId);
   if (!justLocked) return;
-  await target.adminAlert?.(
+  await target.adminAlert(
     "security:access-code",
     "Incercari esuate pentru codul de acces global",
     () => tr`User ${userId} a introdus codul global gresit de ${count} ori pentru ${commandAuditName(interaction)}.`,

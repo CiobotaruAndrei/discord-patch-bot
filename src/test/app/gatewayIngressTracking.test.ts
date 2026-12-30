@@ -14,6 +14,10 @@ test("handler-ele de securitate lansate din gateway sunt urmarite pana se termin
   const ingress = createIngressActivityTracker();
   let release: () => void = () => undefined;
   registerDiscordEvents({
+    startHousekeeping: () => undefined,
+    role: "all",
+    moderationLifecycleRuntime: { cleanupExpired: async () => undefined },
+    isShuttingDown: () => false,
     client,
     logger: () => undefined,
     metrics: createMetricRecorders(createMetrics()),

@@ -48,6 +48,7 @@ test("/status watchlist pagineaza cand sunt mai mult de 10 jocuri compatibile", 
   const games = Array.from({ length: 12 }, (_, index): GameConfig => ({ key: `g${index}`, name: `Joc ${index}`, type: "epic_games" }));
   const pages: string[] = [];
   const handler = statusHandler.createStatusInteractionHandler(moduleContext<StatusDeps>({
+    getGuildSettings: async () => null,
     enforceCooldown: async () => true,
     startCommandLog: () => () => undefined,
     safeDefer: async () => undefined,

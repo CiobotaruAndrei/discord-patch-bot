@@ -107,7 +107,6 @@ export function createMetricRecorders(metrics: BotMetrics, reportSlow?: ReportSl
         if (typeof totals.oldestJobAgeMs === "number") assign(metrics, "outboxOldestJobAgeSeconds", Math.round(totals.oldestJobAgeMs / 1000));
         if (typeof totals.futureScheduledCount === "number") assign(metrics, "outboxFutureScheduledJobs", totals.futureScheduledCount);
       },
-      pauseCheckFailed: () => bump(metrics, "outboxPauseCheckFailures"),
       lockAcquireFailed: () => bump(metrics, "outboxLockAcquireFailures")
     },
     command: {

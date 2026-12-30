@@ -19,7 +19,7 @@ const CURATED_PRESENT = [
 const UNCURATED_MONGO_ABSENT = [
   "runMigrations", "acquireDbLock", "renewDbLock", "releaseDbLock", "activeLocks",
   "SchemaDriftError", "parseEnvNumber", "waitForMongoReady",
-  "setAdminAlertDiscordClient", "setOutboxPaused", "departedGuildStore", "operatorActivity", "requestContext", "getAbortSignal", "JobLockModel", "SystemModel",
+  "setAdminAlertDiscordClient", "departedGuildStore", "operatorActivity", "requestContext", "getAbortSignal", "JobLockModel", "SystemModel",
   "AdminAlertCooldownModel", "CircuitBreakerModel", "FetchSnapshotModel", "cleanGuildCache"
 ];
 

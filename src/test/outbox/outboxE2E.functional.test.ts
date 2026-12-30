@@ -113,6 +113,7 @@ test("E2E outbox: cron -> enqueue -> drain -> delivery -> markSent -> job sters"
   const deliveryClient: OutboxDeliveryClient = { isReady: () => true, user: { id: "bot-1" }, channels: { fetch: async () => deliveryChannel } };
 
   const delivery = createOutboxDelivery({
+    recoveryStrict: false,
     canSendEmbeds: () => true,
     isPermanentDiscordError: () => false,
     acquireSendSlot: async () => undefined,
@@ -122,6 +123,7 @@ test("E2E outbox: cron -> enqueue -> drain -> delivery -> markSent -> job sters"
   });
 
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: (job) => delivery.deliver(deliveryClient, job),
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 50
@@ -151,6 +153,7 @@ test("E2E outbox: re-enqueue acelasi continut dupa livrare e idempotent (nu reap
   const deliveryChannel = { id: "chan-1", send: async () => ({ id: "msg-1" }) };
   const deliveryClient: OutboxDeliveryClient = { isReady: () => true, user: { id: "bot-1" }, channels: { fetch: async () => deliveryChannel } };
   const delivery = createOutboxDelivery({
+    recoveryStrict: false,
     canSendEmbeds: () => true,
     isPermanentDiscordError: () => false,
     acquireSendSlot: async () => undefined,
@@ -159,6 +162,7 @@ test("E2E outbox: re-enqueue acelasi continut dupa livrare e idempotent (nu reap
     recoveryVerify: false
   });
   await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: (job) => delivery.deliver(deliveryClient, job),
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 50
@@ -183,6 +187,7 @@ test("E2E outbox: esecul tranzitoriu lasa jobul in coada pentru reincercare", as
   });
 
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async () => ({ ok: false, permanent: false }),
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 50
@@ -209,6 +214,7 @@ test("E2E outbox: esecul permanent duce jobul in dead-letter si il scoate din co
 
   const deadLetters: Array<{ reason: string }> = [];
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async () => ({ ok: false, permanent: true }),
     recordDeadLetter: async (_job, reason) => { deadLetters.push({ reason }); },
     maxAttempts: 5, backoffMs: 1000, limit: 50

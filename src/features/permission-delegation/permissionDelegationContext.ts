@@ -64,17 +64,17 @@ export interface GuardedDelegationGate extends GuardSituationReader {
 
 export interface PermissionDelegationRuntimeDeps {
   sanctionContext(guildId: string): Promise<SanctionServer | null>;
-  GuildModel?: BotObservationModelLike;
+  GuildModel: BotObservationModelLike;
   GuildAuditLogModel: GuildAuditLogModelLike;
   adminAlert(kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string): Promise<unknown>;
-  metrics?: PermissionDelegationMetricRecorder;
+  metrics: PermissionDelegationMetricRecorder;
   now?: () => number;
   wait?: (ms: number) => Promise<void>;
-  guard?: GuardedDelegationGate;
-  reportRaidActor?: ReportRaidActor;
-  rememberPermitted?: RememberPermittedChange;
-  logger?: LoggerFunction;
-  retrySanctionLater?: RememberUnfinishedSanction;
+  guard: GuardedDelegationGate;
+  reportRaidActor: ReportRaidActor;
+  rememberPermitted: RememberPermittedChange;
+  logger: LoggerFunction;
+  retrySanctionLater: RememberUnfinishedSanction;
 }
 
 interface AuditMatchSearch {

@@ -97,6 +97,7 @@ test("Mongo real: update-urile vazute se citesc prin index", async t => {
   if (!await ready) { t.skip("MongoDB indisponibil"); return; }
   await models.GuildSeenUpdateModel.insertMany(Array.from({ length: 500 }, (_, index) => ({ guildId: `plan-${index % 50}`, gameKey: `joc-${index % 10}`, updateId: `u-${index}`, seenAt: new Date() })));
   const seen = createSeenRepository({
+    adminAlert: async () => undefined,
     GuildModel: models.GuildModel,
     GuildSeenDiscountModel: models.GuildSeenDiscountModel,
     GuildSeenUpdateModel: models.GuildSeenUpdateModel,

@@ -80,7 +80,7 @@ export function adaptRaidGuild(
   guild: unknown,
   guildId: string,
   readGuildSettings: (guildId: string) => Promise<{ antiRaidAlertChannelId?: string | null; permissionRequestChannelId?: string | null; lockedChannelIds?: readonly string[] } | null>,
-  logger?: LoggerFunction,
+  logger: LoggerFunction,
   now: () => number = timeNow,
   wait: (ms: number) => Promise<void> = waitFor,
   reportUndelivered: (guildId: string, body: string, subject: string) => Promise<unknown> = async () => undefined
@@ -157,7 +157,7 @@ export function adaptRaidGuild(
         guild,
         channel(channelId),
         edit => keepAlertChannelWritable(channelId, edit),
-        (message, detail) => { logger?.("WARN", "ANTI_RAID", message, { guildId, channelId, ...detail }); }
+        (message, detail) => { logger("WARN", "ANTI_RAID", message, { guildId, channelId, ...detail }); }
       );
     },
 
@@ -244,7 +244,7 @@ export function adaptRaidGuild(
             return { applied: false, retryable: false, error: describeMuteEffect(effect) };
           }
           if (effect.kind === "unverifiable") {
-            logger?.("WARN", "ANTI_RAID", "Mute aplicat fara verificarea permisiunilor efective", {
+            logger("WARN", "ANTI_RAID", "Mute aplicat fara verificarea permisiunilor efective", {
               guildId,
               userId,
               motiv: effect.reason
@@ -363,7 +363,7 @@ export function adaptRaidGuild(
           } catch (error: unknown) {
             readable = false;
             if (isTemporaryDiscordError(error)) interrupted += 1;
-            logger?.("WARN", "ANTI_RAID", "Curatarea mesajelor a esuat pentru un canal", {
+            logger("WARN", "ANTI_RAID", "Curatarea mesajelor a esuat pentru un canal", {
               guildId,
               channelId,
               error: error instanceof Error ? error.message : String(error)
@@ -374,7 +374,7 @@ export function adaptRaidGuild(
 
         if (!reachedIncidentStart) {
           unscanned.push({ channelId, pagesScanned });
-          if (readable) logger?.("WARN", "ANTI_RAID", "Curatarea s-a oprit la plafonul de siguranta inainte de inceputul incidentului", {
+          if (readable) logger("WARN", "ANTI_RAID", "Curatarea s-a oprit la plafonul de siguranta inainte de inceputul incidentului", {
             guildId,
             channelId,
             pagesScanned,

@@ -69,10 +69,10 @@ type Deps = CommandReplies<unknown> & {
   GuildModel: ModerationGuildModel;
   GuildModerationModel: ModerationGuildModel;
   ModerationCaseModel: ModerationCaseModelLike;
-  OperationJournalModel?: OperationJournalModelLike;
+  OperationJournalModel: OperationJournalModelLike;
   MessageFlags: { Ephemeral: number };
   getGuildSettings(guildId: string): Promise<{ warningChannelId?: string | null } | null>;
-  logger?: LoggerFunction;
+  logger: LoggerFunction;
 };
 
 const LIST_ACTIONS = ["timeout-list", "mute-list", "warn-list"] as const;
@@ -193,9 +193,9 @@ function createModerationInteractionHandler(deps: Deps) {
       dropWarning: warningId => removeWarningById(GuildModel, guild.id, warningId).then(() => true),
       newWarningId: () => randomUUID(),
       reportOrphanedWarning: error =>
-        deps.logger?.("ERROR", "MODERATION", "Livrarea warn-ului a esuat, iar compensarea nu a putut sterge inregistrarea salvata", errorDetail(error)),
+        deps.logger("ERROR", "MODERATION", "Livrarea warn-ului a esuat, iar compensarea nu a putut sterge inregistrarea salvata", errorDetail(error)),
       reportFailedAutoBan: error =>
-        deps.logger?.("ERROR", "MODERATION", "Auto-ban-ul dupa warn a esuat; avertismentul ramane valid pentru reconciliere", errorDetail(error)),
+        deps.logger("ERROR", "MODERATION", "Auto-ban-ul dupa warn a esuat; avertismentul ramane valid pentru reconciliere", errorDetail(error)),
       now: timeNow
     };
   }

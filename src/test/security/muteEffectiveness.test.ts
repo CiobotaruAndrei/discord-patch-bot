@@ -69,7 +69,7 @@ function guildWith(options: {
 test("un rol Muted care nu opreste scrisul nu e raportat ca sanctiune aplicata (N-01)", async () => {
   const setup = guildWith({ writableChannels: ["c2"] });
 
-  const outcome = await adaptRaidGuild(setup.guild, "g1", async () => null).applySanction("raider-1", "mute", 0, "raid");
+  const outcome = await adaptRaidGuild(setup.guild, "g1", async () => null, () => undefined).applySanction("raider-1", "mute", 0, "raid");
 
   assert.equal(outcome.applied, false, "un rol decorativ nu opreste participantul, deci escaladarea trebuie sa continue");
   assert.match(outcome.error ?? "", /poate scrie in continuare/);
@@ -79,7 +79,7 @@ test("un rol Muted care nu opreste scrisul nu e raportat ca sanctiune aplicata (
 test("un rol Muted care chiar blocheaza scrisul e raportat ca aplicat (N-01)", async () => {
   const setup = guildWith({ writableChannels: [] });
 
-  const outcome = await adaptRaidGuild(setup.guild, "g1", async () => null).applySanction("raider-1", "mute", 0, "raid");
+  const outcome = await adaptRaidGuild(setup.guild, "g1", async () => null, () => undefined).applySanction("raider-1", "mute", 0, "raid");
 
   assert.equal(outcome.applied, true);
   assert.equal(outcome.error, null);
@@ -99,7 +99,7 @@ test("cand permisiunile efective nu pot fi citite, mute-ul ramane aplicat dar se
 test("un membru fara permissionsIn nu blocheaza sanctiunea (N-01)", async () => {
   const setup = guildWith({ withoutPermissionsIn: true });
 
-  const outcome = await adaptRaidGuild(setup.guild, "g1", async () => null).applySanction("raider-1", "mute", 0, "raid");
+  const outcome = await adaptRaidGuild(setup.guild, "g1", async () => null, () => undefined).applySanction("raider-1", "mute", 0, "raid");
 
   assert.equal(outcome.applied, true);
 });
@@ -141,7 +141,7 @@ test("canalele necitibile nu mascheaza unul scriibil (N-01)", () => {
 test("un canal invizibil nu produce escaladare inutila (review PR #992)", async () => {
   const setup = guildWith({ writableChannels: ["c2"], hiddenChannels: ["c2"] });
 
-  const outcome = await adaptRaidGuild(setup.guild, "g1", async () => null).applySanction("raider-1", "mute", 0, "raid");
+  const outcome = await adaptRaidGuild(setup.guild, "g1", async () => null, () => undefined).applySanction("raider-1", "mute", 0, "raid");
 
   assert.equal(outcome.applied, true,
     "bitul SendMessages poate ramane pe un canal fara ViewChannel; participantul tot nu poate posta acolo");
@@ -150,7 +150,7 @@ test("un canal invizibil nu produce escaladare inutila (review PR #992)", async 
 test("un thread scriibil prin SendMessagesInThreads e prins (review PR #992)", async () => {
   const setup = guildWith({ channels: ["c1", "thread-1"], writableChannels: ["thread-1"], threads: ["thread-1"] });
 
-  const outcome = await adaptRaidGuild(setup.guild, "g1", async () => null).applySanction("raider-1", "mute", 0, "raid");
+  const outcome = await adaptRaidGuild(setup.guild, "g1", async () => null, () => undefined).applySanction("raider-1", "mute", 0, "raid");
 
   assert.equal(outcome.applied, false, "un thread ramane scriibil prin permisiunea lui proprie, nu prin SendMessages");
   assert.match(outcome.error ?? "", /thread-1/);

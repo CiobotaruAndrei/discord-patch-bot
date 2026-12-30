@@ -101,7 +101,7 @@ export function describeResponseCompleteness(
 
 interface ThreatInspectionDeps {
   inspectContent: InspectContent;
-  httpReq?: HttpRequest;
+  httpReq: HttpRequest;
   maxResources?: number;
   reputationScan?: ReputationScan;
 }
@@ -316,7 +316,6 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
   }
 
   async function classifyUrl(url: string, origin: InspectionOrigin = "link", filename = resourceFilename(url)): Promise<ClassifiedResource> {
-    if (!deps.httpReq) return { base: { verdict: "uncertain", reason: tr`serviciul de inspectie HTTP nu este disponibil`, source: "link" }, scan: null };
     try {
       const response = await deps.httpReq("GET", url, {
         timeout: 8000,
@@ -348,7 +347,7 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
     const declaredMime = normalizeMime(attachment.contentType);
     const { kind: declaredKind, detectedKind: _detectedKind, ...declaredResult } = await classifyResource(deps.inspectContent, declaredMime, null, attachment.name ?? "");
     const declaredScan: ScanCandidate = { url: attachment.url, mime: declaredMime, buffer: null, kind: declaredKind, complete: false, totalLength: null };
-    if (!attachment.url || !deps.httpReq) {
+    if (!attachment.url) {
       const base: ThreatInspectionResult = declaredResult.verdict === "safe"
         ? { verdict: "uncertain", reason: tr`atasamentul nu a putut fi descarcat pentru verificarea continutului`, source: "attachment" }
         : { ...declaredResult, source: "attachment" };

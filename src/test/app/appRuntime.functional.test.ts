@@ -27,8 +27,6 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
   const registered = { count: 0 };
   let eventsOpts: RegisterDiscordEventsDeps | undefined;
   let outboxWorkerOpts: CreateOutboxWorkerDeps | undefined;
-  let getOutboxPausedCalls = 0;
-  const pausedValue = false;
 
   class FakeClient {
     user = null;
@@ -41,6 +39,9 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
   }
 
   const deps: AppRuntimeDeps = {
+    recoverOperationJournal: async () => ({ recovered: 0, failed: 0 }),
+    startOperationJournalRecovery: () => undefined,
+    stopOperationJournalRecovery: async () => undefined,
     role: "all",
     ports: stubRuntimePorts(),
     raidIntervention: createRaidInterventionSeam(silentFailures),
@@ -100,7 +101,6 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
       getGuildCacheSize: () => 0,
       adminAlert: async () => true,
       setAdminAlertDiscordClient: () => undefined,
-      getOutboxPaused: async () => { getOutboxPausedCalls++; return pausedValue; },
       runMigrations: async () => { order.push("migrate"); return { applied: [1, 2] }; },
       requestContext: { run: <T>(_store: { requestId: string }, callback: () => T) => callback() },
       loadFetchSnapshot: async (_id: string) => { order.push("loadUpdates"); return { payload: [{ game: { key: "cs2", name: "CS2" }, latest: null }], fetchedAt: overrides.updatesFetchedAt ?? new Date() }; },
@@ -128,8 +128,7 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
   return {
     deps, order, updatesCache, dealsCache, shutdownCalls, registered,
     getEventsOpts: () => eventsOpts,
-    getOutboxWorkerOpts: () => outboxWorkerOpts,
-    getOutboxPausedCalls: () => getOutboxPausedCalls
+    getOutboxWorkerOpts: () => outboxWorkerOpts
   };
 }
 
@@ -187,18 +186,6 @@ test("createAppRuntime: cableaza event-urile Discord (cron + housekeeping)", () 
   assert.ok(opts, "registerDiscordEvents a primit optiunile");
   assert.equal(typeof opts.scheduleNextCron, "function", "scheduleNextCron este cablat in event-uri");
   assert.equal(typeof opts.startHousekeeping, "function", "startHousekeeping este cablat in event-uri");
-});
-
-test("createAppRuntime: outboxWorker primeste isPaused cablat la getOutboxPaused", async () => {
-  const h = makeDeps();
-  createAppRuntime(h.deps);
-  const opts = h.getOutboxWorkerOpts();
-  assert.ok(opts, "createOutboxWorker a primit optiunile");
-  assert.equal(typeof opts.isPaused, "function", "isPaused este cablat in optiunile worker-ului");
-  const before = h.getOutboxPausedCalls();
-  const result = await opts.isPaused?.();
-  assert.equal(h.getOutboxPausedCalls(), before + 1, "isPaused() deleaga la getOutboxPaused");
-  assert.equal(result, false, "isPaused reflecta valoarea returnata de getOutboxPaused");
 });
 
 test("connectMongoWithRetry: reincearca dupa un esec apoi reuseste", async () => {

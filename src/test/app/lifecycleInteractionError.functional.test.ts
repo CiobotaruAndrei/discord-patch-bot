@@ -1,3 +1,4 @@
+import { createIngressActivityTracker } from "../../app/lifecycle/ingressActivityTracker.js";
 import { createMetrics } from "../../app/health/metrics.js";
 import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
@@ -18,6 +19,11 @@ process.env.METRICS_PUBLIC ||= "true";
 function makeHarness(handleInteraction: (interaction: unknown) => Promise<unknown> | unknown) {
   const { client, emit } = recordingLifecycleClient();
   registerDiscordEvents({
+    role: "all",
+    moderationLifecycleRuntime: { cleanupExpired: async () => undefined },
+    eventModules: [],
+    ingress: createIngressActivityTracker(),
+    isShuttingDown: () => false,
     client,
     logger: () => undefined,
     metrics: createMetricRecorders(createMetrics()),
@@ -120,6 +126,11 @@ test("interactionCreate in timpul shutdown-ului: raspuns ephemeral explicit, com
   let shuttingDown = false;
   const { client, emit } = recordingLifecycleClient();
   registerDiscordEvents({
+    startHousekeeping: () => undefined,
+    role: "all",
+    moderationLifecycleRuntime: { cleanupExpired: async () => undefined },
+    eventModules: [],
+    ingress: createIngressActivityTracker(),
     client,
     logger: () => undefined,
     metrics: createMetricRecorders(createMetrics()),

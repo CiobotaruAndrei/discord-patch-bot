@@ -36,7 +36,7 @@ interface SanctionNoticeDeps {
   userId: string;
   sendPrivately(payload: NoticePayload): Promise<unknown>;
   currentBanReason(): Promise<string | null>;
-  logger?: LoggerFunction;
+  logger: LoggerFunction;
 }
 
 function headline(sanction: AnnouncedSanction, guildName: string): string {
@@ -78,7 +78,7 @@ export function createSanctionNotice(deps: SanctionNoticeDeps) {
   const failures = createFailureLog(deps.logger, "MODERATION_CASE");
 
   function warn(message: string, error: unknown): void {
-    deps.logger?.("WARN", "MODERATION_CASE", message, errorDetail(error));
+    deps.logger("WARN", "MODERATION_CASE", message, errorDetail(error));
   }
 
   async function openCase(sanction: AnnouncedSanction): Promise<string> {

@@ -15,10 +15,10 @@ const ready = mongoose
 test("real Mongo: ultimul raspuns si ultimul esec al fiecarei surse raman dupa repornire", async t => {
   if (!(await ready)) { t.skip("MongoDB indisponibil"); return; }
   await SystemModel.deleteMany({});
-  const { saveSourceAnswer, loadSourceActivity, setOutboxPaused, getOutboxPaused } = createSystemState({ SystemModel });
+  const { saveSourceAnswer, loadSourceActivity, saveSystemTime, getSystemTimes } = createSystemState({ SystemModel });
   assert.deepEqual(await loadSourceActivity(), {});
 
-  await setOutboxPaused(true);
+  await saveSystemTime("all", 1234);
   await saveSourceAnswer({ source: "youtube", at: new Date(2_000), failure: null });
   await saveSourceAnswer({ source: "youtube", at: new Date(1_000), failure: null });
   await saveSourceAnswer({ source: "youtube", at: new Date(3_000), failure: "503" });
@@ -28,7 +28,7 @@ test("real Mongo: ultimul raspuns si ultimul esec al fiecarei surse raman dupa r
     youtube: { lastAnsweredAt: new Date(2_000), lastFailedAt: new Date(3_000), lastFailure: "503" },
     "steam-dlc": { lastAnsweredAt: new Date(4_000), lastFailedAt: null, lastFailure: "" }
   });
-  assert.equal(await getOutboxPaused(), true);
+  assert.equal((await getSystemTimes()).all, 1234);
 });
 
 test.after(async () => {

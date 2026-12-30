@@ -27,6 +27,7 @@ test("command snooze guard blocheaza comanda pana expira pauza", async () => {
   const future = new Date(Date.now() + 60_000);
   const delegated: string[] = [];
   const guard = snoozeGuard.createCommandSnoozeGuard({
+    logger: () => undefined,
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => ({ _id: "guild-1", commandSnoozes: { latest__updates: future } })
   });
@@ -46,6 +47,7 @@ test("command snooze guard permite comanda dupa expirare si nu blocheaza /unsnoo
   const past = new Date(Date.now() - 60_000);
   const delegated: string[] = [];
   const guard = snoozeGuard.createCommandSnoozeGuard({
+    logger: () => undefined,
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => ({ _id: "guild-1", commandSnoozes: { latest__updates: past, unsnooze: new Date(Date.now() + 60_000) } })
   });

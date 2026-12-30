@@ -31,7 +31,3 @@ test("o eroare fara mesaj este descrisa prin numele si raspunsul ei", () => {
   failures.note("guild.alertOwner", Object.assign(new Error(""), { name: "HTTPError", status: 503 }));
   assert.deepEqual(lines[0]?.[3], { operation: "guild.alertOwner", error: "HTTPError 503" });
 });
-
-test("fara jurnal valoarea de rezerva se intoarce la fel", () => {
-  assert.equal(createFailureLog(undefined, "PROBA").instead("citire", 7)(new Error("x")), 7);
-});

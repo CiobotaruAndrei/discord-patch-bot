@@ -31,7 +31,7 @@ type DiscordInteraction = ChatInputInteraction<SubcommandOption & OptionalSubcom
 
 type GameFilterInteractionDeps = CommandReplies<InteractionPayload> & GuildSettingsReader & {
   GuildModel: GuildWriteModel;
-  logger?: LoggerFunction;
+  logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
 };
 
@@ -107,7 +107,7 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
     }
     const label = surface === "watchlist" ? "/watchlist" : "/set games";
     const logContext = surface === "watchlist" ? "WATCHLIST" : "SET_GAMES";
-    logger?.("WARN", logContext, `Subcomanda ${label} necunoscuta: ${sub}`);
+    logger("WARN", logContext, `Subcomanda ${label} necunoscuta: ${sub}`);
     throw refusal(tr`Subcomanda \`${label} ${sub}\` nu este recunoscuta.`);
   }
 

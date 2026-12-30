@@ -7,7 +7,7 @@ import type { ReputationEngineDetails } from "./reputationEngine.js";
 
 interface ThreatEngineMonitorDeps {
   metrics: ThreatEngineMetricRecorder;
-  logger?: LoggerFunction;
+  logger: LoggerFunction;
   now?: () => number;
 }
 
@@ -28,7 +28,7 @@ export function createThreatEngineMonitor(deps: ThreatEngineMonitorDeps): Threat
       if (engineChanged || databaseChanged) {
         const firstObservation = previousEngine === "" && previousDatabase === "";
         if (!firstObservation) metrics.versionChanged();
-        logger?.("INFO", "THREAT_REPUTATION", "Versiunea motorului de reputatie/antivirus observata s-a schimbat", {
+        logger("INFO", "THREAT_REPUTATION", "Versiunea motorului de reputatie/antivirus observata s-a schimbat", {
           engineVersion: { from: previousEngine || null, to: details.engineVersion || previousEngine || null },
           databaseVersion: { from: previousDatabase || null, to: details.databaseVersion || previousDatabase || null }
         });

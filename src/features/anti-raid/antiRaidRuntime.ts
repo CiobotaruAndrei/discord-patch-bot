@@ -27,11 +27,11 @@ interface AntiRaidRuntimeDeps {
   RaidIncidentModel: RaidIncidentModelLike;
   readGuildSettings: (guildId: string) => Promise<(TrustedRaidBotSettings & { antiRaidThresholds?: Record<string, unknown> | null; antiRaidAlertChannelId?: string | null; antiRaidEnabled?: boolean; antiRaidDryRunEnabled?: boolean }) | null>;
   guildLanguages: Pick<GuildLanguageRunner, "runLoaded">;
-  guildIds?: () => readonly string[];
-  isGuildOwner?: (guildId: string, actorId: string) => Promise<boolean>;
-  consumeStructureApproval?: (guildId: string, actorId: string, resourceId: string, action: string) => Promise<boolean>;
+  guildIds: () => readonly string[];
+  isGuildOwner: (guildId: string, actorId: string) => Promise<boolean>;
+  consumeStructureApproval: (guildId: string, actorId: string, resourceId: string, action: string) => Promise<boolean>;
   resolveGuild: (guildId: string) => Promise<RaidGuildPort | null>;
-  logger?: LoggerFunction;
+  logger: LoggerFunction;
   now?: () => number;
 }
 
@@ -176,11 +176,11 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   const runIntervention = createGuildInterventionQueue(async (guildId, channelIds) => {
     const guild = await deps.resolveGuild(guildId).catch(failures.instead("resolveGuild", null, guildId));
     if (!guild) {
-      deps.logger?.("WARN", "ANTI_RAID", "Serverul nu a putut fi rezolvat pentru interventie", { guildId });
+      deps.logger("WARN", "ANTI_RAID", "Serverul nu a putut fi rezolvat pentru interventie", { guildId });
       return;
     }
     const steps = await intervention.advanceIncident(guild, channelIds).catch((error): InterventionStep[] => {
-      deps.logger?.("ERROR", "ANTI_RAID", "Interventia a esuat", {
+      deps.logger("ERROR", "ANTI_RAID", "Interventia a esuat", {
         guildId,
         error: error instanceof Error ? error.message : String(error)
       });
@@ -224,7 +224,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   async function reportUnrecordedRaid(guildId: string, reason: string, actorIds: readonly string[]): Promise<ObserveOutcome> {
     if (now() - (unrecordedRaidAlertedAt.get(guildId) ?? Number.NEGATIVE_INFINITY) < UNRECORDED_RAID_ALERT_COOLDOWN_MS) return { kind: "unrecorded" };
     unrecordedRaidAlertedAt.set(guildId, now());
-    deps.logger?.("ERROR", "ANTI_RAID", "Raid detectat, dar incidentul nu a putut fi salvat; interventia nu a pornit", { guildId, reason });
+    deps.logger("ERROR", "ANTI_RAID", "Raid detectat, dar incidentul nu a putut fi salvat; interventia nu a pornit", { guildId, reason });
     const guild = await deps.resolveGuild(guildId).catch(failures.instead("resolveGuild", null, guildId));
     const alerted = guild ? await guild.alertOwner([
       tr`ATENTIE: detectorul anti-raid vede un raid (${reason}), dar baza de date nu a salvat incidentul, deci blocarea si sanctiunile automate nu au pornit.`,
@@ -268,7 +268,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     if (!observation.actorId) return { kind: "ignored" };
     const mode = await detectionFor(guildId);
     if (!mode || mode.trustedBots.includes(observation.actorId)) return { kind: "ignored" };
-    if (await deps.isGuildOwner?.(guildId, observation.actorId).catch(failures.instead("isGuildOwner", false, guildId))) return { kind: "ignored" };
+    if (await deps.isGuildOwner(guildId, observation.actorId).catch(failures.instead("isGuildOwner", false, guildId))) return { kind: "ignored" };
 
     rememberActor(guildId, observation.actorId, observation.bot);
     const detector = detectorFor(guildId, mode);
@@ -321,8 +321,8 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     const mode = await detectionFor(guildId);
     if (!mode || mode.trustedBots.includes(actorId)) return { kind: "ignored" };
 
-    if (deps.isGuildOwner && await deps.isGuildOwner(guildId, actorId).catch(failures.instead("isGuildOwner", false, guildId))) return { kind: "ignored" };
-    if (deps.consumeStructureApproval && change.approvalChecked !== true) {
+    if (await deps.isGuildOwner(guildId, actorId).catch(failures.instead("isGuildOwner", false, guildId))) return { kind: "ignored" };
+    if (change.approvalChecked !== true) {
       const approved = await deps
         .consumeStructureApproval(guildId, actorId, resourceId, change.action ?? "create")
         .catch(failures.instead("consumeStructureApproval", false, guildId));
@@ -392,7 +392,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     if (!guild?.findBotAdder) return;
     const adderId = await guild.findBotAdder(botId).catch(failures.instead("guild.findBotAdder", null, guildId));
     if (!adderId || adderId === botId) return;
-    if (await deps.isGuildOwner?.(guildId, adderId).catch(failures.instead("isGuildOwner", false, guildId))) return;
+    if (await deps.isGuildOwner(guildId, adderId).catch(failures.instead("isGuildOwner", false, guildId))) return;
 
     rememberActor(guildId, adderId, false);
     const added = await incidents.addParticipant(incidentId, adderId, false, new Date(now())).catch(failures.instead("incidents.addParticipant", false, guildId));
@@ -433,7 +433,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     }
     await refreshBaselines();
     await liftExpiredMutes().catch(error => {
-      deps.logger?.("ERROR", "ANTI_RAID", "Ridicarea mute-urilor expirate a esuat", {
+      deps.logger("ERROR", "ANTI_RAID", "Ridicarea mute-urilor expirate a esuat", {
         error: error instanceof Error ? error.message : String(error)
       });
     });
@@ -441,7 +441,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   }
 
   async function refreshBaselines(): Promise<void> {
-    const guildIds = deps.guildIds?.() ?? [];
+    const guildIds = deps.guildIds();
     baselines.forgetServersOutside(guildIds);
     for (const guildId of guildIds.filter(id => baselines.due(id))) {
       const startedAt = now();

@@ -42,7 +42,7 @@ interface ChannelLockRecoveryDeps {
   RecoveryModel: ChannelLockRecoveryModelLike;
   fetchChannel(guildId: string, channelId: string): Promise<RecoveryChannel | null>;
   persistState(guildId: string, channelId: string, previous: LockedChannelPermissionState, locked: boolean): Promise<unknown>;
-  logger?: LoggerFunction;
+  logger: LoggerFunction;
   batchSize?: number;
 }
 
@@ -68,7 +68,7 @@ export function createChannelLockRecoveryRuntime(deps: ChannelLockRecoveryDeps) 
       return await persistAndClose(record) ? "converged" : "persist-failed";
     }
     if (current !== record.divergedState) {
-      deps.logger?.("WARN", "LOCK_CHANNEL_RECOVERY", "Permisiunea canalului a fost schimbata legitim intre timp; recovery-ul NU suprascrie schimbarea si inchide inregistrarea", {
+      deps.logger("WARN", "LOCK_CHANNEL_RECOVERY", "Permisiunea canalului a fost schimbata legitim intre timp; recovery-ul NU suprascrie schimbarea si inchide inregistrarea", {
         guildId: record.guildId,
         channelId: record.channelId,
         expected: record.divergedState,
@@ -120,7 +120,7 @@ export function createChannelLockRecoveryRuntime(deps: ChannelLockRecoveryDeps) 
       totals[outcome]++;
     }
     if (totals.converged > 0) {
-      deps.logger?.("INFO", "LOCK_CHANNEL_RECOVERY", "Divergente lock/unlock restaurate automat si inchise", { converged: totals.converged });
+      deps.logger("INFO", "LOCK_CHANNEL_RECOVERY", "Divergente lock/unlock restaurate automat si inchise", { converged: totals.converged });
     }
     return totals;
   }

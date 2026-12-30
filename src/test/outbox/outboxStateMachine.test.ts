@@ -22,6 +22,7 @@ function makeDeps(overrides: Partial<OutboxStateMachineDeps> = {}): OutboxStateM
   return {
     warnings,
     alreadySent: async () => false,
+    isStillSubscribed: async () => true,
     maxAgeMs: 0,
     now: () => new Date("2026-07-01T12:00:00.000Z"),
     logger: (level, _context, message) => {
@@ -75,6 +76,7 @@ test("backoffWithJitter ramane intre 50% si 150% din baza inmultita cu incercari
 
 test("outboxStateMachine face retry fail-closed cand verificarea alreadySent esueaza", async () => {
   const machine = createOutboxStateMachine({
+    isStillSubscribed: async () => true,
     alreadySent: async () => { throw new Error("mongo read error"); },
     maxAgeMs: 60_000,
     now: () => new Date("2026-12-18T12:00:00.000Z"),

@@ -1,3 +1,4 @@
+import { sequentialRunner } from "../shared/transactionPort.js";
 import { createPlayerCountWatchCollection } from "./playerCountWatchTestKit.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -23,6 +24,7 @@ function makeHarness(permissionState = { viewChannel: true, sendMessages: true, 
     { guildId: "guild-2", gameKey: "cs2", appId: "730", playerCount: 900_000, fetchedAt: new Date(0) }
   ]);
   const handler = mod.createGuildConfigurationAdminHandler({
+    transactionRunner: sequentialRunner,
     GuildModel: {
       updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => {
         calls.push({ filter, update, options });

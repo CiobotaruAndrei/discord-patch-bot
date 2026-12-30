@@ -153,6 +153,7 @@ test("restaurarea este confirmata pe canalul recitit de la Discord, nu pe copia 
   });
   const answers = [makeChannel("deny", { ignoreEdit: true }), makeChannel("inherit")];
   const totals = await createChannelLockRecoveryRuntime({
+    logger: () => undefined,
     RecoveryModel: memory.model,
     fetchChannel: async () => answers.shift() ?? null,
     persistState: async () => undefined

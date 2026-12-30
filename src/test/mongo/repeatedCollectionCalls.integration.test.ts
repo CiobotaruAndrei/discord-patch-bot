@@ -89,6 +89,7 @@ real("o stergere cu rezultat necunoscut nu este raportata drept inexistenta", as
 
 real("marcarea unei reduceri ca vazuta se repeta cand raspunsul se pierde, fara dublura", async () => {
   const seen = createSeenRepository({
+    adminAlert: async () => undefined,
     GuildModel, GuildSeenDiscountModel, GuildSeenUpdateModel, GuildSeenDlcModel,
     SEEN_PER_GAME_LIMIT: 10, DEALS_HISTORY_LIMIT: 10, OP_UPDATE_OPTS: {}
   });

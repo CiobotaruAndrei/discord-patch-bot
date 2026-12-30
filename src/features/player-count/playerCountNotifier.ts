@@ -18,7 +18,7 @@ interface PlayerCountNotifierDeps {
   GuildModel: GuildModelLike;
   logger: LoggerFunction;
   concurrency: number;
-  adminAlert?: ChannelLossAlert;
+  adminAlert: ChannelLossAlert;
   listWatched(guildIds: readonly string[], gameKey: string): Promise<Map<string, PlayerCountWatchRecord>>;
   claimChange(
     guild: MilestoneGuildDoc,

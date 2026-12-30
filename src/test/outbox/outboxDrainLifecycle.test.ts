@@ -9,6 +9,7 @@ test("drainOutbox: claim atomic prin lease (lockedUntil/lockedBy) inainte de liv
   const job: OutboxJob = { _id: "j1", guildId: "g1", channelId: "c1", kind: "update", payload: {}, attempts: 0 };
   const { runtime, claims } = makeRuntime([job]);
   await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: true }),
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 50, workerId: "worker-7"
@@ -25,6 +26,7 @@ test("drainOutbox: lease-ul foloseste now-ul injectat (lockedUntil = now + lease
   const { runtime, claims } = makeRuntime([job]);
   const now = new Date("2026-01-01T00:00:00.000Z");
   await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: true }),
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 50, now, leaseMs: 90_000
@@ -93,6 +95,7 @@ test("drainOutbox: livrare reusita -> jobul e sters (sent)", async () => {
   const { runtime, finalized, updated } = makeRuntime([job]);
   const deadLetters: unknown[] = [];
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: true }),
     recordDeadLetter: async (j) => { deadLetters.push(j); },
     maxAttempts: 5, backoffMs: 1000, limit: 50
@@ -114,6 +117,7 @@ test("drainOutbox: eroare permanenta -> dead-letter + sters", async () => {
   const { runtime, finalized } = makeRuntime([job]);
   const deadLetters: Array<{ job: OutboxJob; reason: string }> = [];
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: false, permanent: true }),
     recordDeadLetter: async (j, reason) => { deadLetters.push({ job: j, reason }); },
     maxAttempts: 5, backoffMs: 1000, limit: 50
@@ -132,6 +136,7 @@ test("drainOutbox: esec tranzitoriu sub max -> reincercare cu backoff + release 
   const { runtime, updated, deleted } = makeRuntime([job]);
   const now = new Date(10_000);
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: false, permanent: false }),
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 50, now
@@ -156,6 +161,7 @@ test("drainOutbox: un deliver care ARUNCA e tratat ca esec tranzitoriu si nu opr
   const { runtime, updated, finalized } = makeRuntime(jobs);
   let calls = 0;
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => {
       calls++;
       if (calls === 1) throw new Error("boom la livrare");
@@ -177,6 +183,7 @@ test("drainOutbox: backoff-ul este plafonat (cap) chiar la attempts/backoff mari
   const { runtime, updated } = makeRuntime([job]);
   const now = new Date(0);
   await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: false, permanent: false }),
     recordDeadLetter: async () => undefined,
     maxAttempts: 50, backoffMs: 1_000_000, limit: 50, now
@@ -192,6 +199,7 @@ test("drainOutbox: mesaj refuzat de Discord la max attempts -> dead-letter + ste
   const { runtime, finalized, updated } = makeRuntime([job]);
   const deadLetters: Array<{ reason: string }> = [];
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: false, permanent: false, rejected: true }),
     recordDeadLetter: async (_j, reason) => { deadLetters.push({ reason }); },
     maxAttempts: 5, backoffMs: 1000, limit: 50
@@ -207,6 +215,7 @@ test("drainOutbox: strict mode (deliver ok:false + recoveryFailed) -> numara rec
   const job: OutboxJob = { _id: "j1", guildId: "g1", channelId: "c1", kind: "update", payload: {}, attempts: 0, dedupeKey: "k1" };
   const { runtime, updated, deleted } = makeRuntime([job]);
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => ({ ok: false, permanent: false, recoveryFailed: true }),
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 50
@@ -253,6 +262,7 @@ test("drainOutbox: esecul de marcare in istoric opreste drain-ul curent dupa job
   const deadLetters: Array<{ reason: string; job: OutboxJob }> = [];
   let deliveries = 0;
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async (): Promise<DeliverResult> => { deliveries++; return { ok: true }; },
     recordDeadLetter: async (j, reason) => { deadLetters.push({ reason, job: j }); },
     maxAttempts: 5, backoffMs: 1000, limit: 50
@@ -276,6 +286,7 @@ test("drain: payload nelivrabil e mutat in dead-letter cu motivul invalid-payloa
   const deadLetters: Array<{ id: unknown; reason: string }> = [];
 
   const result = await runtime.drainOutbox({
+    isStillSubscribed: async () => true,
     deliver: async job => { deliveredIds.push(job._id); return { ok: true }; },
     recordDeadLetter: async (job, reason) => { deadLetters.push({ id: job._id, reason }); },
     maxAttempts: 5,

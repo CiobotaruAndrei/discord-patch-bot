@@ -1,3 +1,4 @@
+import { createIngressActivityTracker } from "../../app/lifecycle/ingressActivityTracker.js";
 import test from "node:test";
 import { moduleContext } from "../moduleContextStub.js";
 import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
@@ -18,6 +19,11 @@ function makeHarness(handleInteraction: (interaction: unknown) => Promise<unknow
   const metrics: BotMetrics = createMetrics();
   const { client, emit } = recordingLifecycleClient();
   registerDiscordEvents({
+    role: "all",
+    moderationLifecycleRuntime: { cleanupExpired: async () => undefined },
+    eventModules: [],
+    ingress: createIngressActivityTracker(),
+    isShuttingDown: () => false,
     client,
     logger: () => undefined,
     metrics: createMetricRecorders(metrics),

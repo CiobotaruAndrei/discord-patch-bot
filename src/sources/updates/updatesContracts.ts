@@ -2,9 +2,8 @@ import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { CheerioAPI } from "cheerio";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 import type { LoggerFunction } from "../../shared/logging.js";
-import type { GameConfig } from "../../config/configTypes.js";
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
-import type { FetchResult, NormalizedUpdate, PatchUpdate } from "../sourceTypes.js";
+import type { NormalizedUpdate, PatchUpdate } from "../sourceTypes.js";
 import type { HttpReq, RssParserLike, SchemaDriftErrorClass, WithInflightTimeout } from "./updateHelpers.js";
 import type { CircuitBreakerStore } from "./circuitBreakerStore.js";
 
@@ -54,7 +53,6 @@ export interface UpdatesDeps {
   safeCheerioLoad: (html: unknown) => CheerioAPI;
   crypto: typeof import("crypto");
   getHttpMetrics(): { fetchSuccess: number; fetchFail: number };
-  executeFetchWithCircuitBreaker?: (game: GameConfig) => Promise<FetchResult>;
 }
 
 

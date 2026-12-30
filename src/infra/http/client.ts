@@ -48,8 +48,7 @@ interface HttpClientDeps {
   dnsLookup?: DnsLookup;
   env: RuntimeEnv;
   logger: LoggerFunction;
-  getAbortSignal?: () => AbortSignal | null | undefined;
-  metricsRef?: HttpMetricsRef;
+  getAbortSignal: () => AbortSignal | null | undefined;
 }
 
 const USER_AGENTS = [
@@ -113,7 +112,7 @@ function buildHttpClientFrom(target: HttpClientDeps) {
 
   const CONDITIONAL_CACHE_MAX = 500;
 
-  const metricsHolder = { ref: target.metricsRef ?? createInitialHttpMetrics() };
+  const metricsHolder = { ref: createInitialHttpMetrics() };
   function metrics(): HttpMetricsRef {
     return metricsHolder.ref;
   }

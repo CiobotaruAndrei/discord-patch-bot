@@ -75,16 +75,16 @@ export type SecurityDeps = CommandReplies<unknown> & {
     embedLinks: boolean;
   } | null>;
   formatUserError: (err: unknown, fallback: string) => string;
-  logger?: LoggerFunction;
-  NewAccountAlertDeliveryModel?: NewAccountAlertDeliveryModelLike;
-  ChannelLockRecoveryModel?: Pick<ChannelLockRecoveryModelLike, "updateOne">;
-  PermissionRequestModel?: PermissionRequestModelLike;
-  RaidIncidentModel?: RaidIncidentModelLike;
-  AdRequestModel?: AdRequestModelLike;
-  AdAttemptModel?: AdAttemptModelLike;
-  OperationJournalModel?: OperationJournalModelLike;
-  captureRaidBaseline?: (guildId: string) => Promise<boolean>;
-  captureWebhookBaseline?: (guildId: string) => Promise<boolean>;
+  logger: LoggerFunction;
+  NewAccountAlertDeliveryModel: NewAccountAlertDeliveryModelLike;
+  ChannelLockRecoveryModel: Pick<ChannelLockRecoveryModelLike, "updateOne">;
+  PermissionRequestModel: PermissionRequestModelLike;
+  RaidIncidentModel: RaidIncidentModelLike;
+  AdRequestModel: AdRequestModelLike;
+  AdAttemptModel: AdAttemptModelLike;
+  OperationJournalModel: OperationJournalModelLike;
+  captureRaidBaseline: (guildId: string) => Promise<boolean>;
+  captureWebhookBaseline: (guildId: string) => Promise<boolean>;
 };
 
 export type OverwriteEditor = (roleId: string, permissions: { SendMessages: boolean | null }) => Promise<unknown>;

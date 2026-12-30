@@ -31,7 +31,7 @@ type SetInteractionDeps = CommandReplies<string> & {
   GuildModel: GuildWriteModel;
   logger: LoggerFunction;
   SUPPORTED_CURRENCIES: Record<string, unknown>;
-  getGuildSettings?: (guildId: string) => Promise<StoredPriceSettings>;
+  getGuildSettings: (guildId: string) => Promise<StoredPriceSettings>;
 };
 
 type SetContext = SetInteractionDeps & {
@@ -47,7 +47,7 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
 
   async function currencyChange(guildId: string, currency: string | undefined): Promise<{ warning: string } | null> {
     if (currency === undefined) return null;
-    const settings = await getGuildSettings?.(guildId).catch(failures.instead("getGuildSettings", null, guildId));
+    const settings = await getGuildSettings(guildId).catch(failures.instead("getGuildSettings", null, guildId));
     if (settings?.currency === currency) return null;
     const maxPrice = settings?.maxAbsolutePrice ?? 0;
     return {

@@ -100,7 +100,7 @@ test("inspectia detecteaza executabilele prin continut ca tip riscant, NU ca mal
 });
 
 test("@everyone si invitatiile Discord sunt incalcari de politica, nu amenintari informatice confirmate", async () => {
-  const inspector = createThreatInspectionService({ inspectContent });
+  const inspector = createThreatInspectionService({ inspectContent, httpReq: async () => { throw new Error("network unavailable"); } });
 
   const mention = await inspector.inspectMessage("@everyone salut", []);
   const shortInvite = await inspector.inspectMessage("intra pe https://dsc.gg/abcdef", []);
@@ -162,7 +162,7 @@ test("analiza mesajului NU se opreste la prima incalcare de politica: toate resu
 });
 
 test("doua incalcari de politica in acelasi mesaj pastreaza ambele motive", async () => {
-  const inspector = createThreatInspectionService({ inspectContent });
+  const inspector = createThreatInspectionService({ inspectContent, httpReq: async () => { throw new Error("network unavailable"); } });
 
   const result = await inspector.inspectMessage("@everyone intrati pe https://discord.gg/abcdef", []);
 

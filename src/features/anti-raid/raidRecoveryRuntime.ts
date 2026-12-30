@@ -52,9 +52,9 @@ export interface RecoveryGuildPort {
 
 interface RaidRecoveryDeps {
   RaidSnapshotModel: RaidSnapshotModelLike;
-  readIncidentScope?: (incidentId: string) => Promise<RecoveryScope>;
-  onResourceRecreated?: (guildId: string, previousResourceId: string, nextResourceId: string) => Promise<unknown>;
-  logger?: LoggerFunction;
+  readIncidentScope: (incidentId: string) => Promise<RecoveryScope>;
+  onResourceRecreated: (guildId: string, previousResourceId: string, nextResourceId: string) => Promise<unknown>;
+  logger: LoggerFunction;
   now?: () => number;
 }
 
@@ -133,7 +133,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       const baseline = await snapshots.readBaseline(guild.id);
       const choice = chooseIncidentSnapshot(baseline, incidentStartedAt, now());
       if (choice.kind === "live-capture") {
-        deps.logger?.("WARN", "RAID_RECOVERY", "Recovery porneste de la starea curenta, nu de la un baseline curat", {
+        deps.logger("WARN", "RAID_RECOVERY", "Recovery porneste de la starea curenta, nu de la un baseline curat", {
           guildId: guild.id,
           incidentId,
           motiv: choice.reason
@@ -153,7 +153,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
         invites: snapshot.invites.length
       };
     } catch (error: unknown) {
-      deps.logger?.("ERROR", "RAID_RECOVERY", "Snapshotul serverului nu a putut fi capturat", {
+      deps.logger("ERROR", "RAID_RECOVERY", "Snapshotul serverului nu a putut fi capturat", {
         guildId: guild.id,
         incidentId,
         error: error instanceof Error ? error.message : String(error)
@@ -164,7 +164,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
 
   async function rememberPermitted(guildId: string, change: PermittedChange): Promise<void> {
     await snapshots.rememberPermittedChange(guildId, change, new Date(now())).catch((error: unknown) => {
-      deps.logger?.("WARN", "RAID_RECOVERY", "O schimbare permisa nu a putut fi retinuta; un raid ar putea-o anula la refacere", {
+      deps.logger("WARN", "RAID_RECOVERY", "O schimbare permisa nu a putut fi retinuta; un raid ar putea-o anula la refacere", {
         guildId,
         resourceId: change.resourceId,
         error: error instanceof Error ? error.message : String(error)
@@ -319,7 +319,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
   async function relink(guildId: string, recreated: readonly ResourceRemap[]): Promise<string[]> {
     const unlinked: string[] = [];
     for (const entry of recreated) {
-      await deps.onResourceRecreated?.(guildId, entry.previousId, entry.nextId).catch((error: unknown) => {
+      await deps.onResourceRecreated(guildId, entry.previousId, entry.nextId).catch((error: unknown) => {
         unlinked.push(entry.nextId);
         failures.note("onResourceRecreated", error, guildId);
       });
@@ -368,7 +368,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
 
     let planned: readonly RecoveryOperation[] = record.operations;
     if (planned.length === 0) {
-      const scope = deps.readIncidentScope ? await deps.readIncidentScope(incidentId).catch(failures.instead("readIncidentScope", null, guild.id)) : {};
+      const scope = await deps.readIncidentScope(incidentId).catch(failures.instead("readIncidentScope", null, guild.id));
       if (!scope) return { kind: "unavailable" };
       const created = await withUnrecordedCreations(scope, expected, current, known, guild.createdByParticipant).catch(failures.instead("withUnrecordedCreations", null, guild.id));
       if (!created) return { kind: "unavailable" };

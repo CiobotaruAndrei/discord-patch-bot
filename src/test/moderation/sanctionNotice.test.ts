@@ -20,6 +20,7 @@ function harness(overrides: Partial<Parameters<typeof createSanctionNotice>[0]> 
     cases: createModerationCaseRepository(store),
     guild: { id: "g1", name: "Serverul meu" },
     userId: "u1",
+    logger: () => undefined,
     sendPrivately: async payload => {
       steps.push(`dm:${payload.components.length ? "cu-buton" : "fara-buton"}`);
       return { delete: async () => { steps.push("dm-retras"); } };

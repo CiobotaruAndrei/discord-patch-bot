@@ -59,6 +59,7 @@ test("real Mongo: sweep-ul expired-near-ttl prinde si joburile legacy FARA campu
     });
 
     const result = await runtime.drainOutbox({
+      isStillSubscribed: async () => true,
       deliver: async () => ({ ok: true }),
       recordDeadLetter: async (job: OutboxJob, reason: string) => {
         if (job.guildId === guildMarker) deadLettered.push({ channelId: String(job.channelId), reason });

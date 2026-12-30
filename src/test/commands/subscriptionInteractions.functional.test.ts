@@ -30,6 +30,7 @@ function makeStartInteraction() {
 
 function makeBaseContext(operations: MongoCall[], replies: unknown[]) {
   return {
+    seedBaselineDlc: async () => [],
     MessageFlags: { Ephemeral: 64 },
     GuildModel: {
       updateOne: async (...args: unknown[]) => {

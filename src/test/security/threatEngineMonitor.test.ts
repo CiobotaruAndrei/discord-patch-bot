@@ -23,7 +23,7 @@ test("fiecare raspuns reusit incrementeaza scanarile si actualizeaza momentul ul
   const metrics = createMetrics();
   const recorders = createMetricRecorders(metrics);
   let clock = 1_000;
-  const monitor = createThreatEngineMonitor({ metrics: recorders.threatEngine, now: () => clock });
+  const monitor = createThreatEngineMonitor({ logger: () => undefined, metrics: recorders.threatEngine, now: () => clock });
 
   monitor.onDetails(details());
   clock = 5_000;
@@ -75,7 +75,7 @@ test("o schimbare reala de versiune dupa prima observare e numarata si logata cu
 test("un raspuns fara metadate de versiune nu sterge versiunile deja observate", () => {
   const metrics = createMetrics();
   const recorders = createMetricRecorders(metrics);
-  const monitor = createThreatEngineMonitor({ metrics: recorders.threatEngine, now: () => 0 });
+  const monitor = createThreatEngineMonitor({ logger: () => undefined, metrics: recorders.threatEngine, now: () => 0 });
 
   monitor.onDetails(details());
   monitor.onDetails(details({ engineVersion: "", databaseVersion: "" }));
@@ -88,7 +88,7 @@ test("un raspuns fara metadate de versiune nu sterge versiunile deja observate",
 test("esecurile se numara separat pe motiv, fara sa se amestece", () => {
   const metrics = createMetrics();
   const recorders = createMetricRecorders(metrics);
-  const monitor = createThreatEngineMonitor({ metrics: recorders.threatEngine, now: () => 0 });
+  const monitor = createThreatEngineMonitor({ logger: () => undefined, metrics: recorders.threatEngine, now: () => 0 });
 
   monitor.onFailure("transport");
   monitor.onFailure("transport");

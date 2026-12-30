@@ -26,6 +26,7 @@ test("hook-ul post-query al schemei guild publica GuildSettingsChanged pentru _i
 
 function makeContext(maxSize: number, fetchedIds: string[]): Parameters<typeof createGuildSettings>[0] {
   return {
+    guildSlices: [],
     guildSettingsBus: createGuildSettingsEventBus(),
     env: {
       GUILD_CACHE_TTL_MS: 60_000,

@@ -58,7 +58,7 @@ interface CreateHttpServerDeps {
   scrapers: ScrapersLike;
   activeLocks: SizedCollectionLike;
   rateLimiter: RateLimiter;
-  cronController?: CronController | null;
+  cronController: CronController | null;
 }
 
 function timingSafeEqualStr(crypto: CryptoLike, a: unknown, b: unknown): boolean {

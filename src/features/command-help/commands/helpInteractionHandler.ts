@@ -31,7 +31,7 @@ type EmbedBuilderCtor = new () => EmbedBuilderInstance;
 
 type HelpDeclaredKeysDeps = {
   buildHelpEmbed: () => HelpEmbed;
-  MessageFlags?: { Ephemeral: number };
+  MessageFlags: { Ephemeral: number };
 };
 
 type HelpContext = {

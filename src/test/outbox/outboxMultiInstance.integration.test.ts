@@ -49,6 +49,7 @@ test("real Mongo: canalele se dreneaza in paralel, iar in fiecare canal ordinea 
     let running = 0;
     let peak = 0;
     const result = await runtime.drainOutbox({
+      isStillSubscribed: async () => true,
       deliver: async (job): Promise<DeliverResult> => {
         running += 1;
         peak = Math.max(peak, running);
@@ -105,8 +106,8 @@ test("real Mongo: doi workeri care drenaza simultan NU livreaza acelasi job de d
     const baseOptions = { deliver, recordDeadLetter: async () => undefined, maxAttempts: 5, backoffMs: 1000, limit: jobCount };
 
     const [a, b] = await Promise.all([
-      runtime.drainOutbox({ ...baseOptions, workerId: "instance-A" }),
-      runtime.drainOutbox({ ...baseOptions, workerId: "instance-B" })
+      runtime.drainOutbox({ isStillSubscribed: async () => true, ...baseOptions, workerId: "instance-A" }),
+      runtime.drainOutbox({ isStillSubscribed: async () => true, ...baseOptions, workerId: "instance-B" })
     ]);
 
     assert.equal(totalDelivered, jobCount, "fiecare job livrat exact o data, in total");

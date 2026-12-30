@@ -23,7 +23,7 @@ function createOperationJournal<KindMap extends Record<string, unknown> = Record
   maxAttempts = 5
 }: CreateOperationJournalDeps<KindMap>): OperationJournal<KindMap> {
   const executorTable = new Map<string, OperationExecutor>(Object.entries(executors));
-  const schemaVersionTable = new Map<string, number | undefined>(Object.entries(schemaVersions ?? {}));
+  const schemaVersionTable = new Map<string, number | undefined>(Object.entries(schemaVersions));
   const schemaVersionFor = (kind: string): number => schemaVersionTable.get(kind) ?? 1;
 
   function executorFor(kind: string): OperationExecutor {

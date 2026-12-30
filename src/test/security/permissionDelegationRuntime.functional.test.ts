@@ -1,3 +1,4 @@
+import { inertModel } from "../app/inertRuntimeModels.js";
 import { shownText } from "../../shared/language/botLanguage.js";
 import { createMetrics } from "../../app/health/metrics.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
@@ -64,6 +65,12 @@ test("webhookUpdate atribuit precis unui bot observat este persistat si alertat 
     })
   };
   const runtime = createPermissionDelegationRuntime({
+    metrics: createMetricRecorders(createMetrics()).permissionDelegation,
+    guard: { readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }), consumeApproval: async () => null },
+    reportRaidActor: async () => undefined,
+    rememberPermitted: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     sanctionContext: async () => ({
       botHighestRolePosition: 100,
       everyoneRoleId: "everyone",
@@ -116,6 +123,12 @@ test("restaurarea la roleUpdate elimina DOAR permisiunile protejate adaugate; sc
   const metrics = createMetrics();
   const recorders = createMetricRecorders(metrics);
   const runtime = createPermissionDelegationRuntime({
+    GuildModel: inertModel,
+    guard: { readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }), consumeApproval: async () => null },
+    reportRaidActor: async () => undefined,
+    rememberPermitted: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     sanctionContext: async () => ({
       botHighestRolePosition: 100,
       everyoneRoleId: "everyone",
@@ -160,6 +173,13 @@ test("ownerul poate acorda permisiuni sensibile fara rollback", async () => {
     })
   };
   const runtime = createPermissionDelegationRuntime({
+    GuildModel: inertModel,
+    metrics: createMetricRecorders(createMetrics()).permissionDelegation,
+    guard: { readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }), consumeApproval: async () => null },
+    reportRaidActor: async () => undefined,
+    rememberPermitted: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     sanctionContext: async () => ({
       botHighestRolePosition: 100,
       everyoneRoleId: "everyone",
@@ -205,6 +225,13 @@ test("rolul sensibil atribuit de un non-owner este eliminat de pe membru", async
     guild
   };
   const runtime = createPermissionDelegationRuntime({
+    GuildModel: inertModel,
+    metrics: createMetricRecorders(createMetrics()).permissionDelegation,
+    guard: { readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }), consumeApproval: async () => null },
+    reportRaidActor: async () => undefined,
+    rememberPermitted: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     sanctionContext: async () => ({
       botHighestRolePosition: 100,
       everyoneRoleId: "everyone",
@@ -259,6 +286,12 @@ test("un rol NOU creat cu permisiuni sensibile de un non-owner pierde DOAR cele 
   const metrics = createMetrics();
   const recorders = createMetricRecorders(metrics);
   const runtime = createPermissionDelegationRuntime({
+    GuildModel: inertModel,
+    guard: { readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }), consumeApproval: async () => null },
+    reportRaidActor: async () => undefined,
+    rememberPermitted: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     sanctionContext: async () => ({
       botHighestRolePosition: 100,
       everyoneRoleId: "everyone",
@@ -310,6 +343,13 @@ test("roleCreate: ownerul poate crea roluri sensibile; rolurile gestionate de in
     })
   });
   const runtime = createPermissionDelegationRuntime({
+    GuildModel: inertModel,
+    metrics: createMetricRecorders(createMetrics()).permissionDelegation,
+    guard: { readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }), consumeApproval: async () => null },
+    reportRaidActor: async () => undefined,
+    rememberPermitted: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     sanctionContext: async () => ({
       botHighestRolePosition: 100,
       everyoneRoleId: "everyone",
@@ -354,6 +394,12 @@ test("un rol gestionat de Discord primit de un bot sau de un booster nu este sco
     roles: { cache: new Map(held.map(entry => [entry.id, entry])), remove: async (roleId: string) => { removed.push(roleId); } }
   });
   const runtime = createPermissionDelegationRuntime({
+    metrics: createMetricRecorders(createMetrics()).permissionDelegation,
+    guard: { readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }), consumeApproval: async () => null },
+    reportRaidActor: async () => undefined,
+    rememberPermitted: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     sanctionContext: async () => null,
     GuildModel: { findOne: async () => null, findOneAndUpdate: async () => null, updateOne: async () => ({ modifiedCount: 0 }) },
     GuildAuditLogModel: auditModel(audits),
@@ -394,6 +440,12 @@ test("channelUpdate: overwrite-urile care acorda Manage Webhooks sau Manage Role
   const metrics = createMetrics();
   const recorders = createMetricRecorders(metrics);
   const runtime = createPermissionDelegationRuntime({
+    GuildModel: inertModel,
+    guard: { readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }), consumeApproval: async () => null },
+    reportRaidActor: async () => undefined,
+    rememberPermitted: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     sanctionContext: async () => ({
       botHighestRolePosition: 100,
       everyoneRoleId: "everyone",
@@ -462,6 +514,13 @@ test("channelUpdate: canalul mutat de owner intr-o categorie isi pastreaza permi
     })
   };
   const runtime = createPermissionDelegationRuntime({
+    GuildModel: inertModel,
+    metrics: createMetricRecorders(createMetrics()).permissionDelegation,
+    guard: { readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }), consumeApproval: async () => null },
+    reportRaidActor: async () => undefined,
+    rememberPermitted: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     sanctionContext: async () => null,
     wait: async () => undefined,
     GuildAuditLogModel: auditModel([]),
@@ -498,6 +557,13 @@ test("channelUpdate: overwrite-urile schimbate de owner raman; fara permisiuni s
     }
   };
   const runtime = createPermissionDelegationRuntime({
+    GuildModel: inertModel,
+    metrics: createMetricRecorders(createMetrics()).permissionDelegation,
+    guard: { readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }), consumeApproval: async () => null },
+    reportRaidActor: async () => undefined,
+    rememberPermitted: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     sanctionContext: async () => ({
       botHighestRolePosition: 100,
       everyoneRoleId: "everyone",
@@ -563,6 +629,13 @@ test("Audit Log intarziat la roleUpdate: intrarea ownerului gasita la reincercar
     }
   };
   const runtime = createPermissionDelegationRuntime({
+    GuildModel: inertModel,
+    metrics: createMetricRecorders(createMetrics()).permissionDelegation,
+    guard: { readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }), consumeApproval: async () => null },
+    reportRaidActor: async () => undefined,
+    rememberPermitted: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     sanctionContext: async () => ({
       botHighestRolePosition: 100,
       everyoneRoleId: "everyone",
@@ -600,6 +673,13 @@ test("actor nedetectat dupa toate reincercarile => restaurarea se aplica abia du
     fetchAuditLogs: async () => { fetchCalls++; return { entries: new Map<string, never>() }; }
   };
   const runtime = createPermissionDelegationRuntime({
+    GuildModel: inertModel,
+    metrics: createMetricRecorders(createMetrics()).permissionDelegation,
+    guard: { readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }), consumeApproval: async () => null },
+    reportRaidActor: async () => undefined,
+    rememberPermitted: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     sanctionContext: async () => ({
       botHighestRolePosition: 100,
       everyoneRoleId: "everyone",
@@ -640,6 +720,13 @@ test("detectia foloseste bitii expliciti, nu has(): un rol cu Administrator NU e
     })
   };
   const runtime = createPermissionDelegationRuntime({
+    GuildModel: inertModel,
+    metrics: createMetricRecorders(createMetrics()).permissionDelegation,
+    guard: { readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }), consumeApproval: async () => null },
+    reportRaidActor: async () => undefined,
+    rememberPermitted: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     sanctionContext: async () => ({
       botHighestRolePosition: 100,
       everyoneRoleId: "everyone",
@@ -675,6 +762,13 @@ test("reincarca starea curenta inainte de restaurare: o modificare legitima conc
     fetchAuditLogs: async () => ({ entries: new Map<string, never>() })
   };
   const runtime = createPermissionDelegationRuntime({
+    GuildModel: inertModel,
+    metrics: createMetricRecorders(createMetrics()).permissionDelegation,
+    guard: { readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }), consumeApproval: async () => null },
+    reportRaidActor: async () => undefined,
+    rememberPermitted: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     sanctionContext: async () => ({
       botHighestRolePosition: 100,
       everyoneRoleId: "everyone",
@@ -713,6 +807,13 @@ test("dedup Audit Log: aceeasi intrare nu e atribuita de doua ori la doua evenim
     fetchAuditLogs: async () => ({ entries: new Map([["shared-1", sharedEntry]]) })
   };
   const runtime = createPermissionDelegationRuntime({
+    GuildModel: inertModel,
+    metrics: createMetricRecorders(createMetrics()).permissionDelegation,
+    guard: { readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }), consumeApproval: async () => null },
+    reportRaidActor: async () => undefined,
+    rememberPermitted: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     sanctionContext: async () => ({
       botHighestRolePosition: 100,
       everyoneRoleId: "everyone",

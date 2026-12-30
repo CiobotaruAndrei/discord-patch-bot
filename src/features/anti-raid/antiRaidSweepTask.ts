@@ -10,7 +10,7 @@ interface SweepTimer {
 interface SweepTaskDeps {
   sweep: () => Promise<string[]>;
   intervalMs?: number;
-  logger?: LoggerFunction;
+  logger: LoggerFunction;
   setTimer?: (handler: () => void, ms: number) => SweepTimer;
   clearTimer?: (handle: SweepTimer) => void;
 }
@@ -37,7 +37,7 @@ export function createAntiRaidSweepTask(deps: SweepTaskDeps) {
     try {
       return await deps.sweep();
     } catch (error: unknown) {
-      deps.logger?.("ERROR", "ANTI_RAID", "Ciclul periodic anti-raid a esuat", {
+      deps.logger("ERROR", "ANTI_RAID", "Ciclul periodic anti-raid a esuat", {
         error: error instanceof Error ? error.message : String(error)
       });
       return [];

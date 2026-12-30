@@ -59,7 +59,6 @@ interface CreateOutboxWorkerDeps {
   metrics: OutboxMetricRecorder;
   errorMessage: ErrorFormatter;
   adminAlert: AdminAlert;
-  isPaused?: () => Promise<boolean>;
   drainLimit: number;
   perJobBudgetMs: number;
 }
@@ -74,7 +73,7 @@ const OUTBOX_DRAIN_LOCK_NAME = "outbox_drain";
 
 function createOutboxWorker({
   mongoose, client, logger, env,
-  acquireDbLock, renewDbLock, releaseDbLock, drainOutbox, lifecycle, metrics, errorMessage, adminAlert, isPaused,
+  acquireDbLock, renewDbLock, releaseDbLock, drainOutbox, lifecycle, metrics, errorMessage, adminAlert,
   drainLimit, perJobBudgetMs
 }: CreateOutboxWorkerDeps): OutboxWorker {
   const intervalMs = env.NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS;
@@ -155,17 +154,6 @@ function createOutboxWorker({
     draining = true;
     let token: string | null = null;
     try {
-      if (isPaused) {
-        let paused: boolean;
-        try {
-          paused = await isPaused();
-        } catch (err) {
-          metrics.pauseCheckFailed();
-          logger("WARN", "OUTBOX", "Citirea flagului de pauza a esuat; skip cycle (fail-closed, nu drenez)", errorMessage(err));
-          return;
-        }
-        if (paused) return;
-      }
       token = await acquireDbLock(OUTBOX_DRAIN_LOCK_NAME, lockTtlMs);
       if (!token) {
         metrics.lockAcquireFailed();

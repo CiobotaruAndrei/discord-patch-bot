@@ -79,23 +79,23 @@ function readRulesetSource(rulesPath: string): string {
 
 export function loadYaraRuleset(
   rulesPath: string | undefined,
-  logger?: LoggerFunction
+  logger: LoggerFunction
 ): YaraRulesetInfo {
   if (nativeYaraRuleset()?.available !== true) {
-    logger?.("INFO", "YARA", "Motorul YARA nu este disponibil in acest build; scanarea pe reguli este dezactivata");
+    logger("INFO", "YARA", "Motorul YARA nu este disponibil in acest build; scanarea pe reguli este dezactivata");
     return { rulesetId: "", ruleCount: 0, loaded: false, available: false };
   }
   if (!rulesPath) {
-    logger?.("INFO", "YARA", "Niciun set de reguli YARA configurat (YARA_RULES_PATH); scanarea pe reguli este inactiva");
+    logger("INFO", "YARA", "Niciun set de reguli YARA configurat (YARA_RULES_PATH); scanarea pe reguli este inactiva");
     return { rulesetId: "", ruleCount: 0, loaded: false, available: true };
   }
   try {
     const loaded = loadNativeYaraRules(readRulesetSource(rulesPath));
     if (!loaded) return { rulesetId: "", ruleCount: 0, loaded: false, available: true };
-    logger?.("INFO", "YARA", "Set de reguli YARA incarcat", { rulesetId: loaded.rulesetId, ruleCount: loaded.ruleCount });
+    logger("INFO", "YARA", "Set de reguli YARA incarcat", { rulesetId: loaded.rulesetId, ruleCount: loaded.ruleCount });
     return { rulesetId: loaded.rulesetId, ruleCount: loaded.ruleCount, loaded: true, available: true };
   } catch (error) {
-    logger?.("ERROR", "YARA", "Setul de reguli YARA nu a putut fi incarcat; setul anterior ramane activ, scanarea nu se opreste", {
+    logger("ERROR", "YARA", "Setul de reguli YARA nu a putut fi incarcat; setul anterior ramane activ, scanarea nu se opreste", {
       rulesPath,
       detail: error instanceof Error ? error.message : String(error)
     });

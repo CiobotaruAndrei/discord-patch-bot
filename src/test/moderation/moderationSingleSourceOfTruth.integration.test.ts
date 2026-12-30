@@ -59,7 +59,7 @@ test("real Mongo: curatarea periodica prin model brut lasa sanctiunea expirata i
   await db.collection<{ _id: string } & Record<string, unknown>>("guilds").insertOne({ _id: guildId, moderationTimeouts: [expiredTimeout("u1")] });
   await GuildModerationModel.updateOne({ _id: guildId }, { $set: { moderationTimeouts: [expiredTimeout("u1")] } }, { upsert: true });
 
-  const legacyLifecycle = createModerationLifecycleRuntime(GuildModel);
+  const legacyLifecycle = createModerationLifecycleRuntime(GuildModel, () => undefined);
   await legacyLifecycle.cleanupExpired();
 
   const dedicated = await readDoc(GuildModerationModel, guildId);
@@ -87,7 +87,7 @@ test("real Mongo: curatarea prin fatada lasa aceeasi stare in ambele colectii", 
   await GuildModerationModel.updateOne({ _id: guildId }, { $set: { moderationTimeouts: [expiredTimeout("u1")] } }, { upsert: true });
 
   const store = createModerationStore(GuildModel, GuildModerationModel);
-  const lifecycle = createModerationLifecycleRuntime(store);
+  const lifecycle = createModerationLifecycleRuntime(store, () => undefined);
   await lifecycle.cleanupExpired();
 
   const dedicated = await readDoc(GuildModerationModel, guildId);

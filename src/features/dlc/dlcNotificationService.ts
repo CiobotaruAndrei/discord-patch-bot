@@ -95,7 +95,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     const dlcsByGame = new Map<string, GameDlc[]>();
     const confirmedKeys = new Set<string>();
     const failedKeys = new Set<string>();
-    const fetchable = games.filter(game => Boolean(game && game.key && game.appId != null && String(game.appId).trim()));
+    const fetchable = games.filter(game => Boolean(game.key && game.appId != null && String(game.appId).trim()));
     if (!fetchable.length) return { dlcsByGame, confirmedKeys, failedKeys };
     const country = getCurrencyConfig(DEFAULT_CURRENCY).cc;
     await runConcurrent(fetchable, Math.max(1, DLC_FETCH_CONCURRENCY), async (game) => {

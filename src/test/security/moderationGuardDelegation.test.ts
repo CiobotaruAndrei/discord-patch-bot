@@ -1,3 +1,5 @@
+import { createMetricRecorders } from "../../app/health/metricRecorders.js";
+import { createMetrics } from "../../app/health/metrics.js";
 import { silentFailures } from "../silentFailures.js";
 import { shownText, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 import test from "node:test";
@@ -30,6 +32,11 @@ function auditModel(records: GuildAuditLogRecord[]) {
   };
 }
 
+const guardWithoutApprovals: GuardedDelegationGate = {
+  readSituation: async () => ({ guardEnabled: true, raidConfirmed: false }),
+  consumeApproval: async () => null
+};
+
 function roleUpdateScenario(
   guard: GuardedDelegationGate | undefined,
   reportRaidActor?: (guildId: string, actorId: string, surface: string) => Promise<unknown>,
@@ -55,6 +62,10 @@ function roleUpdateScenario(
     })
   };
   const runtime = createPermissionDelegationRuntime({
+    metrics: createMetricRecorders(createMetrics()).permissionDelegation,
+    rememberPermitted: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     sanctionContext: async () => ({
       botHighestRolePosition: 100,
       everyoneRoleId: "everyone",
@@ -73,8 +84,8 @@ function roleUpdateScenario(
     adminAlert: async (kind: string, _title: TextPerLanguage, body: TextPerLanguage) => { alerts.push({ kind, body: shownText(body) }); },
     now: () => NOW,
     wait: async () => undefined,
-    guard,
-    reportRaidActor
+    guard: guard ?? guardWithoutApprovals,
+    reportRaidActor: reportRaidActor ?? (async () => undefined)
   });
   const previous = { id: "role-1", name: "Moderator", guild, permissions: permissions() };
   const next = {
@@ -87,16 +98,10 @@ function roleUpdateScenario(
   return { runtime, previous, next, reverts, audits, alerts, sanctioned };
 }
 
-test("fara poarta de aprobare configurata, comportamentul de dinainte ramane neschimbat", async () => {
-  const scenario = roleUpdateScenario(undefined);
-
-  await scenario.runtime.handleRoleUpdate(scenario.previous, scenario.next);
-
-  assert.equal(scenario.reverts.length, 1, "compatibilitate: serverele fara moderation-guard pastreaza retragerea automata");
-});
-
 test("cu moderation-guard oprit, permisiunea acordata nu mai este retrasa automat", async () => {
-  const gate = createModerationGuardGate({ failures: silentFailures,
+  const gate = createModerationGuardGate({
+    isRaidConfirmed: async () => false,
+    failures: silentFailures,
     PermissionRequestModel: permissionRequestStore(),
     readGuildSettings: async () => ({ moderationGuardEnabled: false })
   });
@@ -109,7 +114,9 @@ test("cu moderation-guard oprit, permisiunea acordata nu mai este retrasa automa
 });
 
 test("cu moderation-guard pornit si fara aprobare, permisiunea este retrasa", async () => {
-  const gate = createModerationGuardGate({ failures: silentFailures,
+  const gate = createModerationGuardGate({
+    isRaidConfirmed: async () => false,
+    failures: silentFailures,
     PermissionRequestModel: permissionRequestStore(),
     readGuildSettings: async () => ({ moderationGuardEnabled: true })
   });
@@ -131,7 +138,9 @@ test("cu moderation-guard pornit si aprobare exacta, permisiunea ramane si aprob
   });
   await repository.resolve("g1", "req-1", "approved", "owner-1", { target: "role-1", action: "grant", permissions: ["BanMembers"] });
 
-  const scenario = roleUpdateScenario(createModerationGuardGate({ failures: silentFailures,
+  const scenario = roleUpdateScenario(createModerationGuardGate({
+    isRaidConfirmed: async () => false,
+    failures: silentFailures,
     PermissionRequestModel: model,
     readGuildSettings: async () => ({ moderationGuardEnabled: true })
   }));
@@ -244,6 +253,10 @@ function channelOverwriteScenario(
     })
   };
   const runtime = createPermissionDelegationRuntime({
+    metrics: createMetricRecorders(createMetrics()).permissionDelegation,
+    rememberPermitted: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     sanctionContext: async () => ({
       botHighestRolePosition: 100,
       everyoneRoleId: "everyone",
@@ -254,8 +267,8 @@ function channelOverwriteScenario(
     adminAlert: async () => undefined,
     now: () => NOW,
     wait: async () => undefined,
-    guard,
-    reportRaidActor
+    guard: guard ?? guardWithoutApprovals,
+    reportRaidActor: reportRaidActor ?? (async () => undefined)
   });
   const previous = {
     id: "channel-1",
@@ -275,7 +288,9 @@ function channelOverwriteScenario(
 }
 
 test("cu moderation-guard oprit, un overwrite de canal cu Manage Webhooks nu mai este retras automat (audit, F-15)", async () => {
-  const gate = createModerationGuardGate({ failures: silentFailures,
+  const gate = createModerationGuardGate({
+    isRaidConfirmed: async () => false,
+    failures: silentFailures,
     PermissionRequestModel: permissionRequestStore(),
     readGuildSettings: async () => ({ moderationGuardEnabled: false })
   });
@@ -287,7 +302,9 @@ test("cu moderation-guard oprit, un overwrite de canal cu Manage Webhooks nu mai
 });
 
 test("cu moderation-guard pornit si fara aprobare, overwrite-ul de canal este retras", async () => {
-  const gate = createModerationGuardGate({ failures: silentFailures,
+  const gate = createModerationGuardGate({
+    isRaidConfirmed: async () => false,
+    failures: silentFailures,
     PermissionRequestModel: permissionRequestStore(),
     readGuildSettings: async () => ({ moderationGuardEnabled: true })
   });
@@ -308,7 +325,9 @@ test("cu moderation-guard pornit si aprobare exacta, overwrite-ul de canal raman
   });
   await repository.resolve("g1", "req-ov", "approved", "owner-1", { target: "channel-1", action: "grant", permissions: ["Manage Webhooks"] });
 
-  const scenario = channelOverwriteScenario(createModerationGuardGate({ failures: silentFailures,
+  const scenario = channelOverwriteScenario(createModerationGuardGate({
+    isRaidConfirmed: async () => false,
+    failures: silentFailures,
     PermissionRequestModel: model,
     readGuildSettings: async () => ({ moderationGuardEnabled: true })
   }));
@@ -342,7 +361,9 @@ function elevatedRole(id: string, name: string, position: number): SanctionRole 
 }
 
 test("acordarea neautorizata retrage si rolurile ridicate ale autorului, nu doar permisiunea beneficiarului (F-16)", async () => {
-  const gate = createModerationGuardGate({ failures: silentFailures,
+  const gate = createModerationGuardGate({
+    isRaidConfirmed: async () => false,
+    failures: silentFailures,
     PermissionRequestModel: permissionRequestStore(),
     readGuildSettings: async () => ({ moderationGuardEnabled: true })
   });
@@ -370,7 +391,9 @@ test("botul nu isi anuleaza propria restaurare a unui rol protejat si nu se sanc
 });
 
 test("cand rolul autorului supravietuieste retragerii, alerta devine owner-intervention-required (F-16, F-22)", async () => {
-  const gate = createModerationGuardGate({ failures: silentFailures,
+  const gate = createModerationGuardGate({
+    isRaidConfirmed: async () => false,
+    failures: silentFailures,
     PermissionRequestModel: permissionRequestStore(),
     readGuildSettings: async () => ({ moderationGuardEnabled: true })
   });
@@ -386,7 +409,9 @@ test("cand rolul autorului supravietuieste retragerii, alerta devine owner-inter
 });
 
 test("cand aprobarea nu poate fi citita, permisiunea este retrasa, dar autorul isi pastreaza rolurile", async () => {
-  const scenario = roleUpdateScenario(createModerationGuardGate({ failures: silentFailures,
+  const scenario = roleUpdateScenario(createModerationGuardGate({
+    isRaidConfirmed: async () => false,
+    failures: silentFailures,
     PermissionRequestModel: { ...permissionRequestStore(), find: () => { throw new Error("Mongo indisponibil"); } },
     readGuildSettings: async () => ({ moderationGuardEnabled: true })
   }), undefined, { actorRoles: [elevatedRole("r-admin", "Admin secund", 40)] });
@@ -441,7 +466,9 @@ test("permisiunile care nu pot fi retrase de pe un rol sunt raportate, iar autor
 });
 
 test("cand starea protectiei nu poate fi citita, acordarea este semnalata ca neverificata, nu trecuta drept permisa", async () => {
-  const gate = createModerationGuardGate({ failures: silentFailures,
+  const gate = createModerationGuardGate({
+    isRaidConfirmed: async () => false,
+    failures: silentFailures,
     PermissionRequestModel: permissionRequestStore(),
     readGuildSettings: async () => { throw new Error("Mongo indisponibil"); }
   });
@@ -490,7 +517,9 @@ test("daca jurnalul nu poate fi scris, ownerul primeste totusi alerta despre per
 });
 
 test("moderationGuardGate marcheaza unavailable la eroare de citire setari", async () => {
-  const gate = createModerationGuardGate({ failures: silentFailures,
+  const gate = createModerationGuardGate({
+    isRaidConfirmed: async () => false,
+    failures: silentFailures,
     PermissionRequestModel: {
       find: () => ({ sort: () => ({ limit: () => ({ lean: async () => [] }) }) }),
       findOne: () => ({ lean: async () => null }),

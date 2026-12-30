@@ -1,3 +1,4 @@
+import { inertModel } from "../app/inertRuntimeModels.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGuildModel } from "../inMemoryGuildStoreTestKit.js";
@@ -42,6 +43,10 @@ function makeModel(docs: LeanDoc[] = []) {
 test("refreshPlayerCountSnapshots: salveaza doar rezultatele valide, continua la esec per joc si sare jocurile fara appId", async () => {
   const { model, upserts } = makeModel();
   const service = attachPlayerCountSnapshots.createPlayerCountSnapshotService({
+    PlayerCountHistoryModel: inertModel,
+    PlayerCountRecordModel: { ...inertModel, findById: () => ({ lean: async () => null }) },
+    GuildModel: inertModel,
+    adminAlert: async () => undefined,
     PlayerCountWatchModel: watchModelStub(),
     PlayerCountSnapshotModel: model,
     fetchSteamCurrentPlayers: async (appId: string | number) => {
@@ -75,6 +80,10 @@ test("refreshPlayerCountSnapshots: shouldAbort opreste refresh-ul fara scrieri",
   const { model, upserts } = makeModel();
   let fetches = 0;
   const service = attachPlayerCountSnapshots.createPlayerCountSnapshotService({
+    PlayerCountHistoryModel: inertModel,
+    PlayerCountRecordModel: { ...inertModel, findById: () => ({ lean: async () => null }) },
+    GuildModel: inertModel,
+    adminAlert: async () => undefined,
     PlayerCountWatchModel: watchModelStub(),
     PlayerCountSnapshotModel: model,
     fetchSteamCurrentPlayers: async (appId: string | number) => {
@@ -102,6 +111,10 @@ test("readPlayerCountSnapshots: intoarce map-ul pe appId si ignora documentele c
     { _id: "30", gameKey: "fara-data", playerCount: 7 }
   ]);
   const service = attachPlayerCountSnapshots.createPlayerCountSnapshotService({
+    PlayerCountHistoryModel: inertModel,
+    PlayerCountRecordModel: { ...inertModel, findById: () => ({ lean: async () => null }) },
+    GuildModel: inertModel,
+    adminAlert: async () => undefined,
     PlayerCountWatchModel: watchModelStub(),
     PlayerCountSnapshotModel: model,
     fetchSteamCurrentPlayers: async () => { throw new Error("nu trebuie apelat la read"); },
@@ -121,6 +134,10 @@ test("readPlayerCountSnapshots: intoarce map-ul pe appId si ignora documentele c
 test("readPlayerCountSnapshots: lista goala nu atinge baza de date", async () => {
   const { model, findFilters } = makeModel();
   const service = attachPlayerCountSnapshots.createPlayerCountSnapshotService({
+    PlayerCountHistoryModel: inertModel,
+    PlayerCountRecordModel: { ...inertModel, findById: () => ({ lean: async () => null }) },
+    GuildModel: inertModel,
+    adminAlert: async () => undefined,
     PlayerCountWatchModel: watchModelStub(),
     PlayerCountSnapshotModel: model,
     fetchSteamCurrentPlayers: async () => { throw new Error("nu trebuie apelat"); },
@@ -139,6 +156,7 @@ test("refreshPlayerCountSnapshots salveaza istoricul si anunta automat un record
   const recordWrites: Array<Record<string, unknown>> = [];
   const sends: unknown[] = [];
   const service = attachPlayerCountSnapshots.createPlayerCountSnapshotService({
+    adminAlert: async () => undefined,
     PlayerCountWatchModel: watchModelStub(),
     PlayerCountSnapshotModel: model,
     PlayerCountHistoryModel: {
@@ -225,6 +243,7 @@ test("notificarile player-count folosesc watchlist-ul, baseline persistent, cool
     updateOne: async () => ({ matchedCount: 0, modifiedCount: 0 })
   };
   const buildService = () => attachPlayerCountSnapshots.createPlayerCountSnapshotService({
+    adminAlert: async () => undefined,
     PlayerCountWatchModel: watchModel,
     PlayerCountSnapshotModel: makeModel().model,
     PlayerCountHistoryModel: { create: async doc => doc, find: () => ({ sort: () => ({ lean: async () => [], limit: () => ({ lean: async () => [] }) }) }) },
@@ -279,6 +298,7 @@ test("interogarile player-count selecteaza si guild-urile cu watchlist implicit 
     updateOne: async () => ({ modifiedCount: 0 })
   };
   const service = attachPlayerCountSnapshots.createPlayerCountSnapshotService({
+    adminAlert: async () => undefined,
     PlayerCountWatchModel: watchModelStub(),
     PlayerCountSnapshotModel: makeModel().model,
     PlayerCountHistoryModel: { create: async doc => doc, find: () => ({ sort: () => ({ lean: async () => [], limit: () => ({ lean: async () => [] }) }) }) },
@@ -299,6 +319,8 @@ test("un varf care creste la fiecare ciclu este salvat mereu, dar anuntat cel mu
   let stored: { _id: string; playerCount: number; reachedAt: Date; announcedAt?: Date } | null = null;
   let current = 100;
   const service = attachPlayerCountSnapshots.createPlayerCountSnapshotService({
+    PlayerCountHistoryModel: inertModel,
+    adminAlert: async () => undefined,
     PlayerCountWatchModel: watchModelStub(),
     PlayerCountSnapshotModel: makeModel().model,
     PlayerCountRecordModel: {
@@ -341,6 +363,9 @@ test("o pornire player-count reluata nu compara cu masuratorile de dinaintea ei 
   const watch = createPlayerCountWatchCollection([{ guildId: "g1", gameKey: "cs2", appId: "10", playerCount: 1000, fetchedAt: new Date(Date.now() - 60 * 60_000) }]);
   const sent: unknown[] = [];
   const service = attachPlayerCountSnapshots.createPlayerCountSnapshotService({
+    PlayerCountHistoryModel: inertModel,
+    PlayerCountRecordModel: { ...inertModel, findById: () => ({ lean: async () => null }) },
+    adminAlert: async () => undefined,
     PlayerCountWatchModel: watch,
     PlayerCountSnapshotModel: makeModel().model,
     GuildModel: createGuildModel(guild),

@@ -15,7 +15,7 @@ export function createSensitiveActionObserver(deps: PermissionDelegationRuntimeD
     kind: string,
     at: number
   ): Promise<RecordedObservationEvent | null> {
-    if (!deps.GuildModel || !actorId || match.entryId === null) return null;
+    if (!actorId || match.entryId === null) return null;
     const observation = await recordBotObservationEvent(deps.GuildModel, guildId, actorId, {
       key: `audit:${String(match.entryId)}`,
       kind,

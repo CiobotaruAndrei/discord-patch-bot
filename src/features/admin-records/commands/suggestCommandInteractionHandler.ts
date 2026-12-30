@@ -43,7 +43,7 @@ interface SuggestCommandDeps extends CommandReplies<InteractionPayload>, Command
 }
 
 type SuggestCommandContext = Omit<SuggestCommandDeps, "requireGuildAdmin"> & {
-  requireGuildAdmin?: RequireGuildAdmin;
+  requireGuildAdmin: RequireGuildAdmin;
 };
 
 function normalizeCommandName(value: string): string {

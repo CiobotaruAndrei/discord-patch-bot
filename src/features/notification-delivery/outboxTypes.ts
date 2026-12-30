@@ -84,7 +84,7 @@ export type DeliverResult =
 
 export interface DrainOutboxOptions {
   deliver: (job: OutboxJob) => Promise<DeliverResult>;
-  isStillSubscribed?: (job: OutboxJob) => Promise<boolean>;
+  isStillSubscribed: (job: OutboxJob) => Promise<boolean>;
   recordDeadLetter: (job: OutboxJob, reason: string) => Promise<void>;
   onDelivered?: (job: OutboxJob) => Promise<void>;
   maxAttempts: number;

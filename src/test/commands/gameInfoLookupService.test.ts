@@ -19,6 +19,7 @@ function makeDeps(overrides: Partial<GameInfoLookupDeps> = {}): GameInfoLookupDe
     fetchSteamPriceDetails: async () => null,
     getDealsCacheData: () => null,
     setDealsCache: () => {},
+    readPlayerCountSnapshots: async () => new Map(),
     fetchDeals: async () => [],
     getGuildSettings: async () => null,
     DEFAULT_CURRENCY: "EUR",

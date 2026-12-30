@@ -17,7 +17,7 @@ interface AutomaticWarningDeps {
   readGuild(guildId: string): unknown;
   readUsers(): unknown;
   botUserId(): string;
-  logger?: LoggerFunction;
+  logger: LoggerFunction;
 }
 
 export interface AutomaticWarning {
@@ -52,7 +52,7 @@ export function createAutomaticWarning(deps: AutomaticWarningDeps) {
     const warnedAt = dateNow();
     const result = await addWarning(deps.GuildModel, guildId, { warningId, userId, username, moderatorId: deps.botUserId(), warnedAt })
       .catch((error: unknown) => {
-        deps.logger?.("ERROR", "MODERATION", "Avertismentul automat nu a putut fi salvat", errorDetail(error));
+        deps.logger("ERROR", "MODERATION", "Avertismentul automat nu a putut fi salvat", errorDetail(error));
         return null;
       });
     if (!result) return null;

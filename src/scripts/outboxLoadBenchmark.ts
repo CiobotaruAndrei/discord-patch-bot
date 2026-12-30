@@ -104,6 +104,7 @@ export async function runOutboxLoad(models: OutboxLoadModels, jobs: number, mark
   await runtime.drainOutbox({
     deliver: async (): Promise<DeliverResult> => { delivered++; return { ok: true }; },
     recordDeadLetter: async () => undefined,
+    isStillSubscribed: async () => true,
     maxAttempts: 5, backoffMs: 1000, limit: jobs
   });
   const totalMs = Number(process.hrtime.bigint() - start) / 1e6;

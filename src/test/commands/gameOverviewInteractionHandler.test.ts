@@ -12,6 +12,8 @@ test("game overview pastreaza rezultatele utile cand sursele independente esueaz
   const edits: unknown[] = [];
   const game: GameConfig = { key: "cs2", name: "Counter-Strike 2", type: "steam", appId: "730" };
   const overview = overviewHandler.createGameOverviewHandler({
+    recordDealPriceSnapshots: async () => 0,
+    readDealPriceHistory: async () => [],
     logger: () => undefined,
     enforceCooldown: async () => true,
     safeDefer: async () => undefined,
@@ -53,6 +55,7 @@ test("game overview foloseste istoricul de preturi pentru Deal score cand exista
   const edits: unknown[] = [];
   const game: GameConfig = { key: "cs2", name: "Counter-Strike 2", type: "steam", appId: "730" };
   const overview = overviewHandler.createGameOverviewHandler({
+    recordDealPriceSnapshots: async () => 0,
     logger: () => undefined,
     enforceCooldown: async () => true,
     safeDefer: async () => undefined,
@@ -120,9 +123,10 @@ test("game overview alege aceeasi oferta ca /deal-score cand istoricul schimba c
     MessageFlags: { Ephemeral: 64 }
   };
   const interaction = { guild: { id: "guild-1" }, options: { getString: () => "Portal" } };
-  await dealScoreHandler.createDealScoreInteractionHandler({ ...shared, startCommandLog: () => () => undefined })
+  await dealScoreHandler.createDealScoreInteractionHandler({ recordDealPriceSnapshots: async () => 0, ...shared, startCommandLog: () => () => undefined })
     .handleDealScore({ ...interaction, commandName: "deal-score" });
   await overviewHandler.createGameOverviewHandler({
+    recordDealPriceSnapshots: async () => 0,
     ...shared,
     findGameAndSuggestion: () => ({ game, suggestion: null }),
     executeFetchWithCircuitBreaker: async () => ({ game, latest: null, error: null }),

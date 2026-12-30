@@ -1,6 +1,5 @@
 import { createFailureLog } from "../../shared/failureLog.js";
 import type { LoggerFunction } from "../../shared/logging.js";
-import { waitFor } from "../../shared/wait.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { ActiveLocks } from "../../infra/mongo/locks.js";
 import type { LifecycleState } from "./lifecycleContracts.js";
@@ -55,17 +54,17 @@ interface CreateShutdownControllerDeps {
   mongoose: MongooseLike;
   httpServer: HttpServerLike;
   activeLocks: ActiveLocks;
-  ingress?: Pick<IngressActivityTracker, "activeCount" | "activeLabels" | "waitForIdle">;
+  ingress: Pick<IngressActivityTracker, "activeCount" | "activeLabels" | "waitForIdle">;
   releaseDbLock(jobName: string, token: string): Promise<unknown>;
   stopBudgetMs?: number;
   cronController?: Pick<CronController, "stop">;
   outboxWorker?: { stop(): void | Promise<void> };
-  housekeeping?: HousekeepingLike;
-  stopOperationJournalRecovery?: () => Promise<void>;
-  backgroundTasks?: readonly { name: string; stop(): void | Promise<void> }[];
-  stopIsolatedInspection?: () => void;
-  redis?: { close(): Promise<void> };
-  guildInvalidationChannel?: { stop(): Promise<void> };
+  housekeeping: HousekeepingLike;
+  stopOperationJournalRecovery: () => Promise<void>;
+  backgroundTasks: readonly { name: string; stop(): void | Promise<void> }[];
+  stopIsolatedInspection: () => void;
+  redis: { close(): Promise<void> };
+  guildInvalidationChannel: { stop(): Promise<void> };
   adminAlert: AdminAlert;
   errorMessage: ErrorFormatter;
   errorDetail: ErrorFormatter;
@@ -73,7 +72,7 @@ interface CreateShutdownControllerDeps {
 
 function createShutdownController({
   lifecycle, logger, env, client, mongoose, httpServer, activeLocks, ingress,
-  releaseDbLock, stopBudgetMs = STOP_BUDGET_MS, cronController, outboxWorker, housekeeping, stopOperationJournalRecovery, backgroundTasks = [], stopIsolatedInspection, redis, guildInvalidationChannel, adminAlert,
+  releaseDbLock, stopBudgetMs = STOP_BUDGET_MS, cronController, outboxWorker, housekeeping, stopOperationJournalRecovery, backgroundTasks, stopIsolatedInspection, redis, guildInvalidationChannel, adminAlert,
   errorMessage, errorDetail
 }: CreateShutdownControllerDeps): ShutdownController {
   async function stopWithDeadline(component: string, stop: () => unknown): Promise<StopOutcome> {
@@ -103,13 +102,6 @@ function createShutdownController({
   }
 
   async function drainIngress(): Promise<void> {
-    if (!ingress) {
-      if (env.SHUTDOWN_DRAIN_MS > 0) {
-        logger("INFO", "SHUTDOWN", `Drain ${env.SHUTDOWN_DRAIN_MS}ms pentru comenzi in zbor`);
-        await waitFor(env.SHUTDOWN_DRAIN_MS);
-      }
-      return;
-    }
     const pending = ingress.activeCount();
     if (pending === 0) return;
     logger("INFO", "SHUTDOWN", `Drain pentru ${pending} operatii gateway in zbor, cel mult ${env.SHUTDOWN_DRAIN_MS}ms`);
@@ -129,7 +121,7 @@ function createShutdownController({
     const outcomes = await stopAll([
       ["cron", cronController ? () => cronController.stop() : undefined],
       ["outbox", outboxWorker ? () => outboxWorker.stop() : undefined],
-      ["housekeeping", housekeeping ? () => housekeeping.stop() : undefined],
+      ["housekeeping", () => housekeeping.stop()],
       ["operation-journal-recovery", stopOperationJournalRecovery],
       ["isolated-inspection", stopIsolatedInspection],
       ...backgroundTasks.map(task => [task.name, () => task.stop()] as const)
@@ -152,8 +144,8 @@ function createShutdownController({
 
     await stopWithDeadline("discord-client", () => client.destroy());
     await stopAll([
-      ["guild-invalidation-channel", guildInvalidationChannel ? () => guildInvalidationChannel.stop() : undefined],
-      ["redis", redis ? () => redis.close() : undefined]
+      ["guild-invalidation-channel", () => guildInvalidationChannel.stop()],
+      ["redis", () => redis.close()]
     ]);
     await stopWithDeadline("mongo", () => mongoose.connection.close());
 

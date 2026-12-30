@@ -50,7 +50,7 @@ export function approvedPermissionChange(
 ): () => Promise<unknown> {
   const failures = createFailureLog(logger, "PERMISSION_DELEGATION");
   const [before, after] = [captureSnapshot(previous), captureSnapshot(next)];
-  return async () => rememberPermitted?.(guildId, {
+  return async () => rememberPermitted(guildId, {
     at: new Date(eventTime), kind, resourceId, before, after: changeLimitedTo(["permissions"], before, after)
   }).catch(failures.instead("rememberPermitted", undefined, guildId));
 }
@@ -67,14 +67,12 @@ export async function refusedDelegation(
   const failures = createFailureLog(deps.logger, "PERMISSION_DELEGATION");
   const trusted = trustedAuthorsOf(guild);
   if (isTrustedAuthor(trusted, actorId)) return null;
-  const { mode } = guard ? await readGuardState(guard, guild.id, failures) : { mode: "on" };
+  const { mode } = await readGuardState(guard, guild.id, failures);
   if (mode === "off") return null;
   if (mode === "unreadable") {
     throw new Error(`Starea moderation-guard nu a putut fi citita; permisiunile sensibile (${labels.join(", ")}) pentru ${targetId} au ramas neverificate.`);
   }
-  const decision = await decideChange(trusted, actorId, guard
-    ? author => guard.consumeApproval(guild.id, author, labels, targetId)
-    : null, failures.instead("consumeApproval", null, guild.id));
+  const decision = await decideChange(trusted, actorId, author => guard.consumeApproval(guild.id, author, labels, targetId), failures.instead("consumeApproval", null, guild.id));
   if (decision.kind === "approved") await onApproved?.();
   return decision.kind === "refused" ? { ...decision, duringRaid: mode === "raid" } : null;
 }
@@ -92,7 +90,7 @@ export async function correctDelegation<Item>(
   markProcessed(match);
   const steps = collectStepFailures();
   const failed = await revertEach(items, correction.label, correction.revert, failures.instead("revert", undefined, guild.id));
-  if (failed.length < items.length) deps.metrics?.reverted(items.length - failed.length);
+  if (failed.length < items.length) deps.metrics.reverted(items.length - failed.length);
   const sanction = await sanctionRefusedChange(refusal, {
     guildId: guild.id,
     scope: "PERMISSION_DELEGATION",

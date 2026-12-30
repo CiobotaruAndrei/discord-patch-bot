@@ -21,7 +21,7 @@ export type OutboxJobVerdict =
 
 export interface OutboxStateMachineDeps {
   alreadySent(dedupeKey: string): Promise<boolean>;
-  isStillSubscribed?: (job: OutboxJob) => Promise<boolean>;
+  isStillSubscribed: (job: OutboxJob) => Promise<boolean>;
   maxAgeMs: number;
   now(): Date;
   logger: LoggerFunction;
@@ -46,18 +46,16 @@ export function createOutboxStateMachine({ alreadySent, isStillSubscribed, maxAg
     if (maxAgeMs > 0 && job.createdAt && new Date(job.createdAt).getTime() <= now().getTime() - maxAgeMs) {
       return { step: "expire" };
     }
-    if (isStillSubscribed) {
-      let stillSubscribed: boolean;
-      try {
-        stillSubscribed = await isStillSubscribed(job);
-      } catch (err) {
-        logger("WARN", "OUTBOX",
-          `Verificarea abonarii pentru jobul ${String(job._id)} a esuat; aman livrarea ca sa nu trimit intr-un canal dezabonat`,
-          err instanceof Error ? err.message : String(err));
-        return { step: "retry", reason: "subscription-check-failed" };
-      }
-      if (!stillSubscribed) return { step: "drop-unsubscribed" };
+    let stillSubscribed: boolean;
+    try {
+      stillSubscribed = await isStillSubscribed(job);
+    } catch (err) {
+      logger("WARN", "OUTBOX",
+        `Verificarea abonarii pentru jobul ${String(job._id)} a esuat; aman livrarea ca sa nu trimit intr-un canal dezabonat`,
+        err instanceof Error ? err.message : String(err));
+      return { step: "retry", reason: "subscription-check-failed" };
     }
+    if (!stillSubscribed) return { step: "drop-unsubscribed" };
     if (!isDeliverableOutboxPayload(job.payload)) {
       logger("WARN", "OUTBOX",
         `Payload-ul jobului ${String(job._id)} nu e livrabil (fara content/embeds valide); il mut in dead-letter ca sa nu ocupe coada`);

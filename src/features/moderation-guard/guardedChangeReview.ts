@@ -59,18 +59,18 @@ export async function decideChange<Approval>(
 }
 
 export async function escalateRefusedInRaid(
-  reportRaidActor: ReportRaidActor | undefined,
+  reportRaidActor: ReportRaidActor,
   guildId: string,
   { actorId, approvalReadable }: RefusedChange,
   surface: string,
   failures: FailureLog
 ): Promise<void> {
-  if (actorId && approvalReadable) await reportRaidActor?.(guildId, actorId, surface).catch(failures.instead("reportRaidActor", undefined, guildId));
+  if (actorId && approvalReadable) await reportRaidActor(guildId, actorId, surface).catch(failures.instead("reportRaidActor", undefined, guildId));
 }
 
 export async function sanctionRefusedChange(
   { actorId, approvalReadable }: RefusedChange,
-  sanction: { guildId: string; scope: string; reason: string; logger?: LoggerFunction; server: SanctionServer | null; retryLater?: RememberUnfinishedSanction }
+  sanction: { guildId: string; scope: string; reason: string; logger: LoggerFunction; server: SanctionServer | null; retryLater: RememberUnfinishedSanction }
 ): Promise<SanctionOutcome> {
   if (!actorId) return ACTOR_UNKNOWN_OUTCOME;
   const { guildId, scope, reason, logger, server, retryLater } = sanction;
@@ -85,7 +85,7 @@ export async function sanctionRefusedChange(
       failures
     });
   if (outcome.ownerInterventionRequired) {
-    logger?.("ERROR", scope, "Sanctiunea autorului nu s-a aplicat complet", {
+    logger("ERROR", scope, "Sanctiunea autorului nu s-a aplicat complet", {
       guildId,
       actorId,
       blocked: outcome.blocked.length,
@@ -93,7 +93,7 @@ export async function sanctionRefusedChange(
       verified: outcome.verified
     });
   }
-  const retriedLater = outcome.interrupted === true && retryLater !== undefined
+  const retriedLater = outcome.interrupted === true
     && await retryLater(guildId, { actorId, reason }).then(() => true, failures.instead("retryLater", false, guildId));
   return { ...outcome, retriedLater };
 }

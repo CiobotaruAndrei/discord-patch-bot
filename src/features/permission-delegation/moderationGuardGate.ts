@@ -10,7 +10,7 @@ interface ModerationGuardGateDeps {
   PermissionRequestModel: PermissionRequestModelLike;
   failures: FailureLog;
   readGuildSettings: (guildId: string) => Promise<{ moderationGuardEnabled?: boolean } | null>;
-  isRaidConfirmed?: (guildId: string) => Promise<boolean>;
+  isRaidConfirmed: (guildId: string) => Promise<boolean>;
 }
 
 export function createModerationGuardGate(deps: ModerationGuardGateDeps): GuardedDelegationGate {
@@ -26,7 +26,7 @@ export function createModerationGuardGate(deps: ModerationGuardGateDeps): Guarde
         failures.note("readGuildSettings", error, guildId);
         return { guardEnabled: false, raidConfirmed: false, unavailable: true };
       }
-      const raidConfirmed = deps.isRaidConfirmed ? await deps.isRaidConfirmed(guildId).catch(failures.instead("isRaidConfirmed", false, guildId)) : false;
+      const raidConfirmed = await deps.isRaidConfirmed(guildId).catch(failures.instead("isRaidConfirmed", false, guildId));
       return { guardEnabled: settings?.moderationGuardEnabled === true, raidConfirmed };
     },
     async consumeApproval(guildId, requesterId, permissions, targetId) {

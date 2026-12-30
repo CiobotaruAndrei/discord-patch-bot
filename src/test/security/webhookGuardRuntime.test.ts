@@ -98,6 +98,10 @@ function harness(options: {
   let live = [...options.after];
 
   const deps: WebhookGuardDeps = {
+    rememberPermitted: async () => undefined,
+    rememberRecreated: async () => undefined,
+    logger: () => undefined,
+    retrySanctionLater: async () => undefined,
     WebhookSnapshotModel: model,
     gate: {
       readSituation: async () => ({
@@ -113,8 +117,8 @@ function harness(options: {
     },
     publish: async (_guildId, message) => { published.push(message); },
     recordAudit: async (_guildId, entry) => { audits.push({ action: entry.action, details: entry.details }); },
-    reportRaidActor: options.reportRaidActor,
-    reportRaidWebhook: options.reportRaidWebhook,
+    reportRaidActor: options.reportRaidActor ?? (async () => undefined),
+    reportRaidWebhook: options.reportRaidWebhook ?? (async () => undefined),
     now: () => NOW
   };
 

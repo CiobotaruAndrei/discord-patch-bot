@@ -128,7 +128,7 @@ test("spam-ul dintr-un thread blocheaza thread-ul, iar unul blocat dinainte rama
   for (const before of [false, true]) {
     const thread = { id: "t1", locked: before, archived: false, isThread: () => true, edit: async (fields: { locked: boolean }) => { thread.locked = fields.locked; } };
     const guild = { id: "g1", roles: { everyone: { id: "g1" } }, channels: { cache: new Map([["t1", thread]]) } };
-    const port = adaptRaidGuild(guild, "g1", async () => null);
+    const port = adaptRaidGuild(guild, "g1", async () => null, () => undefined);
     const locked = await port.lockChannel("t1");
     assert.equal(locked.locked, true);
     assert.equal(thread.locked, true);

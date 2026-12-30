@@ -1,3 +1,5 @@
+import { inertModel } from "../app/inertRuntimeModels.js";
+import { inertRuntimeModels } from "../app/inertRuntimeModels.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -44,7 +46,7 @@ test("guard-ul de comenzi sensibile citeste allowlist-ul din configuratia primit
     reply: async (payload: unknown) => { replies.push(payload); },
     followUp: async (payload: unknown) => { replies.push(payload); }
   };
-  const target = { env: { BOT_SENSITIVE_USER_IDS: ["op-1"] } };
+  const target = { GuildModel: inertModel, GuildAuditLogModel: inertRuntimeModels().GuildAuditLogModel, adminAlert: async () => undefined, env: { BOT_SENSITIVE_USER_IDS: ["op-1"] } };
   const guard = adminCommandRouterGuard.createAdminCommandGuard({ requireGuildAdmin: async () => true }, target);
   const delegated: string[] = [];
   const result = await guard.handleAdminProtectedCommand(interaction, [], async () => { delegated.push("next"); return "ok"; });

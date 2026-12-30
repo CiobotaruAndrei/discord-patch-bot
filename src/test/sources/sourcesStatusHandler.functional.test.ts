@@ -78,6 +78,7 @@ test("summarizeSourceHealth: cooldown activ domina, fails->degradat, schemaDrift
 test("/sources status incarca snapshot-urile si raspunde ephemeral", async () => {
   const edits: unknown[] = [];
   const handler = mod.createSourcesStatusHandler({
+    loadSourceHealth: async () => [],
     logger: () => undefined,
     enforceCooldown: async () => true,
     startCommandLog: () => () => undefined,

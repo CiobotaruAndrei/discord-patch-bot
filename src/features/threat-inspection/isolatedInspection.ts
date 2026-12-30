@@ -32,7 +32,7 @@ interface IsolatedInspectionDeps {
   binaryPath: string | null;
   processCount: number;
   createClient(binaryPath: string): IsolatedInspectorClient;
-  logger?: LoggerFunction;
+  logger: LoggerFunction;
 }
 
 export interface IsolatedInspectionRouter {
@@ -90,12 +90,12 @@ export function createIsolatedInspectionRouter(deps: IsolatedInspectionDeps): Is
       outcome = await client.inspect(content, filename, mime, mode, limits);
     } catch (error) {
       release(client);
-      deps.logger?.("WARN", "NATIVE-INSPECTOR", "Procesul izolat a aruncat; inspectia cade pe parserul TypeScript", error);
+      deps.logger("WARN", "NATIVE-INSPECTOR", "Procesul izolat a aruncat; inspectia cade pe parserul TypeScript", error);
       return null;
     }
     release(client);
     if (outcome.report) return outcome.report;
-    deps.logger?.(
+    deps.logger(
       "WARN",
       "NATIVE-INSPECTOR",
       "Procesul izolat nu a produs verdict; inspectia cade pe parserul TypeScript, nu pe addon-ul in-proces",
@@ -117,7 +117,7 @@ export function createIsolatedInspectionRouter(deps: IsolatedInspectionDeps): Is
 
 type IsolationEnv = Pick<RuntimeEnv, "NATIVE_INSPECTOR_BINARY" | "NATIVE_INSPECTOR_ISOLATION" | "NATIVE_INSPECTOR_PROCESSES" | "isProd">;
 
-export function createIsolatedInspectionFromEnvironment(options: { env: IsolationEnv; metrics?: InspectorMetricRecorder; logger?: LoggerFunction }): IsolatedInspectionRouter {
+export function createIsolatedInspectionFromEnvironment(options: { env: IsolationEnv; metrics: InspectorMetricRecorder; logger: LoggerFunction }): IsolatedInspectionRouter {
   const binaryPath = findInspectorBinary(
     inspectorBinaryCandidates(import.meta.url, options.env.NATIVE_INSPECTOR_BINARY)
   );
