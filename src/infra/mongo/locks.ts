@@ -29,13 +29,14 @@ interface JobLockModelLike {
 }
 
 interface LocksContext {
+  withMongoRetry<T>(fn: () => Promise<T>, options?: { label?: string }): Promise<T>;
   crypto: CryptoLike;
   JobLockModel: JobLockModelLike;
   logger: LoggerFunction;
 }
 
 export function createLocks(context: LocksContext) {
-  const { crypto, JobLockModel, logger } = context;
+  const { crypto, JobLockModel, logger, withMongoRetry } = context;
 
   const activeLocks: ActiveLocks = new Map();
 
@@ -44,11 +45,11 @@ export function createLocks(context: LocksContext) {
     const expires = new Date(now.getTime() + ttlMs);
     const lockToken = crypto.randomUUID();
     try {
-      const lock = await JobLockModel.findOneAndUpdate(
-        { _id: `lock_${jobName}`, $or: [{ lockedUntil: { $lt: now } }, { lockedUntil: null }] },
+      const lock = await withMongoRetry(() => JobLockModel.findOneAndUpdate(
+        { _id: `lock_${jobName}`, $or: [{ lockedUntil: { $lt: now } }, { lockedUntil: null }, { ownerToken: lockToken }] },
         { $set: { lockedUntil: expires, ownerToken: lockToken } },
         { returnDocument: "after", upsert: true, setDefaultsOnInsert: true }
-      );
+      ), { label: `acquireDbLock:${jobName}` });
       if (lock && lock.ownerToken === lockToken) {
         activeLocks.set(jobName, lockToken);
         return lockToken;

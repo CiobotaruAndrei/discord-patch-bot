@@ -62,3 +62,8 @@ export function optionalFieldsMatch(
 ): boolean {
   return names.every(name => source[name] === undefined || source[name] === null || read(source[name]) !== null);
 }
+
+export function fieldOf(value: unknown, key: string): unknown {
+  const found: unknown = value !== null && (typeof value === "object" || typeof value === "function") ? Reflect.get(value, key) : undefined;
+  return found;
+}

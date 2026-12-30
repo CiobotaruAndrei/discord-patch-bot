@@ -147,7 +147,7 @@ export async function claimTriggeredAlert(
     {
       _id: guildId,
       priceAlerts: {
-        $elemMatch: { gameKey: alert.gameKey, currency: alert.currency, threshold: alert.threshold, triggeredAt: null }
+        $elemMatch: { gameKey: alert.gameKey, currency: alert.currency, threshold: alert.threshold, triggeredAt: { $in: [null, triggeredAt] } }
       }
     },
     {

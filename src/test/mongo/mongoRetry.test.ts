@@ -68,3 +68,24 @@ test("caderea conexiunii pentru operatiile aflate la rand se reincearca la fel c
   const labelled = failing(1, Object.assign(new Error("primar schimbat"), { errorLabels: ["RetryableWriteError"] }));
   assert.equal(await setup(1).withMongoRetry(labelled.run), "gata");
 });
+
+test("o scriere care nu poate fi repetata se reia doar cand serverul a refuzat-o sigur", async () => {
+  const refused = failing(1, Object.assign(new Error("nu mai sunt primar"), { code: 10107 }));
+  assert.equal(await setup(1).repeatOperation(refused.run, { label: "contor", repeatable: false }), "gata");
+  const unanswered = failing(1, networkError());
+  await assert.rejects(setup(1).repeatOperation(unanswered.run, { label: "contor", repeatable: false }), /retea/);
+  assert.equal(unanswered.attempts(), 1, "contorul ar fi crescut de doua ori");
+});
+
+test("rezultatul unei scrieri repetate care nu poate fi dovedit intoarce eroarea initiala", async () => {
+  const lost = failing(1, networkError());
+  await assert.rejects(setup(1).repeatOperation(lost.run, { label: "marcaj", repeatable: true, confirm: () => undefined }), /retea/);
+  assert.equal(lost.attempts(), 2);
+});
+
+test("incercarile epuizate ale colectiei nu se inmultesc in withMongoRetry", async () => {
+  const { withMongoRetry, repeatOperation } = setup(1);
+  const down = failing(99, networkError());
+  await assert.rejects(withMongoRetry(() => repeatOperation(down.run, { label: "citire", repeatable: true })), /retea/);
+  assert.equal(down.attempts(), 2);
+});

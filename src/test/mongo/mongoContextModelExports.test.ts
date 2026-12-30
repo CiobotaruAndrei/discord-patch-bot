@@ -25,3 +25,13 @@ test("mongoContext expune NotificationOutboxSentModel (regresie: lipsea din expo
   assert.ok(mongoContext.collections.NotificationOutboxModel, "NotificationOutboxModel trebuie expus");
   assert.ok(mongoContext.collections.NotificationOutboxSentModel, "NotificationOutboxSentModel trebuie expus alaturi de NotificationOutboxModel");
 });
+
+test("fiecare colectie a botului trece prin reincercarile comune", () => {
+  const collections = Object.values(mongoContext.mongoose.connection.collections);
+  assert.ok(collections.length > 40);
+  for (const collection of collections) {
+    for (const operation of ["find", "insertOne", "updateOne", "deleteOne", "bulkWrite"]) {
+      assert.ok(Object.hasOwn(collection, operation), `${collection.name}.${operation} nu are reincercari`);
+    }
+  }
+});

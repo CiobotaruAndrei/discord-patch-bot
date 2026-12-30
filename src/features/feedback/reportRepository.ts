@@ -43,7 +43,6 @@ interface ReportModelLike {
 interface ReportRepositoryDeps {
   BugReportModel: ReportModelLike;
   UserComplaintModel: ReportModelLike;
-  withMongoRetry<T>(fn: () => Promise<T>, options?: { label?: string; retries?: number }): Promise<T>;
 }
 
 export type SaveReportResult<T> = { created: true; record: T } | { created: false; record: T };
@@ -95,7 +94,7 @@ function complaintFrom(value: LeanRecord, guildId: string): UserComplaintRecord 
 }
 
 export function createReportRepository(deps: ReportRepositoryDeps) {
-  const { BugReportModel, UserComplaintModel, withMongoRetry } = deps;
+  const { BugReportModel, UserComplaintModel } = deps;
 
   async function saveBug(input: { guildId: string; reportType: string; gameKey: string; description: string; authorId: string }): Promise<SaveReportResult<BugReportRecord>> {
     const guildId = normalizeText(input.guildId, 40);
@@ -104,11 +103,11 @@ export function createReportRepository(deps: ReportRepositoryDeps) {
     const description = normalizeText(input.description, 1000);
     const authorId = normalizeText(input.authorId, 40);
     const key = dedupeKey([reportType, gameKey, description]);
-    const existing = await withMongoRetry(() => BugReportModel.findOne({ guildId, dedupeKey: key }).lean(), { label: "report:bug:duplicate" });
+    const existing = await BugReportModel.findOne({ guildId, dedupeKey: key }).lean();
     if (existing) return { created: false, record: bugFrom(existing, guildId) };
     const createdAt = new Date();
     try {
-      const created = await withMongoRetry(() => BugReportModel.create({ guildId, reportType, gameKey, description, authorId, dedupeKey: key, createdAt }), { label: "report:bug:create", retries: 1 });
+      const created = await BugReportModel.create({ guildId, reportType, gameKey, description, authorId, dedupeKey: key, createdAt });
       const record = bugFrom({ _id: idOf(created), guildId, reportType, gameKey, description, authorId, createdAt }, guildId);
       return { created: true, record };
     } catch (error: unknown) {
@@ -125,11 +124,11 @@ export function createReportRepository(deps: ReportRepositoryDeps) {
     const targetId = normalizeText(input.targetId, 40);
     const reason = normalizeText(input.reason, 1000);
     const key = dedupeKey([reporterId, targetId, reason]);
-    const existing = await withMongoRetry(() => UserComplaintModel.findOne({ guildId, dedupeKey: key }).lean(), { label: "report:complaint:duplicate" });
+    const existing = await UserComplaintModel.findOne({ guildId, dedupeKey: key }).lean();
     if (existing) return { created: false, record: complaintFrom(existing, guildId) };
     const createdAt = new Date();
     try {
-      const created = await withMongoRetry(() => UserComplaintModel.create({ guildId, reporterId, targetId, reason, dedupeKey: key, createdAt }), { label: "report:complaint:create", retries: 1 });
+      const created = await UserComplaintModel.create({ guildId, reporterId, targetId, reason, dedupeKey: key, createdAt });
       const record = complaintFrom({ _id: idOf(created), guildId, reporterId, targetId, reason, createdAt }, guildId);
       return { created: true, record };
     } catch (error: unknown) {
@@ -142,25 +141,25 @@ export function createReportRepository(deps: ReportRepositoryDeps) {
 
   async function listBugs(guildId: string): Promise<BugReportRecord[]> {
     const normalizedGuildId = normalizeText(guildId, 40);
-    const docs = await withMongoRetry(() => BugReportModel.find({ guildId: normalizedGuildId }).sort({ createdAt: -1 }).limit(500).lean(), { label: "report:bug:list" });
+    const docs = await BugReportModel.find({ guildId: normalizedGuildId }).sort({ createdAt: -1 }).limit(500).lean();
     return docs.map(doc => bugFrom(doc, normalizedGuildId));
   }
 
   async function listComplaints(guildId: string): Promise<UserComplaintRecord[]> {
     const normalizedGuildId = normalizeText(guildId, 40);
-    const docs = await withMongoRetry(() => UserComplaintModel.find({ guildId: normalizedGuildId }).sort({ createdAt: -1 }).limit(500).lean(), { label: "report:complaint:list" });
+    const docs = await UserComplaintModel.find({ guildId: normalizedGuildId }).sort({ createdAt: -1 }).limit(500).lean();
     return docs.map(doc => complaintFrom(doc, normalizedGuildId));
   }
 
   async function removeBug(guildId: string, id: string): Promise<boolean> {
     if (!REPORT_ID.test(id)) return false;
-    const result = await withMongoRetry(() => BugReportModel.deleteOne({ _id: id, guildId: normalizeText(guildId, 40) }), { label: "report:bug:remove" });
+    const result = await BugReportModel.deleteOne({ _id: id, guildId: normalizeText(guildId, 40) });
     return Number(result.deletedCount || 0) > 0;
   }
 
   async function removeComplaint(guildId: string, id: string): Promise<boolean> {
     if (!REPORT_ID.test(id)) return false;
-    const result = await withMongoRetry(() => UserComplaintModel.deleteOne({ _id: id, guildId: normalizeText(guildId, 40) }), { label: "report:complaint:remove" });
+    const result = await UserComplaintModel.deleteOne({ _id: id, guildId: normalizeText(guildId, 40) });
     return Number(result.deletedCount || 0) > 0;
   }
 
@@ -169,8 +168,7 @@ export function createReportRepository(deps: ReportRepositoryDeps) {
 
 export const REPORT_REPOSITORY_KEYS = [
   "BugReportModel",
-  "UserComplaintModel",
-  "withMongoRetry"
+  "UserComplaintModel"
 ] as const;
 
 export type ReportRepositoryKeysProof = Proven<ExactKeys<Parameters<typeof createReportRepository>[0], typeof REPORT_REPOSITORY_KEYS>>;
