@@ -114,7 +114,6 @@ export function personalPriceAlertPeriodicCheck({ checkForPersonalPriceAlerts }:
   return {
     label: "checkForPersonalPriceAlerts",
     queues: "reads",
-    skippedWhenBehind: true,
     run: ({ shouldAbort }) => checkForPersonalPriceAlerts(shouldAbort)
   };
 }

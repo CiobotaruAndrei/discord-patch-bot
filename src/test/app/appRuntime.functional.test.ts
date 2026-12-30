@@ -58,8 +58,7 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
       scheduleNextCron: () => order.push("cron"),
       runCronCycle: async () => undefined,
       stop: () => undefined,
-      shouldAbortCron: () => false,
-      getHealthSnapshot: () => ({ successRatio: null, windowSize: 0, healthSkipScheduled: false })
+      getHealthSnapshot: () => ({ successRatio: null, windowSize: 0, healthSkipScheduled: false, checks: {} })
     }),
     createOutboxWorker: (opts) => { outboxWorkerOpts = opts; return { start: () => undefined, stop: () => undefined, drainTick: async () => undefined }; },
     createHttpServer: () => ({

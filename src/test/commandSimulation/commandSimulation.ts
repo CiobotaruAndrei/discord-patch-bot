@@ -11,7 +11,7 @@ import { jsonRecord, recordOf, recordsIn, textOf } from "../../shared/unknownVal
 import { createSimulatedStructure, type SimulatedStructure } from "./simulatedStructure.js";
 import { createSimulatedDiscordApi, type DiscordActivity, type RecordedMessage, type SimulatedFailure } from "./simulatedDiscordApi.js";
 import { trackCollectorWork } from "./collectorWork.js";
-import { buildCronCycleJobs, runCronJobs } from "../../app/scheduler/cronJobRunner.js";
+import { runCronJobs, startCronJobs } from "../../app/scheduler/cronJobRunner.js";
 import { visibleTexts } from "./discordPayloadLimits.js";
 import { createSimulatedMessages, type SimulatedMessages } from "./simulatedMessages.js";
 import { SIMULATED_IDS, createSimulatedGuild, type SimulatedGuild } from "./simulatedGuild.js";
@@ -267,8 +267,8 @@ export async function startCommandSimulation(sources: SourceCondition = "working
       const keepFailure = (label: string, error: unknown): void => {
         problems.push(`${label}: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
       };
-      const jobs = buildCronCycleJobs(registry.periodicChecks, { client, games, shouldAbort }, false);
-      for (const { label, reason } of await runCronJobs(jobs, () => undefined)) keepFailure(label, reason);
+      const jobs = startCronJobs(registry.periodicChecks, check => check.run({ client, games, shouldAbort }));
+      for (const { label, reason } of await runCronJobs(jobs)) keepFailure(label, reason);
       await Promise.resolve().then(() => registry.drainOutbox(client, shouldAbort)).catch((error: unknown) => keepFailure("drainOutbox", error));
       return { activity, problems: [...problems, ...activity.problems], logged: [...logged] };
     },

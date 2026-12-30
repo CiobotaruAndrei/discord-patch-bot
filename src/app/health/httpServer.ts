@@ -4,7 +4,7 @@ import type { IncomingMessage, Server } from "http";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { BotMetrics } from "./metricsTypes.js";
 import type { RateLimiter } from "./rateLimitTypes.js";
-import type { CronController, CronHealthSnapshot } from "../scheduler/schedulerTypes.js";
+import type { CronController, CronHealthReport } from "../scheduler/schedulerTypes.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { CommandCacheSizes } from "../../features/command-cache/commandCacheTypes.js";
 import { renderPrometheusMetrics } from "./metricsRegistry.js";
@@ -39,7 +39,7 @@ interface HealthBody {
   mongo: number;
   discord: "ready" | "not-ready";
   uptimeMs: number;
-  cronHealth?: CronHealthSnapshot;
+  cronHealth?: CronHealthReport;
 }
 
 type HttpServerEnv = Pick<RuntimeEnv, "METRICS_PUBLIC" | "METRICS_TOKEN" | "isProd">;

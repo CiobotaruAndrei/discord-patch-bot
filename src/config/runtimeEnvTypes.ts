@@ -107,7 +107,7 @@ export interface ReliabilityRuntimeEnv {
 export interface SchedulerRuntimeEnv {
   CRON_INTERVAL_MS: number | undefined;
   CRON_JITTER_MS: number;
-  CRON_CYCLE_BUDGET_MS: number | undefined;
+  CRON_CHECK_TIME_LIMIT_MS: number;
   NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS: number;
   NOTIFICATION_OUTBOX_LOCK_TTL_MS: number | undefined;
 }

@@ -28,6 +28,6 @@ test("fiecare functie de verificare periodica ajunge in ciclul cron, cu numele e
   const offered = Object.keys(services).filter(name => /^checkFor|^refresh.*Snapshots$/.test(name));
   assert.deepEqual([...labels].sort(), offered.sort(), "un modul nou ofera o verificare care nu este rulata de cron");
   assert.doesNotThrow(() => assertUniqueCheckLabels(services.periodicChecks));
-  assert.deepEqual(services.periodicChecks.filter(check => check.skippedWhenBehind).map(check => check.label), ["checkForDiscounts", "checkForPersonalPriceAlerts"]);
+  assert.deepEqual(services.periodicChecks.filter(check => check.minIntervalMs).map(check => check.label), ["checkForDlcs", "checkForFutureReleases", "refreshReviewTrendSnapshots"]);
   assert.deepEqual(services.periodicChecks.filter(check => check.queues === "reads").map(check => check.label), ["checkForDailyDigests", "checkForPersonalPriceAlerts"]);
 });

@@ -3,14 +3,14 @@ import type { BotConfig } from "../../config/configTypes.js";
 
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 
-export type CronScheduleEnv = Pick<RuntimeEnv, "CRON_INTERVAL_MS" | "CRON_JITTER_MS" | "CRON_CYCLE_BUDGET_MS">;
+export type CronScheduleEnv = Pick<RuntimeEnv, "CRON_INTERVAL_MS" | "CRON_JITTER_MS" | "CRON_CHECK_TIME_LIMIT_MS">;
 
 export interface CronScheduleConfig {
   cronIntervalMs: number;
   lockTtlMs: number;
   heartbeatIntervalMs: number;
   cronJitterMs: number;
-  cronCycleBudgetMs: number;
+  checkTimeLimitMs: number;
 }
 
 export function computeCronDelay(intervalMs: number, jitterMs: number, random: () => number = Math.random): number {
@@ -42,11 +42,6 @@ export function resolveCronScheduleConfig(config: BotConfig, env: CronScheduleEn
 
   const lockTtlMs = Math.max(cronIntervalMs + 60_000, 5 * 60 * 1000);
   const heartbeatIntervalMs = Math.max(15_000, Math.floor(lockTtlMs / 3));
-  const requestedBudgetMs = env.CRON_CYCLE_BUDGET_MS ?? cronIntervalMs;
-  const cronCycleBudgetMs = Math.min(requestedBudgetMs, lockTtlMs);
-  if (cronCycleBudgetMs !== requestedBudgetMs) {
-    logger("WARN", "CONFIG", `CRON_CYCLE_BUDGET_MS=${requestedBudgetMs} depaseste durata blocarii ciclului. Folosesc ${cronCycleBudgetMs}.`);
-  }
 
-  return { cronIntervalMs, lockTtlMs, heartbeatIntervalMs, cronJitterMs: env.CRON_JITTER_MS, cronCycleBudgetMs };
+  return { cronIntervalMs, lockTtlMs, heartbeatIntervalMs, cronJitterMs: env.CRON_JITTER_MS, checkTimeLimitMs: env.CRON_CHECK_TIME_LIMIT_MS };
 }

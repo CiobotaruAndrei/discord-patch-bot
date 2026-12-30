@@ -1,4 +1,7 @@
 {
+  "app/scheduler/cron.ts": {
+    "runCronCycle": "Porneste imediat o rulare a tuturor programelor; in productie le porneste doar ceasul fiecaruia."
+  },
   "features/threat-inspection/nativeInspectorProcess.ts": {
     "__testing": "Cititorul de cadre e testat direct cu cadre taiate si exagerate, pe care procesul real nu le produce la cerere.",
     "restartCount": "Repornirea inspectorului se vede doar din afara procesului copil; testul o numara."

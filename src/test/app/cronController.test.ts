@@ -11,7 +11,7 @@ function cronCommands(updates: () => Promise<unknown>, discounts: () => Promise<
     setGlobalCacheTtl() {},
     periodicChecks: [
       { label: "checkForUpdates", queues: "fills", run: updates },
-      { label: "checkForDiscounts", queues: "fills", skippedWhenBehind: true, run: discounts }
+      { label: "checkForDiscounts", queues: "fills", run: discounts }
     ] satisfies PeriodicCheck[]
   };
 }
@@ -25,50 +25,6 @@ test("computeCronDelay: jitterul ramane in [interval-jitter, interval+jitter] cu
   assert.equal(computeCronDelay(600_000, 20_000, () => 1), 620_000, "random 1 -> +jitter");
   assert.equal(computeCronDelay(600_000, 20_000, () => 0.5), 600_000, "mijloc -> fara offset");
   assert.equal(computeCronDelay(500, 5_000, () => 0), 1000, "delay-ul nu coboara sub 1000ms");
-});
-
-test("cron cycle budget: un ciclu peste buget face urmatorul ciclu sa sara peste reduceri", async () => {
-  mock.method(globalThis, "setTimeout", (_handler: () => unknown) =>
-    (fakeTimer()));
-  mock.method(globalThis, "clearTimeout", () => undefined);
-
-  try {
-    let clock = 0;
-    let updatesCalls = 0;
-    let discountsCalls = 0;
-    const metrics = createMetrics();;
-
-    const controller = createCronController({
-      mongoose: { connection: { readyState: 1 } },
-      performance: { now: () => clock },
-      crypto: { randomBytes: () => ({ toString: () => "abc123" }) },
-      logger() {},
-      env: { GLOBAL_HEALTH_WINDOW: 5, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 0, CRON_CYCLE_BUDGET_MS: 50 },
-      acquireDbLock: async () => "tok-budget",
-      renewDbLock: async () => true,
-      releaseDbLock: async () => undefined,
-      commands: cronCommands(async () => { updatesCalls++; clock += 200; }, async () => { discountsCalls++; }),
-      adminAlert: async () => undefined,
-      client: { isReady: () => true, channels: { fetch: async () => null } },
-      games: [],
-      config: { games: [], checkIntervalMinutes: 30 },
-      metrics: createMetricRecorders(metrics).cron,
-      lifecycle: { isShuttingDown: false },
-      errorMessage: (err: unknown) => String(err),
-      errorDetail: (err: unknown) => String(err),
-      requestContext: { run: async (_store, callback) => callback() }
-    });
-
-    await controller.runCronCycle();
-    assert.equal(updatesCalls, 1);
-    assert.equal(discountsCalls, 1, "primul ciclu trimite si reduceri");
-
-    await controller.runCronCycle();
-    assert.equal(updatesCalls, 2, "update-urile ruleaza si in ciclul de recuperare");
-    assert.equal(discountsCalls, 1, "al doilea ciclu sare peste reduceri (ciclul anterior a depasit bugetul)");
-  } finally {
-    mock.restoreAll();
-  }
 });
 
 test("cron stop clears the scheduled timer handle", () => {
@@ -90,7 +46,7 @@ test("cron stop clears the scheduled timer handle", () => {
       performance: { now: () => 0 },
       crypto: { randomBytes: () => ({ toString: () => "abc123" }) },
       logger() {},
-      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 20000, CRON_CYCLE_BUDGET_MS: undefined },
+      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 20000, CRON_CHECK_TIME_LIMIT_MS: 0 },
       acquireDbLock: async () => null,
       renewDbLock: async () => true,
       releaseDbLock: async () => undefined,
@@ -138,7 +94,7 @@ test("cron cycle waits for both jobs when one rejects (Promise.allSettled)", asy
       logger(level: string, _logContext: string, message: string, meta?: unknown) {
         if (level === "ERROR") loggedErrors.push({ message, meta });
       },
-      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 20000, CRON_CYCLE_BUDGET_MS: undefined },
+      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 20000, CRON_CHECK_TIME_LIMIT_MS: 0 },
       acquireDbLock: async () => "token-abc",
       renewDbLock: async () => true,
       releaseDbLock: async () => { lockReleasedAt = Date.now(); return undefined; },
@@ -195,7 +151,7 @@ test("cron heartbeat tolerates one transient renew throw but aborts on the secon
       performance: { now: () => Date.now() },
       crypto: { randomBytes: () => ({ toString: () => "ff00aa" }) },
       logger() {},
-      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 20000, CRON_CYCLE_BUDGET_MS: undefined },
+      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 20000, CRON_CHECK_TIME_LIMIT_MS: 0 },
       acquireDbLock: async () => "tok-heartbeat",
       renewDbLock: async () => {
         renewCallCount++;
@@ -252,7 +208,7 @@ test("cron heartbeat aborts immediately when renew returns false (lock genuinely
       performance: { now: () => Date.now() },
       crypto: { randomBytes: () => ({ toString: () => "ff00bb" }) },
       logger() {},
-      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 20000, CRON_CYCLE_BUDGET_MS: undefined },
+      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 20000, CRON_CHECK_TIME_LIMIT_MS: 0 },
       acquireDbLock: async () => "tok-lost",
       renewDbLock: async () => {
         renewCallCount++;
@@ -304,7 +260,7 @@ test("heartbeat tick care se reia in fereastra de release NU mai renew-uie lock-
       performance: { now: () => Date.now() },
       crypto: { randomBytes: () => ({ toString: () => "ff00aa" }) },
       logger() {},
-      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 20000, CRON_CYCLE_BUDGET_MS: undefined },
+      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 20000, CRON_CHECK_TIME_LIMIT_MS: 0 },
       acquireDbLock: async () => "tok-release-race",
       renewDbLock: async () => { renewTotal++; return true; },
       releaseDbLock: async () => {
@@ -344,11 +300,14 @@ test("cron stop() anuleaza si asteapta ciclul in curs, inclusiv eliberarea lock-
     performance: { now: () => 0 },
     crypto: { randomBytes: () => ({ toString: () => "abc123" }) },
     logger() {},
-    env: { GLOBAL_HEALTH_WINDOW: 5, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 0, CRON_CYCLE_BUDGET_MS: undefined },
+    env: { GLOBAL_HEALTH_WINDOW: 5, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 0, CRON_CHECK_TIME_LIMIT_MS: 0 },
     acquireDbLock: async () => "tok-stop",
     renewDbLock: async () => true,
     releaseDbLock: async () => { released++; },
-    commands: cronCommands(() => new Promise<void>(resolve => { finishUpdates = resolve; })),
+    commands: {
+      setGlobalCacheTtl() {},
+      periodicChecks: [{ label: "checkForUpdates", queues: "fills", run: cycle => new Promise<void>(resolve => { finishUpdates = () => { abortSeen = cycle.shouldAbort(); resolve(); }; }) }]
+    },
     adminAlert: async () => undefined,
     client: { isReady: () => true, channels: { fetch: async () => null } },
     games: [],
@@ -365,7 +324,7 @@ test("cron stop() anuleaza si asteapta ciclul in curs, inclusiv eliberarea lock-
   lifecycle.isShuttingDown = true;
 
   let stopped = false;
-  const stopping = Promise.resolve(controller.stop()).then(() => { stopped = true; abortSeen = controller.shouldAbortCron(); });
+  const stopping = Promise.resolve(controller.stop()).then(() => { stopped = true; });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(stopped, false, "stop() nu raporteaza oprirea cat timp ciclul ruleaza");
 
@@ -374,4 +333,127 @@ test("cron stop() anuleaza si asteapta ciclul in curs, inclusiv eliberarea lock-
   await cycle;
   assert.equal(released, 1, "ciclul si-a eliberat lock-ul inainte ca stop() sa se rezolve");
   assert.equal(abortSeen, true);
+});
+
+function controllerWith(checks: PeriodicCheck[], options: { lockFails?: boolean; timeLimitMs?: number; intervalMs?: number; shared?: Map<string, string> } = {}) {
+  const locks = options.shared ?? new Map<string, string>();
+  const alerts: Array<{ kind: string; subject?: string }> = [];
+  const signals = new Map<string, AbortSignal | undefined>();
+  const metrics = createMetrics();
+  const controller = createCronController({
+    mongoose: { connection: { readyState: 1 } },
+    performance: { now: () => Date.now() },
+    crypto: { randomBytes: () => ({ toString: () => "abc123" }) },
+    logger() {},
+    env: { GLOBAL_HEALTH_WINDOW: 2, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: options.intervalMs, CRON_JITTER_MS: 0, CRON_CHECK_TIME_LIMIT_MS: options.timeLimitMs ?? 0 },
+    acquireDbLock: async name => { if (options.lockFails) throw new Error("baza de date a cazut"); if (locks.has(name)) return null; locks.set(name, name); return name; },
+    renewDbLock: async () => true,
+    releaseDbLock: async name => { locks.delete(name); },
+    commands: { setGlobalCacheTtl() {}, periodicChecks: checks },
+    adminAlert: async (kind, _title, _body, _guildId, subject) => { alerts.push({ kind, subject }); },
+    client: { isReady: () => true, channels: { fetch: async () => null } },
+    games: [],
+    config: { games: [], checkIntervalMinutes: 30 },
+    metrics: createMetricRecorders(metrics).cron,
+    lifecycle: { isShuttingDown: false },
+    errorMessage: String,
+    errorDetail: String,
+    requestContext: { run: async (store, callback) => { signals.set(store.requestId.split("-")[1], store.abortSignal); return callback(); } }
+  });
+  return { controller, locks, alerts, metrics, signals };
+}
+
+const settle = async (): Promise<void> => { for (let step = 0; step < 30; step++) await Promise.resolve(); };
+
+test("o verificare blocata nu le tine pe celelalte pe loc: fiecare are programul si blocarea ei", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const runs: string[] = [];
+  let release = (): void => undefined;
+  const { controller, locks } = controllerWith([
+    { label: "youtube", run: () => { runs.push("youtube"); return new Promise<void>(resolve => { release = resolve; }); } },
+    { label: "dlc", minIntervalMs: 60 * 60_000, run: async () => { runs.push("dlc"); } },
+    { label: "jucatori", run: async () => { runs.push("jucatori"); } }
+  ]);
+  controller.scheduleNextCron();
+  for (let step = 0; step < 4; step++) {
+    t.mock.timers.tick(30 * 60_000);
+    await settle();
+  }
+  assert.deepEqual(runs.filter(name => name === "youtube").length, 1, "nu porneste a doua oara peste rularea neterminata");
+  assert.equal(runs.filter(name => name === "jucatori").length, 4);
+  assert.equal(runs.filter(name => name === "dlc").length, 2, "intervalul propriu este mai mare decat cel comun");
+  assert.deepEqual([...locks.keys()], ["cron_youtube"]);
+  release();
+  await controller.stop();
+  assert.equal(locks.size, 0);
+});
+
+test("limita de timp opreste doar verificarea care o depaseste si anunta care este", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let stopped = false;
+  let othersStopped = true;
+  const waitUntil = (done: () => boolean) => async (): Promise<void> => { while (!done()) await new Promise(resolve => setImmediate(resolve)); };
+  const { controller, alerts, metrics, signals } = controllerWith([
+    { label: "updates", queues: "fills", run: async cycle => { await waitUntil(cycle.shouldAbort)(); stopped = true; } },
+    { label: "digest", queues: "reads", run: async cycle => { othersStopped = cycle.shouldAbort(); } }
+  ], { timeLimitMs: 1000 });
+  const running = controller.runCronCycle();
+  await settle();
+  t.mock.timers.tick(1000);
+  await running;
+  assert.equal(stopped, true);
+  assert.equal(signals.get("updates")?.aborted, true, "cererile HTTP ale verificarii sunt anulate si ele");
+  assert.equal(signals.get("digest")?.aborted, false);
+  assert.equal(othersStopped, false, "rezumatul are limita lui, pornita cand incepe el");
+  assert.deepEqual(alerts, [{ kind: "cron:timeout", subject: "updates" }]);
+  assert.equal(metrics.cronAborted, 1);
+  await controller.stop();
+});
+
+test("esecurile unei verificari ii amana doar ei rularea", async () => {
+  let failing = 0;
+  let healthy = 0;
+  const { controller, alerts } = controllerWith([
+    { label: "youtube", run: async () => { failing++; throw new Error("sursa cazuta"); } },
+    { label: "dlc", run: async () => { healthy++; } }
+  ]);
+  for (let run = 0; run < 3; run++) await controller.runCronCycle();
+  assert.equal(failing, 2, "a treia rulare este sarita pentru backoff");
+  assert.equal(healthy, 3);
+  assert.deepEqual(alerts, [{ kind: "cron:fatal", subject: "youtube" }, { kind: "cron:fatal", subject: "youtube" }]);
+  const health = controller.getHealthSnapshot();
+  assert.equal(health.checks.youtube.successRatio, 0);
+  assert.equal(health.checks.dlc.successRatio, 100);
+  assert.equal(health.successRatio, 50);
+  await controller.stop();
+});
+
+test("doua instante nu ruleaza aceeasi verificare in acelasi timp, dar isi pot imparti verificarile", async () => {
+  const shared = new Map([["cron_dlc", "alta instanta"]]);
+  const runs: string[] = [];
+  const { controller, metrics } = controllerWith([
+    { label: "dlc", run: async () => { runs.push("dlc"); } },
+    { label: "youtube", run: async () => { runs.push("youtube"); } }
+  ], { shared });
+  await controller.runCronCycle();
+  assert.deepEqual(runs, ["youtube"]);
+  assert.equal(metrics.cronSkippedDueToLock, 1);
+  await controller.stop();
+});
+
+test("o baza de date care nu raspunde la blocare amana verificarea, fara sa opreasca programul", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let runs = 0;
+  const options = { lockFails: true };
+  const { controller, alerts, metrics } = controllerWith([{ label: "dlc", run: async () => { runs++; } }], options);
+  await controller.runCronCycle();
+  assert.equal(runs, 0);
+  assert.equal(metrics.cronErrors, 1);
+  assert.deepEqual(alerts, [{ kind: "cron:lock", subject: undefined }]);
+  assert.equal(controller.getHealthSnapshot().checks.dlc.successRatio, 0);
+  options.lockFails = false;
+  t.mock.timers.tick(30 * 60_000);
+  await settle();
+  assert.equal(runs, 1);
+  await controller.stop();
 });

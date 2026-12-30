@@ -55,10 +55,10 @@ test("buildCacheTuningEnv: cache/mongo/http-rate-limit cu ONE_HOUR_MS injectat",
 test("buildSchedulerTuningEnv: ce depinde de alte valori ramane nesetat pana e cerut", () => {
   const unset = buildSchedulerTuningEnv((_name, defaultValue) => defaultValue);
   assert.equal(unset.CRON_INTERVAL_MS, undefined);
-  assert.equal(unset.CRON_CYCLE_BUDGET_MS, undefined);
+  assert.equal(unset.CRON_CHECK_TIME_LIMIT_MS, 60 * 60 * 1000);
   assert.equal(unset.NOTIFICATION_OUTBOX_LOCK_TTL_MS, undefined);
   assert.equal(unset.NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS, 15_000);
-  assert.equal(buildSchedulerTuningEnv(() => 0).CRON_CYCLE_BUDGET_MS, 0, "0 inseamna oprit, nu nesetat");
+  assert.equal(buildSchedulerTuningEnv(() => 0).CRON_CHECK_TIME_LIMIT_MS, 0, "0 inseamna oprit, nu nesetat");
 });
 
 test("cele patru subsisteme au chei disjuncte (nicio suprapunere la compunerea in RuntimeEnv)", () => {

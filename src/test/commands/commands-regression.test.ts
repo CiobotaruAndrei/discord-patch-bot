@@ -313,20 +313,9 @@ test("driver RSS parsing respinge titlurile fara versiune (RSS e sursa primara p
   ]);
 });
 
-test("cron lock acquisition errors are contained", () => {
-  expectAll(runtimeSource, [
-    /lockAttemptStart/,
-    /Nu am putut obtine lock-ul cron/,
-    /cron:lock/,
-    /recordHealth\(false/,
-    /scheduleNextCron\(\)/
-  ]);
-});
-
 test("cron abort signal reaches HTTP requests", () => {
   expectAll(runtimeSource, [
     /abortSignal/,
-    /currentCronAbortController/,
     defines("getAbortSignal"),
     /reqConfig\.signal/,
     /ERR_CANCELED|CanceledError|AbortError/

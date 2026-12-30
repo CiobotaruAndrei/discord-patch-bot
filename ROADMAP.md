@@ -67,7 +67,7 @@ sunt declansatorul, nu o decizie speculativa. Nimic de schimbat.
 
 **Starea curenta.** Clientul e o singura conexiune: `new Client({ intents: [GatewayIntentBits.Guilds] })`
 (`appRuntime.ts`), fara configurare de sharding (1 shard). **Fundatia pentru rulare distribuita exista
-deja:** munca periodica e coordonata prin lock-uri DB — `cron_main` (ciclul de notificari) si
+deja:** munca periodica e coordonata prin lock-uri DB — `cron_*` (cate unul pentru fiecare program de verificari) si
 `outbox_drain` (drenarea outbox) — deci **un singur runner** executa munca la un moment dat, corect
 intre instante (test multi-instance pe Mongo real). Ce **nu** e pus la punct e partea de gateway:
 rularea naiva a mai multor copii cu **acelasi token fara shard ID-uri** ar fi respinsa de Discord
@@ -99,7 +99,7 @@ optimizare, e o regresie de UX/conformitate.
 
 **Constrangeri de pastrat la implementare.**
 
-- lock-urile DB (`cron_main`, `outbox_drain`) raman singura coordonare a muncii periodice — corecte la
+- lock-urile DB (`cron_*`, `outbox_drain`) raman singura coordonare a muncii periodice — corecte la
   N shards/procese;
 - exact-once la notificari ramane garantat de outbox + `notificationOutboxSent` (deja multi-instance-safe);
 - un shard care cade nu trebuie sa opreasca restul (proces izolat + restart per shard).
@@ -255,7 +255,7 @@ foloseste deja acelasi parser ca `RuntimeEnv`, deci parsarea era consistenta; pr
 `NOTIFICATION_OUTBOX_RECOVERY_VERIFY` / `NOTIFICATION_OUTBOX_RECOVERY_STRICT` din `target.env` (tipat
 `RuntimeEnv` pe `OutboxAdminContext`). `env` era deja prezent in contextul command-runtime prin
 `MongoContextExports` (parte din `CommandRuntimeContext`), deci a fost suficient sa-l tipam pe contractul
-handler-ului — fara a astepta migrarea completa la factory-uri. (2) Knob-urile cron (`CRON_CYCLE_BUDGET_MS`, `CRON_JITTER_MS`)
+handler-ului — fara a astepta migrarea completa la factory-uri. (2) Knob-urile cron (`CRON_CHECK_TIME_LIMIT_MS`, `CRON_JITTER_MS`)
 si worker (`NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS`, `NOTIFICATION_OUTBOX_LOCK_TTL_MS`) sunt deja citite prin
 **`parseEnvNumber` injectat** (acelasi reader centralizat care construieste si `RuntimeEnv`, cu clamp),
 la constructia controller-ului/worker-ului — nu sunt `process.env` raw imprastiate; pre-stocarea lor in
@@ -660,12 +660,12 @@ implementeaza speculativ. Itemele 1-2 ale reviewului nu au fost furnizate.
   outbox-ul de notificari: coada persistata cu claim atomic per job (`findOneAndUpdate` +
   `lockedUntil`), retry cu backoff plafonat + jitter, dead-letter cu audit si replay, drain
   worker coordonat prin lock DB, exact-once intre instante (test pe Mongo real). „Retry la
-  notificari esuate" = outbox; „verificari periodice" = ciclul cron cu lock `cron_main`;
+  notificari esuate" = outbox; „verificari periodice" = programele cron cu lock-uri `cron_*`;
   „player-count snapshots" = `PlayerCountSnapshotModel`, deja persistat. BullMQ + Redis:
   RESPINS — ar adauga o piesa de infrastructura pentru capabilitati deja acoperite; pragurile
   masurabile din sectiunea „Outbox: claim in batch" raman singurul declansator de schimbare.
 - **#4 Worker separat — fundatia EXISTA, split-ul de proces AMANAT.** Munca periodica e deja
-  coordonata prin lock-uri DB (`cron_main`, `outbox_drain`), corecta la N instante — poti rula
+  coordonata prin lock-uri DB (`cron_*`, `outbox_drain`), corecta la N instante — poti rula
   AZI un al doilea proces care preia munca, fara modificari de cod (vezi sectiunea de sharding).
   Fetch-urile externe sunt I/O asincron cu buget de ciclu si shedding, deci nu blocheaza
   event-loop-ul de comenzi. Declansator pentru split-ul efectiv: latenta comenzilor masurabil

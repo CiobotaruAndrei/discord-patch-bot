@@ -88,10 +88,6 @@
   "Verifica portul de health (env PORT, implicit 3000) si daca alt proces il foloseste deja; health/metrics raman indisponibile pana la remediere.": "Check the health port (env PORT, default 3000) and whether another process already uses it; health/metrics stay unavailable until this is fixed.",
   "Inregistrarea slash command-urilor a esuat — comenzile pot lipsi in Discord.": "Registering the slash commands failed — commands may be missing in Discord.",
   "Verifica DISCORD_TOKEN / DISCORD_CLIENT_ID si permisiunile aplicatiei (scope applications.commands), apoi reporneste.": "Check DISCORD_TOKEN / DISCORD_CLIENT_ID and the application's permissions (applications.commands scope), then restart.",
-  "Baza de date nu a raspuns cand botul a cerut dreptul de a rula ciclul de verificare, asa ca ciclul a fost sarit. Cand alta instanta ruleaza deja ciclul, nu se trimite nicio alerta.": "The database did not answer when the bot asked for the right to run the check cycle, so the cycle was skipped. When another instance is already running the cycle, no alert is sent.",
-  "Verifica conexiunea catre MongoDB si log-urile [CRON]. Ciclul urmator se reia singur; daca alerta se repeta, notificarile nu se mai trimit pana revine baza de date.": "Check the connection to MongoDB and the [CRON] logs. The next cycle resumes on its own; if the alert repeats, notifications are not sent until the database is back.",
-  "Un ciclu cron a esuat complet (nu doar o sursa).": "A cron cycle failed completely (not just one source).",
-  "Verifica reteaua si log-urile [CRON]; daca persista pe mai multe cicluri, sursele sau Mongo pot fi indisponibile.": "Check the network and the [CRON] logs; if it persists over several cycles, the sources or Mongo may be unavailable.",
   "Recovery-verify nu a putut citi istoricul canalului (lipseste probabil Read Message History).": "Recovery-verify could not read the channel history (Read Message History is probably missing).",
   "Acorda botului permisiunea Read Message History pe canalele de notificari sau dezactiveaza recovery-verify. Vezi OPERATIONS.md - 'bot_outbox_recovery_verify_failures'.": "Grant the bot the Read Message History permission on the notification channels or turn off recovery-verify. See OPERATIONS.md - 'bot_outbox_recovery_verify_failures'.",
   "Un mesaj a fost trimis dar nu a putut fi marcat in istoricul de dedup (risc de re-trimitere).": "A message was sent but could not be marked in the dedup history (it may be sent again).",
@@ -146,5 +142,12 @@
   "Ce s-a stricat": "What broke",
   "Nimic.": "Nothing.",
   "Zilele sunt numarate dupa ora UTC": "Days are counted in UTC",
-  "Verifica log-urile [OUTBOX]; reporneste. Vezi OPERATIONS.md - sectiunile de outbox.": "Check the [OUTBOX] logs; restart. See OPERATIONS.md - the outbox sections."
+  "Verifica log-urile [OUTBOX]; reporneste. Vezi OPERATIONS.md - sectiunile de outbox.": "Check the [OUTBOX] logs; restart. See OPERATIONS.md - the outbox sections.",
+  "O verificare periodica a depasit limita de timp": "A periodic check exceeded its time limit",
+  "Baza de date nu a raspuns cand botul a cerut dreptul de a rula o verificare periodica, asa ca verificarea a fost sarita. Cand alta instanta o ruleaza deja, nu se trimite nicio alerta.": "The database did not answer when the bot asked for the right to run a periodic check, so the check was skipped. No alert is sent when another instance is already running it.",
+  "Verifica conexiunea catre MongoDB si log-urile [CRON]. Verificarea urmatoare porneste singura; daca alerta se repeta, notificarile nu se mai trimit pana revine baza de date.": "Check the MongoDB connection and the [CRON] logs. The next check starts on its own; if the alert repeats, no notifications are sent until the database is back.",
+  "O verificare periodica a esuat complet (nu doar o sursa). Celelalte verificari isi continua programul.": "A periodic check failed completely (not just one source). The other checks keep their schedule.",
+  "Verifica reteaua si log-urile [CRON]; daca persista, sursele sau Mongo pot fi indisponibile.": "Check the network and the [CRON] logs; if it persists, the sources or Mongo may be unavailable.",
+  "O verificare periodica a rulat mai mult decat CRON_CHECK_TIME_LIMIT_MS si a fost oprita. Celelalte verificari isi continua programul; ce nu a apucat se reia la rularea urmatoare.": "A periodic check ran longer than CRON_CHECK_TIME_LIMIT_MS and was stopped. The other checks keep their schedule; what it did not reach is picked up on the next run.",
+  "Verifica pe /metrics durata ei (bot_cron_job_duration_ms) si sursele lente din log-uri. Daca botul are multe servere, mareste CRON_CHECK_TIME_LIMIT_MS.": "Check its duration on /metrics (bot_cron_job_duration_ms) and the slow sources in the logs. If the bot has many servers, raise CRON_CHECK_TIME_LIMIT_MS."
 }
