@@ -160,14 +160,14 @@ erori, concentrate si categorisite:
 
   Module de tratat manual (installer + obiect-export), din dry-run:
   `domain/deals/filters.ts`, `features/command-security/adminPermissionGuard.ts`,
-  `infra/mongo/adminAlerts.ts`, `infra/mongo/fetchSnapshots.ts`,
+  `features/admin-alerts/adminAlerts.ts`, `infra/mongo/fetchSnapshots.ts`,
   `infra/mongo/guildSettings.ts`, `infra/mongo/locks.ts`,
   `infra/mongo/migrations.ts`, `infra/mongo/sourceHealth.ts`,
   `infra/mongo/systemState.ts`, `shared/domain.ts`, `shared/env.ts`,
   `shared/logging.ts`, `shared/utilities.ts`, plus modulele-obiect
   `infra/mongo/mongoContext.ts`, `features/command-cache/commandCache.ts`,
   `features/notifications/index.ts`, `features/notifications/historyRepository.ts`,
-  `infra/mongo/adminAlertContent.ts`, `infra/redis/redis*.ts`,
+  `features/admin-alerts/adminAlertContent.ts`, `infra/redis/redis*.ts`,
   `app/lifecycle/guildOnboarding.ts`.
 
 - **Interop discord.js / namespace** (`TS2497`, `TS2322`): ex. `GatewayIntentBits`
