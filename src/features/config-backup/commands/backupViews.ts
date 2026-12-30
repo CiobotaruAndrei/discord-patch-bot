@@ -1,11 +1,10 @@
 "use strict";
 
-import { isDeepStrictEqual } from "node:util";
 
 import type { ConfigBackupRecord } from "../../admin-records/adminRecordsTypes.js";
 import type { GuildConfigurationSettings, GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import { clampJoinedList } from "../../command-presentation/discordListLimit.js";
-import { chosenSetting } from "../chosenSettings.js";
+import { sameChosenSetting } from "../chosenSettings.js";
 import { buildConfigSnapshot, CONFIG_BACKUP_KEYS } from "../configBackupRepository.js";
 import type { BackupResourceRestorePlan } from "../backupResourceRestorePlan.js";
 import { formatUserReference } from "../../../shared/discordText.js";
@@ -64,7 +63,7 @@ export function renderBackupPreview(
   const changed: string[] = [];
   for (const key of CONFIG_BACKUP_KEYS) {
     if (!Object.prototype.hasOwnProperty.call(snapshot, key)) continue;
-    if (!isDeepStrictEqual(chosenSetting(key, currentSnapshot[key]), chosenSetting(key, snapshot[key]))) changed.push(key);
+    if (!sameChosenSetting(key, currentSnapshot[key], snapshot[key])) changed.push(key);
   }
   const cleared: string[] = [];
   for (const key of CONFIG_BACKUP_KEYS) {

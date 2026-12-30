@@ -1,5 +1,7 @@
 # Changelog
 
+- **`/future-release add` citeste corect datele scrise scurt.** `05.12.26` era citit ca 12 mai, iar 30 februarie ca 2 martie, deci alertele cu 30, 7 si 1 zi puteau pleca la data gresita. O zi care nu exista este acum tratata ca data necunoscuta.
+- **`/set anti-raid-thresholds` nu mai spune ca a salvat valori cand le-a refuzat pe toate.** Arata motivul pentru fiecare prag.
 - **Canalele YouTube urmarite se gasesc si dupa nume, link sau `@nume`.** `/youtube unsubscribe` si rutele acceptau doar ID-ul, asa ca pentru linkul cu care fusese adaugat canalul raspundeau ca nu e urmarit.
 - **`/admin-command-access list` nu mai descrie accesul unor comenzi care nu exista sau nu sunt de admin.** Spune acum ca numele dat nu este o comanda admin.
 - **Watchlist-ul si alertele de pret gasesc jocul si dupa nume.** `/remove watchlist joc:Dead by Daylight` si `/remove price-alert joc:Dead by Daylight` raspundeau ca jocul nu e in lista chiar cand era, iar `/add` refuza numele. Merg acum cheia, numele si aliasurile, ca la celelalte comenzi.

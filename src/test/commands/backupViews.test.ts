@@ -52,6 +52,9 @@ test("renderBackupPreview: datele tinute de bot nu apar ca setari schimbate, dar
     futureReleaseGames: [{ ...game, baselineDone: true, lastCheckedAt: checked }]
   };
   assert.match(renderBackupPreview(backup, current), /nicio diferenta detectata/);
+  const priced = (preorderPrice: string, sourceAppId = "") => renderBackupPreview(backup, { ...current, futureReleaseGames: [{ ...game, preorderPrice, sourceAppId }] });
+  assert.match(priced("59,99€"), /se vor restaura: `futureReleaseGames`/, "pretul scris de admin este alegerea lui");
+  assert.match(priced("59,99€", "123"), /nicio diferenta detectata/, "pretul citit de pe Steam nu este o alegere");
   const changed = renderBackupPreview(backup, { ...current, priceAlerts: [{ ...alert, threshold: 5 }] });
   assert.match(changed, /se vor restaura: `priceAlerts`/);
 });
