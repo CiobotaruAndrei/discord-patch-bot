@@ -59,8 +59,7 @@ function makeGraphHarness<R extends BotRole>(role: R) {
         scheduleNextCron: () => undefined,
         runCronCycle: async () => undefined,
         stop: () => undefined,
-        shouldAbortCron: () => false,
-        getHealthSnapshot: () => ({ successRatio: null, windowSize: 0, healthSkipScheduled: false })
+        getHealthSnapshot: () => ({ successRatio: null, windowSize: 0, healthSkipScheduled: false, checks: {} })
       };
     },
     createOutboxWorker: () => { factoryCalls.outbox++; return { start: () => undefined, stop: () => undefined, drainTick: async () => undefined }; },

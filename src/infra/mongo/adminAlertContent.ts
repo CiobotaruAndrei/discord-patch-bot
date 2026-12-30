@@ -54,13 +54,18 @@ const EXACT_GUIDANCE: Record<string, AdminAlertGuidance> = {
   },
   "cron:lock": {
     severity: "warning",
-    meaning: "Baza de date nu a raspuns cand botul a cerut dreptul de a rula ciclul de verificare, asa ca ciclul a fost sarit. Cand alta instanta ruleaza deja ciclul, nu se trimite nicio alerta.",
-    action: "Verifica conexiunea catre MongoDB si log-urile [CRON]. Ciclul urmator se reia singur; daca alerta se repeta, notificarile nu se mai trimit pana revine baza de date."
+    meaning: "Baza de date nu a raspuns cand botul a cerut dreptul de a rula o verificare periodica, asa ca verificarea a fost sarita. Cand alta instanta o ruleaza deja, nu se trimite nicio alerta.",
+    action: "Verifica conexiunea catre MongoDB si log-urile [CRON]. Verificarea urmatoare porneste singura; daca alerta se repeta, notificarile nu se mai trimit pana revine baza de date."
+  },
+  "cron:timeout": {
+    severity: "warning",
+    meaning: "O verificare periodica a rulat mai mult decat CRON_CHECK_TIME_LIMIT_MS si a fost oprita. Celelalte verificari isi continua programul; ce nu a apucat se reia la rularea urmatoare.",
+    action: "Verifica pe /metrics durata ei (bot_cron_job_duration_ms) si sursele lente din log-uri. Daca botul are multe servere, mareste CRON_CHECK_TIME_LIMIT_MS."
   },
   "cron:fatal": {
     severity: "warning",
-    meaning: "Un ciclu cron a esuat complet (nu doar o sursa).",
-    action: "Verifica reteaua si log-urile [CRON]; daca persista pe mai multe cicluri, sursele sau Mongo pot fi indisponibile."
+    meaning: "O verificare periodica a esuat complet (nu doar o sursa). Celelalte verificari isi continua programul.",
+    action: "Verifica reteaua si log-urile [CRON]; daca persista, sursele sau Mongo pot fi indisponibile."
   },
   "outbox:recovery-read": {
     severity: "warning",

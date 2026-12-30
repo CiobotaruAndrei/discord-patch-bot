@@ -5,10 +5,13 @@ export interface CronHealthSnapshot {
   avgDurationMs?: number;
 }
 
+export interface CronHealthReport extends CronHealthSnapshot {
+  checks: Record<string, CronHealthSnapshot>;
+}
+
 export interface CronController {
   scheduleNextCron(): void;
   runCronCycle(): Promise<void>;
   stop(): void | Promise<void>;
-  shouldAbortCron(): boolean;
-  getHealthSnapshot(): CronHealthSnapshot;
+  getHealthSnapshot(): CronHealthReport;
 }

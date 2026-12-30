@@ -1,5 +1,9 @@
 # Changelog
 
+- **O verificare lenta nu le mai intarzie pe celelalte.** Update-urile, DLC-urile, YouTube, `/future-release`, numarul de jucatori si recenziile rulau intr-un singur ciclu, iar urmatorul pornea abia dupa cea mai lenta. Acum fiecare are ceasul, blocarea si limita ei de timp. Update-urile, reducerile, rezumatul zilnic si alertele personale raman impreuna, fiindca folosesc aceleasi cozi.
+- **O sursa cazuta nu mai opreste toate notificarile.** Dupa mai multe esecuri, botul sarea un ciclu intreg; acum sare doar verificarea cu probleme.
+- **O verificare care ruleaza prea mult este oprita si adminii afla care este** (`CRON_CHECK_TIME_LIMIT_MS`, implicit o ora). Inlocuieste `CRON_CYCLE_BUDGET_MS`, care sarea peste reduceri dupa un ciclu lung.
+- **DLC-urile, `/future-release` si recenziile se verifica cel mult o data pe ora**, deci mai putine cereri catre Steam.
 - **Notificarile au un singur drum de trimitere: coada.** Pana acum, implicit, plecau direct din verificare, iar coada era optionala. Acum update-urile, reducerile, DLC-urile, YouTube, `/future-release`, rezumatul zilnic si alertele personale intra in `notificationOutbox` si pleaca de acolo, de obicei in cel mult 15 secunde. Au disparut `NOTIFICATION_OUTBOX_ENABLED` si `DISCORD_SEND_DELAY_MS`.
 - **O cadere lunga a Discordului nu mai pierde notificari.** Coada abandona un mesaj dupa 5 incercari, adica in aproximativ 10 minute. Acum il pastreaza pana la varsta maxima (implicit 6 zile); doar un mesaj refuzat de Discord se abandoneaza dupa 5 incercari.
 - **O alerta `/future-release` nu mai vine de doua ori** cand starea ei nu se poate salva dupa trimitere. Coada o recunoaste dupa joc, eveniment si revizia salvata.

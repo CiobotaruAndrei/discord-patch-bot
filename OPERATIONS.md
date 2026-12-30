@@ -31,7 +31,7 @@ Botul masoara singur patru feluri de operatii. Pe `/metrics` apar ca histograme,
 | Histograma | Etichete | Ce masoara | Prag in log |
 |---|---|---|---|
 | `bot_command_duration_ms` | `command` | o comanda slash, de la primire pana la raspuns | 5 s |
-| `bot_cron_job_duration_ms` | `job` | o verificare periodica din ciclul cron | 2 min |
+| `bot_cron_job_duration_ms` | `job` | o verificare periodica | 2 min |
 | `bot_mongo_command_duration_ms` | `collection`, `operation` | o comanda MongoDB, masurata de driver, cu reteaua inclusa | 250 ms |
 | `bot_source_request_duration_ms` | `source` | o incercare HTTP catre o sursa externa, fara pauza dintre reincercari | 10 s |
 
@@ -39,6 +39,16 @@ Botul masoara singur patru feluri de operatii. Pe `/metrics` apar ca histograme,
 - Linkurile trimise de membri si verificate de bot apar toate sub `source="altele"`; adresa lor nu ajunge in metrici.
 - p95 pe comanda: `histogram_quantile(0.95, sum by (le, command) (rate(bot_command_duration_ms_bucket[15m])))`.
 - O colectie lenta: compara intai cu tabelul de index-uri de mai jos, apoi ruleaza `explain("executionStats")` pe filtrul din log. `hotQueryPlans.integration.test.ts` face acelasi lucru pentru interogarile cozii si ale update-urilor vazute si pica daca apare o citire integrala.
+
+## Programul verificarilor periodice
+
+Fiecare verificare are ceasul, lock-ul (`cron_<nume>`), fereastra de sanatate si limita ei de timp. O sursa lenta sau cazuta intarzie doar verificarea care o foloseste.
+
+- Update-urile, reducerile, rezumatul zilnic si alertele personale au un singur program, `notificationQueues`: ultimele doua citesc ce scriu primele doua, deci pornesc dupa ele.
+- DLC, `/future-release` si evolutia recenziilor ruleaza cel mult o data pe ora; restul la `CRON_INTERVAL_MS`.
+- O verificare care trece de `CRON_CHECK_TIME_LIMIT_MS` (implicit o ora) primeste semnal de oprire, iar adminii primesc alerta `cron:timeout` cu numele ei. Daca nu se opreste imediat, ea nu porneste a doua oara peste rularea neterminata.
+- Dupa mai multe esecuri (`GLOBAL_HEALTH_WINDOW`, `GLOBAL_HEALTH_MIN_RATIO`), se sare o singura rulare, doar a acelei verificari.
+- `/healthz` arata starea fiecareia in `cronHealth.checks`. `bot_cron_runs` si `bot_cron_errors` numara rularile tuturor programelor.
 
 ## Metrici pentru securitate si moderare
 
@@ -560,7 +570,7 @@ Limita reala de scalare nu e Node/Mongo/limbaj, ci Discord. Doua semnale si ce i
    token-ului, **per token**; sharding-ul gateway **nu** o mareste. Nu adauga al doilea token (UX/ToS).
 
 Ce e deja pregatit pentru rulare distribuita: munca periodica e coordonata prin lock-urile DB
-`cron_main` (cron) si `outbox_drain` (drenare), deci **un singur** runner executa munca chiar daca
+`cron_*` (cate unul pentru fiecare program de verificari) si `outbox_drain` (drenare), deci **un singur** runner executa munca chiar daca
 ruleaza mai multe instante/shard-uri. Ce **nu** e pregatit: gateway-ul (rularea naiva a mai multor
 copii cu acelasi token, fara shard ID-uri, e respinsa de Discord). Pana la pragurile de mai sus,
 single-shard + lock-uri DB e corect si suficient — nu shard-a preventiv.

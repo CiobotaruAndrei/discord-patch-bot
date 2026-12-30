@@ -68,7 +68,7 @@ export function buildSchedulerTuningEnv(parseEnvNumber: ParseEnvNumber) {
   return {
     CRON_INTERVAL_MS: whenSet("CRON_INTERVAL_MS", { min: 10 * 60 * 1000, max: 60 * 60 * 1000 }),
     CRON_JITTER_MS: parseEnvNumber("CRON_JITTER_MS", 20_000, { min: 0, max: 120_000 }),
-    CRON_CYCLE_BUDGET_MS: whenSet("CRON_CYCLE_BUDGET_MS", { min: 0, max: 61 * 60 * 1000 }),
+    CRON_CHECK_TIME_LIMIT_MS: parseEnvNumber("CRON_CHECK_TIME_LIMIT_MS", 60 * 60 * 1000, { min: 0, max: 6 * 60 * 60 * 1000 }),
     NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS: parseEnvNumber("NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS", 15_000, { min: 2_000, max: 600_000 }),
     NOTIFICATION_OUTBOX_LOCK_TTL_MS: whenSet("NOTIFICATION_OUTBOX_LOCK_TTL_MS", { min: OUTBOX_LOCK_MIN_TTL_MS, max: OUTBOX_LOCK_MAX_TTL_MS })
   };
