@@ -1,5 +1,9 @@
 # Changelog
 
+- **Cand doi oameni schimba in aceeasi clipa acelasi lucru, fiecare raspunde doar pentru schimbarea lui, in toate protectiile.** Valorile din Audit Log se comparau doar la numele si categoria resurselor protejate. Acum se compara si permisiunile rolurilor si ale canalelor, numele si poza webhook-urilor si termenul unui timeout. Inainte, cel fara aprobare putea scapa nesanctionat, iar schimbarea aprobata putea fi anulata.
+- **Mutarea unui webhook in alt canal are acum autor.** Botul o vedea ca stergere si creare fara autor: mutarea neaprobata ramanea, iar cea facuta de owner dadea alerta.
+- **Un canal mutat de owner intr-o categorie cu permisiuni sensibile nu si le mai pierde.** Protectia nu recunostea ownerul drept autor si le retragea.
+- **O categorie stearsa fara aprobare revine cu canalele ei.** Botul o refacea goala, iar canalele ramaneau in afara ei.
 - **O notificare nu se mai pierde daca botul se opreste brusc.** Botul marca intai noutatea ca vazuta si abia apoi punea mesajul in coada; daca procesul murea intre cei doi pasi, nu mai ajungea la nimeni. Acum mesajul din coada spune singur ce noutati anunta, deci cei doi pasi sunt o singura salvare. La fel pentru update-uri, reduceri, DLC-uri, YouTube, alertele de pret si rezumatul zilnic.
 - **O alerta de pret rearmata pleaca din nou si daca oferta este identica cu cea dinainte.** Coada o lua drept aceeasi si o arunca, fara niciun mesaj.
 - **Simularea notificarilor opreste brusc botul** intr-un moment la intamplare, in mijlocul verificarii.

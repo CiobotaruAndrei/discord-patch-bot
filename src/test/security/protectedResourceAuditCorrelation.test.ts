@@ -5,7 +5,7 @@ import { AuditLogEvent } from "discord.js";
 
 import { createOwnStructureChanges } from "../../app/runtime/ownStructureChanges.js";
 import { adaptProtectedResourceGuild } from "../../app/runtime/protectedResourceGuildAdapter.js";
-import { auditEventsFor } from "../../features/protected-resources/protectedResourceAuditEvents.js";
+import { auditEventsFor } from "../../features/resource-state/changeEvidence.js";
 import { moduleContext } from "../moduleContextStub.js";
 
 

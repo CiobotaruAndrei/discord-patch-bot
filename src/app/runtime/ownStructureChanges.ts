@@ -4,6 +4,7 @@ import { timeNow } from "../../shared/clock.js";
 
 const REMEMBERED_MS = 10 * 60_000;
 const MAX_REMEMBERED = 2_000;
+const LEFT_WITH_CATEGORY_MS = 5_000;
 
 export interface OwnStructureChanges {
   remember(kind: StructureChangeKind, resourceId: string, at?: number): void;
@@ -11,6 +12,8 @@ export interface OwnStructureChanges {
   includes(kind: StructureChangeKind, resourceId: string, at?: number): boolean;
   rememberRestored(resourceId: string, state: ProtectedResourceSnapshot, at?: number): void;
   restoredState(resourceId: string, at?: number): ProtectedResourceSnapshot | null;
+  rememberLeftCategory(channelId: string, categoryId: string, at?: number): void;
+  leftWithCategory(categoryId: string, at: number): string[];
 }
 
 function recentMemory<Value>() {
@@ -28,6 +31,9 @@ function recentMemory<Value>() {
       const entry = entries.get(key);
       return entry && at - entry.at < REMEMBERED_MS ? entry.value : null;
     },
+    keysSince(value: Value, at: number): string[] {
+      return [...entries].flatMap(([key, entry]) => entry.value === value && entry.at >= at ? [key] : []);
+    },
     forget(key: string): void { entries.delete(key); }
   };
 }
@@ -35,6 +41,7 @@ function recentMemory<Value>() {
 export function createOwnStructureChanges(): OwnStructureChanges {
   const changes = recentMemory<true>();
   const restored = recentMemory<ProtectedResourceSnapshot>();
+  const leftCategories = recentMemory<string>();
   const keyOf = (kind: StructureChangeKind, resourceId: string): string => `${kind}:${resourceId}`;
 
   return {
@@ -50,6 +57,10 @@ export function createOwnStructureChanges(): OwnStructureChanges {
     rememberRestored(resourceId, state, at = timeNow()) {
       restored.set(resourceId, state, at);
     },
-    restoredState: (resourceId, at = timeNow()) => restored.get(resourceId, at)
+    restoredState: (resourceId, at = timeNow()) => restored.get(resourceId, at),
+    rememberLeftCategory(channelId, categoryId, at = timeNow()) {
+      leftCategories.set(channelId, categoryId, at);
+    },
+    leftWithCategory: (categoryId, at) => leftCategories.keysSince(categoryId, at - LEFT_WITH_CATEGORY_MS)
   };
 }

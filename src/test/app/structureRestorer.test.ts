@@ -91,3 +91,24 @@ test("un webhook fara avatar este recreat dintr-o singura incercare, iar eroarea
   await assert.rejects(recreateWebhook(channel, { webhookId: "w1", name: "Anunturi", avatar: null }, REASON), /Missing Permissions/);
   assert.equal(attempts, 1);
 });
+
+test("o categorie refacuta isi primeste inapoi, pe rand, doar canalele ramase fara ea la stergere", async () => {
+  const ownChanges = createOwnStructureChanges();
+  const moves: unknown[] = [];
+  const channel = (id: string, parentId: string | null, refuses = false) => [id, {
+    id, parentId,
+    setParent: async (...request: unknown[]) => {
+      if (refuses) throw new Error("Missing Permissions");
+      moves.push([id, ...request]);
+    }
+  }] as const;
+  const cache = new Map([channel("inca-legat", "veche"), channel("ramas", null), channel("scos-demult", null), channel("mutat", "alta"), channel("refuzat", null, true)]);
+  const restorer = createStructureRestorer({ channels: { cache } }, ownChanges, () => REASON);
+  const deletedAt = Date.now();
+  ownChanges.rememberLeftCategory("scos-demult", "veche", deletedAt - 60_000);
+  for (const id of ["ramas", "mutat", "refuzat"]) ownChanges.rememberLeftCategory(id, "veche", deletedAt);
+
+  assert.deepEqual(await restorer.refillCategory("veche", deletedAt, "noua"), ["refuzat"]);
+  const options = { lockPermissions: false, reason: REASON };
+  assert.deepEqual(moves, [["inca-legat", "noua", options], ["ramas", "noua", options]]);
+});

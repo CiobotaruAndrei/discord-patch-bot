@@ -449,6 +449,36 @@ test("channelUpdate: overwrite-urile care acorda Manage Webhooks sau Manage Role
   assert.match(alerts[0], /admin-2/);
 });
 
+test("channelUpdate: canalul mutat de owner intr-o categorie isi pastreaza permisiunile primite de acolo", async () => {
+  const now = Date.parse("2026-07-16T12:00:00.000Z");
+  let edited = 0;
+  const guild = {
+    id: "guild-1",
+    ownerId: "owner-1",
+    fetchAuditLogs: async ({ type }: { type: AuditLogEvent }) => ({
+      entries: type === AuditLogEvent.ChannelUpdate
+        ? [{ id: "mutare", target: { id: "channel-1" }, executor: { id: "owner-1" }, createdTimestamp: now, changes: [{ key: "parent_id", old: "vechea", new: "noua" }] }]
+        : []
+    })
+  };
+  const runtime = createPermissionDelegationRuntime({
+    sanctionContext: async () => null,
+    wait: async () => undefined,
+    GuildAuditLogModel: auditModel([]),
+    adminAlert: async () => assert.fail("mutarea ownerului nu este o abatere"),
+    now: () => now
+  });
+  const before = { id: "channel-1", guild, parentId: "vechea", permissionOverwrites: { cache: new Map<string, never>() } };
+  const after = { id: "channel-1", guild, parentId: "noua", permissionOverwrites: {
+    cache: new Map([["role-x", { id: "role-x", allow: permissions(PermissionFlagsBits.ManageWebhooks), deny: permissions() }]]),
+    edit: async () => { edited += 1; }
+  } };
+
+  await runtime.handleChannelUpdate(before, after);
+
+  assert.equal(edited, 0);
+});
+
 test("channelUpdate: overwrite-urile schimbate de owner raman; fara permisiuni sensibile noi nu se cauta actorul", async () => {
   let edited = 0;
   let auditLookups = 0;
@@ -594,7 +624,7 @@ test("actor nedetectat dupa toate reincercarile => restaurarea se aplica abia du
   );
 
   assert.deepEqual(waits, [1_000, 2_000, 4_000], "toate reincercarile sunt epuizate inainte de restaurare");
-  assert.equal(fetchCalls, 8, "fiecare incercare verifica ambele tipuri de evenimente de overwrite (4 incercari x 2 tipuri)");
+  assert.equal(fetchCalls, 16, "fiecare incercare verifica cele trei tipuri de overwrite si editarea canalului (4 incercari x 4 tipuri)");
   assert.equal(edited, 1, "fara actor detectat dupa retry-uri, overwrite-ul neautorizat e restaurat");
 });
 

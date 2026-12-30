@@ -9,6 +9,8 @@ import { recordServerAuditEntry } from "../admin-records/auditLogRepository.js";
 import { AuditLogEvent } from "discord.js";
 import type { SensitiveActionObserver } from "./sensitiveActionObserver.js";
 import { approvedPermissionChange, correctDelegation, delegationAlertSubject, refusedDelegation } from "./delegationAuthorization.js";
+import { auditEventsFor, mayHaveCaused } from "../resource-state/changeEvidence.js";
+import { captureSnapshot, diffSnapshot } from "../resource-state/resourceState.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export function createChannelDelegationRuntime(deps: PermissionDelegationRuntimeDeps, observer: SensitiveActionObserver) {
@@ -33,10 +35,12 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
       .filter(entry => entry.granted.length > 0);
     if (!violations.length) return;
     const eventTime = now();
+    const [before, after] = [captureSnapshot(previous), captureSnapshot(next)];
+    const actions = diffSnapshot(before, after).filter(action => action === "permissions" || action === "move");
     const onApproved = approvedPermissionChange(deps, guild.id, "channel", next.id, [previous, next], eventTime);
     const match = await findAuditMatch({
-      guild, types: [AuditLogEvent.ChannelOverwriteUpdate, AuditLogEvent.ChannelOverwriteCreate], eventTime, processed: processedAuditEntries, wait,
-      concerns: entry => entry.targetId === next.id
+      guild, types: auditEventsFor("channel", actions), eventTime, processed: processedAuditEntries, wait,
+      concerns: entry => entry.targetId === next.id && mayHaveCaused(entry, actions, after, before)
     });
     const actorId = match.executorId;
     const grantedLabels = violations.flatMap(entry => entry.granted.map(({ label }) => label));

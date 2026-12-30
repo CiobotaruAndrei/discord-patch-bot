@@ -24,6 +24,14 @@ interface Change {
   accepted?(): void;
 }
 
+interface Rivalry {
+  name: string;
+  needs: NonNullable<Change["needs"]>;
+  approved(by: string): void;
+  rival(by: string): void;
+  settled(): boolean;
+}
+
 interface Moderator {
   id: string;
   role: string;
@@ -109,9 +117,11 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
     () => {
       const category = pick(ordinaryCategories());
       const name = textOf(category.name);
+      const members = guild.channels.filter(channel => channel.parent_id === category.id);
       return {
         name: "categorie stearsa", about: `${name}+protejate`, needs: { type: "server-structure", scope: { target: category.id, action: "delete" } },
-        make: by => { structure.deleteChannel(by, category.id); }, happened: () => !channelNamed(name), undone: () => Boolean(channelNamed(name))
+        make: by => { structure.deleteChannel(by, category.id); }, happened: () => !channelNamed(name),
+        undone: () => Boolean(channelNamed(name)) && members.every(channel => channel.parent_id === channelNamed(name)?.id)
       };
     },
     () => protectedEdit("canal protejat redenumit", names.channel, "rename", name => ({ name }), "canal-protejat"),
@@ -383,12 +393,86 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
     await guarded.settled();
   }
 
+  function grantsOnSameRole(): Rivalry {
+    const role = structure.createRole(owner, { name: freshName("rol-obisnuit") });
+    const both = String(BigInt(MANAGE_GUILD) | BigInt(MANAGE_ROLES));
+    return {
+      name: "permisiuni pe acelasi rol", needs: { type: "permission-grant", scope: { target: role.id, action: "grant", permissions: ["Manage Guild"] } },
+      approved: by => { structure.editRole(by, role.id, { permissions: MANAGE_GUILD }); },
+      rival: by => { structure.editRole(by, role.id, { permissions: both }); },
+      settled: () => guild.roles.find(candidate => candidate.id === role.id)?.permissions === MANAGE_GUILD
+    };
+  }
+
+  function grantsOnSameChannel(): Rivalry {
+    const channel = structure.createChannel(owner, { name: freshName("canal-obisnuit") });
+    const allowedTo = (id: string): boolean => recordsIn(channelById(channel.id)?.permission_overwrites)
+      .some(entry => entry.id === id && (BigInt(textOf(entry.allow, "0")) & BigInt(MANAGE_ROLES)) !== 0n);
+    const grant = (by: string, id: string, type: number): void => { structure.editOverwrite(by, channel.id, id, { type, allow: MANAGE_ROLES, deny: "0" }); };
+    return {
+      name: "permisiuni pe acelasi canal", needs: { type: "permission-grant", scope: { target: channel.id, action: "grant", permissions: ["Manage Roles"] } },
+      approved: by => grant(by, plainMember, 1), rival: by => grant(by, guildId, 0),
+      settled: () => allowedTo(plainMember) && !allowedTo(guildId)
+    };
+  }
+
+  function editsOfSameWebhook(): Rivalry {
+    const channel = pick(ordinaryChannels());
+    const hook = structure.createWebhook(owner, channel.id, { name: freshName("webhook") });
+    const [firstName, secondName] = [freshName("webhook"), freshName("webhook")];
+    return {
+      name: "acelasi webhook redenumit", needs: { type: "webhook", scope: { target: textOf(hook.id), action: "update" } },
+      approved: by => { structure.editWebhook(by, textOf(hook.id), { name: firstName }); },
+      rival: by => { structure.editWebhook(by, textOf(hook.id), { name: secondName }); },
+      settled: () => hook.name !== secondName
+    };
+  }
+
+  async function runRivals(): Promise<void> {
+    const [approved, rival] = [...moderators].sort(() => random() - 0.5);
+    const rivalry = pick([grantsOnSameRole, grantsOnSameChannel, editsOfSameWebhook])();
+    await guarded.settled();
+    guarded.passTime(90_000);
+    await guarded.approve(rivalry.needs.type, approved.id, rivalry.needs.scope);
+    simulation.startRecording();
+    rivalry.approved(approved.id);
+    rivalry.rival(rival.id);
+    await guarded.settled();
+    const step = `doi autori deodata: ${rivalry.name}`;
+    if (!holds(approved)) report(step, "cel cu aprobare si-a pierdut rolul");
+    if (holds(rival)) report(step, "cel fara aprobare nu a fost sanctionat");
+    if (!rivalry.settled()) report(step, "nu a ramas doar schimbarea aprobata");
+    await returnRoles();
+    await guarded.forgetApprovals();
+    guarded.passTime(90_000);
+  }
+
+  async function runWebhookMove(): Promise<void> {
+    const [from, to] = [...ordinaryChannels()].sort(() => random() - 0.5);
+    const hook = structure.createWebhook(owner, from.id, { name: freshName("webhook") });
+    await guarded.settled();
+    guarded.passTime(90_000);
+    const mover = pick(moderators);
+    const byOwner = random() < 0.5;
+    simulation.startRecording();
+    structure.editWebhook(byOwner ? owner : mover.id, textOf(hook.id), { channel_id: to.id });
+    await guarded.settled();
+    const isIn = (channel: Item): boolean => structure.webhooks(channel.id).some(candidate => candidate.name === hook.name);
+    if (holds(mover) !== byOwner) report("webhook mutat in alt canal", byOwner ? "un om nevinovat si-a pierdut rolul" : "autorul nu a fost sanctionat");
+    if (isIn(to) !== byOwner || isIn(from) === byOwner) report("webhook mutat in alt canal", byOwner ? "mutarea ownerului a fost anulata" : "webhook-ul nu a fost pus la loc");
+    await returnRoles();
+    guarded.passTime(90_000);
+  }
+
   await runOwnerCommand(simulation, "set permission-request-channel", { canal: SIMULATED_IDS.channel });
   await runOwnerCommand(simulation, "start moderation-guard", {});
   structure.deliverAudit(() => pick(["before", "after", "late"]));
   for (let action = 0; action < plan.actions && found.size === 0; action += 1) {
     await prepareServer();
-    if (random() < 0.04) await runAgainstEachOther();
+    const kind = random();
+    if (kind < 0.04) await runAgainstEachOther();
+    else if (kind < 0.1) await runRivals();
+    else if (kind < 0.12) await runWebhookMove();
     else await runTogether();
     await returnRoles();
     guarded.passTime(3_000 + Math.floor(random() * 90_000));

@@ -3,7 +3,8 @@
 import { timeNow } from "../../shared/clock.js";
 import { waitFor } from "../../shared/wait.js";
 import type { PermissionDelegationRuntimeDeps, RoleLike, MemberLike } from "./permissionDelegationContext.js";
-import { mayHaveChanged } from "../../shared/auditLogReading.js";
+import { auditEventsFor, mayHaveCaused } from "../resource-state/changeEvidence.js";
+import { captureSnapshot } from "../resource-state/resourceState.js";
 import { AUTHOR_RETRY_DELAYS_MS } from "../../shared/changeAuthor.js";
 import { findAuditMatch, mayHaveAdded, recentlyAddedRoleIds, trustedAuthorsOf, explicitProtectedPermissions, explicitlyHas, grantedProtectedPermissions, protectedMask, requireBitfield, roles } from "./permissionDelegationContext.js";
 import { collectStepFailures } from "../../shared/stepFailures.js";
@@ -31,10 +32,11 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     );
     if (!granted.length) return;
     const eventTime = now();
+    const after = captureSnapshot(next);
     const onApproved = approvedPermissionChange(deps, next.guild.id, "role", next.id, [previous, next], eventTime);
     const match = await findAuditMatch({
-      guild: next.guild, types: [AuditLogEvent.RoleUpdate], eventTime, processed: processedAuditEntries, wait,
-      concerns: entry => entry.targetId === next.id && mayHaveChanged(entry, ["permissions", "permissions_new"])
+      guild: next.guild, types: auditEventsFor("role", ["permissions"]), eventTime, processed: processedAuditEntries, wait,
+      concerns: entry => entry.targetId === next.id && mayHaveCaused(entry, ["permissions"], after)
     });
     const actorId = match.executorId;
     const currentBits = requireBitfield(next.permissions, tr`rolul ${next.id} (stare curenta)`);

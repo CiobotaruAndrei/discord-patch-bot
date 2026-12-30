@@ -4,6 +4,7 @@ import type { LoggerFunction } from "../../shared/logging.js";
 import { decideChange, escalateRefusedInRaid, readGuardState, sanctionRefusedChange, type GuardSituationReader, type RefusedChange, type ReportRaidActor } from "../moderation-guard/guardedChangeReview.js";
 import { describeSanctionOutcome, type SanctionServer } from "../moderation-guard/elevatedRoleSanction.js";
 
+import { refillRecreatedCategory, type CategoryRefill } from "../resource-state/recreatedCategory.js";
 import { STRUCTURE_ACTIONS, STRUCTURE_RESOURCE_KINDS } from "./serverStructureActions.js";
 import { describeStructureRollback, executeStructureRollback } from "./serverStructureRollback.js";
 import { correctsDuringRaid } from "../anti-raid/raidSurfaceEnforcement.js";
@@ -21,7 +22,7 @@ const STRUCTURE_LABELS: Record<StructureChangeKind, DeferredText> = {
   roleDelete: msg("rol sters")
 };
 
-export interface StructureGuardGuild extends StructureRollbackPort, SanctionServer {
+export interface StructureGuardGuild extends StructureRollbackPort, SanctionServer, CategoryRefill {
   id: string;
   ownerId: string | null;
   selfBotId?: string | null;
@@ -85,7 +86,10 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     snapshot: ProtectedResourceSnapshot | null
   ): Promise<StructureRollbackOutcome> {
     const outcome = await executeStructureRollback(guild, kind, resourceId, snapshot, translated(UNAPPROVED_STRUCTURE_REASON));
-    if (outcome.recreatedId) await deps.rememberRecreated?.(guild.id, resourceId, outcome.recreatedId).catch(() => undefined);
+    if (outcome.recreatedId) {
+      await deps.rememberRecreated?.(guild.id, resourceId, outcome.recreatedId).catch(() => undefined);
+      if (kind === "channelDelete") await refillRecreatedCategory(guild, resourceId, outcome.recreatedId, deps);
+    }
     if (!outcome.verified) {
       deps.logger?.("ERROR", "STRUCTURE_GUARD", "Revenirea structurii nu s-a confirmat", {
         guildId: guild.id,

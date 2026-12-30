@@ -31,9 +31,22 @@ export interface AuditEntry {
   changes: ReadonlyArray<Record<string, unknown>> | null;
 }
 
-export function mayHaveChanged(entry: AuditEntry, fields: readonly string[]): boolean {
-  if (fields.length === 0 || !entry.changes) return true;
-  return entry.changes.some(change => fields.includes(textOf(change.key)));
+export function sameAuditValue(left: unknown, right: unknown): boolean {
+  const comparable = (value: unknown): string => value === null || value === undefined || value === false ? "" : String(value);
+  return comparable(left) === comparable(right);
+}
+
+export function newValueOf(entry: AuditEntry, key: string): { value: unknown } | null {
+  const change = entry.changes?.findLast(candidate => candidate.key === key);
+  return change ? { value: change.new } : null;
+}
+
+export function mayHaveSet(entry: AuditEntry, expected: ReadonlyMap<string, (value: unknown) => boolean>): boolean {
+  if (!entry.changes || entry.changes.length === 0) return true;
+  return entry.changes.some(change => {
+    const accepts = expected.get(textOf(change.key));
+    return accepts !== undefined && (change.new === undefined || accepts(change.new));
+  });
 }
 
 interface DeliveredEntries {

@@ -1,7 +1,7 @@
 import { captureSnapshot, type ProtectedResourceSnapshot } from "../../features/resource-state/resourceState.js";
 import { webhookAvatarUrl } from "../../features/anti-raid/raidSnapshotTypes.js";
-import { fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
-import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
+import { fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
+import { asyncMethodOf, callMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { placeForNewRole, returnChannelToPlace, returnRoleToPlace } from "./listPosition.js";
 import type { OwnStructureChanges } from "./ownStructureChanges.js";
@@ -45,6 +45,19 @@ export function createStructureRestorer(guild: unknown, ownChanges: OwnStructure
   }
 
   return {
+    async refillCategory(deletedId: string, deletedAt: number, categoryId: string): Promise<string[]> {
+      const left = new Set(ownChanges.leftWithCategory(deletedId, deletedAt));
+      const leftOut: string[] = [];
+      for (const channel of recordsInCollection(fieldAt(guild, "channels", "cache"))) {
+        const id = identifier(channel.id);
+        if (!id || !(channel.parentId === deletedId || (!channel.parentId && left.has(id)))) continue;
+        const setParent = asyncMethodOf(channel, "setParent");
+        const moved = await setParent?.(categoryId, { lockPermissions: false, reason: reason() }).then(() => true, () => false);
+        if (!moved) leftOut.push(id);
+      }
+      return leftOut;
+    },
+
     async recreateChannel(saved: SavedChannel): Promise<string | null> {
       const create = asyncMethodOf(fieldAt(guild, "channels"), "create");
       if (!create) return null;

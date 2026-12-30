@@ -55,6 +55,7 @@ export function adaptStructureGuardGuild(
     recreateDeletedResource: async (kind, snapshot) => kind === "roleDelete"
       ? (await restorer.recreateRole(snapshot)).roleId
       : restorer.recreateChannel(snapshot),
+    refillCategory: (deletedId, categoryId) => restorer.refillCategory(deletedId, eventTime, categoryId),
     async resourceExists(kind, resourceId) {
       return Boolean(cachedResource(guild, kind, resourceId));
     }

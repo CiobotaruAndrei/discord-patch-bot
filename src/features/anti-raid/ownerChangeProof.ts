@@ -1,6 +1,6 @@
 import { AuditLogEvent } from "discord.js";
 
-import { readAuditEntries, type AuditEntry } from "../../shared/auditLogReading.js";
+import { newValueOf, readAuditEntries, sameAuditValue, type AuditEntry } from "../../shared/auditLogReading.js";
 import { AUTHOR_RETRY_DELAYS_MS, madeWithinWindow } from "../../shared/changeAuthor.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { waitFor } from "../../shared/wait.js";
@@ -36,19 +36,16 @@ const WHOLE_RESOURCE_EVENTS = {
   role: { created: AuditLogEvent.RoleCreate, deleted: AuditLogEvent.RoleDelete }
 } as const;
 
-const comparable = (value: unknown): string => value === null || value === undefined || value === false ? "" : String(value);
-
 function newValue(entry: AuditEntry, key: string): { value: unknown } | null {
-  const values = new Map(entry.changes?.map(change => [change.key, change.new]));
-  if (values.has(key)) return { value: values.get(key) };
-  return key === "color" && values.has("colors") ? { value: recordOf(values.get("colors")).primary_color } : null;
+  const colors = key === "color" ? newValueOf(entry, "colors") : null;
+  return newValueOf(entry, key) ?? (colors ? { value: recordOf(colors.value).primary_color } : null);
 }
 
 function scalarPart(field: ScalarField, after: ProtectedResourceSnapshot): ChangePart {
   return {
     provenBy(entry) {
       const set = newValue(entry, AUDIT_KEYS[field]);
-      return set !== null && comparable(set.value) === comparable(after[field]);
+      return set !== null && sameAuditValue(set.value, after[field]);
     },
     keep: state => ({ ...state, [field]: after[field] })
   };
@@ -57,7 +54,7 @@ function scalarPart(field: ScalarField, after: ProtectedResourceSnapshot): Chang
 function overwritePart(id: string, before: ProtectedOverwrite | undefined, after: ProtectedOverwrite | undefined): ChangePart {
   const sets = (entry: AuditEntry, key: "allow" | "deny"): boolean => {
     const set = newValue(entry, key);
-    return set ? comparable(set.value) === after?.[key] : (before?.[key] ?? "0") === after?.[key];
+    return set ? after !== undefined && sameAuditValue(set.value, after[key]) : (before?.[key] ?? "0") === after?.[key];
   };
   return {
     provenBy: entry => entry.overwriteId === id

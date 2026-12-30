@@ -4,6 +4,7 @@ import { AuditLogEvent } from "discord.js";
 import { timeNow } from "../../shared/clock.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, hasMethod, recordsInCollection } from "../../shared/objectMethods.js";
+import { mayHaveSet, sameAuditValue, type AuditEntry } from "../../shared/auditLogReading.js";
 import { findChangeAuthor } from "../../shared/changeAuthor.js";
 import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { webhookAvatarUrl } from "../../features/anti-raid/raidSnapshotTypes.js";
@@ -13,11 +14,23 @@ import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 import type { WebhookBaselineChannel, WebhookGuardChannel } from "../../features/webhook-guard/webhookGuardRuntime.js";
 import type { WebhookChange, WebhookSnapshotEntry } from "../../features/webhook-guard/webhookGuardTypes.js";
 
-const AUDIT_EVENT_BY_KIND: Readonly<Record<WebhookChange["kind"], number>> = {
-  create: AuditLogEvent.WebhookCreate,
-  update: AuditLogEvent.WebhookUpdate,
-  delete: AuditLogEvent.WebhookDelete
+const AUDIT_EVENTS_BY_KIND: Readonly<Record<WebhookChange["kind"], readonly number[]>> = {
+  create: [AuditLogEvent.WebhookCreate, AuditLogEvent.WebhookUpdate],
+  update: [AuditLogEvent.WebhookUpdate],
+  delete: [AuditLogEvent.WebhookDelete, AuditLogEvent.WebhookUpdate]
 };
+
+function mayHaveCausedWebhookChange(entry: AuditEntry, { kind, previous, current }: Pick<WebhookChange, "kind"> & Partial<WebhookChange>, channelId: string): boolean {
+  if (kind !== "update") {
+    const moved = (side: "old" | "new"): boolean => entry.changes?.some(change => change.key === "channel_id" && change[side] === channelId) ?? false;
+    return entry.type !== AuditLogEvent.WebhookUpdate || moved(kind === "create" ? "new" : "old");
+  }
+  if (!previous || !current) return true;
+  const expected = new Map<string, (value: unknown) => boolean>();
+  if (previous.name !== current.name) expected.set("name", value => sameAuditValue(value, current.name));
+  if (previous.avatar !== current.avatar) expected.set("avatar_hash", value => sameAuditValue(value, current.avatar));
+  return mayHaveSet(entry, expected);
+}
 
 function webhookEntry(hook: Record<string, unknown>, channelId: string): WebhookSnapshotEntry[] {
   const id = identifier(hook.id);
@@ -79,9 +92,10 @@ export function adaptWebhookGuardChannel(
     get botHighestRolePosition() { return botHighestRolePosition(guild); },
     everyoneRoleId: everyoneRoleId(guild) ?? "",
     listWebhooks: () => listWebhooks(channelId),
-    async findAuditActor({ kind, webhookId }) {
+    async findAuditActor(change) {
       const author = await findChangeAuthor({
-        guild, types: [AUDIT_EVENT_BY_KIND[kind]], eventTime, wait, concerns: entry => entry.targetId === webhookId
+        guild, types: AUDIT_EVENTS_BY_KIND[change.kind], eventTime, wait,
+        concerns: entry => entry.targetId === change.webhookId && mayHaveCausedWebhookChange(entry, change, channelId)
       });
       return author?.executorId ?? null;
     },
