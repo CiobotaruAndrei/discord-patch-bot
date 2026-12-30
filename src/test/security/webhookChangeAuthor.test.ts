@@ -58,3 +58,18 @@ test("un webhook mutat are autor si in canalul vechi, si in cel nou", async () =
   assert.equal(await authorId(channelWith([move], "chan-3").findAuditActor({ kind: "create", webhookId: "w1" })), null);
   assert.equal(await authorId(channelWith([{ by: "redenumeste", key: "name", new: "x" }]).findAuditActor({ kind: "delete", webhookId: "w1" })), null, "o redenumire nu scoate webhook-ul din canal");
 });
+
+test("stergerea facuta de bot in canalul nou nu ascunde mutarea neaprobata din canalul vechi", async () => {
+  const move: LoggedEdit = { by: "muta", key: "channel_id", old: "chan-1", new: "chan-2" };
+  const cleanup: LoggedEdit = { by: "bot", type: AuditLogEvent.WebhookDelete, key: "channel_id", old: "chan-2" };
+
+  assert.equal(await authorId(channelWith([cleanup, move], "chan-1").findAuditActor({ kind: "delete", webhookId: "w1" })), "muta");
+  assert.equal(await authorId(channelWith([cleanup], "chan-2").findAuditActor({ kind: "delete", webhookId: "w1" })), "bot");
+});
+
+test("un webhook creat de cineva si mutat de altcineva are ca autor in canalul nou pe cel care l-a mutat", async () => {
+  const created: LoggedEdit = { by: "creeaza", type: AuditLogEvent.WebhookCreate, key: "channel_id", new: "chan-1" };
+  const move: LoggedEdit = { by: "muta", key: "channel_id", old: "chan-1", new: "chan-2" };
+
+  assert.equal(await authorId(channelWith([created, move], "chan-2").findAuditActor({ kind: "create", webhookId: "w1" })), "muta");
+});

@@ -10,6 +10,7 @@ import type { LoggerFunction } from "../../shared/logging.js";
 import { decideChange, escalateRefusedInRaid, readGuardState, sanctionRefusedChange, type GuardSituationReader, type RefusedChange, type ReportRaidActor } from "../moderation-guard/guardedChangeReview.js";
 import { describeSanctionOutcome, type SanctionServer } from "../moderation-guard/elevatedRoleSanction.js";
 
+import type { RememberUnfinishedRefill } from "../resource-state/unfinishedRefills.js";
 import { refillRecreatedCategory, type CategoryRefill } from "../resource-state/recreatedCategory.js";
 import { STRUCTURE_ACTIONS, STRUCTURE_RESOURCE_KINDS } from "./serverStructureActions.js";
 import { describeStructureRollback, executeStructureRollback, rollbackFailed } from "./serverStructureRollback.js";
@@ -60,6 +61,7 @@ export interface ServerStructureGuardDeps {
   rememberRecreated?: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
   logger?: LoggerFunction;
   retrySanctionLater?: RememberUnfinishedSanction;
+  retryRefillLater?: RememberUnfinishedRefill;
 }
 
 export type StructureGuardOutcome =

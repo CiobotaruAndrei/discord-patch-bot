@@ -24,8 +24,9 @@ const AUDIT_EVENTS_BY_KIND: Readonly<Record<WebhookChange["kind"], readonly numb
 
 function mayHaveCausedWebhookChange(entry: AuditEntry, { kind, previous, current }: Pick<WebhookChange, "kind"> & Partial<WebhookChange>, channelId: string): boolean {
   if (kind !== "update") {
-    const moved = (side: "old" | "new"): boolean => entry.changes?.some(change => change.key === "channel_id" && change[side] === channelId) ?? false;
-    return entry.type !== AuditLogEvent.WebhookUpdate || moved(kind === "create" ? "new" : "old");
+    const place = entry.changes?.findLast(change => change.key === "channel_id");
+    if (place) return place[kind === "create" ? "new" : "old"] === channelId;
+    return entry.type !== AuditLogEvent.WebhookUpdate;
   }
   if (!previous || !current) return true;
   const expected = new Map<string, (value: unknown) => boolean>();

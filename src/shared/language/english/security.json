@@ -1,5 +1,6 @@
 {
-  "Aceste canale nu au putut fi puse inapoi in categoria recreata `{0}`: {1}. Muta-le manual.": "These channels could not be put back into the recreated category `{0}`: {1}. Move them manually.",
+  "Aceste canale nu au putut fi puse inapoi in categoria recreata `{0}`: {1}. Botul mai incearca timp de o ora; daca raman in afara, muta-le manual.": "These channels could not be put back into the recreated category `{0}`: {1}. The bot keeps trying for one hour; if they stay outside, move them manually.",
+  "Aceste canale au fost puse inapoi in categoria recreata `{0}`: {1}.": "These channels were put back into the recreated category `{0}`: {1}.",
   "rol pozitionat deasupra rolului @everyone (necesar pentru sanctiuni si lockdown)": "a role positioned above the @everyone role (needed for sanctions and lockdown)",
   "Protectia anti-raid nu poate fi oprita: starea incidentelor nu e disponibila, ": "Anti-raid protection cannot be turned off: the incident state is not available, ",
   "deci nu se poate verifica daca exista un raid tratat. Reincearca dupa ce baza de date redevine accesibila.": "so there is no way to check whether a raid has been handled. Try again once the database is reachable.",

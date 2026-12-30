@@ -63,6 +63,7 @@ export interface CommandSimulation {
   passTime(milliseconds: number): void;
   liftExpiredBans(): Promise<void>;
   bannedUsers(): readonly string[];
+  delayAnswers(choose: () => number): void;
   failRequests(choose: ((path: string) => SimulatedFailure | null) | null): void;
   forgetCachedSettings(): void;
   close(): Promise<void>;
@@ -273,6 +274,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     passTime: milliseconds => { passTime?.(milliseconds); },
     liftExpiredBans: () => expiredBans.liftExpired(client),
     bannedUsers: api.bannedUsers,
+    delayAnswers: api.delayAnswers,
     forgetCachedSettings: () => { mongoContext.guildCache.invalidateGuildCache(SIMULATED_IDS.guild); },
     async runPeriodicChecks(shouldAbort = () => false) {
       const activity = api.startRecording();

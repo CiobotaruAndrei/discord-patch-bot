@@ -23,6 +23,7 @@ interface WantedServer {
   hooks: Record<string, unknown>[];
 }
 
+const SLOWEST_ANSWER_MS = 15;
 const { owner, guild: guildId } = SIMULATED_IDS;
 const MINUTE = 60_000;
 const CATEGORY = 4;
@@ -321,6 +322,7 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
   }
   await runOwnerCommand(simulation, "start anti-raid", {});
   structure.deliverAudit(() => pick(["before", "after", "late"]));
+  simulation.delayAnswers(() => Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * SLOWEST_ANSWER_MS));
   for (let round = 1; round <= plan.raids && found.length === 0; round += 1) {
     await raid();
     if (found.length > 0) found.unshift(`raidul ${round} (${[guardStarted ? "cu moderation-guard" : "fara moderation-guard", ...steps].join(", ")})`, ...simulation.logged.slice(0, 6), await lastIncident());

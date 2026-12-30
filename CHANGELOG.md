@@ -1,5 +1,8 @@
 # Changelog
 
+- **Un webhook mutat fara aprobare revine mereu in canalul lui.** Daca botul termina intai verificarea canalului nou si il stergea de acolo, lua propria stergere drept motiv al disparitiei din canalul vechi si nu il mai punea la loc. La fel, un webhook creat de cineva si mutat de altcineva putea fi pus pe seama celui gresit.
+- **Canalele ramase in afara unei categorii recreate sunt puse la loc si mai tarziu.** O eroare Discord in acel moment le lasa fara categorie, iar adminii trebuiau sa le mute singuri. Botul mai incearca o ora, muta doar canalele care sunt tot fara categorie si spune pe care le-a pus la loc.
+- **Simularea amesteca ordinea raspunsurilor Discord**, ca doua verificari pornite deodata sa se termine de fiecare data altfel. Asa au fost gasite cele doua probleme de mai sus.
 - **Contextul bazei de date contine doar baza de date.** Serviciile lui sunt impartite pe grupuri si se scriu o singura data, in fabrica lor, nu si in inca trei liste. Jurnalul si mediul se construiesc in `app/platformRuntime.ts`, iar legatura cu interventia anti-raid sta in `app/runtimeComposition.ts`. Comportamentul nu se schimba.
 - **Comenzile nu isi mai copiaza dependintele una cate una.** Raspunsul, cooldown-ul, jurnalul comenzii si citirea setarilor sunt descrise o singura data (`CommandReplies`, `CommandCooldown`, `CommandLog`, `GuildSettingsReader`), nu in fiecare fisier. Doua teste opresc intoarcerea copiilor.
 - **O functie noua se leaga in mai putine locuri.** Dependintele unei comenzi stau doar in tipul ei; cele 52 de liste de chei, tipurile pe domenii si listele duble pentru Mongo si surse au disparut. `buildFromServices` opreste compilarea cand lipseste un serviciu declarat, chiar optional.

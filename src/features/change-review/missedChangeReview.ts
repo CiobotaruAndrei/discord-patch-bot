@@ -20,7 +20,7 @@ interface MissedChangeReviewDeps {
   structure(guildId: string, since: number, until: number): Promise<boolean>;
   state: readonly StateReview[];
   followUnguarded: StateReview;
-  retrySanctions(guildId: string): Promise<boolean>;
+  retryUnfinished: ReadonlyArray<(guildId: string) => Promise<boolean>>;
   forgetSanctions(guildId: string): Promise<void>;
   logger: LoggerFunction;
 }
@@ -52,7 +52,7 @@ export function createMissedChangeReview(deps: MissedChangeReviewDeps): MissedCh
       await deps.forgetSanctions(guildId);
       return deps.followUnguarded(guildId, startedAt);
     }
-    await attempt(guildId, () => deps.retrySanctions(guildId));
+    for (const retry of deps.retryUnfinished) await attempt(guildId, () => retry(guildId));
     const covered = await coverage.read(guildId);
     if (!covered) {
       await coverage.begin(guildId);

@@ -51,6 +51,7 @@ export interface SimulatedDiscordApi {
   failRequests(choose: ((path: string) => SimulatedFailure | null) | null): void;
   loseConnectionAfter(requests: number, onLost: () => void): void;
   reconnect(): void;
+  delayAnswers(choose: () => number): void;
   bannedUsers(): readonly string[];
 }
 
@@ -94,6 +95,7 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
   let answersLeft: number | null = null;
   let connectionLost: () => void = () => undefined;
   let chooseFailure: ((path: string) => SimulatedFailure | null) | null = null;
+  let chooseDelay: (() => number) | null = null;
 
   function emptyActivity(): DiscordActivity {
     return { acknowledgements: [], messages: [], modals: [], problems: [] };
@@ -250,9 +252,15 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
     { method: "POST", pattern: /^\/users\/@me\/channels$/, answer: ({ body }) => json({ id: "900000000000000500", type: 1, recipients: [simulatedUser(textOf(body.recipient_id), "tinta")], last_message_id: null }) }
   ];
 
+  async function delayed(): Promise<void> {
+    const delay = chooseDelay?.() ?? 0;
+    if (delay > 0) await new Promise<void>(resolve => setTimeout(resolve, delay));
+  }
+
   return {
     bannedUsers: () => [...bans.keys()],
     async makeRequest(url, init) {
+      await delayed();
       const target = new URL(url);
       const path = decodeURIComponent(target.pathname.replace(/^\/api\/v\d+/, ""));
       const method = init.method ?? "GET";
@@ -268,6 +276,7 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
       const failure = path.endsWith("/callback") ? null : chooseFailure?.(path);
       if (failure) return refused(failure);
       const answer = routeAnswer(method, path, target.searchParams, init);
+      await delayed();
       if (answer) return answer;
       activity.problems.push(`cerere Discord nesimulata: ${method} ${path}`);
       return refused({ status: 404, code: 0, message: `${method} ${path}` });
@@ -282,7 +291,8 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
       answersLeft = requests;
       connectionLost = onLost;
     },
-    reconnect() { answersLeft = null; }
+    reconnect() { answersLeft = null; },
+    delayAnswers(choose) { chooseDelay = choose; }
   };
 }
 
