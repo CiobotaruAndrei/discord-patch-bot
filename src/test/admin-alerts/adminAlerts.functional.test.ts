@@ -18,7 +18,7 @@ type AdminAlertsTarget = Omit<Parameters<typeof createAdminAlerts>[0], "cooldown
 function adminAlertsOver(target: AdminAlertsTarget) {
   return createAdminAlerts({
     ...target,
-    cooldowns: createAdminAlertCooldowns(target),
+    cooldowns: createAdminAlertCooldowns(target).adminAlertCooldowns,
     webhook: createOperatorWebhook({ url: target.env.ADMIN_WEBHOOK_URL, http: target.axios })
   });
 }

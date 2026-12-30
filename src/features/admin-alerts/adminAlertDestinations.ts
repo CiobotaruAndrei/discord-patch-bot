@@ -4,7 +4,7 @@ import { inLanguage } from "../../shared/language/botLanguage.js";
 import { operatorLanguage } from "../../shared/language/operatorText.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";
-import type { WriteCounts } from "../../shared/persistenceOutcome.js";
+import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { forgetAdminAlertChannel } from "../guild-config/guildConfigRepository.js";
 import { toAdminAlertChannelPayload, toAdminAlertWebhookPayload, type AdminAlertEmbedPayload } from "./adminAlertContent.js";
 
@@ -35,10 +35,7 @@ export interface AdminAlertDiscordClient {
 }
 
 interface AdminChannelsDeps {
-  GuildModel: {
-    find(filter: Record<string, unknown>, projection?: Record<string, number>): { lean(): Promise<AdminAlertGuildDoc[]> };
-    updateOne(filter: Record<string, unknown>, update: Record<string, unknown>): Promise<WriteCounts>;
-  };
+  GuildModel: GuildFindModel<AdminAlertGuildDoc> & GuildWriteModel;
   getClient(): AdminAlertDiscordClient | null;
   logger: LoggerFunction;
 }

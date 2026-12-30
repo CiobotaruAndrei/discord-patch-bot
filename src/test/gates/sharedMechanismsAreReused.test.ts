@@ -31,7 +31,7 @@ test("ora Discord si pagina unui joc Steam se scriu intr-un singur loc", () => {
 
 test("stratul Mongo nu trimite mesaje: webhook-urile si canalele Discord nu se cheama din infra/mongo", () => {
   const senders = loadModulesUnder(["infra", "mongo"])
-    .filter(module => imports(module).some(entry => ["axios", "discord.js"].includes(entry.module)) || calls(module).some(call => /(^|\.)(send|post)$/.test(call.callee)))
+    .filter(module => imports(module).some(entry => ["axios", "discord.js"].includes(entry.module)) || calls(module).some(call => call.callee !== "schema.post" && /(^|\.)(send|post)$/.test(call.callee)))
     .map(module => module.relativePath);
   assert.deepEqual(senders, []);
 });

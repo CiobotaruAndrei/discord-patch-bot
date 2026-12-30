@@ -179,7 +179,7 @@ function createMongoContext(): MongoRuntimeContext {
   const withSystemState = { ...withMigrations, ...createSystemState(withMigrations) };
   const withGuildSettings = { ...withSystemState, ...createGuildSettings(withSystemState) };
   const withOperatorActivity = { ...withGuildSettings, ...operatorActivityModule.buildFrom(withGuildSettings) };
-  const withAlertCooldowns = { ...withOperatorActivity, adminAlertCooldowns: createAdminAlertCooldowns(withOperatorActivity) };
+  const withAlertCooldowns = { ...withOperatorActivity, ...createAdminAlertCooldowns(withOperatorActivity) };
   const withFetchSnapshots = { ...withAlertCooldowns, ...createFetchSnapshots(withAlertCooldowns) };
   const withSourceHealth = { ...withFetchSnapshots, ...createSourceHealth(withFetchSnapshots) };
   guildSettingsBus.setErrorReporter((guildId, error) => {

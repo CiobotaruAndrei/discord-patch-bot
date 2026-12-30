@@ -18,7 +18,7 @@ interface AdminAlertCooldownsContext {
   logger: LoggerFunction;
 }
 
-export function createAdminAlertCooldowns({ env, AdminAlertCooldownModel, logger }: AdminAlertCooldownsContext): AdminAlertCooldowns {
+export function createAdminAlertCooldowns({ env, AdminAlertCooldownModel, logger }: AdminAlertCooldownsContext): { adminAlertCooldowns: AdminAlertCooldowns } {
   const recentClaims = new Map<string, number>();
 
   function forgetExpiredClaims(now: number): void {
@@ -65,5 +65,5 @@ export function createAdminAlertCooldowns({ env, AdminAlertCooldownModel, logger
     }
   }
 
-  return { claim, release };
+  return { adminAlertCooldowns: { claim, release } };
 }
