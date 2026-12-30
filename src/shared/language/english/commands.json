@@ -517,6 +517,8 @@
   "Recenzii Steam": "Steam reviews",
   "Jucatori Steam": "Steam player counts",
   "Curs valutar": "Exchange rates",
+  "Stare servere Epic": "Epic server status",
+  "Stare servere Roblox": "Roblox server status",
   "Subcomanda `/start {0}` nu este recunoscuta.": "The subcommand `/start {0}` is not recognized.",
   "Subcomanda `/stop {0}` nu este recunoscuta.": "The subcommand `/stop {0}` is not recognized.",
   "Nu am gasit jocul. Te refereai cumva la **{0}** (`{1}`)?": "I did not find the game. Did you mean **{0}** (`{1}`)?",

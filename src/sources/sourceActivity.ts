@@ -4,7 +4,7 @@ import { msg, type DeferredText } from "../shared/language/botLanguage.js";
 import type { LoggerFunction } from "../shared/logging.js";
 import { recordOf } from "../shared/unknownValues.js";
 
-export const TRACKED_SOURCES = ["youtube", "steam-dlc", "steam-reviews", "steam-players", "exchange-rates"] as const;
+export const TRACKED_SOURCES = ["youtube", "steam-dlc", "steam-reviews", "steam-players", "exchange-rates", "epic-server-status", "roblox-server-status"] as const;
 export type TrackedSource = typeof TRACKED_SOURCES[number];
 
 export const TRACKED_SOURCE_NAMES: Record<TrackedSource, DeferredText | string> = {
@@ -12,7 +12,9 @@ export const TRACKED_SOURCE_NAMES: Record<TrackedSource, DeferredText | string> 
   "steam-dlc": msg("DLC-uri Steam"),
   "steam-reviews": msg("Recenzii Steam"),
   "steam-players": msg("Jucatori Steam"),
-  "exchange-rates": msg("Curs valutar")
+  "exchange-rates": msg("Curs valutar"),
+  "epic-server-status": msg("Stare servere Epic"),
+  "roblox-server-status": msg("Stare servere Roblox")
 };
 
 const SAVE_INTERVAL_MS = 60_000;

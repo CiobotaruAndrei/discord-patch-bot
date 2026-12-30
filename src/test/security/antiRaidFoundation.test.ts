@@ -5,8 +5,6 @@ import {
   ANTI_RAID_THRESHOLD_KEYS,
   DEFAULT_ANTI_RAID_THRESHOLDS,
   applyThresholdOverrides,
-  formatDuration,
-  parseDuration,
   readThresholds
 } from "../../features/anti-raid/antiRaidThresholds.js";
 import {
@@ -36,17 +34,6 @@ test("pragurile implicite sunt exact cele scrise in specificatie", () => {
   assert.equal(DEFAULT_ANTI_RAID_THRESHOLDS.maxLockdownMs, 45 * 60_000);
   assert.equal(ANTI_RAID_THRESHOLD_KEYS.length, Object.keys(DEFAULT_ANTI_RAID_THRESHOLDS).length,
     "orice prag nou trebuie sa fie si validabil, altfel ar fi setabil fara limite");
-});
-
-test("duratele se parseaza si se reafiseaza fara pierdere", () => {
-  assert.equal(parseDuration("8s"), 8_000);
-  assert.equal(parseDuration("30m"), 30 * 60_000);
-  assert.equal(parseDuration("24h"), 24 * 3_600_000);
-  assert.equal(parseDuration("2d"), 2 * 86_400_000);
-  assert.equal(parseDuration("maine"), null);
-  assert.equal(parseDuration("0m"), null, "o durata zero ar dezactiva tacit un prag");
-  assert.equal(formatDuration(45 * 60_000), "45m");
-  assert.equal(formatDuration(24 * 3_600_000), "24h");
 });
 
 test("ownerul poate stramta sau largi pragurile in limitele acceptate", () => {

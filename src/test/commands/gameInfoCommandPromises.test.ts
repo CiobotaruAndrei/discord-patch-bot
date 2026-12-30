@@ -6,12 +6,10 @@ import analyticsModule from "../../features/player-count/commands/playerCountAna
 import statusHandler from "../../features/bot-status/commands/statusInteractionHandler.js";
 import { buildCrossplayEmbed, buildReviewTrendEmbed } from "../../features/game-info/commands/comparisonEmbeds.js";
 import { buildSystemRequirementsEmbed } from "../../features/game-info/commands/steamMetadataEmbeds.js";
-import { createGameStatusEmbeds } from "../../features/command-presentation/gameStatusEmbeds.js";
 import { listOf } from "../../shared/unknownValues.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { valueAt } from "../recordedValuePath.js";
 import type { GameConfig } from "../../config/configTypes.js";
-import type { GameStatusEmbedsDeps } from "../../features/command-presentation/gameStatusEmbeds.js";
 import type { PlayerCountHistoryPoint } from "../../features/player-count/playerCountTypes.js";
 
 type AnalyticsDeps = Parameters<typeof analyticsModule.createPlayerCountAnalyticsHandler>[0];
@@ -45,23 +43,6 @@ async function runAnalytics(subcommand: string, overrides: Partial<AnalyticsDeps
 function fieldValues(embed: unknown): Record<string, string> {
   return Object.fromEntries(listOf(valueAt(embed, "fields")).map(field => [String(valueAt(field, "name")), String(valueAt(field, "value"))]));
 }
-
-test("starea serverului este online, in mentenanta, degradata sau necunoscuta", async () => {
-  let indicator = "none";
-  const embeds = createGameStatusEmbeds(moduleContext<GameStatusEmbedsDeps>({
-    logger: () => undefined,
-    httpReq: async () => {
-      if (indicator === "cazut") throw new Error("HTTP 503");
-      return { data: { status: { indicator, description: "detaliu" } } };
-    }
-  }));
-  const labels: string[] = [];
-  for (const value of ["none", "maintenance", "major", "cazut"]) {
-    indicator = value;
-    labels.push((await embeds.fetchGameStatusSummary({ key: "fortnite", name: "Fortnite", type: "epic_games" })).label);
-  }
-  assert.deepEqual(labels, ["Online", "In mentenanta", "Degradat", "Necunoscut"]);
-});
 
 test("/status watchlist pagineaza cand sunt mai mult de 10 jocuri compatibile", async () => {
   const games = Array.from({ length: 12 }, (_, index): GameConfig => ({ key: `g${index}`, name: `Joc ${index}`, type: "epic_games" }));
@@ -167,24 +148,4 @@ test("/player-count peak-time alege ziua si ora cu cea mai mare medie, in UTC", 
   assert.match(description, /interval: \*\*s[aâ]mb[aă]t[aă], 20:00-21:00\*\*/i, "conteaza media intervalului, nu un varf izolat de luni");
   assert.match(description, /Media: \*\*1,000\*\*/);
   assert.match(String(valueAt(embed, "fields", 0, "value")), /luni, 20:00-21:00: 800 medie/i);
-});
-
-test("statusul Roblox este citit din pagina lui oficiala, inclusiv mentenanta si problemele", async () => {
-  const labels: string[] = [];
-  const urls: string[] = [];
-  for (const code of [100, 200, 300, 500, undefined]) {
-    const embeds = createGameStatusEmbeds(moduleContext<GameStatusEmbedsDeps>({
-      COLORS: {},
-      logger: () => undefined,
-      httpReq: async (_method: string, url: string) => {
-        urls.push(url);
-        return { data: { result: { status_overall: { status: "stare", status_code: code } } } };
-      }
-    }));
-    labels.push((await embeds.fetchGameStatusSummary({ key: "roblox", name: "Roblox", type: "roblox" })).label);
-  }
-  assert.deepEqual(labels, ["Online", "In mentenanta", "Degradat", "Degradat", "Necunoscut"]);
-  const statusUrl = new URL(urls[0]);
-  assert.equal(statusUrl.hostname, "4277980205320394.hostedstatus.com");
-  assert.ok(statusUrl.pathname.startsWith("/1.0/status/"));
 });

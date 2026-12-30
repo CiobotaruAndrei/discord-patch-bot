@@ -109,7 +109,7 @@ test("/snooze accepta durata la singular in romana", () => {
   const start = Date.parse("2026-12-23T10:00:00Z");
   const seconds = ["1 ora", "1 minut", "2 ore", "1 zi"].map(raw => {
     const parsed = parseSnoozeDuration(raw, start);
-    return parsed.ok ? parsed.seconds : null;
+    return parsed.ok ? (parsed.until.getTime() - start) / 1000 : null;
   });
   assert.deepEqual(seconds, [3600, 60, 7200, 86400]);
 });

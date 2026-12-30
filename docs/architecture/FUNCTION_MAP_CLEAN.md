@@ -999,6 +999,10 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - Wrapper-ul cdylib N-API (`discord_patch_bot_core`): doar structuri `#[napi(object)]` si functii `#[napi]` care deleaga la `discord_patch_bot_logic`.
 - Numele cdylib-ului ramane neschimbat, deci fisierul `.node`, `index.js` si `index.d.ts` generate de `napi build` raman identice.
 
+### `src/shared/durationText.ts`
+
+- `parseDuration` este singura regula pentru duratele scrise de utilizatori (`30m`, `1 h`, `2 ore`, `2w`); `parseDurationWithin` adauga limitele fiecarei comenzi, iar ce le depaseste este refuzat. `formatDuration` le scrie inapoi scurt.
+
 ### `src/shared/expiringMemory.ts` si `src/shared/sharedRequests.ts`
 
 - `createExpiringMemory` e singura memorie cu durata si limita din bot: iese intai ce a expirat, apoi ce nu s-a mai citit de cel mai mult timp. O folosesc cautarile si preturile Steam, detaliile ofertelor, cache-urile comenzilor, setarile serverelor, raspunsurile HTTP conditionale si gasirea jocurilor din catalog.
@@ -1048,10 +1052,15 @@ Teste E2E:
 
 ### `src/sources/sourceActivity.ts` + `src/sources/observedSources.ts`
 
-- `createSourceObserver` noteaza cand a raspuns si cand a esuat ultima data fiecare sursa fara snapshot: YouTube, DLC-uri, recenzii, jucatori si curs valutar. Un 404, un refuz pentru user sau o cerere anulata nu spun nimic despre sursa.
+- `createSourceObserver` noteaza cand a raspuns si cand a esuat ultima data fiecare sursa fara snapshot: YouTube, DLC-uri, recenzii, jucatori, curs valutar si paginile de stare ale serverelor. Un 404, un refuz pentru user sau o cerere anulata nu spun nimic despre sursa.
 - Se scrie cel mult o data pe minut per sursa, plus la fiecare trecere intre raspuns si esec, in `sourceActivity` din documentul `system_state` (`saveSourceAnswer` si `loadSourceActivity` din `infra/mongo/systemState.ts`).
 - `sourceActivityState` considera o sursa in eroare abia dupa peste 30 de minute de la ultimul raspuns, ca un singur canal sau joc cu probleme sa nu para o cadere. Rezultatul apare in `/sources status` si in raportul saptamanal.
-- `observedSources` leaga urmarirea de functiile din registru; recenziile si cursul valutar sunt urmarite la locul cererii.
+- `observedSources` leaga urmarirea de functiile din registru; recenziile, cursul valutar si starea serverelor sunt urmarite la locul cererii.
+
+### `src/sources/gameServerStatus.ts`
+
+- `createServerStatusSource` citeste paginile oficiale de stare Epic si Roblox pentru `/status` si `/game`. Raspunsul este tinut minte un minut, iar cererile identice pornite deodata sunt una singura; un esec sau o pagina fara stare se incearca din nou la urmatoarea comanda.
+- `serverStatusProviderOf` spune ce jocuri au o astfel de pagina, iar `gameStatusEmbeds.ts` doar traduce si afiseaza starea.
 
 ### `src/sources/sourceHealth.ts` + `src/infra/mongo/sourceHealth.ts`
 

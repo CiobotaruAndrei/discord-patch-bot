@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 
 import attachPermissionRequestHandler, { restrictionModal } from "../../features/moderation-guard/commands/permissionRequestInteractionHandler.js";
 import { CLAIM_RECOVERY_MS, DELIVERY_FAILED_REASON, createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
-import { RESTRICTION_INPUT_IDS, compareRequestedApproved, parseDurationMs, restrictionFromModal } from "../../features/moderation-guard/permissionRequestApproval.js";
+import { RESTRICTION_INPUT_IDS, compareRequestedApproved, parseRequestedValidity, restrictionFromModal, unreadableRestriction } from "../../features/moderation-guard/permissionRequestApproval.js";
 import { PERMISSION_REQUEST_TYPES } from "../../features/moderation-guard/permissionRequestTypes.js";
 import { permissionDecisionMessage } from "../../features/moderation-guard/commands/permissionRequestMessages.js";
 import { calls, loadModule } from "../gates/sourceStructureQueries.js";
@@ -178,11 +178,14 @@ test("modalul propune durata ceruta, nu una fixa mai mare (review PR #998)", () 
   assert.equal(validateRestrictionIsSubset(record, restriction).ok, true);
 });
 
-test("durata ceruta e parsata si plafonata", () => {
-  assert.equal(parseDurationMs("30m"), 30 * 60_000);
-  assert.equal(parseDurationMs("2h"), 2 * 3_600_000);
-  assert.equal(parseDurationMs("400d"), 30 * 24 * 60 * 60 * 1000, "o durata absurda e plafonata la 30 de zile");
-  assert.equal(parseDurationMs("maine"), null);
+test("valabilitatea ceruta in afara limitelor este refuzata, nu micsorata in tacere", () => {
+  assert.equal(parseRequestedValidity("30m"), 30 * 60_000);
+  assert.equal(parseRequestedValidity("2h"), 2 * 3_600_000);
+  assert.equal(parseRequestedValidity("30d"), 30 * 86_400_000);
+  assert.equal(parseRequestedValidity("45d"), null);
+  assert.equal(parseRequestedValidity("30s"), null);
+  assert.match(String(unreadableRestriction({ duration: "45d" })), /intre 1 minut si 30 de zile/);
+  assert.equal(parseRequestedValidity("maine"), null);
 });
 
 test("cand consumul unei actiuni ulterioare arunca, aprobarile deja consumate revin in starea aprobat (review PR #949)", async () => {

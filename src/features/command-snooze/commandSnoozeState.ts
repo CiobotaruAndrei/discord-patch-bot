@@ -1,6 +1,7 @@
 "use strict";
 
 import { timeNow } from "../../shared/clock.js";
+import { DAY_MS, parseDuration } from "../../shared/durationText.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type CommandSnoozeValue = Date | string | number;
@@ -15,12 +16,12 @@ type CommandPathInteraction = {
 };
 
 export type SnoozeDurationParse =
-  | { ok: true; until: Date; seconds: number }
+  | { ok: true; until: Date }
   | { ok: false; message: string };
 
 const CONTROL_COMMANDS = new Set(["snooze", "unsnooze"]);
-const MAX_SNOOZE_SECONDS = 30 * 24 * 60 * 60;
-const MIN_SNOOZE_SECONDS = 60;
+const MAX_SNOOZE_MS = 30 * DAY_MS;
+const MIN_SNOOZE_MS = 60_000;
 
 function normalizeCommandPath(value: string): string {
   return value.trim().replace(/^\/+/, "").replace(/\s+/g, " ").toLowerCase();
@@ -45,25 +46,11 @@ export function commandCanBeSnoozed(value: string): boolean {
 }
 
 export function parseSnoozeDuration(raw: string, nowMs = timeNow()): SnoozeDurationParse {
-  const match = raw.trim().toLowerCase().match(/^(\d+)\s*(m|min|minut|minute|h|hour|ora|ore|d|day|zi|zile)$/);
-  if (!match) {
-    return { ok: false, message: tr`Durata trebuie sa fie de forma \`30m\`, \`2h\` sau \`1d\`.` };
-  }
-  const amount = Number(match[1]);
-  const unit = match[2];
-  const multiplier = unit === "m" || unit === "min" || unit === "minut" || unit === "minute"
-    ? 60
-    : unit === "h" || unit === "hour" || unit === "ora" || unit === "ore"
-      ? 60 * 60
-      : 24 * 60 * 60;
-  const seconds = amount * multiplier;
-  if (!Number.isFinite(seconds) || seconds < MIN_SNOOZE_SECONDS) {
-    return { ok: false, message: tr`Durata minima este \`1m\`.` };
-  }
-  if (seconds > MAX_SNOOZE_SECONDS) {
-    return { ok: false, message: tr`Durata maxima este \`30d\`.` };
-  }
-  return { ok: true, seconds, until: new Date(nowMs + seconds * 1000) };
+  const duration = parseDuration(raw);
+  if (duration === null) return { ok: false, message: tr`Durata trebuie sa fie de forma \`30m\`, \`2h\` sau \`1d\`.` };
+  if (duration < MIN_SNOOZE_MS) return { ok: false, message: tr`Durata minima este \`1m\`.` };
+  if (duration > MAX_SNOOZE_MS) return { ok: false, message: tr`Durata maxima este \`30d\`.` };
+  return { ok: true, until: new Date(nowMs + duration) };
 }
 
 function readSnoozeValue(store: CommandSnoozeStore | null | undefined, key: string): CommandSnoozeValue | undefined {

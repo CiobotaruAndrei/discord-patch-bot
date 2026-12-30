@@ -4,6 +4,7 @@ import { canonicalAction, canonicalTarget, normalizePermissionName } from "./per
 
 import type { ApprovalRestriction } from "./permissionRequestRepository.js";
 import type { PermissionRequestRecord } from "./permissionRequestTypes.js";
+import { formatDuration } from "../../shared/durationText.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export const DEFAULT_APPROVED_TTL_MS = 60 * 60 * 1000;
@@ -84,8 +85,5 @@ export function validateRestrictionIsSubset(
 }
 
 export function requestedDurationLabel(record: PermissionRequestRecord): string {
-  const ttl = requestedTtl(record);
-  if (ttl % (24 * 60 * 60 * 1000) === 0) return `${ttl / (24 * 60 * 60 * 1000)}d`;
-  if (ttl % (60 * 60 * 1000) === 0) return `${ttl / (60 * 60 * 1000)}h`;
-  return `${Math.max(1, Math.round(ttl / 60_000))}m`;
+  return formatDuration(requestedTtl(record));
 }

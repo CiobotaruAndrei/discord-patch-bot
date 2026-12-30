@@ -44,7 +44,6 @@ import {
   banAbsentPort,
   botHasPermission,
   missingWarningChannelPermissions,
-  parseDuration,
   resolveTargetPort,
   unbanPort,
   type ModerationChannel,
@@ -53,6 +52,7 @@ import {
   type ModerationUser
 } from "../moderationInteractionAdapters.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
+import { DAY_MS, parseDurationWithin } from "../../../shared/durationText.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { acceptedReply, refusal } from "../../../shared/commandReply.js";
@@ -218,7 +218,7 @@ function createModerationInteractionHandler(deps: Deps) {
         command: moderationCommand,
         rawReason: options.textIfGiven("motiv") ?? undefined,
         hasAttachment: Boolean(options.attachmentIfGiven("atasament")),
-        duration: parseDuration(rawDuration, moderationCommand === "ban" ? MAX_BAN_DAYS : MAX_TIMEOUT_DAYS),
+        duration: parseDurationWithin(rawDuration, { max: (moderationCommand === "ban" ? MAX_BAN_DAYS : MAX_TIMEOUT_DAYS) * DAY_MS }),
         durationGiven: rawDuration.trim() !== "",
         limit: options.integerIfGiven("numar"),
         userId: user?.id ?? null,

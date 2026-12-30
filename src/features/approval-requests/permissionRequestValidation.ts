@@ -4,7 +4,7 @@ import { RESOURCE_CHANGE_ACTIONS } from "../resource-state/resourceState.js";
 import { WEBHOOK_CHANGE_KINDS } from "../webhook-guard/webhookGuardTypes.js";
 import { MASS_MODERATION_ACTIONS } from "../mass-moderation/massModerationTypes.js";
 import { STRUCTURE_APPROVAL_ACTIONS, STRUCTURE_APPROVAL_RESOURCE_KINDS } from "../server-structure/serverStructureActions.js";
-import { parseDurationMs } from "../moderation-guard/permissionRequestApproval.js";
+import { parseRequestedValidity } from "../moderation-guard/permissionRequestApproval.js";
 import { BATCH_TARGET_PREFIX, appliesToType, canonicalScope, canonicalTarget } from "../moderation-guard/permissionRequestTypes.js";
 import { isElevatedPermissionName } from "../moderation-guard/elevatedPermissions.js";
 
@@ -163,9 +163,9 @@ export function validatePermissionRequest(input: PermissionRequestInput): Valida
   }
 
   const rawDuration = input.duration.trim();
-  const ttlMs = rawDuration ? parseDurationMs(rawDuration) : null;
+  const ttlMs = rawDuration ? parseRequestedValidity(rawDuration) : null;
   if (rawDuration && ttlMs === null) {
-    return { ok: false, problem: tr`Valabilitatea nu este valida. Foloseste un format ca 30m, 2h sau 1d.` };
+    return { ok: false, problem: tr`Valabilitatea nu este valida. Foloseste un format ca 30m, 2h sau 1d, intre 1 minut si 30 de zile.` };
   }
 
   const canonical = canonicalScope(input.type, { target, action, amount: input.amount, permissions: [...input.permissions], botId });

@@ -99,7 +99,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
   ],
   "/status game": [
     ["Afiseaza daca jocul este online, in mentenanta, degradat sau cu stare necunoscuta.",
-      "starea serverului este online, in mentenanta, degradata sau necunoscuta"]
+      "starea serverelor Epic este online, in mentenanta, degradata sau necunoscuta"]
   ],
   "/status watchlist": [
     ["Verifica independent starea serverelor pentru jocurile compatibile din watchlist si pagineaza rezultatele.",
@@ -276,7 +276,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "pragurile implicite sunt exact cele scrise in specificatie"],
     ["Implicit: perioada de siguranta 30m, mute 24h, timeout 24h, lockdown maxim 45m.",
       "pragurile implicite sunt exact cele scrise in specificatie"],
-    ["Duratele se scriu cu s, m, h sau d, de exemplu 8s, 30m, 24h.",
+    ["Duratele se scriu cu s, m, h, d sau w, de exemplu 8s, 30m, 24h; merg si cuvintele, ca 30 min sau 2 ore.",
       "duratele se parseaza si se reafiseaza fara pierdere"]
   ],
   "/start anti-raid-dry-run": [
@@ -590,8 +590,9 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
   "/sources status": [
     ["Afiseaza starea ultimelor snapshot-uri pentru reducerile Steam/Epic/GOG si feed-urile de update, cu vechimea ultimului fetch.",
       "buildSourcesStatusEmbed afiseaza store-uri, feed-uri si vechimea ultimului fetch"],
-    ["Arata si cand au raspuns ultima data YouTube, DLC-urile, recenziile si jucatorii Steam si cursul valutar.",
-      "/sources status arata ultimul raspuns de la YouTube, DLC-uri, recenzii, jucatori si cursul valutar"]
+    ["Arata si cand au raspuns ultima data YouTube, DLC-urile, recenziile si jucatorii Steam, cursul valutar si paginile de stare ale serverelor Epic si Roblox.",
+      "/sources status arata ultimul raspuns de la YouTube, DLC-uri, recenzii, jucatori si cursul valutar",
+      "/sources status arata si daca paginile de stare ale serverelor raspund"]
   ],
   "/youtube subscribe": [
     ["Adauga un canal YouTube in lista urmarita folosind un link, un handle @nume sau un channel ID.",

@@ -6,6 +6,7 @@ import { isElevatedPermissionName } from "./elevatedPermissions.js";
 
 import type { ApprovalRestriction } from "./permissionRequestRepository.js";
 import type { PermissionRequestRecord } from "./permissionRequestTypes.js";
+import { DAY_MS, parseDurationWithin } from "../../shared/durationText.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export const RESTRICTION_INPUT_IDS = {
@@ -17,18 +18,10 @@ export const RESTRICTION_INPUT_IDS = {
   duration: "permission-request-duration"
 } as const;
 
-const DURATION_PATTERN = /^(\d+)\s*(m|h|d)$/i;
-const MAX_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
+const VALIDITY_LIMITS = { min: 60_000, max: 30 * DAY_MS };
 
-export function parseDurationMs(value: string | undefined): number | null {
-  const match = DURATION_PATTERN.exec(String(value ?? "").trim());
-  if (!match) return null;
-  const amount = Number(match[1]);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  const unit = match[2].toLowerCase();
-  const factor = unit === "m" ? 60_000 : unit === "h" ? 3_600_000 : 86_400_000;
-  const total = amount * factor;
-  return total > MAX_DURATION_MS ? MAX_DURATION_MS : total;
+export function parseRequestedValidity(text: string | undefined): number | null {
+  return parseDurationWithin(String(text ?? ""), VALIDITY_LIMITS);
 }
 
 function joinPermissionWords(segment: string): string[] {
@@ -55,8 +48,8 @@ export function unreadableRestriction(raw: { amount?: string; duration?: string 
     return tr`Cantitatea \`${amountText}\` nu este valida: scrie un numar intreg mai mare ca zero sau lasa campul gol.`;
   }
   const durationText = String(raw.duration ?? "").trim();
-  if (durationText && parseDurationMs(durationText) === null) {
-    return tr`Valabilitatea \`${durationText}\` nu este valida: foloseste un format ca 30m, 2h sau 1d.`;
+  if (durationText && parseRequestedValidity(durationText) === null) {
+    return tr`Valabilitatea \`${durationText}\` nu este valida: foloseste un format ca 30m, 2h sau 1d, intre 1 minut si 30 de zile.`;
   }
   return null;
 }
@@ -80,7 +73,7 @@ export function restrictionFromModal(
   const botId = canonicalTarget(String(raw.botId ?? ""));
   if (botId && botId !== record.botId) restriction.botId = botId;
 
-  const ttlMs = parseDurationMs(raw.duration);
+  const ttlMs = parseRequestedValidity(raw.duration);
   if (ttlMs !== null) restriction.ttlMs = ttlMs;
   return restriction;
 }
