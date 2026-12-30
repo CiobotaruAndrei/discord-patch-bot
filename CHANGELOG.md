@@ -1,5 +1,9 @@
 # Changelog
 
+- **Doua comenzi `/lock-channel` date aproape deodata pe acelasi canal se executa acum pe rand.** Pana acum mesajul de blocare aparea de doua ori, iar a doua comanda putea retine canalul gata blocat drept starea lui initiala.
+- **`/contest` spune cand moderatorii nu au putut fi anuntati.** Contestatia era salvata, dar membrul citea ca a fost trimisa si cand mesajul nu ajungea in canal.
+- **Moderatorul afla cand o sanctiune nu a putut fi inregistrata.** La `/warn add`, `/mute add`, `/timeout add` si `/kick`, membrul nu o putea contesta si nimeni nu era anuntat.
+- **Testul raspunsurilor cinstite compara numai ce vede cel care a dat comanda**, nu si mesajele trimise in alte canale.
 - **`/sources status` nu mai spune "nu exista snapshot" cand baza de date nu raspunde.** Botul confunda o citire esuata cu lipsa datelor; acum spune ca starea nu a putut fi citita.
 - **Raportul saptamanal al operatorului nu mai scrie "Nicio sursa cu probleme" cand starea surselor nu a putut fi citita.** Raportul se reia la verificarea urmatoare.
 - **`/review-trend`, `/deal-score` si `/game overview` nu mai spun ca istoricul este prea scurt cand el nu a putut fi citit.**

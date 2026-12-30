@@ -1,6 +1,7 @@
 "use strict";
 
 import { createFailureLog } from "../../../shared/failureLog.js";
+import { createKeyedSerial } from "../../../shared/keyedSerial.js";
 import { isCommand, receivedSubcommand } from "../../command-routing/commandMatch.js";
 import { PermissionFlagsBits } from "discord.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
@@ -60,8 +61,100 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
   const accountAlertClaim: AccountAlertClaimFn | undefined = target.NewAccountAlertDeliveryModel
     ? createNewAccountAlertDelivery(target.NewAccountAlertDeliveryModel, () => randomUUID()).claim
     : undefined;
+  const channelLocksInOrder = createKeyedSerial();
+
   async function respond(interaction: SecurityInteraction, reply: CommandReply | null): Promise<unknown> {
     return reply === null ? undefined : target.safeEdit(interaction, { content: acceptedReply(reply) });
+  }
+
+  async function changeChannelLock(interaction: SecurityInteraction, guildId: string): Promise<unknown> {
+    const guild = interaction.guild;
+    const command = isCommand(interaction, "lock-channel") ? "lock-channel" : "unlock-channel";
+    const channel = optionsOf(interaction, "lock-channel", "unlock-channel").channel("canal");
+    const everyone = guild?.roles?.everyone;
+    const overwrites = channel?.permissionOverwrites;
+    const channelId = channel?.id;
+    const renderLock = (outcome: ChannelLockOutcome): CommandReply => renderChannelLockOutcome(outcome, {
+      channelId: channelId ?? "",
+      openRoleIds: rolesWithExplicitWriting(channel, everyone?.id ?? "").filter(access => access.sendMessages).map(access => access.roleId),
+      openThreads: hasActiveThreads(channel)
+    });
+    if (!channel || !channelId || !overwrites?.edit || !everyone) {
+      return respond(interaction, renderLock({ kind: "channel-not-editable" }));
+    }
+
+    const editOverwrite: OverwriteEditor = (roleTarget, permissions) => overwrites.edit(roleTarget, permissions);
+    const attachment = command === "lock-channel" ? optionsOf(interaction, "lock-channel").attachmentIfGiven("atasament") : null;
+    const currentSettings = await target.getGuildSettings(guildId);
+    const raidLock = await readRaidChannelLock(raidIncidents, guildId, channelId);
+    const discordState = permissionState(channel, everyone.id);
+    const previous = command === "lock-channel"
+      ? raidLock?.previousState ?? discordState
+      : currentSettings?.lockedChannelPermissions?.find(item => item.channelId === channelId)?.sendMessages;
+    const unlockedValue = previous ? permissionValue(previous) : null;
+
+    const outcome = await applyChannelLock(
+      {
+        command,
+        rawReason: command === "lock-channel"
+          ? optionsOf(interaction, "lock-channel").textIfGiven("motiv")
+          : null,
+        hasAttachment: Boolean(attachment),
+        isLocked: currentSettings?.lockedChannelIds?.includes(channelId) === true,
+        raidIncidentId: raidLock?.incidentId
+      },
+      {
+        canEditOverwrites: () => true,
+        readBotPermissions: () => {
+          const perms = botChannelPermissions(channel, guild);
+          if (!perms) return null;
+          const required = [
+            { flag: PermissionFlagsBits.ViewChannel, label: "View Channel" },
+            { flag: PermissionFlagsBits.ManageChannels, label: "Manage Channels" },
+            { flag: PermissionFlagsBits.ManageRoles, label: "Manage Roles (Manage Permissions)" }
+          ];
+          if (command === "lock-channel") required.push({ flag: PermissionFlagsBits.SendMessages, label: "Send Messages" });
+          return { missing: missingChannelPermissions(perms, required) };
+        },
+        canSendNotice: () => typeof channel.send === "function",
+        validateReason: raw => validateModerationText(raw ?? undefined),
+        readPreviousState: () => previous,
+        applyOverwrite: async locked => {
+          await editOverwrite(everyone.id, { SendMessages: locked ? false : unlockedValue });
+        },
+        persistState: (previousState, locked) =>
+          setLockedChannelPermissionState(target.GuildModel, guildId, channelId, previousState, locked).then(() => undefined),
+        revertOverwrite: locked => revertOverwriteWithRetry(editOverwrite, everyone.id, locked ? false : permissionValue(discordState), createFailureLog(target.logger, "LOCK_CHANNEL")),
+        recordDivergence: async previousState => target.ChannelLockRecoveryModel
+          ? await recordChannelLockDivergence(target.ChannelLockRecoveryModel, createFailureLog(target.logger, "LOCK_CHANNEL"), {
+            guildId,
+            channelId,
+            command,
+            previousState,
+            divergedState: command === "lock-channel" ? "deny" : previousState,
+            desiredState: command === "lock-channel" ? discordState : "deny",
+            desiredLocked: command !== "lock-channel"
+          })
+          : false,
+        sendNotice: async reason => {
+          const send = channel.send;
+          if (typeof send !== "function") throw new Error(tr`Canalul nu mai poate primi mesajul de blocare.`);
+          const notice = await send.call(channel, {
+            content: tr`:lock: Canal blocat de <@` + (interaction.user?.id ?? "administrator") + tr`>. Motiv: ` + (reason ?? tr`atasament direct`) + ".",
+            files: attachment?.url ? [attachment.url] : [],
+            allowedMentions: { parse: [] }
+          });
+          return async () => { await asyncMethodOf(notice, "delete")?.(); };
+        }
+      }
+    );
+
+    if (outcome.kind === "diverged") {
+      target.logger?.("ERROR", "LOCK_CHANNEL", "Stare divergenta: persistarea a esuat si rollback-ul permisiunii Discord a esuat si el", { guildId, channelId, command, previous: outcome.previous });
+      await respond(interaction, renderLock(outcome));
+      return handledCommandError("Discord si baza de date au ramas cu stari diferite");
+    }
+    return respond(interaction, renderLock(outcome));
   }
 
   async function handle(interaction: SecurityInteraction): Promise<unknown> {
@@ -126,92 +219,8 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
       return respond(interaction, typeof reply === "string" && webhookNote ? `${reply}\n${webhookNote}` : reply);
     }
     if (isCommand(interaction, "lock-channel", "unlock-channel")) {
-      const command = isCommand(interaction, "lock-channel") ? "lock-channel" : "unlock-channel";
-      const channel = optionsOf(interaction, "lock-channel", "unlock-channel").channel("canal");
-      const everyone = guild?.roles?.everyone;
-      const overwrites = channel?.permissionOverwrites;
-      const channelId = channel?.id;
-      const renderLock = (outcome: ChannelLockOutcome): CommandReply => renderChannelLockOutcome(outcome, {
-        channelId: channelId ?? "",
-        openRoleIds: rolesWithExplicitWriting(channel, everyone?.id ?? "").filter(access => access.sendMessages).map(access => access.roleId),
-        openThreads: hasActiveThreads(channel)
-      });
-      if (!channel || !channelId || !overwrites?.edit || !everyone) {
-        return respond(interaction, renderLock({ kind: "channel-not-editable" }));
-      }
-
-      const editOverwrite: OverwriteEditor = (roleTarget, permissions) => overwrites.edit(roleTarget, permissions);
-      const attachment = command === "lock-channel" ? optionsOf(interaction, "lock-channel").attachmentIfGiven("atasament") : null;
-      const currentSettings = await target.getGuildSettings(guildId);
-      const raidLock = await readRaidChannelLock(raidIncidents, guildId, channelId);
-      const discordState = permissionState(channel, everyone.id);
-      const previous = command === "lock-channel"
-        ? raidLock?.previousState ?? discordState
-        : currentSettings?.lockedChannelPermissions?.find(item => item.channelId === channelId)?.sendMessages;
-      const unlockedValue = previous ? permissionValue(previous) : null;
-
-      const outcome = await applyChannelLock(
-        {
-          command,
-          rawReason: command === "lock-channel"
-            ? optionsOf(interaction, "lock-channel").textIfGiven("motiv")
-            : null,
-          hasAttachment: Boolean(attachment),
-          isLocked: currentSettings?.lockedChannelIds?.includes(channelId) === true,
-          raidIncidentId: raidLock?.incidentId
-        },
-        {
-          canEditOverwrites: () => true,
-          readBotPermissions: () => {
-            const perms = botChannelPermissions(channel, guild);
-            if (!perms) return null;
-            const required = [
-              { flag: PermissionFlagsBits.ViewChannel, label: "View Channel" },
-              { flag: PermissionFlagsBits.ManageChannels, label: "Manage Channels" },
-              { flag: PermissionFlagsBits.ManageRoles, label: "Manage Roles (Manage Permissions)" }
-            ];
-            if (command === "lock-channel") required.push({ flag: PermissionFlagsBits.SendMessages, label: "Send Messages" });
-            return { missing: missingChannelPermissions(perms, required) };
-          },
-          canSendNotice: () => typeof channel.send === "function",
-          validateReason: raw => validateModerationText(raw ?? undefined),
-          readPreviousState: () => previous,
-          applyOverwrite: async locked => {
-            await editOverwrite(everyone.id, { SendMessages: locked ? false : unlockedValue });
-          },
-          persistState: (previousState, locked) =>
-            setLockedChannelPermissionState(target.GuildModel, guildId, channelId, previousState, locked).then(() => undefined),
-          revertOverwrite: locked => revertOverwriteWithRetry(editOverwrite, everyone.id, locked ? false : permissionValue(discordState), createFailureLog(target.logger, "LOCK_CHANNEL")),
-          recordDivergence: async previousState => target.ChannelLockRecoveryModel
-            ? await recordChannelLockDivergence(target.ChannelLockRecoveryModel, createFailureLog(target.logger, "LOCK_CHANNEL"), {
-              guildId,
-              channelId,
-              command,
-              previousState,
-              divergedState: command === "lock-channel" ? "deny" : previousState,
-              desiredState: command === "lock-channel" ? discordState : "deny",
-              desiredLocked: command !== "lock-channel"
-            })
-            : false,
-          sendNotice: async reason => {
-            const send = channel.send;
-            if (typeof send !== "function") throw new Error(tr`Canalul nu mai poate primi mesajul de blocare.`);
-            const notice = await send.call(channel, {
-              content: tr`:lock: Canal blocat de <@` + (interaction.user?.id ?? "administrator") + tr`>. Motiv: ` + (reason ?? tr`atasament direct`) + ".",
-              files: attachment?.url ? [attachment.url] : [],
-              allowedMentions: { parse: [] }
-            });
-            return async () => { await asyncMethodOf(notice, "delete")?.(); };
-          }
-        }
-      );
-
-      if (outcome.kind === "diverged") {
-        target.logger?.("ERROR", "LOCK_CHANNEL", "Stare divergenta: persistarea a esuat si rollback-ul permisiunii Discord a esuat si el", { guildId, channelId, command, previous: outcome.previous });
-        await respond(interaction, renderLock(outcome));
-        return handledCommandError("Discord si baza de date au ramas cu stari diferite");
-      }
-      return respond(interaction, renderLock(outcome));
+      const channelId = optionsOf(interaction, "lock-channel", "unlock-channel").channel("canal")?.id ?? "";
+      return channelLocksInOrder(`${guildId}:${channelId}`, () => changeChannelLock(interaction, guildId));
     }
     if (isCommand(interaction, "purge", "purge-amount")) {
       const requested = optionsOf(interaction, "purge-amount").integerIfGiven("numar");

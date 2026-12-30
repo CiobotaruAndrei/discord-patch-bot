@@ -50,11 +50,11 @@ test("daca sanctiunea nu a putut fi inregistrata, mesajul nu trimite spre o cont
 
 test("la ban, inregistrarea si mesajul privat vin inainte de actiune", async () => {
   const { store, steps, notice } = harness();
-  const delivered = await notice.removeAnnounced(announced(), async () => {
+  const outcome = await notice.removeAnnounced(announced(), async () => {
     assert.equal(store.records.length, 1, "fara inregistrare, ban-ul temporar ar ramane permanent");
     steps.push("ban");
   });
-  assert.equal(delivered, true);
+  assert.deepEqual(outcome, { told: true, canAppeal: true });
   assert.deepEqual(steps, ["dm:cu-buton", "ban"]);
   assert.deepEqual(store.records[0].liftAt, LATER);
   assert.equal(store.records[0].banReason, "spam | moderator m1");
@@ -77,7 +77,7 @@ test("daca Discord refuza ban-ul, mesajul trimis este retras si nu ramane nicio 
 test("mesajele private inchise nu opresc sanctiunea, iar moderatorul afla", async () => {
   const { store, notice } = harness({ sendPrivately: async () => { throw new Error("Cannot send messages to this user"); } });
   let applied = false;
-  assert.equal(await notice.removeAnnounced(announced(), async () => { applied = true; }), false);
+  assert.deepEqual(await notice.removeAnnounced(announced(), async () => { applied = true; }), { told: false, canAppeal: true });
   assert.equal(applied, true);
   assert.equal(store.records.length, 1);
 });
@@ -87,6 +87,6 @@ test("cand baza de date nu raspunde, ban-ul nu se aplica, dar kick-ul si avertis
   const { steps, notice } = harness({ cases: createModerationCaseRepository(broken) });
   await assert.rejects(() => notice.removeAnnounced(announced(), async () => { steps.push("ban"); }), /Mongo picat/);
   await notice.removeAnnounced(announced({ sanction: "kick", expiresAt: null }), async () => { steps.push("kick"); });
-  assert.equal(await notice.announceApplied(announced({ sanction: "warn", expiresAt: null })), true);
+  assert.deepEqual(await notice.announceApplied(announced({ sanction: "warn", expiresAt: null })), { told: true, canAppeal: false });
   assert.deepEqual(steps, ["dm:fara-buton", "kick", "dm:fara-buton"]);
 });

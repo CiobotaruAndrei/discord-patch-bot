@@ -18,6 +18,11 @@ export interface AnnouncedSanction {
   warningCount?: number;
 }
 
+export interface MemberNotice {
+  told: boolean;
+  canAppeal: boolean;
+}
+
 type NoticePayload = {
   content: string;
   components: Array<Record<string, unknown>>;
@@ -111,7 +116,7 @@ export function createSanctionNotice(deps: SanctionNoticeDeps) {
     }
   }
 
-  async function removeAnnounced(sanction: AnnouncedSanction, act: () => Promise<unknown>): Promise<boolean> {
+  async function removeAnnounced(sanction: AnnouncedSanction, act: () => Promise<unknown>): Promise<MemberNotice> {
     const caseId = sanction.sanction === "ban" ? await openCase(sanction) : await openOptionalCase(sanction);
     const notice = await announce(sanction, caseId);
     try {
@@ -126,11 +131,12 @@ export function createSanctionNotice(deps: SanctionNoticeDeps) {
         .then(async reason => { if (reason !== null) await deps.cases.rememberBanReason(caseId, reason); })
         .catch((failure: unknown) => warn("Motivul ban-ului nu a putut fi retinut", failure));
     }
-    return notice.delivered;
+    return { told: notice.delivered, canAppeal: caseId !== null };
   }
 
-  async function announceApplied(sanction: AnnouncedSanction): Promise<boolean> {
-    return (await announce(sanction, await openOptionalCase(sanction))).delivered;
+  async function announceApplied(sanction: AnnouncedSanction): Promise<MemberNotice> {
+    const caseId = await openOptionalCase(sanction);
+    return { told: (await announce(sanction, caseId)).delivered, canAppeal: caseId !== null };
   }
 
   return { removeAnnounced, announceApplied };

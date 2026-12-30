@@ -209,6 +209,53 @@ test("lock-channel restaureaza permisiunea Discord daca persistenta esueaza", as
   assert.match(JSON.stringify(responses[0]), /Eroare la modificarea permisiunilor/);
 });
 
+test("doua /lock-channel pornite deodata blocheaza canalul o singura data si tin minte permisiunea dinainte", async () => {
+  let sendMessages: boolean | null = null;
+  const lockedChannelIds: string[] = [];
+  const lockedChannelPermissions: { channelId: string; sendMessages: "allow" | "deny" | "inherit" }[] = [];
+  const notices: unknown[] = [];
+  const responses: string[] = [];
+  const pause = () => new Promise(resolve => setImmediate(resolve));
+  const channel = {
+    id: "channel-1",
+    permissionOverwrites: {
+      cache: { get: () => ({ allow: { has: () => sendMessages === true }, deny: { has: () => sendMessages === false } }) },
+      edit: async (_roleId: string, permissions: { SendMessages: boolean | null }) => { sendMessages = permissions.SendMessages; await pause(); }
+    },
+    send: async (notice: unknown) => { notices.push(notice); await pause(); },
+    permissionsFor: () => ({ has: () => true })
+  };
+  const handler = securityInteractionHandler.buildCommandHandler({
+    GuildModel: {
+      updateOne: async (_filter, update) => {
+        await pause();
+        if (lockedChannelIds.includes("channel-1")) return { modifiedCount: 0 };
+        lockedChannelIds.push("channel-1");
+        lockedChannelPermissions.push({ channelId: "channel-1", sendMessages: JSON.stringify(update).includes('"sendMessages":"inherit"') ? "inherit" : "deny" });
+        return { modifiedCount: 1 };
+      }
+    },
+    getGuildSettings: async () => ({ lockedChannelIds: [...lockedChannelIds], lockedChannelPermissions: [...lockedChannelPermissions] }),
+    safeDefer: async () => undefined,
+    safeEdit: async (_interaction, payload) => { responses.push(JSON.stringify(payload)); return payload; },
+    checkChannelPermissions: async () => null,
+    formatUserError: (_err, fallback) => fallback
+  });
+  const lock = () => showingRefusal(handler.handle({
+    commandName: "lock-channel",
+    guild: { id: "guild-1", roles: { everyone: { id: "everyone" } }, members: { me: { id: "bot" }, fetch: async () => ({ values: () => [][Symbol.iterator]() }) } },
+    user: { id: "admin-1" },
+    options: { getSubcommand: () => "", getInteger: () => null, getString: () => "mentenanta", getChannel: () => channel, getAttachment: () => null },
+    isChatInputCommand: () => true
+  }, []), text => responses.push(text));
+
+  await Promise.all([lock(), pause().then(lock)]);
+
+  assert.deepEqual(lockedChannelPermissions, [{ channelId: "channel-1", sendMessages: "inherit" }]);
+  assert.equal(notices.length, 1);
+  assert.match(responses.join("\n"), /deja blocat/);
+});
+
 function lockRollbackScenario(options: {
   command: "lock-channel" | "unlock-channel";
   failEditFrom: number;

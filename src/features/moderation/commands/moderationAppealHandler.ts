@@ -104,10 +104,12 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
   });
   const ephemeral = (content: string): DiscordReplyPayload => ({ content, flags: deps.MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
-  async function forwardAppeal(interaction: AppealInteraction, record: ModerationCase, appealText: string): Promise<void> {
+  async function forwardAppeal(interaction: AppealInteraction, record: ModerationCase, appealText: string): Promise<boolean> {
     const channelId = appealChannelId(await deps.getGuildSettings(record.guildId));
     const send = channelId ? asyncMethodOf(await interaction.client?.channels.fetch(channelId), "send") : null;
-    await send?.({ content: appealMessage(record, appealText), components: appealButtons(record._id), allowedMentions: { parse: [] } });
+    if (!send) return false;
+    await send({ content: appealMessage(record, appealText), components: appealButtons(record._id), allowedMentions: { parse: [] } });
+    return true;
   }
 
   async function recordAppeal(interaction: AppealInteraction, record: ModerationCase, rawText: string): Promise<string> {
@@ -119,9 +121,11 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
     }
     if (!appealText) return tr`Scrie de ce crezi ca sanctiunea este o greseala.`;
     if (!(await cases.submitAppeal(record._id, record.userId, appealText, dateNow()))) return alreadyContested();
-    await forwardAppeal(interaction, record, appealText).catch((error: unknown) => {
+    const announced = await forwardAppeal(interaction, record, appealText).catch((error: unknown) => {
       deps.logger("WARN", "MODERATION_APPEAL", "Contestatia este salvata, dar nu a putut fi anuntata in canalul moderatorilor", errorDetail(error));
+      return false;
     });
+    if (!announced) return tr`Contestatia a fost salvata pentru moderatorii serverului **${record.guildName}**, dar ei nu au putut fi anuntati acum. O gasesc in lista de contestatii, iar tu primesti raspunsul in privat.`;
     return tr`Contestatia a fost trimisa moderatorilor serverului **${record.guildName}**. Primesti raspunsul in privat.`;
   }
 

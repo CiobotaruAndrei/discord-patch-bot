@@ -40,7 +40,7 @@ function deps(recorder: Recorder, overrides: Partial<ModerationDeps> = {}): Mode
     setWarnBanLimit: async () => 3,
     saveSanction: async () => { recorder.steps.push("save"); },
     findSanctionsForUser: async () => ({ timeout: null, mute: null }),
-    removeSanction: async () => { recorder.steps.push("remove-sanction"); return true; },
+    removeSanction: async () => { recorder.steps.push("remove-sanction"); return { told: true, canAppeal: true }; },
     removeWarning: async () => ({ removed: true, remaining: 1 }),
     resolveWarningChannel: async () => ({ status: "ready", send: async () => { recorder.steps.push("warn-sent"); } }),
     addWarning: async () => { recorder.steps.push("warn-saved"); return { count: 1, limit: 0 }; },
@@ -49,8 +49,8 @@ function deps(recorder: Recorder, overrides: Partial<ModerationDeps> = {}): Mode
     reportOrphanedWarning: () => { recorder.steps.push("report-orphan"); },
     reportFailedAutoBan: () => { recorder.steps.push("report-autoban"); },
     now: () => NOW,
-    removeAnnounced: async (sanction, act) => { recorder.steps.push(`announce:${sanction.sanction}:${sanction.expiresAt?.getTime() ?? "permanent"}`); await act(); return true; },
-    announceApplied: async sanction => { recorder.steps.push(`announce:${sanction.sanction}`); return true; },
+    removeAnnounced: async (sanction, act) => { recorder.steps.push(`announce:${sanction.sanction}:${sanction.expiresAt?.getTime() ?? "permanent"}`); await act(); return { told: true, canAppeal: true }; },
+    announceApplied: async sanction => { recorder.steps.push(`announce:${sanction.sanction}`); return { told: true, canAppeal: true }; },
     forgetPlannedUnbans: async () => { recorder.steps.push("forget-planned-unbans"); },
     ...overrides
   };
@@ -70,6 +70,12 @@ function input(overrides: Partial<ModerationInput> = {}): ModerationInput {
     ...overrides
   };
 }
+
+test("moderatorul afla cand sanctiunea nu a fost inregistrata si nu poate fi contestata", () => {
+  const shown = (canAppeal: boolean) => shownReplyText(moderationOutcomeMessage({ kind: "warned", count: 1, autoBan: "not-reached", memberNotice: { told: true, canAppeal } }, "tinta"));
+  assert.match(shown(false), /anuntat in privat\. Sanctiunea nu a putut fi inregistrata/);
+  assert.doesNotMatch(shown(true), /inregistrata/);
+});
 
 test("timeout: daca persistenta cade, sanctiunea aplicata pe Discord e ridicata inainte de a arunca", async () => {
   const recorder: Recorder = { steps: [] };
@@ -151,7 +157,7 @@ test("warn: la atingerea limitei se aplica ban automat, iar esecul lui nu anulea
       resolveTarget: async () => target(applied)
     })
   );
-  assert.deepEqual(atLimit, { kind: "warned", count: 3, autoBan: "applied", memberNotified: true });
+  assert.deepEqual(atLimit, { kind: "warned", count: 3, autoBan: "applied", memberNotice: { told: true, canAppeal: true } });
   assert.ok(applied.steps.includes("ban"));
 
   const failing: Recorder = { steps: [] };
@@ -162,7 +168,7 @@ test("warn: la atingerea limitei se aplica ban automat, iar esecul lui nu anulea
       resolveTarget: async () => target(failing, { ban: async () => { throw new Error("Discord refuza"); } })
     })
   );
-  assert.deepEqual(banFailed, { kind: "warned", count: 3, autoBan: "failed", memberNotified: true });
+  assert.deepEqual(banFailed, { kind: "warned", count: 3, autoBan: "failed", memberNotice: { told: true, canAppeal: true } });
   assert.ok(failing.steps.includes("report-autoban"), "esecul auto-ban-ului e raportat, nu inghitit");
 });
 
@@ -258,13 +264,13 @@ const OUTCOME_SAMPLES: { [K in ModerationOutcome["kind"]]: Extract<ModerationOut
   "invalid-duration": { kind: "invalid-duration", maxDays: 28 },
   "bot-missing-permission": { kind: "bot-missing-permission", permission: "ModerateMembers" },
   "discord-action-unavailable": { kind: "discord-action-unavailable", action: "kick" },
-  sanctioned: { kind: "sanctioned", command: "timeout", expiresAt: new Date(NOW), memberNotified: true },
+  sanctioned: { kind: "sanctioned", command: "timeout", expiresAt: new Date(NOW), memberNotice: { told: true, canAppeal: true } },
   "conflicting-sanctions": { kind: "conflicting-sanctions" },
   "wrong-sanction-type": { kind: "wrong-sanction-type", has: "mute", asked: "timeout" },
   "no-active-sanction": { kind: "no-active-sanction", asked: "mute" },
   "sanction-removed": { kind: "sanction-removed" },
   "sanction-remove-partial": { kind: "sanction-remove-partial", asked: "timeout", restoreState: "restored" },
-  "member-removed": { kind: "member-removed", command: "ban", expiresAt: null, memberNotified: false },
+  "member-removed": { kind: "member-removed", command: "ban", expiresAt: null, memberNotice: { told: false, canAppeal: false } },
   "warn-removed": { kind: "warn-removed", remaining: 2 },
   "no-warnings": { kind: "no-warnings" },
   "warn-needs-evidence": { kind: "warn-needs-evidence" },
@@ -273,7 +279,7 @@ const OUTCOME_SAMPLES: { [K in ModerationOutcome["kind"]]: Extract<ModerationOut
   "warn-channel-without-id": { kind: "warn-channel-without-id" },
   "warn-channel-unavailable": { kind: "warn-channel-unavailable" },
   "warn-orphaned": { kind: "warn-orphaned" },
-  warned: { kind: "warned", count: 2, autoBan: "not-reached", memberNotified: true },
+  warned: { kind: "warned", count: 2, autoBan: "not-reached", memberNotice: { told: true, canAppeal: true } },
   "unknown-command": { kind: "unknown-command" }
 };
 
@@ -315,7 +321,7 @@ test("ban si remove-warn functioneaza si pentru cine a plecat de pe server, kick
     return { outcome, steps: recorder.steps };
   };
 
-  assert.deepEqual(await absent("ban"), { outcome: { kind: "member-removed", command: "ban", expiresAt: new Date(NOW + 60_000), memberNotified: true }, steps: [`announce:ban:${NOW + 60_000}`, "ban-absent"] });
+  assert.deepEqual(await absent("ban"), { outcome: { kind: "member-removed", command: "ban", expiresAt: new Date(NOW + 60_000), memberNotice: { told: true, canAppeal: true } }, steps: [`announce:ban:${NOW + 60_000}`, "ban-absent"] });
   assert.deepEqual((await absent("ban", { botHasPermission: () => false })).outcome, { kind: "bot-missing-permission", permission: "BanMembers" });
   assert.deepEqual((await absent("remove-warn")).outcome, { kind: "warn-removed", remaining: 1 });
   for (const command of ["kick", "timeout", "warn"] as const) {
@@ -367,7 +373,7 @@ test("/ban fara durata ramane permanent, iar cu durata anunta cand expira", asyn
   for (const [duration, expiresAt] of [[null, null], [60_000, new Date(NOW + 60_000)]] as const) {
     const recorder: Recorder = { steps: [] };
     const outcome = await applyModerationCommand(input({ command: "ban", duration, durationGiven: duration !== null }), deps(recorder));
-    assert.deepEqual(outcome, { kind: "member-removed", command: "ban", expiresAt, memberNotified: true });
+    assert.deepEqual(outcome, { kind: "member-removed", command: "ban", expiresAt, memberNotice: { told: true, canAppeal: true } });
     assert.deepEqual(recorder.steps, ["resolve-target", `announce:ban:${expiresAt?.getTime() ?? "permanent"}`, "ban"], "membrul este anuntat inainte sa piarda serverul");
   }
 });

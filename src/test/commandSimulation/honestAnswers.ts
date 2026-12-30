@@ -85,7 +85,7 @@ function buttonName(id: string): string {
 }
 
 function answerOf(run: SimulatedRun): string {
-  return run.texts.join("\n").replace(CHANGING_PARTS, "#");
+  return run.replies.join("\n").replace(CHANGING_PARTS, "#");
 }
 
 export async function findHiddenFailures(simulation: CommandSimulation): Promise<string[]> {
