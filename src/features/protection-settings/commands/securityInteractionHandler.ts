@@ -1,7 +1,6 @@
 "use strict";
 
 import { createFailureLog } from "../../../shared/failureLog.js";
-import { createKeyedSerial } from "../../../shared/keyedSerial.js";
 import { isCommand, receivedSubcommand } from "../../command-routing/commandMatch.js";
 import { PermissionFlagsBits } from "discord.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
@@ -16,6 +15,7 @@ import { recordChannelLockDivergence } from "../../channel-lock/channelLockRecov
 import { randomUUID } from "node:crypto";
 import { setSecurityChannel } from "../setSecurityChannelUseCase.js";
 import { protectionToggleGate } from "../protectionReadiness.js";
+import { createKeyedSerial } from "../../../shared/keyedSerial.js";
 import { runAntiRaidThresholdsCommand } from "../../anti-raid/commands/antiRaidThresholdsCommand.js";
 import {
   backfillAccountAlerts,
@@ -157,16 +157,20 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
     return respond(interaction, renderLock(outcome));
   }
 
+  const thresholdsInOrder = createKeyedSerial();
+
   async function handle(interaction: SecurityInteraction): Promise<unknown> {
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
     const guild = interaction.guild;
     await target.safeDefer(interaction, true);
     if (isCommand(interaction, "set anti-raid-thresholds")) {
-      const stored = await target.getGuildSettings(guildId).then(value => ({ ok: true as const, stored: value?.antiRaidThresholds })).catch((error: unknown) => ({ ok: false as const, error }));
-      return respond(interaction, await runAntiRaidThresholdsCommand(interaction.options, {
-        readStored: () => stored,
-        persist: thresholds => saveAntiRaidThresholds(target.GuildModel, guildId, thresholds)
+      return respond(interaction, await thresholdsInOrder(guildId, async () => {
+        const stored = await target.getGuildSettings(guildId).then(value => ({ ok: true as const, stored: value?.antiRaidThresholds })).catch((error: unknown) => ({ ok: false as const, error }));
+        return runAntiRaidThresholdsCommand(interaction.options, {
+          readStored: () => stored,
+          persist: thresholds => saveAntiRaidThresholds(target.GuildModel, guildId, thresholds)
+        });
       }));
     }
     if (isCommand(interaction, "set")) {

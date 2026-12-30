@@ -1,5 +1,7 @@
 # Changelog
 
+- **`/set anti-raid-thresholds` dat de doi oameni deodata pastreaza pragurile amandurora.** Al doilea le scria pe toate din nou si le anula pe ale primului.
+- **Resurse protejate: corectia anuleaza doar schimbarea refuzata.** Daca cineva redenumea fara aprobare un canal protejat, iar ownerul ii schimba imediat descrierea, categoria sau permisiunile, botul punea la loc toata starea salvata si anula si schimbarea ownerului.
 - **Un webhook creat exact cat timp botul corecta altul nu mai scapa neverificat.** Era trecut in starea de referinta fara sa fie judecat; daca era sters apoi, botul il si refacea.
 - **`/future-release add` citeste corect datele scrise scurt.** `05.12.26` era citit ca 12 mai, iar 30 februarie ca 2 martie, deci alertele cu 30, 7 si 1 zi puteau pleca la data gresita. O zi care nu exista este acum tratata ca data necunoscuta.
 - **`/set anti-raid-thresholds` nu mai spune ca a salvat valori cand le-a refuzat pe toate.** Arata motivul pentru fiecare prag.

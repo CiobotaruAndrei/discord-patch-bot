@@ -508,6 +508,52 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
     guarded.passTime(90_000);
   }
 
+  function editsOfProtected(kind: "channel" | "role", id: string) {
+    const item = (): Item | undefined => kind === "channel" ? channelById(id) : guild.roles.find(role => role.id === id);
+    const edit = (by: string, fields: Record<string, unknown>): void => {
+      if (kind === "channel") structure.editChannel(by, id, fields); else structure.editRole(by, id, fields);
+    };
+    const setting = (action: string | null, field: string, value: unknown) => {
+      const initial = item()?.[field];
+      return { action, make: (by: string) => { edit(by, { [field]: value }); }, holdsNew: () => item()?.[field] === value, holdsOld: () => item()?.[field] === initial };
+    };
+    const name = setting("rename", "name", freshName(`${kind}-doi-autori`));
+    if (kind === "role") return [name, setting("permissions", "permissions", SEND_MESSAGES), setting(null, "color", 1000)];
+    const denied = (): boolean => recordsIn(channelById(id)?.permission_overwrites).some(entry => entry.id === guildId && entry.deny === SEND_MESSAGES);
+    return [
+      name, setting(null, "topic", freshName("descriere")), setting("move", "parent_id", structure.createChannel(owner, { name: freshName("categorie-doi-autori"), type: CATEGORY }).id),
+      { action: "permissions", make: (by: string) => { structure.editOverwrite(by, id, guildId, { type: 0, allow: "0", deny: SEND_MESSAGES }); }, holdsNew: denied, holdsOld: () => !denied() }
+    ];
+  }
+
+  async function runOnDifferentSettings(): Promise<void> {
+    const kind = pick(["channel", "role"] as const);
+    const resource = kind === "channel" ? structure.createChannel(owner, { name: freshName("canal-doi-autori") }) : structure.createRole(owner, { name: freshName("rol-doi-autori") });
+    const edits = editsOfProtected(kind, resource.id);
+    await guarded.settled();
+    await runOwnerCommand(simulation, "protected-resource", { action: "add", type: kind, target: resource.id });
+    guarded.passTime(90_000);
+    const [entitled, rival] = [...moderators].sort(() => random() - 0.5);
+    const refused = pick(edits.filter(edit => edit.action !== null));
+    const permitted = pick(edits.filter(edit => edit !== refused));
+    const by = random() < 0.5 ? owner : entitled.id;
+    if (by !== owner && permitted.action) await guarded.approve("protected-resource-change", by, { target: resource.id, action: permitted.action });
+    simulation.startRecording();
+    const steps = [() => { permitted.make(by); }, () => { refused.make(rival.id); }];
+    for (const step of random() < 0.5 ? steps : steps.reverse()) step();
+    await guarded.settled();
+    const about = `doua setari deodata pe aceeasi resursa protejata (${kind}: permis ${permitted.action ?? "liber"}, refuzat ${String(refused.action)})`;
+    if (!permitted.holdsNew()) report(about, "schimbarea permisa a fost anulata");
+    if (!refused.holdsOld()) report(about, "schimbarea interzisa a ramas");
+    if (!holds(entitled)) report(about, "un om nevinovat si-a pierdut rolul");
+    if (holds(rival)) report(about, "cel fara aprobare nu a fost sanctionat");
+    await returnRoles();
+    await guarded.forgetApprovals();
+    if (kind === "channel") structure.deleteChannel(owner, resource.id); else structure.deleteRole(owner, resource.id);
+    await guarded.settled();
+    guarded.passTime(90_000);
+  }
+
   await runOwnerCommand(simulation, "set permission-request-channel", { canal: SIMULATED_IDS.channel });
   await runOwnerCommand(simulation, "start moderation-guard", {});
   structure.deliverAudit(() => pick(["before", "after", "late"]));
@@ -517,7 +563,8 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
     if (kind < 0.04) await runAgainstEachOther();
     else if (kind < 0.1) await runRivals();
     else if (kind < 0.12) await runWebhookMove();
-    else if (kind < 0.27) await runDuringTrouble();
+    else if (kind < 0.18) await runOnDifferentSettings();
+    else if (kind < 0.3) await runDuringTrouble();
     else await runTogether();
     await returnRoles();
     guarded.passTime(3_000 + Math.floor(random() * 90_000));
