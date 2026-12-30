@@ -5,9 +5,12 @@ import type { DealInfo, SteamReviewData } from "../sourceTypes.js";
 import { UNKNOWN_DEAL_END } from "../../domain/deals/dealEndDate.js";
 import { errorMessage } from "../../shared/errors.js";
 import type { DealCurrencyCode, HttpReq } from "./dealHelpers.js";
-import { decodeSteamFeaturedCategories, decodeSteamPriceBatch, decodeSteamReviewResponse } from "../responseDecoders.js";
+import { decodeSteamPriceBatch, decodeSteamReviewResponse, decodeSteamSpecials } from "../responseDecoders.js";
 
 const STEAM_PRICE_BATCH_SIZE = 100;
+const EVERY_REVIEW = 1;
+const STORE_PAGES: ReadonlyMap<number, string> = new Map([[1, "sub"], [2, "bundle"]]);
+const NO_REVIEWS: SteamReviewData = { totalReviews: 0, qualityPercent: 0, success: false };
 
 interface SteamDealsDeps {
   httpReq: HttpReq;
@@ -20,7 +23,7 @@ interface SteamDealsDeps {
 export function createSteamDeals(deps: SteamDealsDeps) {
   function steamReviewsUrl(appId: string | number): string {
     const url = new URL("https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/");
-    url.searchParams.set("input_json", JSON.stringify({ appid: Number(appId), languages: ["all"], num_per_page: 1 }));
+    url.searchParams.set("input_json", JSON.stringify({ appid: Number(appId), languages: ["all"], purchase_type: EVERY_REVIEW, num_per_page: 1 }));
     return url.href;
   }
 
@@ -57,7 +60,7 @@ export function createSteamDeals(deps: SteamDealsDeps) {
       const steamRes = await httpReq("GET",
         `https://store.steampowered.com/api/featuredcategories/?cc=${cc}&l=english`,
         requestOptionsFor("steam-featured-deals"));
-      const steamSpecials = (decodeSteamFeaturedCategories(steamRes.data).specials?.items || [])
+      const steamSpecials = decodeSteamSpecials(steamRes.data)
         .filter(
           item =>
             typeof item.original_price === "number" &&
@@ -70,7 +73,7 @@ export function createSteamDeals(deps: SteamDealsDeps) {
       const reviewsData: SteamReviewData[] = [];
       for (let i = 0; i < steamSpecials.length; i += STEAM_REVIEW_BATCH_SIZE) {
         const chunk = steamSpecials.slice(i, i + STEAM_REVIEW_BATCH_SIZE);
-        const chunkPromises = chunk.map(item => fetchSteamReviewData(item.id));
+        const chunkPromises = chunk.map(item => STORE_PAGES.has(item.type ?? 0) ? NO_REVIEWS : fetchSteamReviewData(item.id));
         const chunkResults = await Promise.all(chunkPromises);
         reviewsData.push(...chunkResults);
         const isLastBatch = i + STEAM_REVIEW_BATCH_SIZE >= steamSpecials.length;
@@ -107,20 +110,21 @@ export function createSteamDeals(deps: SteamDealsDeps) {
         const wBonus = revData.success ? Math.min(25, Math.floor(revData.totalReviews / 1000)) : 0;
         const hybridScore = wSavings + wQuality + wBonus;
         const endsAt = item.discount_expiration ? new Date(item.discount_expiration * 1000) : null;
+        const packagePage = STORE_PAGES.get(item.type ?? 0);
         deals.push({
-          id: `steam_${item.id}`,
-          steamAppID: item.id,
+          id: packagePage ? `steam_${packagePage}_${item.id}` : `steam_${item.id}`,
+          steamAppID: packagePage ? null : item.id,
           title: item.name ?? undefined,
           salePrice, normalPrice, savings,
           store: "Steam",
-          link: `https://store.steampowered.com/app/${item.id}`,
+          link: `https://store.steampowered.com/${packagePage ?? "app"}/${item.id}`,
           popularityScore: hybridScore,
           totalReviews: revData.totalReviews,
           qualityScore: revData.success ? revData.qualityPercent : 0,
           endDateStr: endsAt ? endsAt.toLocaleDateString("ro-RO") : UNKNOWN_DEAL_END,
           endsAt: endsAt?.toISOString() ?? null,
           extraDetails: "",
-          enriched: false,
+          enriched: packagePage !== undefined,
           thumbnail: item.header_image || null,
           currency: String(item.currency || currencyCode || "USD").toUpperCase()
         });

@@ -52,6 +52,7 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
     const cur = deal.currency || requested;
     const salePrice = dealPriceText(deal, requested, formatPrice);
     const isFree = parseFloat(String(deal.salePrice)) === 0;
+    const oldPrice = Number(deal.normalPrice) > 0 ? `~~${formatPrice(deal.normalPrice, String(cur))}~~` : null;
     const isCompact = mode === "compact";
     const lowest = lowestPriceText(deal, String(cur));
     const embed = new EmbedBuilder();
@@ -60,7 +61,7 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
       .setTitle(truncate(`${isFree ? tr`Gratuit: ` : tr`Reducere: `}${deal.title}`, 256));
     if (deal.link) embed.setURL(deal.link);
     if (isCompact) {
-      embed.setDescription(tr`**${deal.store}** | ~~${formatPrice(deal.normalPrice, String(cur))}~~ -> **${isFree ? tr`GRATUIT` : salePrice}**\n[Apasa aici pentru link](${deal.link})`
+      embed.setDescription(tr`**${deal.store}** | ${oldPrice ? `${oldPrice} -> ` : ""}**${isFree ? tr`GRATUIT` : salePrice}**\n[Apasa aici pentru link](${deal.link})`
         + (lowest ? `\n${tr`Cel mai mic pret`}: ${lowest}` : ""));
       return embed;
     }
@@ -75,12 +76,12 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
       statsStr = tr`**Calitate:** ${Math.round(qualityNum)}% aprecieri | **Popularitate:** ${reviewsNum} recenzii\n\n`;
     }
     embed.setAuthor({ name: truncate(deal.store, 256) })
-      .setDescription(truncate(tr`**${deal.store}** ofera o reducere de **${savingsDisplay}%**!\n\n`
+      .setDescription(truncate((oldPrice || !isFree ? tr`**${deal.store}** ofera o reducere de **${savingsDisplay}%**!\n\n` : tr`**${deal.store}** il ofera gratuit!\n\n`)
         + statsStr + (ends
           ? `**${isFree ? tr`Gratis pana la` : tr`Expira la`}:** ${ends}\n\n`
           : ""), 4096))
       .addFields(
-        { name: tr`Pret Vechi`, value: `~~${formatPrice(deal.normalPrice, String(cur))}~~`, inline: true },
+        ...(oldPrice ? [{ name: tr`Pret Vechi`, value: oldPrice, inline: true }] : []),
         { name: tr`Pret Nou`, value: isFree ? tr`GRATUIT` : salePrice, inline: true },
         { name: tr`Link`, value: tr`[Apasa aici](${deal.link})`, inline: false }
       );

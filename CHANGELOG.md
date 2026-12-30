@@ -1,5 +1,8 @@
 # Changelog
 
+- **Recenziile jocurilor gratuite sunt numarate toate.** Steam trimitea doar recenziile celor care au cumparat jocul: Marvel Rivals aparea cu 0 recenzii in loc de peste 430.000, Overwatch cu 304. Se corecteaza calitatea si popularitatea din reduceri, `/deal-score` si `/review-trend`; istoricul de recenzii numarat vechi este golit (migrarea 28), ca trecerea sa nu para review-bombing.
+- **Un joc oferit gratuit de Epic fara pret afisat nu mai apare cu pret vechi 0.** Alerta spune doar ca este gratuit.
+- **O singura oferta stricata nu mai goleste toata lista de reduceri Steam sau Epic.** Lipsea tot magazinul, iar la Steam nu ramanea nici un mesaj in jurnal. Pachetele Steam primesc acum linkul lor (`/sub/` sau `/bundle/`), nu pagina unui joc cu acelasi numar.
 - **`/set anti-raid-thresholds` dat de doi oameni deodata pastreaza pragurile amandurora.** Al doilea le scria pe toate din nou si le anula pe ale primului.
 - **Resurse protejate: corectia anuleaza doar schimbarea refuzata.** Daca cineva redenumea fara aprobare un canal protejat, iar ownerul ii schimba imediat descrierea, categoria sau permisiunile, botul punea la loc toata starea salvata si anula si schimbarea ownerului.
 - **Un webhook creat exact cat timp botul corecta altul nu mai scapa neverificat.** Era trecut in starea de referinta fara sa fie judecat; daca era sters apoi, botul il si refacea.

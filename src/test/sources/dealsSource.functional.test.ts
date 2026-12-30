@@ -64,6 +64,7 @@ test("createDeals.fetchSteamReviewData foloseste deps.httpReq si calculeaza qual
   const api = attachDeals.createDeals(deps);
   const review = await api.fetchSteamReviewData(730);
   assert.deepEqual(review, { totalReviews: 200, qualityPercent: 75, success: true });
+  assert.ok(calls.some(u => decodeURIComponent(u).includes("\"purchase_type\":1")), "fara el, jocurile gratuite raman fara recenzii");
   assert.ok(calls.some(u => u.includes("GetAppReviews") && decodeURIComponent(u).includes("\"appid\":730")), "a cerut endpoint-ul de review prin deps.httpReq");
 });
 

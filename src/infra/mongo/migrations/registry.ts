@@ -26,6 +26,7 @@ import { m24_dropSettingsWithoutCommand } from "./m24_dropSettingsWithoutCommand
 import { m25_moveProtectionSettingsIntoSecurity } from "./m25_moveProtectionSettingsIntoSecurity.js";
 import { m26_finishMovingSettingsOutOfGuilds } from "./m26_finishMovingSettingsOutOfGuilds.js";
 import { m27_dropYoutubePendingDestinations } from "./m27_dropYoutubePendingDestinations.js";
+import { m28_dropPurchaseOnlyReviewHistory } from "./m28_dropPurchaseOnlyReviewHistory.js";
 
 const ALL_MIGRATIONS: Migration[] = [
   m1_addEnabledStores,
@@ -54,7 +55,8 @@ const ALL_MIGRATIONS: Migration[] = [
   m24_dropSettingsWithoutCommand,
   m25_moveProtectionSettingsIntoSecurity,
   m26_finishMovingSettingsOutOfGuilds,
-  m27_dropYoutubePendingDestinations
+  m27_dropYoutubePendingDestinations,
+  m28_dropPurchaseOnlyReviewHistory
 ];
 
 export { ALL_MIGRATIONS };
