@@ -114,6 +114,7 @@ function moderationHarness(state: Record<string, unknown> = {}, options: { failS
   const order: string[] = [];
   const sent: unknown[] = [];
   const auditReasons: string[] = [];
+  const timeouts: (number | null)[] = [];
   const act = (name: string) => async (input: unknown) => { actions.push(name); auditReasons.push(JSON.stringify(input)); };
   const save = async (_filter: unknown, update: unknown) => {
     if (options.failSave && Array.isArray(update)) throw new Error("Mongo picat");
@@ -140,7 +141,7 @@ function moderationHarness(state: Record<string, unknown> = {}, options: { failS
         me: { id: "bot", roles: { highest: { position: 100 } }, permissions: { has: () => true } },
         fetch: async (id: string) => ({
           id, user: { id, username: "Ana" }, roles: { highest: { position: 1 } },
-          timeout: async (duration: number | null) => { actions.push(duration === null ? "ridica" : "aplica"); },
+          timeout: async (duration: number | null) => { timeouts.push(duration); actions.push(duration === null ? "ridica" : "aplica"); },
           kick: act("kick"), ban: act("ban")
         })
       }
@@ -155,7 +156,7 @@ function moderationHarness(state: Record<string, unknown> = {}, options: { failS
     reply: async (payload: unknown) => { replies.push(String(valueAt(payload, "content"))); return payload; },
     followUp: async (payload: unknown) => payload
   }));
-  return { actions, order, auditReasons, saved, replies, sent, send };
+  return { actions, timeouts, order, auditReasons, saved, replies, sent, send };
 }
 
 const SANCTION = { userId: "u1", username: "Ana", moderatorId: "admin-1", appliedAt: new Date(), expiresAt: new Date(Date.now() + 3_600_000), reason: "spam" };
@@ -190,6 +191,24 @@ test("/mute add retrage mute-ul daca salvarea esueaza", async () => {
   const run = moderationHarness({}, { failSave: true });
   await assert.rejects(async () => { await run.send("mute add", { motiv: "spam", durata: "10m" }); }, /Mongo picat/);
   assert.deepEqual(run.actions, ["aplica", "ridica"]);
+});
+
+test("/timeout add, /mute add si /ban primesc durata si cu spatiu sau in cuvinte, iar peste limita o refuza", async () => {
+  for (const [written, expected] of [["1 h", 3_600_000], ["2 ore", 7_200_000], ["2w", 14 * 86_400_000]] as const) {
+    for (const command of ["timeout add", "mute add"]) {
+      const run = moderationHarness();
+      await run.send(command, { motiv: "spam", durata: written });
+      assert.deepEqual(run.timeouts, [expected], `${command} ${written}`);
+    }
+    const ban = moderationHarness();
+    await ban.send("ban", { motiv: "spam", durata: written });
+    assert.deepEqual(ban.actions, ["ban"], written);
+  }
+  for (const [command, tooLong] of [["timeout add", "29 zile"], ["ban", "366 zile"]] as const) {
+    const run = moderationHarness();
+    await assert.rejects(async () => { await run.send(command, { motiv: "spam", durata: tooLong }); }, /durata trebuie sa fie intre/);
+    assert.deepEqual(run.actions, []);
+  }
 });
 
 test("/timeout list si /mute list arata sanctiunile salvate, fara sa intrebe Discord", async () => {

@@ -515,7 +515,7 @@ test("o cantitate sau o valabilitate scrisa gresit opreste aprobarea, nu o acord
   for (const [field, value] of [
     [RESTRICTION_INPUT_IDS.amount, "doua"],
     [RESTRICTION_INPUT_IDS.amount, "0"],
-    [RESTRICTION_INPUT_IDS.duration, "10 minute"]
+    [RESTRICTION_INPUT_IDS.duration, "mai tarziu"]
   ] as const) {
     const model = permissionRequestStore();
     await createPermissionRequestRepository(model, silentFailures).create({

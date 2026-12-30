@@ -8,7 +8,7 @@ import type { ObserveSource } from "./sourceActivity.js";
 import { requestOptionsFor } from "./sourcePolicies.js";
 
 export type GameServerState = "online" | "maintenance" | "degraded" | "unknown";
-export type ServerStatusProvider = "epic" | "roblox";
+type ServerStatusProvider = "epic" | "roblox";
 
 export interface ServerStatusReading {
   state: GameServerState;
