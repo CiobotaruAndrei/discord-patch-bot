@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import { inspectContent } from "./inProcessInspection.js";
 import { createMetrics } from "../../app/health/metrics.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
@@ -29,7 +30,7 @@ function auditModel(records: GuildAuditLogRecord[]) {
 
 async function approvedBotAdd(botId: string, requesterId: string): Promise<PermissionRequestStore> {
   const model = permissionRequestStore();
-  const repository = createPermissionRequestRepository(model);
+  const repository = createPermissionRequestRepository(model, silentFailures);
   await repository.create({
     requestId: "req-1", guildId: "guild-1", type: "bot-add", requesterId,
     target: botId, action: "add", botId, reason: "bot aprobat de owner"

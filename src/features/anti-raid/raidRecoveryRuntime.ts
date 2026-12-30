@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { createRaidSnapshotRepository } from "./raidSnapshotRepository.js";
@@ -96,28 +97,29 @@ const SHAPES_ORDER: ReadonlySet<RecoveryOperationKind> = new Set<RecoveryOperati
 ]);
 
 export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
+  const failures = createFailureLog(deps.logger, "RAID_RECOVERY");
   const snapshots = createRaidSnapshotRepository(deps.RaidSnapshotModel);
   const now = deps.now ?? timeNow;
 
   async function refreshBaseline(guild: RecoveryGuildPort): Promise<boolean> {
-    const lookup = await snapshots.readBaseline(guild.id).then(found => ({ found })).catch(() => null);
+    const lookup = await snapshots.readBaseline(guild.id).then(found => ({ found })).catch(failures.instead("snapshots.readBaseline", null, guild.id));
     if (!lookup) return false;
     const baseline = lookup.found;
     if (baseline?.frozenAt) return false;
     const capturedAt = new Date(now());
-    const snapshot = await guild.captureSnapshot(baseline?.snapshot ?? null).catch(() => null);
+    const snapshot = await guild.captureSnapshot(baseline?.snapshot ?? null).catch(failures.instead("guild.captureSnapshot", null, guild.id));
     if (!snapshot) return false;
-    const written = await snapshots.writeBaseline(guild.id, { ...snapshot, capturedAt }).catch(() => false);
-    if (written) await snapshots.forgetPermittedChanges(guild.id, capturedAt).catch(() => undefined);
+    const written = await snapshots.writeBaseline(guild.id, { ...snapshot, capturedAt }).catch(failures.instead("snapshots.writeBaseline", false, guild.id));
+    if (written) await snapshots.forgetPermittedChanges(guild.id, capturedAt).catch(failures.instead("snapshots.forgetPermittedChanges", undefined, guild.id));
     return written;
   }
 
   async function freezeBaseline(guildId: string): Promise<boolean> {
-    return snapshots.freezeBaseline(guildId, new Date(now())).catch(() => false);
+    return snapshots.freezeBaseline(guildId, new Date(now())).catch(failures.instead("snapshots.freezeBaseline", false, guildId));
   }
 
   async function releaseBaseline(guildId: string, frozenBefore?: Date): Promise<boolean> {
-    return snapshots.thawBaseline(guildId, frozenBefore).catch(() => false);
+    return snapshots.thawBaseline(guildId, frozenBefore).catch(failures.instead("snapshots.thawBaseline", false, guildId));
   }
 
   async function captureBeforeContainment(
@@ -125,11 +127,11 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     incidentId: string,
     incidentStartedAt: Date = new Date(now())
   ): Promise<CaptureOutcome> {
-    const existing = await snapshots.read(incidentId).catch(() => null);
+    const existing = await snapshots.read(incidentId).catch(failures.instead("snapshots.read", null, guild.id));
     if (existing) return { kind: "already-captured" };
 
     try {
-      const baseline = await snapshots.readBaseline(guild.id).catch(() => null);
+      const baseline = await snapshots.readBaseline(guild.id).catch(failures.instead("snapshots.readBaseline", null, guild.id));
       const choice = chooseIncidentSnapshot(baseline, incidentStartedAt, now());
       if (choice.kind === "live-capture") {
         deps.logger?.("WARN", "RAID_RECOVERY", "Recovery porneste de la starea curenta, nu de la un baseline curat", {
@@ -172,7 +174,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
   }
 
   async function rememberRecreated(guildId: string, previousId: string, nextId: string): Promise<boolean> {
-    return snapshots.rememberRemap(baselineId(guildId), { previousId, nextId }).catch(() => false);
+    return snapshots.rememberRemap(baselineId(guildId), { previousId, nextId }).catch(failures.instead("snapshots.rememberRemap", false, guildId));
   }
 
   async function adoptReplacement(
@@ -209,7 +211,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       status: "pending",
       attempts: 0,
       detail: tr`pozitia ${role.position} nu a putut fi aplicata la recreare`
-    }).catch(() => false);
+    }).catch(failures.instead("snapshots.appendOperation", false));
   }
 
   async function applyOperation(
@@ -352,23 +354,26 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
   async function relink(guildId: string, recreated: readonly ResourceRemap[]): Promise<string[]> {
     const unlinked: string[] = [];
     for (const entry of recreated) {
-      await deps.onResourceRecreated?.(guildId, entry.previousId, entry.nextId).catch(() => { unlinked.push(entry.nextId); });
+      await deps.onResourceRecreated?.(guildId, entry.previousId, entry.nextId).catch((error: unknown) => {
+        unlinked.push(entry.nextId);
+        failures.note("onResourceRecreated", error, guildId);
+      });
     }
     return unlinked;
   }
 
   async function restore(guild: RecoveryGuildPort, incidentId: string): Promise<RecoveryOutcome> {
-    const lookup = await snapshots.read(incidentId).then(found => ({ found })).catch(() => null);
+    const lookup = await snapshots.read(incidentId).then(found => ({ found })).catch(failures.instead("snapshots.read", null, guild.id));
     if (!lookup) return { kind: "unavailable" };
     const record = lookup.found;
     if (!record) return { kind: "no-snapshot" };
 
-    const current = await guild.readCurrentState().catch(() => null);
+    const current = await guild.readCurrentState().catch(failures.instead("guild.readCurrentState", null, guild.id));
     if (!current) return { kind: "unavailable" };
 
     const [baseline, permitted] = await Promise.all([
-      snapshots.readBaseline(guild.id).then(found => ({ found })).catch(() => null),
-      snapshots.readPermittedChanges(guild.id).catch(() => null)
+      snapshots.readBaseline(guild.id).then(found => ({ found })).catch(failures.instead("snapshots.readBaseline", null, guild.id)),
+      snapshots.readPermittedChanges(guild.id).catch(failures.instead("snapshots.readPermittedChanges", null, guild.id))
     ]);
     if (!baseline || !permitted) return { kind: "unavailable" };
     const known = [...(baseline.found?.remaps ?? []), ...record.remaps];
@@ -388,13 +393,13 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
 
     let planned: readonly RecoveryOperation[] = record.operations;
     if (planned.length === 0) {
-      const scope = deps.readIncidentScope ? await deps.readIncidentScope(incidentId).catch(() => null) : {};
+      const scope = deps.readIncidentScope ? await deps.readIncidentScope(incidentId).catch(failures.instead("readIncidentScope", null, guild.id)) : {};
       if (!scope) return { kind: "unavailable" };
-      const created = await withUnrecordedCreations(scope, expected, current, known, guild.createdByParticipant).catch(() => null);
+      const created = await withUnrecordedCreations(scope, expected, current, known, guild.createdByParticipant).catch(failures.instead("withUnrecordedCreations", null, guild.id));
       if (!created) return { kind: "unavailable" };
       planned = planRecovery(expected, current, created);
       if (planned.length === 0) return { kind: "nothing-to-restore" };
-      if (!await snapshots.savePlan(incidentId, planned).catch(() => false)) return { kind: "unavailable" };
+      if (!await snapshots.savePlan(incidentId, planned).catch(failures.instead("snapshots.savePlan", false, guild.id))) return { kind: "unavailable" };
     }
 
     const live: Partial<Record<RecoveryOperationKind, Set<string>>> = {
@@ -420,11 +425,11 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       const liveSet = live[operation.kind];
       const alreadyThere = liveSet !== undefined && liveSet.has(operation.resourceId);
       if (alreadyThere) {
-        await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, "skipped", tr`resursa exista deja`).catch(() => false);
+        await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, "skipped", tr`resursa exista deja`).catch(failures.instead("snapshots.markOperation", false, guild.id));
         continue;
       }
       if (REMOVED_KINDS[operation.kind] && !unreadable.has(operation.kind) && !existing.has(operation.resourceId)) {
-        await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, "skipped", tr`resursa nu mai exista`).catch(() => false);
+        await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, "skipped", tr`resursa nu mai exista`).catch(failures.instead("snapshots.markOperation", false, guild.id));
         continue;
       }
       const earlier = persisted.find(entry => entry.previousId === operation.resourceId);
@@ -432,17 +437,17 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       if (replaced && ownRemaps.get(earlier.previousId) === earlier.nextId) {
         await snapshots
           .markOperation(incidentId, operation.kind, operation.resourceId, "done", tr`recreat anterior cu ID nou ${earlier.nextId}`)
-          .catch(() => false);
+          .catch(failures.instead("snapshots.markOperation", false, guild.id));
         continue;
       }
       if (operation.attempts >= MAX_ATTEMPTS) {
         await snapshots
           .markOperation(incidentId, operation.kind, operation.resourceId, "owner-intervention-required", tr`esuat de ${operation.attempts} ori`)
-          .catch(() => false);
+          .catch(failures.instead("snapshots.markOperation", false, guild.id));
         continue;
       }
       if (unreadable.has(operation.kind)) {
-        await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, "pending", UNREADABLE_STATE_DETAIL).catch(() => false);
+        await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, "pending", UNREADABLE_STATE_DETAIL).catch(failures.instead("snapshots.markOperation", false, guild.id));
         continue;
       }
 
@@ -453,14 +458,14 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       if (uncertain) {
         missing.add(operation.resourceId);
         structureUnfinished ||= SHAPES_ORDER.has(operation.kind);
-        await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, "pending", tr`autorul resursei cu acelasi nume nu a putut fi verificat in Audit Log`).catch(() => false);
+        await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, "pending", tr`autorul resursei cu acelasi nume nu a putut fi verificat in Audit Log`).catch(failures.instead("snapshots.markOperation", false, guild.id));
         continue;
       }
       if (unrecorded) {
         recreated.push({ previousId: operation.resourceId, nextId: unrecorded });
         if (operation.kind === "recreate-role") remaps.push({ previousRoleId: operation.resourceId, nextRoleId: unrecorded });
       } else if (!replaced && RECREATED_WITH_REMAP.has(operation.kind)) {
-        const noted = await snapshots.markStarted(incidentId, operation.kind, operation.resourceId, new Date(now())).catch(() => false);
+        const noted = await snapshots.markStarted(incidentId, operation.kind, operation.resourceId, new Date(now())).catch(failures.instead("snapshots.markStarted", false, guild.id));
         if (!noted) {
           missing.add(operation.resourceId);
           structureUnfinished ||= SHAPES_ORDER.has(operation.kind);
@@ -472,33 +477,33 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
         : unrecorded
         ? adoptReplacement(guild, expected, operation, unrecorded, remaps, recreated, tr`recreat anterior cu ID nou ${unrecorded}`)
         : applyOperation(guild, incidentId, expected, operation, remaps, recreated);
-      const result = await applied.catch(() => ({
+      const result = await applied.catch(failures.instead("applied", {
         status: "pending" as const,
         detail: tr`eroare la aplicare`
-      }));
+      }, guild.id));
       let remembered = true;
       for (const remap of recreated.slice(before)) {
-        remembered = await snapshots.rememberRemap(incidentId, remap).catch(() => false) && remembered;
+        remembered = await snapshots.rememberRemap(incidentId, remap).catch(failures.instead("snapshots.rememberRemap", false, guild.id)) && remembered;
       }
       if (!remembered) {
         structureUnfinished ||= SHAPES_ORDER.has(operation.kind);
         continue;
       }
       if (result.status === "pending" && RECREATED_WITH_REMAP.has(operation.kind) && recreated.length === before) missing.add(operation.resourceId);
-      const marked = await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, result.status, result.detail).catch(() => false);
+      const marked = await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, result.status, result.detail).catch(failures.instead("snapshots.markOperation", false, guild.id));
       if (!marked || result.status === "pending") structureUnfinished ||= SHAPES_ORDER.has(operation.kind);
     }
 
     const unlinked = await relink(guild.id, withAbandonedReplacements(recreated, known, existing));
     if (unlinked.length > 0) {
-      await guild.publish(tr`Protectia resurselor nu a putut fi mutata pe ID-urile noi: ${unlinked.slice(0, 20).join(", ")}${unlinked.length > 20 ? tr` si inca ${unlinked.length - 20}` : ""}. Verifica-le cu \`/protected-resource action:list\`.`).catch(() => undefined);
+      await guild.publish(tr`Protectia resurselor nu a putut fi mutata pe ID-urile noi: ${unlinked.slice(0, 20).join(", ")}${unlinked.length > 20 ? tr` si inca ${unlinked.length - 20}` : ""}. Verifica-le cu \`/protected-resource action:list\`.`).catch(failures.instead("guild.publish", undefined, guild.id));
     }
 
-    const after = await snapshots.read(incidentId).catch(() => null);
+    const after = await snapshots.read(incidentId).catch(failures.instead("snapshots.read", null, guild.id));
     const operations = after?.operations ?? planned;
     const complete = recoveryComplete(operations) && unlinked.length === 0;
 
-    await guild.publish(`Anti-raid ${incidentId}: ${describeRecovery(operations)}`).catch(() => undefined);
+    await guild.publish(`Anti-raid ${incidentId}: ${describeRecovery(operations)}`).catch(failures.instead("guild.publish", undefined, guild.id));
 
     return { kind: "restored", operations, complete };
   }

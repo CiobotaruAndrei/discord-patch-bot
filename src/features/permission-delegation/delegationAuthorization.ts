@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../shared/failureLog.js";
 import { tr, msg, translated, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 import { collectStepFailures } from "../../shared/stepFailures.js";
 import { recordServerAuditEntry } from "../admin-records/auditLogRepository.js";
@@ -40,21 +41,22 @@ export function actorLabel(actorId: string | null): string {
 }
 
 export function approvedPermissionChange(
-  { rememberPermitted }: Pick<PermissionDelegationRuntimeDeps, "rememberPermitted">,
+  { rememberPermitted, logger }: Pick<PermissionDelegationRuntimeDeps, "rememberPermitted" | "logger">,
   guildId: string,
   kind: "channel" | "role",
   resourceId: string,
   [previous, next]: readonly [unknown, unknown],
   eventTime: number
 ): () => Promise<unknown> {
+  const failures = createFailureLog(logger, "PERMISSION_DELEGATION");
   const [before, after] = [captureSnapshot(previous), captureSnapshot(next)];
   return async () => rememberPermitted?.(guildId, {
     at: new Date(eventTime), kind, resourceId, before, after: changeLimitedTo(["permissions"], before, after)
-  }).catch(() => undefined);
+  }).catch(failures.instead("rememberPermitted", undefined, guildId));
 }
 
 export async function refusedDelegation(
-  deps: Pick<PermissionDelegationRuntimeDeps, "guard">,
+  deps: Pick<PermissionDelegationRuntimeDeps, "guard" | "logger">,
   guild: GuildLike,
   actorId: string | null,
   labels: readonly string[],
@@ -62,16 +64,17 @@ export async function refusedDelegation(
   onApproved?: () => Promise<unknown>
 ): Promise<RefusedDelegation | null> {
   const { guard } = deps;
+  const failures = createFailureLog(deps.logger, "PERMISSION_DELEGATION");
   const trusted = trustedAuthorsOf(guild);
   if (isTrustedAuthor(trusted, actorId)) return null;
-  const { mode } = guard ? await readGuardState(guard, guild.id) : { mode: "on" };
+  const { mode } = guard ? await readGuardState(guard, guild.id, failures) : { mode: "on" };
   if (mode === "off") return null;
   if (mode === "unreadable") {
     throw new Error(`Starea moderation-guard nu a putut fi citita; permisiunile sensibile (${labels.join(", ")}) pentru ${targetId} au ramas neverificate.`);
   }
   const decision = await decideChange(trusted, actorId, guard
     ? author => guard.consumeApproval(guild.id, author, labels, targetId)
-    : null);
+    : null, failures.instead("consumeApproval", null, guild.id));
   if (decision.kind === "approved") await onApproved?.();
   return decision.kind === "refused" ? { ...decision, duringRaid: mode === "raid" } : null;
 }
@@ -84,10 +87,11 @@ export async function correctDelegation<Item>(
 ): Promise<void> {
   const { guild, match, targetId, surface, items, audit, alert } = correction;
   const { actorId } = refusal;
-  if (refusal.duringRaid) await escalateRefusedInRaid(deps.reportRaidActor, guild.id, refusal, surface);
+  const failures = createFailureLog(deps.logger, "PERMISSION_DELEGATION");
+  if (refusal.duringRaid) await escalateRefusedInRaid(deps.reportRaidActor, guild.id, refusal, surface, failures);
   markProcessed(match);
   const steps = collectStepFailures();
-  const failed = await revertEach(items, correction.label, correction.revert);
+  const failed = await revertEach(items, correction.label, correction.revert, failures.instead("revert", undefined, guild.id));
   if (failed.length < items.length) deps.metrics?.reverted(items.length - failed.length);
   const sanction = await sanctionRefusedChange(refusal, {
     guildId: guild.id,
@@ -95,7 +99,7 @@ export async function correctDelegation<Item>(
     reason: translated(DELEGATION_SANCTION_REASON),
     logger: deps.logger,
     retryLater: deps.retrySanctionLater,
-    server: await deps.sanctionContext(guild.id).catch(() => null)
+    server: await deps.sanctionContext(guild.id).catch(failures.instead("sanctionContext", null, guild.id))
   });
   const complete = failed.length === 0;
   const needsOwner = sanction.ownerInterventionRequired || !complete;

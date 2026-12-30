@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../shared/failureLog.js";
 import { createAdProtectionRepository } from "../ad-protection/adProtectionRepository.js";
 import { createPermissionRequestRepository } from "../moderation-guard/permissionRequestRepository.js";
 import { createRaidIncidentRepository } from "../anti-raid/antiRaidIncidentRepository.js";
@@ -21,7 +22,7 @@ export function securityRepositories(target: SecurityDeps): SecurityRepositories
       ? createAdProtectionRepository(target.AdRequestModel, target.AdAttemptModel)
       : undefined,
     guardRequests: target.PermissionRequestModel
-      ? createPermissionRequestRepository(target.PermissionRequestModel)
+      ? createPermissionRequestRepository(target.PermissionRequestModel, createFailureLog(target.logger, "PERMISSION_REQUEST"))
       : undefined,
     raidIncidents: target.RaidIncidentModel
       ? createRaidIncidentRepository(target.RaidIncidentModel)

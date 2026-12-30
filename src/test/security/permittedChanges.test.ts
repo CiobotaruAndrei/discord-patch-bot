@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { AuditLogEvent } from "discord.js";
@@ -79,7 +80,7 @@ function search(entries: readonly Entry[], resourceId = "c1") {
     ownerId: "owner",
     fetchAuditLogs: async ({ type }: { type: number }) => ({ entries: new Map(entries.filter(entry => entry.action === type).map(entry => [entry.id, { createdTimestamp: at, ...entry }])) })
   };
-  return { guild, ownerId: "owner", resourceId, at, wait: async () => undefined };
+  return { guild, failures: silentFailures, ownerId: "owner", resourceId, at, wait: async () => undefined };
 }
 
 test("dintr-o modificare facuta de doi oameni se pastreaza doar partea dovedita a ownerului", async () => {
@@ -115,7 +116,7 @@ test("stergerile de canal si de webhook sunt ale ownerului doar cand Audit Log o
 test("schimbarile ownerului se retin doar pe serverele cu anti-raid pornit", async () => {
   const saved: PermittedChange[] = [];
   const observed = { ...search([{ id: "1", action: AuditLogEvent.ChannelDelete, executorId: "owner", targetId: "c1" }]), guildId: "g1" };
-  const memoryWith = (antiRaidEnabled: boolean) => createPermittedChangeMemory(async () => ({ antiRaidEnabled }), async (_guildId, entry) => { saved.push(entry); });
+  const memoryWith = (antiRaidEnabled: boolean) => createPermittedChangeMemory(async () => ({ antiRaidEnabled }), async (_guildId, entry) => { saved.push(entry); }, silentFailures);
 
   await memoryWith(false).deleted("channel", observed);
   await memoryWith(false).remember("g1", change({}));

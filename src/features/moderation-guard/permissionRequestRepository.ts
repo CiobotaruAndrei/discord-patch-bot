@@ -1,5 +1,6 @@
 "use strict";
 
+import { type FailureLog } from "../../shared/failureLog.js";
 import { dateNow } from "../../shared/clock.js";
 import { lookupApproval } from "./approvalLookup.js";
 import { decodePermissionRequest } from "./permissionRequestDecoder.js";
@@ -92,7 +93,7 @@ export interface ApprovalRestriction {
   ttlMs?: number;
 }
 
-export function createPermissionRequestRepository(model: PermissionRequestModelLike) {
+export function createPermissionRequestRepository(model: PermissionRequestModelLike, failures: FailureLog) {
   async function expireStale(guildId: string, now: Date): Promise<void> {
     await model.updateMany(
       { guildId, claimBatchId: { $ne: null }, usedAt: { $lte: new Date(now.getTime() - CLAIM_RECOVERY_MS) } },
@@ -254,9 +255,9 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     const batchId = `${guildId}:${now.getTime()}:${claimSequence()}`;
     const claimed: PermissionRequestRecord[] = [];
     for (const attempt of attempts) {
-      const lookup = await lookupApproval(() => consume(guildId, type, requesterId, attempt, now, { batchId, change }));
+      const lookup = await lookupApproval(() => consume(guildId, type, requesterId, attempt, now, { batchId, change }), failures.instead("consume", null, guildId));
       if (!lookup.approval) {
-        await releaseBatch(guildId, batchId).catch(() => null);
+        await releaseBatch(guildId, batchId).catch(failures.instead("releaseBatch", null, guildId));
         if (!lookup.readable) throw new Error("Aprobarile nu au putut fi citite complet; niciuna nu a fost consumata.");
         return null;
       }
@@ -264,11 +265,11 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     }
     if (claimed.every(({ claimBatchId, status, usedAt }) => status === "used" && !claimBatchId && usedAt?.getTime() !== now.getTime())) return claimed;
     const committed = await commitBatch(guildId, batchId, claimed).catch(async (error: unknown) => {
-      await releaseBatch(guildId, batchId).catch(() => null);
+      await releaseBatch(guildId, batchId).catch(failures.instead("releaseBatch", null, guildId));
       throw error;
     });
     if (!committed) {
-      await releaseBatch(guildId, batchId).catch(() => null);
+      await releaseBatch(guildId, batchId).catch(failures.instead("releaseBatch", null, guildId));
       return null;
     }
     return claimed;

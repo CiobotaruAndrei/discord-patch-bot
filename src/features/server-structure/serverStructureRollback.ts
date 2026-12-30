@@ -1,5 +1,6 @@
 "use strict";
 
+import { type FailureLog } from "../../shared/failureLog.js";
 import type { StructureChangeKind } from "./serverStructureActions.js";
 import type { ProtectedResourceSnapshot } from "../resource-state/resourceState.js";
 import { tr } from "../../shared/language/botLanguage.js";
@@ -36,10 +37,11 @@ async function removeCreated(
   port: StructureRollbackPort,
   kind: StructureChangeKind,
   resourceId: string,
-  reason: string
+  reason: string,
+  failures: FailureLog
 ): Promise<StructureRollbackOutcome> {
-  const removed = await port.removeCreatedResource(kind, resourceId, reason).catch(() => false);
-  const stillThere = await port.resourceExists(kind, resourceId).catch(() => true);
+  const removed = await port.removeCreatedResource(kind, resourceId, reason).catch(failures.instead("port.removeCreatedResource", false));
+  const stillThere = await port.resourceExists(kind, resourceId).catch(failures.instead("port.resourceExists", true));
   if (!removed && stillThere) {
     return {
       operation: "remove-created",
@@ -64,11 +66,12 @@ async function removeCreated(
 async function recreateDeleted(
   port: StructureRollbackPort,
   kind: StructureChangeKind,
-  snapshot: ProtectedResourceSnapshot | null
+  snapshot: ProtectedResourceSnapshot | null,
+  failures: FailureLog
 ): Promise<StructureRollbackOutcome> {
   if (!snapshot) return skipped("recreate-deleted", tr`resursa stearsa nu avea snapshot de recreat`);
 
-  const recreatedId = await port.recreateDeletedResource(kind, snapshot).catch(() => null);
+  const recreatedId = await port.recreateDeletedResource(kind, snapshot).catch(failures.instead("port.recreateDeletedResource", null));
   if (!recreatedId) {
     return {
       operation: "recreate-deleted",
@@ -80,7 +83,7 @@ async function recreateDeleted(
     };
   }
 
-  const exists = await port.resourceExists(kind, recreatedId).catch(() => false);
+  const exists = await port.resourceExists(kind, recreatedId).catch(failures.instead("port.resourceExists", false));
   return {
     operation: "recreate-deleted",
     attempted: true,
@@ -96,12 +99,13 @@ export async function executeStructureRollback(
   kind: StructureChangeKind,
   resourceId: string,
   snapshot: ProtectedResourceSnapshot | null,
-  reason: string
+  reason: string,
+  failures: FailureLog
 ): Promise<StructureRollbackOutcome> {
   const operation = ROLLBACK_OPERATIONS[kind];
   return operation === "remove-created"
-    ? removeCreated(port, kind, resourceId, reason)
-    : recreateDeleted(port, kind, snapshot);
+    ? removeCreated(port, kind, resourceId, reason, failures)
+    : recreateDeleted(port, kind, snapshot, failures);
 }
 
 export function rollbackFailed({ attempted, verified }: StructureRollbackOutcome): boolean {

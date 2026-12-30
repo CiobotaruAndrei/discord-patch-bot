@@ -44,6 +44,12 @@ test("outboxSubscriptionFilter: discount si update raman neschimbate (manual nu 
   assert.deepEqual(outboxSubscriptionFilter({ ...discountJob, manual: true }), { _id: "g1", discountsSubscribed: true, discountChannelId: "c1" });
 });
 
+test("rezumatul zilnic oprit dupa ce a intrat in coada ajunge totusi, fiindca noutatile din el sunt deja insemnate", () => {
+  assert.deepEqual(outboxSubscriptionFilter({ guildId: "g1", channelId: "c1", kind: "digest", payload: {} }), {
+    _id: "g1", $or: [{ subscribed: true }, { discountsSubscribed: true }]
+  });
+});
+
 test("outboxSubscriptionFilter: future-release cere abonamentul si canalul modulului sau", () => {
   assert.deepEqual(outboxSubscriptionFilter(futureReleaseJob), {
     _id: "g1",

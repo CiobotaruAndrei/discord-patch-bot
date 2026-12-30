@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import { errorMessage } from "../../shared/errors.js";
 import type { GuildLanguageRunner } from "../../shared/language/guildLanguage.js";
@@ -31,6 +32,7 @@ export interface MissedChangeReview {
 
 export function createMissedChangeReview(deps: MissedChangeReviewDeps): MissedChangeReview {
   const { coverage } = deps;
+  const failures = createFailureLog(deps.logger, "CHANGE_REVIEW");
 
   async function attempt(guildId: string, review: () => Promise<boolean>): Promise<boolean> {
     try {
@@ -43,7 +45,7 @@ export function createMissedChangeReview(deps: MissedChangeReviewDeps): MissedCh
 
   async function reviewGuild(guildId: string): Promise<boolean> {
     const startedAt = timeNow();
-    const { mode } = await readGuardState(deps.guard, guildId);
+    const { mode } = await readGuardState(deps.guard, guildId, failures);
     if (mode === "unreadable") return false;
     if (mode === "off") {
       await coverage.forget(guildId);

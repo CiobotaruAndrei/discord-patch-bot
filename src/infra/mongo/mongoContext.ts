@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../shared/failureLog.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { ActiveLocks } from "./locks.js";
 import type { CurrencyCode, CurrencyConfig, CurrencyRegistry, PriceValue } from "../../shared/currencyTypes.js";
@@ -170,7 +171,6 @@ function requireBootEnv(env: RuntimeEnv): RuntimeEnv & { MONGO_URI: string; DISC
 
 function createMongoContext(): MongoRuntimeContext {
   const guildSettingsBus = createGuildSettingsEventBus();
-  const raidIntervention = createRaidInterventionSeam();
   const base = { ...runtimeContextModule, SchemaDriftError, SUPPORTED_CURRENCIES, DEFAULT_CURRENCY, getCurrencyConfig, formatPrice };
   const withLogging = { ...base, ...createLogging(base) };
   const withEnv = { ...withLogging, ...createEnv(withLogging) };
@@ -188,6 +188,7 @@ function createMongoContext(): MongoRuntimeContext {
   guildSettingsBus.setErrorReporter((guildId, error) => {
     withSourceHealth.logger("WARN", "GUILD_EVENTS", `Listener GuildSettingsChanged a esuat pentru guild ${guildId}`, error);
   });
+  const raidIntervention = createRaidInterventionSeam(createFailureLog(withSourceHealth.logger, "ANTI_RAID"));
   return assertNoUndefinedExports(buildMongoContextExports({
     ...withSourceHealth,
     env: requireBootEnv(withSourceHealth.env),

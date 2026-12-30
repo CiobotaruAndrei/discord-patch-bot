@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../shared/failureLog.js";
 import type { RememberUnfinishedSanction } from "../moderation-guard/unfinishedSanctions.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
@@ -56,6 +57,7 @@ export type MassModerationOutcome =
 const REASON = msg("Protectie moderation-guard: moderare in masa fara aprobare de tip moderation-mass");
 
 export function createMassModerationRuntime(deps: MassModerationDeps) {
+  const failures = createFailureLog(deps.logger, "MASS_MODERATION");
   const windows = createMassModerationRepository(deps.MassModerationModel);
   const now = deps.now ?? timeNow;
   const inOrder = createKeyedSerial();
@@ -67,7 +69,7 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
     let lifted = 0;
     let failed = 0;
     for (const targetId of distinctTargets(events.filter(event => event.action === "ban"))) {
-      const done = await guild.liftBan(targetId, translated(REASON)).catch(() => false);
+      const done = await guild.liftBan(targetId, translated(REASON)).catch(failures.instead("guild.liftBan", false, guild.id));
       if (done) lifted += 1;
       else failed += 1;
     }
@@ -96,7 +98,7 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
       userId: actorId,
       action: "mass-moderation-sanctioned",
       details: `tinte=${targets.join(",")}; banuriRidicate=${bans.lifted}; banuriEsuate=${bans.failed}`
-    }).catch(() => undefined);
+    }).catch(failures.instead("recordAudit", undefined, guild.id));
 
     const lines = [
       tr`<@${actorId}> a moderat in masa fara aprobare.`,
@@ -108,7 +110,7 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
         : tr`${bans.lifted} ban-uri ridicate, ${bans.failed} NU au putut fi ridicate; verificare manuala necesara.`,
       describeSanctionOutcome(outcome)
     ];
-    await deps.publish(guild.id, lines.join("\n")).catch(() => undefined);
+    await deps.publish(guild.id, lines.join("\n")).catch(failures.instead("publish", undefined, guild.id));
 
     return { kind: "sanctioned", targets, liftedBans: bans.lifted, failedBans: bans.failed };
   }
@@ -119,16 +121,16 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
     input: { targetId: string; action: MassModerationAction }
   ): Promise<MassModerationOutcome> {
     if (input.action !== "ban") return { kind: "already-sanctioned", liftedBan: false };
-    const liftedBan = await guild.liftBan(input.targetId, translated(REASON)).catch(() => false);
+    const liftedBan = await guild.liftBan(input.targetId, translated(REASON)).catch(failures.instead("guild.liftBan", false, guild.id));
     await deps.recordAudit(guild.id, {
       userId: actorId,
       action: "mass-moderation-ban-after-sanction",
       details: `tinta=${input.targetId}; banRidicat=${liftedBan ? "da" : "nu"}`
-    }).catch(() => undefined);
+    }).catch(failures.instead("recordAudit", undefined, guild.id));
     await deps.publish(guild.id, liftedBan
       ? tr`<@${actorId}> a mai dat un ban dupa sanctiunea pentru moderare in masa. Banul lui <@${input.targetId}> a fost ridicat; membrul trebuie reinvitat manual.`
       : tr`<@${actorId}> a mai dat un ban dupa sanctiunea pentru moderare in masa. Banul lui <@${input.targetId}> NU a putut fi ridicat; verificare manuala necesara.`
-    ).catch(() => undefined);
+    ).catch(failures.instead("publish", undefined, guild.id));
     return { kind: "already-sanctioned", liftedBan };
   }
 
@@ -138,7 +140,7 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
     input: { auditId: string; targetId: string; action: MassModerationAction; reason?: string | null }
   ): Promise<MassModerationOutcome> {
     const current = new Date(now());
-    const { mode } = await readGuardState(deps.gate, guild.id);
+    const { mode } = await readGuardState(deps.gate, guild.id, failures);
     if (mode === "unreadable") {
       deps.logger?.("ERROR", "MASS_MODERATION", "Setarile guard-ului nu au putut fi citite; sanctiunea de moderare nu a fost numarata", {
         guildId: guild.id,
@@ -173,10 +175,10 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
 
     const slices = approvalSlices(events);
     const decision = await decideChange({ ownerId: guild.ownerId }, actorId, author => deps.gate
-      .consumeApprovals(guild.id, author, slices.map(slice => ({ action: slice.action, amount: slice.targets.length }))));
+      .consumeApprovals(guild.id, author, slices.map(slice => ({ action: slice.action, amount: slice.targets.length }))), failures.instead("consumeApprovals", null, guild.id));
     if (decision.kind === "trusted") return { kind: "allowed-owner" };
     if (decision.kind === "approved") {
-      await windows.clear(guild.id, actorId).catch(() => undefined);
+      await windows.clear(guild.id, actorId).catch(failures.instead("windows.clear", undefined, guild.id));
       return { kind: "allowed-approval", requestId: decision.approval.map(entry => entry._id).join(",") };
     }
     if (!decision.approvalReadable) {
@@ -184,7 +186,7 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
       await deps.publish(guild.id, [
         tr`<@${actorId}> a moderat in masa (${describeWindow(events)}), dar aprobarile nu au putut fi citite.`,
         tr`Nicio sanctiune nu a fost aplicata si niciun ban nu a fost ridicat; ownerul verifica daca lotul era aprobat.`
-      ].join("\n")).catch(() => undefined);
+      ].join("\n")).catch(failures.instead("publish", undefined, guild.id));
       return { kind: "approval-unreadable" };
     }
     deps.logger?.("WARN", "MASS_MODERATION", "Lotul nu e acoperit complet de aprobari; nicio aprobare nu a fost consumata", {

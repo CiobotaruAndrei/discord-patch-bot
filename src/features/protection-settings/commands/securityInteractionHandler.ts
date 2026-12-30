@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../../shared/failureLog.js";
 import { isCommand, receivedSubcommand } from "../../command-routing/commandMatch.js";
 import { PermissionFlagsBits } from "discord.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
@@ -180,9 +181,9 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
           },
           persistState: (previousState, locked) =>
             setLockedChannelPermissionState(target.GuildModel, guildId, channelId, previousState, locked).then(() => undefined),
-          revertOverwrite: locked => revertOverwriteWithRetry(editOverwrite, everyone.id, locked ? false : permissionValue(discordState)),
+          revertOverwrite: locked => revertOverwriteWithRetry(editOverwrite, everyone.id, locked ? false : permissionValue(discordState), createFailureLog(target.logger, "LOCK_CHANNEL")),
           recordDivergence: async previousState => target.ChannelLockRecoveryModel
-            ? await recordChannelLockDivergence(target.ChannelLockRecoveryModel, {
+            ? await recordChannelLockDivergence(target.ChannelLockRecoveryModel, createFailureLog(target.logger, "LOCK_CHANNEL"), {
               guildId,
               channelId,
               command,

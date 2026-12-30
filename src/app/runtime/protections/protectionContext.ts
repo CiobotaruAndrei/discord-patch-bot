@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../../shared/failureLog.js";
 import { timeNow } from "../../../shared/clock.js";
 import type { MetricRecorders } from "../../../shared/metricRecorderPorts.js";
 import type { createReputationEngine } from "../../../features/threat-inspection/reputationEngine.js";
@@ -33,6 +34,7 @@ export type ProtectionInput = {
 export function createProtectionContext(input: ProtectionInput) {
   const { mongo, client } = input;
   const { logger, env, adminAlert } = mongo;
+  const failures = createFailureLog(logger, "MODERATION_GUARD");
   const guildOf = (guildId: string) => cachedGuild(client, guildId);
   const protectedResources = createProtectedResourceRepository(mongo.ProtectedResourceModel);
   const ownStructureChanges = createOwnStructureChanges();
@@ -62,17 +64,19 @@ export function createProtectionContext(input: ProtectionInput) {
     observeOwnerChange: rememberPermitted,
     publishToAdChannel: publisherFor("adAlertChannelId"),
     publishToRequestChannel,
-    approvals: createPermissionRequestRepository(mongo.PermissionRequestModel),
+    approvals: createPermissionRequestRepository(mongo.PermissionRequestModel, failures),
     moderationGuardGate: createModerationGuardGate({
       PermissionRequestModel: mongo.PermissionRequestModel,
       readGuildSettings: mongo.getGuildSettings,
-      isRaidConfirmed: antiRaidRuntime.isRaidConfirmed
+      isRaidConfirmed: antiRaidRuntime.isRaidConfirmed,
+      failures
     }),
     moderationGuardAlert: createModerationGuardAlerts({
       notices: createRepeatedAlertNotices(timeNow, env.ADMIN_ALERT_COOLDOWN_MS),
       readSettings: mongo.getGuildSettings,
       publish: publishToRequestChannel,
-      adminAlert
+      adminAlert,
+      failures
     }),
     sanctionContext: async (guildId: string) => adaptSanctionServer(guildOf(guildId)),
     recordAudit: async (guildId: string, entry: Parameters<typeof recordServerAuditEntry>[2]): Promise<void> => {

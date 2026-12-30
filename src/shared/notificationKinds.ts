@@ -21,6 +21,7 @@ type SubscriptionGate = DirectSubscriptionGate | RoutedSubscriptionGate;
 interface NotificationKindDescriptor {
   cronContext: string;
   subscription: SubscriptionGate;
+  queuedWhileAny?: readonly string[];
 }
 
 export const NOTIFICATION_KIND_REGISTRY = {
@@ -51,7 +52,8 @@ export const NOTIFICATION_KIND_REGISTRY = {
   },
   digest: {
     cronContext: "CRON_DIGEST",
-    subscription: { mode: "direct", enabledField: "digestEnabled", channelField: "digestChannelId" }
+    subscription: { mode: "direct", enabledField: "digestEnabled", channelField: "digestChannelId" },
+    queuedWhileAny: ["subscribed", "discountsSubscribed"]
   }
 } as const satisfies Record<string, NotificationKindDescriptor>;
 
@@ -89,13 +91,21 @@ export function notificationKindForContext(context: string): NotificationKind | 
 type RegisteredGate = (typeof NOTIFICATION_KIND_REGISTRY)[NotificationKind]["subscription"];
 type RoutedGate = Extract<RegisteredGate, { mode: "routed" }>;
 type SubscriptionCondition = { [Field in RegisteredGate["enabledField" | "channelField"] | RoutedGate["routeField"]]?: string | boolean };
-type SubscriptionFilter = { _id: string; $or?: SubscriptionCondition[] } & SubscriptionCondition;
+type QueuedCondition = { [Field in (typeof NOTIFICATION_KIND_REGISTRY)["digest"]["queuedWhileAny"][number]]?: boolean };
+type SubscriptionFilter = { _id: string; $or?: (SubscriptionCondition | QueuedCondition)[] } & SubscriptionCondition;
 
 interface SubscriptionFilterInput {
   kind: NotificationKind;
   guildId: string;
   channelId: string;
   manual?: boolean;
+}
+
+export function queuedMessageFilterFor(input: SubscriptionFilterInput): SubscriptionFilter {
+  const descriptor = NOTIFICATION_KIND_REGISTRY[input.kind];
+  return "queuedWhileAny" in descriptor
+    ? { _id: input.guildId, $or: descriptor.queuedWhileAny.map(field => ({ [field]: true })) }
+    : subscriptionFilterFor(input);
 }
 
 export function subscriptionFilterFor(input: SubscriptionFilterInput): SubscriptionFilter {

@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../../shared/failureLog.js";
 import { createWebhookGuardRuntime } from "../../../features/webhook-guard/webhookGuardRuntime.js";
 import type { WebhookGuardRuntime } from "../../../features/webhook-guard/webhookGuardRuntime.js";
 import { fieldAt, identifierAt } from "../../../shared/discordGuildReading.js";
@@ -28,6 +29,7 @@ export function createWebhookGuard(context: ProtectionContext): WebhookGuardRunt
     reportRaidWebhook: antiRaidRuntime.observeRaidWebhook,
     logger: context.mongo.logger
   });
+  const failures = createFailureLog(context.mongo.logger, "WEBHOOK_GUARD");
 
   return {
     handleWebhookUpdate: async channel => {
@@ -46,7 +48,7 @@ export function createWebhookGuard(context: ProtectionContext): WebhookGuardRunt
     },
     async reviewMissedChanges(guildId, since) {
       const guild = guildOf(guildId);
-      const channels = await readGuildWebhookBaseline(guild);
+      const channels = await readGuildWebhookBaseline(guild, failures);
       if (!channels) return false;
       let complete = true;
       for (const channelId of await guard.channelsToReview(guildId, channels)) {
@@ -63,7 +65,7 @@ export function createWebhookGuard(context: ProtectionContext): WebhookGuardRunt
     },
     captureBaseline: async guildId => {
       const guild = guildOf(guildId);
-      return guild ? guard.captureGuildBaseline(guildId, await readGuildWebhookBaseline(guild)) : false;
+      return guild ? guard.captureGuildBaseline(guildId, await readGuildWebhookBaseline(guild, failures)) : false;
     }
   };
 }

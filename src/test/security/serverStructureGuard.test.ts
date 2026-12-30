@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import { handledChangesInMemory } from "./handledChangesInMemory.js";
 import { createObservedStructureChanges } from "../../app/runtime/observedStructureChanges.js";
 import { authorId, authoredBy } from "./authoredBy.js";
@@ -44,7 +45,7 @@ function harness(options: {
   const remembered: string[][] = [];
   const audits: Array<{ action: string; details: string }> = [];
   const approvals = options.approvals ?? permissionRequestStore();
-  const requests = createPermissionRequestRepository(approvals);
+  const requests = createPermissionRequestRepository(approvals, silentFailures);
 
   const deps: ServerStructureGuardDeps = {
     gate: {
@@ -102,7 +103,7 @@ function harness(options: {
 
 async function structureApproval(action: string, target: string) {
   const model = permissionRequestStore();
-  const repository = createPermissionRequestRepository(model);
+  const repository = createPermissionRequestRepository(model, silentFailures);
   await repository.create({
     requestId: "req-1", guildId: "g1", type: "server-structure", requesterId: "mod-1",
     target, action, reason: "reorganizare planificata"
@@ -258,7 +259,7 @@ test("cautarea autorului filtreaza dupa tipul evenimentului, nu ia orice actiune
   const guild = adaptStructureGuardGuild(auditGuild({
     12: [{ executor: "vinovat", target: "chan-1", at: NOW }],
     11: [{ executor: "nevinovat", target: "chan-1", at: NOW }]
-  }, attempts), "g1", createOwnStructureChanges(), NOW, async () => undefined);
+  }, attempts), "g1", createOwnStructureChanges(), silentFailures, NOW, async () => undefined);
 
   const actor = await authorId(guild.findStructureActor("channelDelete", "chan-1"));
 
@@ -280,7 +281,7 @@ test("cautarea autorului reincearca daca intrarea din Audit Log nu e inca vizibi
         entries: new Map([["e", { executor: { id: "intarziat" }, target: { id: "role-1" }, createdTimestamp: NOW }]])
       };
     }
-  }), "g1", createOwnStructureChanges(), NOW, async () => undefined);
+  }), "g1", createOwnStructureChanges(), silentFailures, NOW, async () => undefined);
 
   const actor = await authorId(guild.findStructureActor("roleDelete", "role-1"));
 
@@ -289,7 +290,7 @@ test("cautarea autorului reincearca daca intrarea din Audit Log nu e inca vizibi
 });
 
 test("dupa toate reincercarile fara rezultat, autorul ramane necunoscut", async () => {
-  const guild = adaptStructureGuardGuild(auditGuild({}), "g1", createOwnStructureChanges(), NOW, async () => undefined);
+  const guild = adaptStructureGuardGuild(auditGuild({}), "g1", createOwnStructureChanges(), silentFailures, NOW, async () => undefined);
 
   assert.equal(await authorId(guild.findStructureActor("channelCreate", "chan-9")), null);
 });
@@ -297,7 +298,7 @@ test("dupa toate reincercarile fara rezultat, autorul ramane necunoscut", async 
 test("o intrare mai veche decat fereastra de corelare nu este atribuita", async () => {
   const guild = adaptStructureGuardGuild(auditGuild({
     10: [{ executor: "vechi", target: "chan-1", at: NOW - 120_000 }]
-  }), "g1", createOwnStructureChanges(), NOW, async () => undefined);
+  }), "g1", createOwnStructureChanges(), silentFailures, NOW, async () => undefined);
 
   assert.equal(await authorId(guild.findStructureActor("channelCreate", "chan-1")), null);
 });
@@ -405,7 +406,7 @@ test("adapterul de productie chiar sterge resursa creata si o recreeaza pe cea s
       cache: { get: () => undefined },
       create: async (payload: Record<string, unknown>) => { createdRoles.push(payload); return { id: "role-recreat" }; }
     }
-  }), "g1", createOwnStructureChanges(), NOW, async () => undefined);
+  }), "g1", createOwnStructureChanges(), silentFailures, NOW, async () => undefined);
 
   assert.equal(await guild.removeCreatedResource("channelCreate", "chan-nou", "fara aprobare"), true);
   assert.deepEqual(deleted, ["chan-nou:fara aprobare"], "portul de revenire trebuie sa ajunga la stergerea reala, nu doar sa raporteze succes");
@@ -423,7 +424,7 @@ test("fara permisiunea de a sterge, revenirea raporteaza esec in loc sa arunce (
     ownerId: "owner-1",
     channels: { cache: { get: () => ({}) } },
     roles: { everyone: { id: "everyone" }, cache: { get: () => undefined } }
-  }), "g1", createOwnStructureChanges(), NOW, async () => undefined);
+  }), "g1", createOwnStructureChanges(), silentFailures, NOW, async () => undefined);
 
   assert.equal(await guild.removeCreatedResource("channelCreate", "chan-nou", "fara aprobare"), false);
   assert.equal(await guild.recreateDeletedResource("channelDelete", SNAPSHOT), null);
@@ -431,7 +432,7 @@ test("fara permisiunea de a sterge, revenirea raporteaza esec in loc sa arunce (
 
 async function batchApproval(action: string, resourceKind: string, amount: number) {
   const model = permissionRequestStore();
-  const repository = createPermissionRequestRepository(model);
+  const repository = createPermissionRequestRepository(model, silentFailures);
   const target = batchTarget(resourceKind);
   await repository.create({
     requestId: "req-lot", guildId: "g1", type: "server-structure", requesterId: "mod-1",
@@ -443,7 +444,7 @@ async function batchApproval(action: string, resourceKind: string, amount: numbe
 
 function batchHarness(approvals: ReturnType<typeof permissionRequestStore>) {
   const setup = harness({ approvals, live: [] });
-  const requests = createPermissionRequestRepository(approvals);
+  const requests = createPermissionRequestRepository(approvals, silentFailures);
   const consumeWithBatch = async (guildId: string, actorId: string, resourceId: string, action: string, resourceKind: string) => {
     const exact = await requests
       .consume(guildId, "server-structure", actorId, { target: resourceId, action }, new Date(NOW))
@@ -456,7 +457,7 @@ function batchHarness(approvals: ReturnType<typeof permissionRequestStore>) {
 
 test("o aprobare de lot acopera mai multe resurse, nu se epuizeaza la primul eveniment (F-49)", async () => {
   const approvals = await batchApproval("create", "channel", 3);
-  const requests = createPermissionRequestRepository(approvals);
+  const requests = createPermissionRequestRepository(approvals, silentFailures);
 
   for (const resourceId of ["chan-1", "chan-2", "chan-3"]) {
     const claimed = await requests.consume("g1", "server-structure", "mod-1",
@@ -469,7 +470,7 @@ test("o aprobare de lot acopera mai multe resurse, nu se epuizeaza la primul eve
 
 test("lotul se epuizeaza exact la cantitatea aprobata (F-49)", async () => {
   const approvals = await batchApproval("create", "channel", 2);
-  const requests = createPermissionRequestRepository(approvals);
+  const requests = createPermissionRequestRepository(approvals, silentFailures);
 
   await requests.consume("g1", "server-structure", "mod-1", { target: batchTarget("channel"), action: "create", resourceKind: "channel" }, new Date(NOW));
   await requests.consume("g1", "server-structure", "mod-1", { target: batchTarget("channel"), action: "create", resourceKind: "channel" }, new Date(NOW));
@@ -480,7 +481,7 @@ test("lotul se epuizeaza exact la cantitatea aprobata (F-49)", async () => {
 
 test("un lot pe canale nu acopera operatiuni pe roluri (F-49)", async () => {
   const approvals = await batchApproval("create", "channel", 5);
-  const requests = createPermissionRequestRepository(approvals);
+  const requests = createPermissionRequestRepository(approvals, silentFailures);
 
   const claimed = await requests.consume("g1", "server-structure", "mod-1",
     { target: batchTarget("role"), action: "create", resourceKind: "role" }, new Date(NOW));
@@ -490,7 +491,7 @@ test("un lot pe canale nu acopera operatiuni pe roluri (F-49)", async () => {
 
 test("un lot de creare nu acopera stergeri (F-49)", async () => {
   const approvals = await batchApproval("create", "channel", 5);
-  const requests = createPermissionRequestRepository(approvals);
+  const requests = createPermissionRequestRepository(approvals, silentFailures);
 
   const claimed = await requests.consume("g1", "server-structure", "mod-1",
     { target: batchTarget("channel"), action: "delete", resourceKind: "channel" }, new Date(NOW));
@@ -500,7 +501,7 @@ test("un lot de creare nu acopera stergeri (F-49)", async () => {
 
 test("decrementul lotului e vizibil intre operatiuni, nu doar la final (F-49)", async () => {
   const approvals = await batchApproval("delete", "role", 3);
-  const requests = createPermissionRequestRepository(approvals);
+  const requests = createPermissionRequestRepository(approvals, silentFailures);
 
   await requests.consume("g1", "server-structure", "mod-1", { target: batchTarget("role"), action: "delete", resourceKind: "role" }, new Date(NOW));
   const afterOne = approvals.records[0].remainingAmount;
@@ -513,7 +514,7 @@ test("decrementul lotului e vizibil intre operatiuni, nu doar la final (F-49)", 
 
 test("in runtime, o aprobare exacta e preferata lotului (F-49)", async () => {
   const approvals = await batchApproval("delete", "channel", 2);
-  const repository = createPermissionRequestRepository(approvals);
+  const repository = createPermissionRequestRepository(approvals, silentFailures);
   await repository.create({
     requestId: "req-exact", guildId: "g1", type: "server-structure", requesterId: "mod-1",
     target: "chan-9", action: "delete", reason: "canal anume"
@@ -529,7 +530,7 @@ test("in runtime, o aprobare exacta e preferata lotului (F-49)", async () => {
 
 test("doi executanti concurenti pe ultima unitate inchid lotul ca used, nu il lasa activ (review PR #989)", async () => {
   const approvals = await batchApproval("create", "channel", 2);
-  const requests = createPermissionRequestRepository(approvals);
+  const requests = createPermissionRequestRepository(approvals, silentFailures);
   const attempt = () => requests.consume("g1", "server-structure", "mod-1",
     { target: batchTarget("channel"), action: "create", resourceKind: "channel" }, new Date(NOW));
 
@@ -543,7 +544,7 @@ test("doi executanti concurenti pe ultima unitate inchid lotul ca used, nu il la
 
 test("lotul epuizat sub concurenta nu mai poate fi consumat (review PR #989)", async () => {
   const approvals = await batchApproval("create", "channel", 2);
-  const requests = createPermissionRequestRepository(approvals);
+  const requests = createPermissionRequestRepository(approvals, silentFailures);
   const attempt = () => requests.consume("g1", "server-structure", "mod-1",
     { target: batchTarget("channel"), action: "create", resourceKind: "channel" }, new Date(NOW));
 
@@ -555,7 +556,7 @@ test("lotul epuizat sub concurenta nu mai poate fi consumat (review PR #989)", a
 
 test("o eroare la cautarea aprobarii exacte nu consuma lotul (review PR #989)", async () => {
   const approvals = await batchApproval("delete", "channel", 3);
-  const requests = createPermissionRequestRepository(approvals);
+  const requests = createPermissionRequestRepository(approvals, silentFailures);
   const consumeWithBatch = async (resourceId: string) => {
     const exact = await requests.consume("g1", "server-structure", "mod-1", { target: resourceId, action: "delete" }, new Date(NOW));
     return exact ?? requests.consume("g1", "server-structure", "mod-1",
@@ -639,7 +640,7 @@ test("fara acces la Audit Log, botul isi recunoaste propria stergere si propria 
   });
   const ownChanges = createOwnStructureChanges();
   const event = () => {
-    const adapted = adaptStructureGuardGuild(raw, "g1", ownChanges, NOW, async () => undefined);
+    const adapted = adaptStructureGuardGuild(raw, "g1", ownChanges, silentFailures, NOW, async () => undefined);
     return adapted;
   };
   const { runtime, published } = harness();
@@ -663,7 +664,7 @@ test("o stergere esuata nu este tinuta minte ca facuta de bot", async () => {
     members: { me: { id: "bot-1" } },
     channels: { cache: { get: () => ({ delete: async () => { throw new Error("Missing Permissions"); } }) } },
     roles: { everyone: { id: "everyone" }, cache: { get: () => undefined } }
-  }), "g1", createOwnStructureChanges(), NOW, async () => undefined);
+  }), "g1", createOwnStructureChanges(), silentFailures, NOW, async () => undefined);
   await assert.rejects(async () => guild.removeCreatedResource("channelCreate", "chan-esuat", "fara aprobare"), /Missing Permissions/);
   assert.equal(await authorId(guild.findStructureActor("channelDelete", "chan-esuat")), null);
 });

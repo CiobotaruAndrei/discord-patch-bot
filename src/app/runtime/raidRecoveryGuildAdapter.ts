@@ -1,5 +1,6 @@
 "use strict";
 
+import { type FailureLog } from "../../shared/failureLog.js";
 import { AuditLogEvent } from "discord.js";
 import { dateNow } from "../../shared/clock.js";
 import { createStructureRestorer, recreateWebhook } from "./structureRestorer.js";
@@ -80,7 +81,8 @@ export function adaptRecoveryGuild(
   ownChanges: OwnStructureChanges,
   readGuildSettings: ProtectionReader,
   writeProtection: ProtectionWriter,
-  publish: (body: string) => Promise<unknown>
+  publish: (body: string) => Promise<unknown>,
+  failures: FailureLog
 ): RecoveryGuildPort | null {
   async function textChannel(channelId: string | null): Promise<unknown> {
     if (!channelId) return null;
@@ -91,7 +93,7 @@ export function adaptRecoveryGuild(
   const id = identifierAt(guild, "id");
   if (!id) return null;
   const reason = (): string => translated(RECOVERY_REASON);
-  const restorer = createStructureRestorer(guild, ownChanges, reason);
+  const restorer = createStructureRestorer(guild, ownChanges, reason, failures);
 
   async function readWebhooks(whenRefused: (error: unknown) => null): Promise<(SnapshotWebhook & { creatorId: string | null })[] | null> {
     const payload = await asyncMethodOf(guild, "fetchWebhooks")?.().catch(whenRefused);
@@ -169,7 +171,7 @@ export function adaptRecoveryGuild(
           tr`Recovery anti-raid: rolul \`${role.name}\` a fost recreat ca \`${created.roleId}\`, dar nu a putut fi mutat la pozitia `
             + tr`${role.position} (probabil era peste rolul botului). Rolul exista si e urmarit, insa recovery-ul ramane `
             + tr`incomplet pana cand pozitia e restaurata sau ownerul decide altfel.`
-        ).catch(() => undefined);
+        ).catch(failures.instead("publish", undefined, id));
       }
       return created;
     },
@@ -181,7 +183,7 @@ export function adaptRecoveryGuild(
 
     async createdByBot(kind, resourceId, since) {
       const botId = identifier(fieldAt(guild, "members", "me", "id"));
-      const entries = await readAuditEntries(guild, [CREATION_EVENTS[kind]], since.getTime(), entry => entry.targetId === resourceId).catch(() => null);
+      const entries = await readAuditEntries(guild, [CREATION_EVENTS[kind]], since.getTime(), entry => entry.targetId === resourceId).catch(failures.instead("readAuditEntries", null, id));
       return botId && entries && entries.length > 0 ? entries.some(entry => entry.executorId === botId) : null;
     },
 

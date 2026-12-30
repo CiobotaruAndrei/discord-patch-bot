@@ -1,5 +1,6 @@
 "use strict";
 
+import { type FailureLog } from "../../shared/failureLog.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { tr, msg, translated } from "../../shared/language/botLanguage.js";
@@ -55,19 +56,19 @@ export function planChannelPrevention(managers: readonly PreventionTarget[]): Pr
   return { deny, blocked };
 }
 
-export async function applyChannelPrevention(plan: PreventionPlan, port: PreventionPort): Promise<PreventionOutcome> {
+export async function applyChannelPrevention(plan: PreventionPlan, port: PreventionPort, failures: FailureLog): Promise<PreventionOutcome> {
   if (plan.deny.length === 0) {
     return { applied: [], failed: [], blocked: plan.blocked, restorePoints: [], verified: true };
   }
 
   const restorePoints: RestoredTarget[] = [];
   for (const target of plan.deny) {
-    const previous = await port.readAccess(target.id).catch<PreviousAccess>(() => "inherit");
+    const previous = await port.readAccess(target.id).catch<PreviousAccess>(failures.instead("port.readAccess", "inherit"));
     restorePoints.push({ id: target.id, previous });
-    await port.setManageChannels(target.id, false, translated(PREVENTION_REASON)).catch(() => undefined);
+    await port.setManageChannels(target.id, false, translated(PREVENTION_REASON)).catch(failures.instead("port.setManageChannels", undefined));
   }
 
-  const denied = await port.readDeniedTargets().catch(() => null);
+  const denied = await port.readDeniedTargets().catch(failures.instead("port.readDeniedTargets", null));
   if (!denied) {
     return { applied: [], failed: [...plan.deny], blocked: plan.blocked, restorePoints, verified: false };
   }
@@ -85,14 +86,15 @@ export async function applyChannelPrevention(plan: PreventionPlan, port: Prevent
 
 export async function restoreChannelPrevention(
   port: PreventionPort,
-  saved: readonly RestoredTarget[]
+  saved: readonly RestoredTarget[],
+  failures: FailureLog
 ): Promise<number> {
   let restored = 0;
   for (const point of saved) {
     const value = point.previous === "allow" ? true : point.previous === "deny" ? false : null;
     const done = await port
       .setManageChannels(point.id, value, translated(PREVENTION_RESTORE_REASON))
-      .then(() => true, () => false);
+      .then(() => true, failures.instead("port.setManageChannels", false));
     if (done) restored += 1;
   }
   return restored;

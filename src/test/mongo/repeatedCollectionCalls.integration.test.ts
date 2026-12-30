@@ -99,7 +99,7 @@ real("marcarea unei reduceri ca vazuta se repeta cand raspunsul se pierde, fara 
 });
 
 real("confirmarea livrarii, al carei raspuns s-a pierdut, ramane a instantei care a trimis mesajul", async () => {
-  const repository = createOutboxRepository({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry: retry.withMongoRetry });
+  const repository = createOutboxRepository({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry: retry.withMongoRetry, logger: () => undefined });
   const job = await NotificationOutboxModel.create({ guildId, channelId: "c", kind: "update", payload: {}, dedupeKey: guildId, lockedBy: "w1", leaseVersion: 1, status: "leased" });
   interrupted = { operation: "updateOne", times: 1 };
   assert.equal(await repository.markDeliveryAccepted({ _id: job._id, lockedBy: "w1", leaseVersion: 1 }, new Date()), 1, "altfel mesajul ar pleca a doua oara");

@@ -31,7 +31,7 @@ test("o sanctiune intrerupta de Discord este tinuta minte si terminata mai tarzi
   assert.match(describeSanctionOutcome(outcome), /timp de 24 de ore/);
 
   const published: string[] = [];
-  const deps = {
+  const deps = { logger: () => undefined,
     sanctions: { list: async () => [...kept], finish: async () => { kept.length = 0; } },
     sanctionServer: async () => server(state),
     publish: async (_guildId: string, message: string) => { published.push(message); }

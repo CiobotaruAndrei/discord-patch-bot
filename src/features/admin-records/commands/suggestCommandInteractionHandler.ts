@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../../shared/failureLog.js";
 import { MessageFlags } from "discord.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
@@ -61,6 +62,7 @@ export function renderSuggestedCommandLines(entries: SuggestedCommandEntry[]): s
 }
 
 function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
+  const failures = createFailureLog(deps.logger, "SUGGEST_COMMAND");
   const { GuildSuggestedCommandModel, GuildAuditLogModel, safeDefer, safeEdit, enforceCooldown, requireGuildAdmin } = deps;
 
   async function handleAdd(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -90,7 +92,7 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
     if (!(await requireGuildAdminAudited(requireGuildAdmin, GuildAuditLogModel, interaction, guildId, "/list suggest-command"))) return undefined;
     const limit = Math.max(1, Math.min(MAX_SUGGESTED_COMMANDS, optionsOf(interaction, "list suggest-command").integerIfGiven("numar") ?? 10));
     const entries = await listSuggestedCommands(GuildSuggestedCommandModel, guildId, limit);
-    await recordBotAuditEntry(GuildAuditLogModel, guildId, { userId: interaction.user?.id || "", command: "/list suggest-command", result: "Access granted." }).catch(() => undefined);
+    await recordBotAuditEntry(GuildAuditLogModel, guildId, { userId: interaction.user?.id || "", command: "/list suggest-command", result: "Access granted." }).catch(failures.instead("recordBotAuditEntry", undefined, guildId));
     const pages = paginateTextLines(renderSuggestedCommandLines(entries));
     const first = await safeEdit(interaction, { content: pages[0], allowedMentions: NO_MENTIONS });
     for (const page of pages.slice(1)) {
@@ -113,7 +115,7 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
       command: "/delete suggest-command",
       result: "Access granted.",
       details: deleted ? `stearsa: ${commandName}` : `negasita: ${commandName}`
-    }).catch(() => undefined);
+    }).catch(failures.instead("recordBotAuditEntry", undefined, guildId));
     return deleted
       ? safeEdit(interaction, success(tr`sugestia \`/${commandName}\` a fost stearsa.`))
       : safeEdit(interaction, tr`Nu am gasit sugestia \`/${commandName}\`.`);

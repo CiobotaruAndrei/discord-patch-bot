@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../shared/failureLog.js";
 import { dateNow } from "../../shared/clock.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import type { LoggerFunction } from "../../shared/logging.js";
@@ -59,6 +60,8 @@ export function createAdminAlerts({ env, AdminAlertCooldownModel, GuildModel, ax
   let discordClient: AdminAlertDiscordClient | null = null;
   const recentSends = new Map<string, number>();
 
+  const failures = createFailureLog(logger, "ADMIN_ALERT");
+
   function forgetExpiredSends(now: number, cooldownMs: number): void {
     for (const [id, sentAt] of recentSends) {
       if (now - sentAt >= cooldownMs) recentSends.delete(id);
@@ -102,7 +105,7 @@ export function createAdminAlerts({ env, AdminAlertCooldownModel, GuildModel, ax
       } catch (err: unknown) {
         logger("WARN", "ADMIN_ALERT", `Nu am putut trimite alerta in canalul administrativ ${channelId}`, errorMessage(err));
         if (isPermanentDiscordChannelError(err)) {
-          await forgetAdminAlertChannel(GuildModel, guild._id, channelId).catch(() => undefined);
+          await forgetAdminAlertChannel(GuildModel, guild._id, channelId).catch(failures.instead("forgetAdminAlertChannel", undefined, String(guild._id)));
         }
       }
     }

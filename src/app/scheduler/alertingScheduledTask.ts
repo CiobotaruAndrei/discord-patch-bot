@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../shared/failureLog.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { createScheduledTaskRunner, type ScheduledTaskRunner } from "./scheduledTaskRunner.js";
 import type { ScheduledTaskMetricRecorder } from "../../shared/metricRecorderPorts.js";
@@ -24,6 +25,7 @@ interface AlertingScheduledTaskDeps extends ScheduledTaskReporting {
 }
 
 export function createAlertingScheduledTask(deps: AlertingScheduledTaskDeps): ScheduledTaskRunner {
+  const failures = createFailureLog(deps.logger, deps.logContext);
   const alertThreshold = deps.alertAfterConsecutiveFailures ?? ALERT_AFTER_CONSECUTIVE_FAILURES;
   let consecutiveFailures = 0;
   return createScheduledTaskRunner({
@@ -41,7 +43,7 @@ export function createAlertingScheduledTask(deps: AlertingScheduledTaskDeps): Sc
       deps.metrics.failed();
       deps.logger("ERROR", deps.logContext, deps.failureMessage, deps.errorDetail(result.error));
       if (consecutiveFailures < alertThreshold) return;
-      deps.adminAlert(deps.alertKind, deps.alertTitle, deps.errorMessage(result.error)).catch(() => null);
+      deps.adminAlert(deps.alertKind, deps.alertTitle, deps.errorMessage(result.error)).catch(failures.instead("adminAlert", null));
       consecutiveFailures = 0;
     }
   });

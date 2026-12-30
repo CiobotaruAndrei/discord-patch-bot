@@ -1,3 +1,5 @@
+import type { LoggerFunction } from "../../../shared/logging.js";
+import { createFailureLog } from "../../../shared/failureLog.js";
 import { MessageFlags } from "discord.js";
 import { AD_REQUEST_BUTTONS } from "../../command-routing/buttonIds.js";
 import { matchesCommandAnywhere, readInteractionSource, subcommandOf } from "../../command-routing/commandMatch.js";
@@ -46,6 +48,7 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
 };
 
 type Deps = {
+  logger: LoggerFunction;
   fetchAttachmentBytes?: FetchAttachmentBytes;
   AdRequestModel: AdRequestModelLike;
   AdAttemptModel: AdAttemptModelLike;
@@ -69,6 +72,7 @@ function isOwner(interaction: Interaction): Promise<boolean> {
 }
 
 function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
+  const failures = createFailureLog(deps.logger, "AD_PROTECTION");
   const repository = createAdProtectionRepository(deps.AdRequestModel, deps.AdAttemptModel);
 
   async function createRequest(interaction: Interaction, guild: Guild, requesterId: string): Promise<unknown> {
@@ -102,7 +106,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
           name: attachment.name,
           size: attachment.size,
           hash: deps.fetchAttachmentBytes
-            ? await hashAttachment({ url: attachmentUrl, size: attachment.size }, deps.fetchAttachmentBytes)
+            ? await hashAttachment({ url: attachmentUrl, size: attachment.size }, deps.fetchAttachmentBytes, failures)
             : null
         }
         : null),
@@ -113,7 +117,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     });
     if (!record) return respond(tr`Nu am putut salva cererea. Reincearca.`);
 
-    const channel = await guild.channels?.fetch?.(channelId).catch(() => null);
+    const channel = await guild.channels?.fetch?.(channelId).catch(failures.instead("guild.channels.fetch", null, guild.id));
     const delivered = channel?.send
       ? await channel.send({
         content: [
@@ -124,11 +128,11 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
         ].join(NEWLINE),
         components: adRequestButtons(requestId),
         allowedMentions: { parse: [], users: guild.ownerId ? [guild.ownerId] : [] }
-      }).then(() => true).catch(() => false)
+      }).then(() => true).catch(failures.instead("channel.send", false, guild.id))
       : false;
 
     if (!delivered) {
-      await repository.cancelRequest(guild.id, requestId).catch(() => null);
+      await repository.cancelRequest(guild.id, requestId).catch(failures.instead("repository.cancelRequest", null, guild.id));
       return respond(tr`Nu am putut livra cererea in canalul de reclame; cererea a fost anulata. Reincearca.`);
     }
     return respond(tr`Cererea de reclama a fost trimisa proprietarului serverului.`);
@@ -149,9 +153,9 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const resolved = await repository.resolveRequest(guild.id, requestId, approve ? "approved" : "rejected", ownerId);
     if (!resolved) return respond(staleAdRequestMessage(await repository.readRequest(guild.id, requestId)));
 
-    const requester = await guild.members?.fetch?.(resolved.requesterId).catch(() => null);
+    const requester = await guild.members?.fetch?.(resolved.requesterId).catch(failures.instead("guild.members.fetch", null, guild.id));
     const notified = requester?.send
-      ? await requester.send({ content: adDecisionNotice(resolved, guild.name), allowedMentions: { parse: [] } }).then(() => true, () => false)
+      ? await requester.send({ content: adDecisionNotice(resolved, guild.name), allowedMentions: { parse: [] } }).then(() => true, failures.instead("requester.send", false, guild.id))
       : false;
     return respond(adDecisionMessage(resolved, ownerId, notified));
   }
@@ -201,6 +205,6 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
 
 export default { buildCommandHandler };
 
-export const AD_PROTECTION_HANDLER_KEYS = ["AdRequestModel", "AdAttemptModel", "getGuildSettings", "fetchAttachmentBytes"] as const;
+export const AD_PROTECTION_HANDLER_KEYS = ["AdRequestModel", "AdAttemptModel", "getGuildSettings", "fetchAttachmentBytes", "logger"] as const;
 
 export type AdKeysProof = Proven<ExactKeys<Parameters<typeof buildCommandHandler>[0], typeof AD_PROTECTION_HANDLER_KEYS>>;

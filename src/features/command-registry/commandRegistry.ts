@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../shared/failureLog.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { CommandCacheSizes } from "../command-cache/commandCacheTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
@@ -93,11 +94,13 @@ function createCommandRegistry(
   const { commandHandlers, helpCommand, commandOwners } = buildCommandHandlerList(ctx);
   assertExclusiveCommandOwnership(ctx.buildSlashCommandDefinitions(), commandOwners);
 
+  const failures = createFailureLog(ctx.logger, "INTERACTION");
+
   async function dispatchCommand(interaction: Interaction, games: readonly CommandGame[]): Promise<unknown> {
     let resolvedGames = games;
     const guildId = interaction.guild?.id;
     if (typeof guildId === "string") {
-      const settings = await ctx.getGuildSettings(guildId).catch(() => null);
+      const settings = await ctx.getGuildSettings(guildId).catch(failures.instead("getGuildSettings", null, guildId));
       resolvedGames = mergeGuildGameAliases(games, settings);
     }
     for (const handler of commandHandlers) {

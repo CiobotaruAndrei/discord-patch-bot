@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../../shared/failureLog.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
@@ -69,6 +70,8 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
   } = deps;
   const loadEstimate = createLoadEstimate(deps, "reduceri");
 
+  const failures = createFailureLog(logger, "LATEST_DEALS");
+
   async function handleLatestDeals(interaction: DiscordInteraction) {
     if (!(await enforceCooldown(interaction, "latest reduceri"))) return;
     const endLog = startCommandLog(interaction, "latest reduceri");
@@ -83,7 +86,7 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
     let snapshotAgeMin: number | null = null;
     if (!deals) {
       const tryLoadSnapshot = async (): Promise<{ deals: DealInfo[]; ageMin: number } | null> => {
-        const snapshot = loadFetchSnapshot ? await loadFetchSnapshot(`deals:${currency}`).catch(() => null) : null;
+        const snapshot = loadFetchSnapshot ? await loadFetchSnapshot(`deals:${currency}`).catch(failures.instead("loadFetchSnapshot", null)) : null;
         const ageMs = snapshot ? timeNow() - new Date(snapshot.fetchedAt).getTime() : Number.POSITIVE_INFINITY;
         const validDeals = snapshot && Array.isArray(snapshot.payload) && ageMs <= SNAPSHOT_FALLBACK_MAX_AGE_MS
           ? snapshot.payload.flatMap(item => { const deal = decodePendingDiscountSnapshot(item); return deal ? [deal] : []; })

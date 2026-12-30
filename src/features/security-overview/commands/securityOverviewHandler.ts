@@ -1,5 +1,7 @@
 "use strict";
 
+import { createFailureLog, type FailureLog } from "../../../shared/failureLog.js";
+import type { LoggerFunction } from "../../../shared/logging.js";
 import { MessageFlags } from "discord.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
 import { PermissionFlagsBits } from "discord.js";
@@ -98,6 +100,7 @@ function readOverviewRequest(interaction: OverviewInteraction): SecurityOverview
 }
 
 export interface SecurityOverviewContext {
+  logger: LoggerFunction;
   GuildAuditLogModel: GuildAuditLogModelLike;
   RaidIncidentModel: RaidIncidentModelLike;
   PermissionRequestModel: PermissionRequestModelLike;
@@ -120,7 +123,8 @@ function missingGuildPermission(guild: SecurityOverviewGuild, flag: bigint, labe
 
 export async function liveReadinessGaps(
   settings: GuildSettingsLike | null,
-  guild?: SecurityOverviewGuild
+  guild: SecurityOverviewGuild | undefined,
+  failures: FailureLog
 ): Promise<Record<string, readonly string[]>> {
   if (!settings || !guild) return {};
   const result: Record<string, readonly string[]> = {};
@@ -129,7 +133,7 @@ export async function liveReadinessGaps(
     const missing: string[] = [];
     const channelId = resolveProtectionChannel(key, settings);
     if (channelId) {
-      const channel = await guild.channels?.fetch(channelId).catch(() => null);
+      const channel = await guild.channels?.fetch(channelId).catch(failures.instead("guild.channels.fetch", null));
       const permissions = channel && guild.members?.me && channel.permissionsFor
         ? channel.permissionsFor(guild.members.me.id)
         : null;
@@ -154,8 +158,9 @@ export async function liveReadinessGaps(
 }
 
 export function composeSecurityOverviewDeps(target: SecurityOverviewContext): SecurityOverviewDeps {
+  const failures = createFailureLog(target.logger, "SECURITY_OVERVIEW");
   const incidents = createRaidIncidentRepository(target.RaidIncidentModel);
-  const approvals = createPermissionRequestRepository(target.PermissionRequestModel);
+  const approvals = createPermissionRequestRepository(target.PermissionRequestModel, failures);
   const resources = createProtectedResourceRepository(target.ProtectedResourceModel);
   const snapshots = createRaidSnapshotRepository(target.RaidSnapshotModel);
   const ads = createAdProtectionRepository(target.AdRequestModel, target.AdAttemptModel);
@@ -188,7 +193,7 @@ export function composeSecurityOverviewDeps(target: SecurityOverviewContext): Se
       const snapshot = incident ? await snapshots.read(incident._id) : null;
       return {
         settings,
-        readinessGaps: await liveReadinessGaps(settings, guild),
+        readinessGaps: await liveReadinessGaps(settings, guild, failures),
         activeApprovals,
         degradedResources: protectedList.filter(item => item.degraded).length,
         ownerInterventionOperations: snapshot?.operations.filter(operation => operation.status === "owner-intervention-required").length ?? 0,
@@ -231,7 +236,8 @@ export const SECURITY_OVERVIEW_HANDLER_KEYS = [
   "RaidSnapshotModel",
   "AdRequestModel",
   "AdAttemptModel",
-  "getGuildSettings"
+  "getGuildSettings",
+  "logger"
 ] as const;
 
 export type OverviewKeysProof = Proven<ExactKeys<Parameters<typeof buildCommandHandler>[0], typeof SECURITY_OVERVIEW_HANDLER_KEYS>>;

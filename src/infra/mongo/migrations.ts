@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import { waitFor } from "../../shared/wait.js";
 import type { LockToken } from "./locks.js";
@@ -112,7 +113,7 @@ async function runUnderLock(run: MigrationRun, lockToken: LockToken): Promise<Ru
     return { applied, skipped: plan.completed.length + plan.adopt.length };
   } finally {
     await lease.stop();
-    await locks.releaseDbLock(MIGRATION_LOCK_NAME, lockToken).catch(() => null);
+    await locks.releaseDbLock(MIGRATION_LOCK_NAME, lockToken).catch(createFailureLog(logger, "MIGRATE").instead("releaseDbLock", null));
   }
 }
 

@@ -1,3 +1,5 @@
+import type { LoggerFunction } from "../../../shared/logging.js";
+import { createFailureLog } from "../../../shared/failureLog.js";
 import { MessageFlags } from "discord.js";
 import { isOwnerOnlyCommandPath } from "../../command-catalog/commandCatalog.js";
 import { isCommand, matchesCommandAnywhere, receivedSubcommand, subcommandOf } from "../../command-routing/commandMatch.js";
@@ -34,6 +36,7 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
 };
 
 type Deps = {
+  logger: LoggerFunction;
   RaidIncidentModel: RaidIncidentModelLike;
   GuildModel: GuildWriteModel;
   getGuildSettings: (guildId: string) => Promise<(TrustedRaidBotSettings & { antiRaidThresholds?: Record<string, unknown> | null }) | null>;
@@ -49,10 +52,11 @@ function plainAnswers(out: EphemeralResponder): (content: string) => Promise<unk
 }
 
 function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
+  const failures = createFailureLog(deps.logger, "ANTI_RAID");
   const incidents = createRaidIncidentRepository(deps.RaidIncidentModel);
 
   async function triggerIntervention(guildId: string): Promise<boolean> {
-    return deps.runRaidIntervention(guildId).catch(() => false);
+    return deps.runRaidIntervention(guildId).catch(failures.instead("runRaidIntervention", false, guildId));
   }
 
   async function thresholdsFor(guildId: string) {
@@ -104,7 +108,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       triggerReason: tr`confirmat manual de owner prin /anti-raid force-start`,
       manual: true,
       stage: "confirmed"
-    });
+    }).catch(failures.instead("incidents.open", null, guild.id));
     if (!incident) {
       return respond(tr`Nu am putut porni incidentul. Reincearca.`);
     }
@@ -256,6 +260,6 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
 
 export default { buildCommandHandler };
 
-export const ANTI_RAID_HANDLER_KEYS = ["RaidIncidentModel", "GuildModel", "getGuildSettings", "runRaidIntervention"] as const;
+export const ANTI_RAID_HANDLER_KEYS = ["RaidIncidentModel", "GuildModel", "getGuildSettings", "runRaidIntervention", "logger"] as const;
 
 export type AntiRaidKeysProof = Proven<ExactKeys<Parameters<typeof buildCommandHandler>[0], typeof ANTI_RAID_HANDLER_KEYS>>;

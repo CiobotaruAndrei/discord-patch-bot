@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../shared/failureLog.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { randomUUID } from "node:crypto";
 import { quoteUntrusted } from "../../shared/discordText.js";
@@ -68,6 +69,8 @@ export function sanctionNoticePayload(sanction: AnnouncedSanction, guildName: st
 export function createSanctionNotice(deps: SanctionNoticeDeps) {
   const guildName = deps.guild.name ?? deps.guild.id;
 
+  const failures = createFailureLog(deps.logger, "MODERATION_CASE");
+
   function warn(message: string, error: unknown): void {
     deps.logger?.("WARN", "MODERATION_CASE", message, errorDetail(error));
   }
@@ -102,7 +105,8 @@ export function createSanctionNotice(deps: SanctionNoticeDeps) {
         delivered: true,
         withdraw: async () => { await asyncMethodOf(recordOf(message), "delete")?.(); }
       };
-    } catch {
+    } catch (error: unknown) {
+      failures.note("sendPrivately", error);
       return { delivered: false, withdraw: async () => undefined };
     }
   }

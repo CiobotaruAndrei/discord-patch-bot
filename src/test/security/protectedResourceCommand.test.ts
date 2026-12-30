@@ -52,7 +52,7 @@ function setup(options: { action: string; editFails?: boolean; records?: Record<
     editReply: async (payload: unknown) => { replies.push(String(valueAt(payload, "content"))); },
     reply: async () => { steps.push("reply"); }
   });
-  const handler = protectedResourceHandler.buildCommandHandler({ ProtectedResourceModel: store });
+  const handler = protectedResourceHandler.buildCommandHandler({ logger: () => undefined, ProtectedResourceModel: store });
   return { run: () => handler.handle(interaction, []), denied, steps, replies, store };
 }
 

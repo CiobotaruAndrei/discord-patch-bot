@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../../shared/failureLog.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { GuildWriteModel } from "../guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../../command-routing/commandMatch.js";
@@ -44,9 +45,11 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
     SUPPORTED_CURRENCIES, getGuildSettings
   } = deps;
 
+  const failures = createFailureLog(logger, "SET_COMMAND");
+
   async function currencyChange(guildId: string, currency: string | undefined): Promise<{ warning: string } | null> {
     if (currency === undefined) return null;
-    const settings = await getGuildSettings?.(guildId).catch(() => null);
+    const settings = await getGuildSettings?.(guildId).catch(failures.instead("getGuildSettings", null, guildId));
     if (settings?.currency === currency) return null;
     const maxPrice = settings?.maxAbsolutePrice ?? 0;
     return {

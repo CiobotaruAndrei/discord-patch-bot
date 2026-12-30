@@ -18,7 +18,7 @@ import { buildDeadLetterEntry, deadLetterTitleFromPayload } from "../dead-letter
 import { recordDeadLetters } from "../dead-letters/deadLetterRepository.js";
 import { createDefaultDiscordSendLimiter } from "./discordRateLimiter.js";
 import type { OutboxKind } from "../notification-delivery/outboxTypes.js";
-import { PERSONAL_ALERT_KIND, notificationKindOr, subscriptionFilterFor } from "../../shared/notificationKinds.js";
+import { PERSONAL_ALERT_KIND, notificationKindOr, queuedMessageFilterFor } from "../../shared/notificationKinds.js";
 
 const OUTBOX_MAX_ATTEMPTS = 5;
 const OUTBOX_BACKOFF_MS = 60_000;
@@ -26,7 +26,7 @@ const OUTBOX_BACKOFF_MS = 60_000;
 interface OutboxJobShape { _id?: unknown; guildId: string; channelId: string; kind: OutboxKind; payload: unknown; itemKey?: string; attempts?: number; deliveries?: number; dedupeKey?: string; manual?: boolean; }
 
 export function outboxSubscriptionFilter(job: OutboxJobShape) {
-  return subscriptionFilterFor({
+  return queuedMessageFilterFor({
     kind: notificationKindOr(job.kind),
     guildId: job.guildId,
     channelId: job.channelId,

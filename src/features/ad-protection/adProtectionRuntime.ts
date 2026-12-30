@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { errorMessage } from "../../shared/errors.js";
@@ -50,6 +51,7 @@ export type AdOutcome =
   | { kind: "deleted"; outcome: StrikeOutcome; warned: boolean; deleteFailed: boolean };
 
 export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
+  const failures = createFailureLog(deps.logger, "AD_PROTECTION");
   const repository = createAdProtectionRepository(deps.AdRequestModel, deps.AdAttemptModel);
   const now = deps.now ?? timeNow;
 
@@ -68,7 +70,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
     });
     if (settings?.adProtectionEnabled !== true) return { kind: "protection-off" };
 
-    if (deps.isRaidConfirmed && await deps.isRaidConfirmed(message.guildId).catch(() => false)) {
+    if (deps.isRaidConfirmed && await deps.isRaidConfirmed(message.guildId).catch(failures.instead("isRaidConfirmed", false, message.guildId))) {
       return { kind: "raid-active" };
     }
 
@@ -79,13 +81,13 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
         name: message.attachmentName,
         size: message.attachmentSize,
         hash: deps.fetchAttachmentBytes && message.attachmentCount <= 1
-          ? await hashAttachment({ url: message.attachmentUrl, size: message.attachmentSize }, deps.fetchAttachmentBytes)
+          ? await hashAttachment({ url: message.attachmentUrl, size: message.attachmentSize }, deps.fetchAttachmentBytes, failures)
           : null
       }
       : null;
     const fingerprint = adFingerprint(message.content, attachment);
     const lookup = await lookupApproval(() => repository
-      .consumeApproval(message.guildId, message.authorId, fingerprint, new Date(now())));
+      .consumeApproval(message.guildId, message.authorId, fingerprint, new Date(now())), failures.instead("consumeApproval", null, message.guildId));
     if (lookup.approval) return { kind: "allowed-approval", requestId: lookup.approval._id };
 
     let deleteFailed = false;
@@ -107,7 +109,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
           tr`<@${message.authorId}> — Aprobarea reclamei nu a putut fi verificata, asa ca mesajul ${removal}, `
             + tr`dar tentativa nu se numara. Daca reclama este aprobata, poate fi trimisa din nou. Motiv: ${detection.reasons.join("; ")}.${suffix}`
         )
-        .catch(() => undefined);
+        .catch(failures.instead("publish", undefined, message.guildId));
       return { kind: "approval-unreadable", deleteFailed };
     }
 
@@ -133,7 +135,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
           message.guildId,
           tr`<@${message.authorId}> — Mesajul ${removal} pentru reclama neautorizata, dar baza de date nu a confirmat numararea tentativei. Motiv: ${detection.reasons.join("; ")}.${suffix}`
         )
-        .catch(() => undefined);
+        .catch(failures.instead("publish", undefined, message.guildId));
       return { kind: "attempt-unconfirmed", deleteFailed };
     }
 
@@ -142,7 +144,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
     if (outcome.kind === "warn-issued") {
       const result = await deps
         .issueWarn(message.guildId, message.authorId, message.authorTag, tr`Reclame neautorizate: 3 tentative`)
-        .catch(() => null);
+        .catch(failures.instead("issueWarn", null, message.guildId));
       warned = result !== null;
       if (result?.autoBan === "failed") {
         deps.logger?.("ERROR", "AD_PROTECTION", "Banul automat la limita de warn-uri a esuat", {
@@ -154,7 +156,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
       if (result?.autoBan === "applied") banNote = tr` Limita de ${result.limit} warn-uri a fost atinsa: ban automat aplicat.`;
       if (result?.autoBan === "failed") banNote = tr` Limita de ${result.limit} warn-uri a fost atinsa, dar banul automat NU a putut fi aplicat; verificare manuala necesara.`;
       if (!warned) {
-        await repository.markWarnFailed(message.guildId, message.authorId, attemptedAt).catch(() => false);
+        await repository.markWarnFailed(message.guildId, message.authorId, attemptedAt).catch(failures.instead("repository.markWarnFailed", false, message.guildId));
         deps.logger?.("ERROR", "AD_PROTECTION", "Warn-ul automat nu a putut fi emis", {
           guildId: message.guildId,
           authorId: message.authorId
@@ -170,7 +172,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
         message.guildId,
         tr`<@${message.authorId}> — ${describeStrike(outcome, !deleteFailed, warned)} Motiv: ${detection.reasons.join("; ")}.${suffix}${warnNote}`
       )
-      .catch(() => undefined);
+      .catch(failures.instead("publish", undefined, message.guildId));
 
     return { kind: "deleted", outcome, warned, deleteFailed };
   }

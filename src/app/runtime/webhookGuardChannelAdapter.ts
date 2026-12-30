@@ -1,5 +1,6 @@
 "use strict";
 
+import { type FailureLog } from "../../shared/failureLog.js";
 import { AuditLogEvent } from "discord.js";
 import { timeNow } from "../../shared/clock.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
@@ -45,10 +46,10 @@ function webhookEntry(hook: Record<string, unknown>, channelId: string): Webhook
   }];
 }
 
-export async function readGuildWebhookBaseline(guild: unknown): Promise<WebhookBaselineChannel[] | null> {
+export async function readGuildWebhookBaseline(guild: unknown, failures: FailureLog): Promise<WebhookBaselineChannel[] | null> {
   const fetchWebhooks = asyncMethodOf(guild, "fetchWebhooks");
   if (!fetchWebhooks) return null;
-  const payload = await fetchWebhooks().catch(() => null);
+  const payload = await fetchWebhooks().catch(failures.instead("fetchWebhooks", null, identifierAt(guild, "id")));
   if (payload === null) return null;
   const hooks = recordsInCollection(payload);
   return recordsInCollection(fieldAt(guild, "channels", "cache")).flatMap(channel => {

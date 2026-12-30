@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../shared/failureLog.js";
 import { dateNow } from "../../shared/clock.js";
 import { isDuplicateKeyError } from "../../shared/errors.js";
 import type { EnqueueOutboxJobInput, EnqueueOutcome, OutboxJob, OutboxLeaseToken, OutboxRuntimeDeps } from "../notification-delivery/outboxTypes.js";
@@ -32,7 +33,9 @@ export function countGuildDelayedJobs(
   });
 }
 
-export function createOutboxRepository({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry }: Omit<OutboxRuntimeDeps, "logger">) {
+export function createOutboxRepository({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry, logger }: OutboxRuntimeDeps) {
+  const failures = createFailureLog(logger, "OUTBOX");
+
   async function alreadySent(dedupeKey: string): Promise<boolean> {
     return Boolean(await NotificationOutboxSentModel.exists({ dedupeKey }));
   }
@@ -81,7 +84,8 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
         { label: "outboxMarkSent" }
       );
       return true;
-    } catch {
+    } catch (error: unknown) {
+      failures.note("markSent", error);
       return false;
     }
   }
@@ -160,7 +164,7 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
   }
 
   async function oldestJobAgeMs(now: Date): Promise<number> {
-    const rows = await NotificationOutboxModel.find({ availableAt: { $lte: now }, ...ACTIVE_STATUS_FILTER }).sort({ availableAt: 1 }).limit(1).lean().catch(() => [] as OutboxJob[]);
+    const rows = await NotificationOutboxModel.find({ availableAt: { $lte: now }, ...ACTIVE_STATUS_FILTER }).sort({ availableAt: 1 }).limit(1).lean().catch(failures.instead<OutboxJob[]>("oldestJobAgeMs", []));
     const oldest = Array.isArray(rows) ? rows[0] : undefined;
     const stamp = oldest?.availableAt ?? oldest?.createdAt;
     if (!stamp) return 0;
@@ -168,11 +172,11 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
   }
 
   async function futureScheduledCount(now: Date): Promise<number> {
-    return NotificationOutboxModel.countDocuments({ availableAt: { $gt: now }, ...ACTIVE_STATUS_FILTER }).catch(() => 0);
+    return NotificationOutboxModel.countDocuments({ availableAt: { $gt: now }, ...ACTIVE_STATUS_FILTER }).catch(failures.instead("futureScheduledCount", 0));
   }
 
   async function countQueued(): Promise<number> {
-    return NotificationOutboxModel.countDocuments(ACTIVE_STATUS_FILTER).catch(() => 0);
+    return NotificationOutboxModel.countDocuments(ACTIVE_STATUS_FILTER).catch(failures.instead("countQueued", 0));
   }
 
   function leaseFreeFilter(sweepNow: Date): { $or: Array<Record<string, unknown>> } {
@@ -184,7 +188,7 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
       createdAt: { $lte: cutoff },
       $and: [EXPIRABLE_STATUS_FILTER, leaseFreeFilter(sweepNow), UNACCEPTED_DELIVERY_FILTER]
     })
-      .sort({ createdAt: 1 }).limit(limit).lean().catch(() => [] as OutboxJob[]);
+      .sort({ createdAt: 1 }).limit(limit).lean().catch(failures.instead<OutboxJob[]>("findStaleJobs", []));
     return Array.isArray(staleJobs) ? staleJobs : [];
   }
 

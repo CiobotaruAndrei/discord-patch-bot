@@ -1,3 +1,4 @@
+import { silentFailures } from "./silentFailures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -28,7 +29,7 @@ test("decideAdminAccess nu permite discord-admin sau rol configurat pe comenzi o
 });
 
 test("moderationGuardGate marcheaza unavailable la eroare de citire setari", async () => {
-  const gate = createModerationGuardGate({
+  const gate = createModerationGuardGate({ failures: silentFailures,
     PermissionRequestModel: {
       find: () => ({ sort: () => ({ limit: () => ({ lean: async () => [] }) }) }),
       findOne: () => ({ lean: async () => null }),

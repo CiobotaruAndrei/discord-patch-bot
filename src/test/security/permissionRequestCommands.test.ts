@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import { listOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
@@ -97,7 +98,7 @@ test("/permission-request salveaza cererea si o trimite in canalul configurat", 
 
 test("un non-owner nu poate decide o cerere", async () => {
   const model = permissionRequestStore();
-  const repository = createPermissionRequestRepository(model);
+  const repository = createPermissionRequestRepository(model, silentFailures);
   await repository.create({ requestId: "r1", guildId: "g1", type: "webhook", requesterId: "u1", target: "c", action: "create", reason: "x" });
   const handler = handlerFor(model);
   const call = interaction({ isButton: () => true, customId: "permission-request:approve:r1", user: { id: "alt-user" } });
@@ -110,7 +111,7 @@ test("un non-owner nu poate decide o cerere", async () => {
 
 test("respingerea de catre owner marcheaza cererea si nu lasa butoanele active", async () => {
   const model = permissionRequestStore();
-  const repository = createPermissionRequestRepository(model);
+  const repository = createPermissionRequestRepository(model, silentFailures);
   await repository.create({ requestId: "r2", guildId: "g1", type: "webhook", requesterId: "u1", target: "c", action: "create", reason: "x" });
   const handler = handlerFor(model);
   const call = interaction({ isButton: () => true, customId: "permission-request:reject:r2", user: { id: "owner-1" } });
@@ -186,7 +187,7 @@ test("durata ceruta e parsata si plafonata", () => {
 
 test("cand consumul unei actiuni ulterioare arunca, aprobarile deja consumate revin in starea aprobat (review PR #949)", async () => {
   const store = permissionRequestStore();
-  const repository = createPermissionRequestRepository(store);
+  const repository = createPermissionRequestRepository(store, silentFailures);
   for (const [id, action] of [["req-a", "rename"], ["req-b", "move"]] as const) {
     await repository.create({
       requestId: id, guildId: "g1", type: "protected-resource-change",
@@ -207,7 +208,7 @@ test("cand consumul unei actiuni ulterioare arunca, aprobarile deja consumate re
     }
   };
 
-  await assert.rejects(() => createPermissionRequestRepository(flaky).consumeAll(
+  await assert.rejects(() => createPermissionRequestRepository(flaky, silentFailures).consumeAll(
     "g1",
     "protected-resource-change",
     "mod-1",
@@ -219,7 +220,7 @@ test("cand consumul unei actiuni ulterioare arunca, aprobarile deja consumate re
 
 test("o revendicare ramasa neconfirmata dupa o cadere de proces revine singura la aprobat (review PR #950)", async () => {
   const store = permissionRequestStore();
-  const repository = createPermissionRequestRepository(store);
+  const repository = createPermissionRequestRepository(store, silentFailures);
   await repository.create({
     requestId: "req-c", guildId: "g1", type: "protected-resource-change",
     requesterId: "mod-1", target: "111111111111111111", action: "rename", reason: "curatenie"
@@ -243,7 +244,7 @@ test("o revendicare ramasa neconfirmata dupa o cadere de proces revine singura l
 
 test("o cerere nelivrata e anulata, nu respinsa in numele unui owner gol (F-09)", async () => {
   const store = permissionRequestStore();
-  const repository = createPermissionRequestRepository(store);
+  const repository = createPermissionRequestRepository(store, silentFailures);
   await repository.create({
     requestId: "req-nelivrat", guildId: "g1", type: "webhook", requesterId: "u1",
     target: "111111111111111111", action: "create", reason: "integrare"
@@ -260,7 +261,7 @@ test("o cerere nelivrata e anulata, nu respinsa in numele unui owner gol (F-09)"
 
 test("anularea nu atinge o cerere deja decisa (F-09)", async () => {
   const store = permissionRequestStore();
-  const repository = createPermissionRequestRepository(store);
+  const repository = createPermissionRequestRepository(store, silentFailures);
   await repository.create({
     requestId: "req-decis", guildId: "g1", type: "webhook", requesterId: "u1",
     target: "111111111111111111", action: "create", reason: "integrare"
@@ -375,7 +376,7 @@ test("modalul arata campul de bot doar unde tipul il foloseste (review PR #977)"
 
 test("raspunsul dupa aprobare chiar include rezumatul cerut-vs-aprobat (review PR #977)", async () => {
   const model = permissionRequestStore();
-  const repository = createPermissionRequestRepository(model);
+  const repository = createPermissionRequestRepository(model, silentFailures);
   await repository.create({
     requestId: "req-rezumat", guildId: "g1", type: "moderation-mass", requesterId: "u1",
     target: "111111111111111111", action: "ban", amount: 10, reason: "curatenie"
@@ -434,7 +435,7 @@ async function approveWithModal(model: ReturnType<typeof permissionRequestStore>
 
 test("solicitantul afla in privat ce i s-a aprobat si pana cand, iar un buton vechi pastreaza detaliile cererii", async () => {
   const model = permissionRequestStore();
-  const repository = createPermissionRequestRepository(model);
+  const repository = createPermissionRequestRepository(model, silentFailures);
   await repository.create({
     requestId: "req-termen", guildId: "g1", type: "moderation-mass", requesterId: "u1",
     target: "111111111111111111", action: "ban", amount: 10, reason: "curatenie"
@@ -473,7 +474,7 @@ test("decizia incape intr-un mesaj Discord si pentru cea mai lunga cerere", () =
 
 test("o restrictie care schimba tinta e refuzata inainte de a fi persistata (F-08)", async () => {
   const model = permissionRequestStore();
-  const repository = createPermissionRequestRepository(model);
+  const repository = createPermissionRequestRepository(model, silentFailures);
   await repository.create({
     requestId: "req-1", guildId: "g1", type: "webhook", requesterId: "u1",
     target: "111111111111111111", action: "create", reason: "integrare"
@@ -491,7 +492,7 @@ test("o restrictie care schimba tinta e refuzata inainte de a fi persistata (F-0
 
 test("o restrictie valida se aplica in continuare (F-08)", async () => {
   const model = permissionRequestStore();
-  const repository = createPermissionRequestRepository(model);
+  const repository = createPermissionRequestRepository(model, silentFailures);
   await repository.create({
     requestId: "req-1", guildId: "g1", type: "moderation-mass", requesterId: "u1",
     target: "111111111111111111", action: "ban", amount: 5, reason: "curatare"
@@ -514,7 +515,7 @@ test("o cantitate sau o valabilitate scrisa gresit opreste aprobarea, nu o acord
     [RESTRICTION_INPUT_IDS.duration, "10 minute"]
   ] as const) {
     const model = permissionRequestStore();
-    await createPermissionRequestRepository(model).create({
+    await createPermissionRequestRepository(model, silentFailures).create({
       requestId: "req-1", guildId: "g1", type: "moderation-mass", requesterId: "u1",
       target: "111111111111111111", action: "ban", amount: 50, reason: "curatare"
     });
@@ -572,7 +573,7 @@ test("cererea si decizia sunt confirmate la Discord inainte de baza de date si d
 test("formularul de aprobare functioneaza pentru fiecare tip de cerere, chiar daca nu arata toate campurile", async () => {
   for (const type of PERMISSION_REQUEST_TYPES) {
     const model = permissionRequestStore();
-    const repository = createPermissionRequestRepository(model);
+    const repository = createPermissionRequestRepository(model, silentFailures);
     await repository.create({ requestId: "req-1", guildId: "g1", type, requesterId: "u1", target: "111111111111111111", action: "grant", reason: "motiv" });
     await approveWithModal(model, {
       [RESTRICTION_INPUT_IDS.target]: "111111111111111111",

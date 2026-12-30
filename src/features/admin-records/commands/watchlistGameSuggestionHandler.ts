@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../../shared/failureLog.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand } from "../../command-routing/commandMatch.js";
 import type {
@@ -59,6 +60,7 @@ function watchlistGameSuggestionLines(entries: WatchlistGameSuggestionEntry[]): 
 }
 
 function createWatchlistGameSuggestionHandler(deps: WatchlistGameSuggestionDeps) {
+  const failures = createFailureLog(deps.logger, "WATCHLIST_GAME");
   const { GuildModel, GuildAuditLogModel, getGuildSettings, safeDefer, safeEdit, enforceCooldown, requireGuildAdmin } = deps;
 
   async function handleAdd(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -99,7 +101,7 @@ function createWatchlistGameSuggestionHandler(deps: WatchlistGameSuggestionDeps)
       command: "/watchlist-game delete",
       result: "Access granted.",
       details: deleted ? `stearsa: ${gameName}` : `negasita: ${gameName}`
-    }).catch(() => undefined);
+    }).catch(failures.instead("recordBotAuditEntry", undefined, guildId));
     return deleted
       ? safeEdit(interaction, success(tr`jocul \`${gameName}\` a fost sters din propunerile watchlist.`))
       : safeEdit(interaction, tr`Nu am gasit jocul \`${gameName}\` in propunerile watchlist.`);

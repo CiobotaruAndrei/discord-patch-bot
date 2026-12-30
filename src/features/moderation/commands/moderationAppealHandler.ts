@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../../shared/failureLog.js";
 import { dateNow, timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { APPEAL_BUTTONS } from "../../command-routing/buttonIds.js";
@@ -205,7 +206,7 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
     }
     const notified = await Promise.resolve(interaction.client?.users.send(record.userId, {
       content: appealDecisionNotice(record, decision, lift, guild.name ?? guild.id), allowedMentions: { parse: [] }
-    })).then(message => message !== undefined, () => false);
+    })).then(message => message !== undefined, createFailureLog(deps.logger, "MODERATION_APPEAL").instead("users.send", false, guild.id));
     return interaction.editReply?.({
       content: appealDecisionMessage(record, decision, moderatorId, lift, notified), components: [], allowedMentions: { parse: [] }
     });

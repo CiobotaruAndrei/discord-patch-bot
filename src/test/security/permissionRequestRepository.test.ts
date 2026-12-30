@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -61,7 +62,7 @@ const AT = new Date("2026-08-01T10:00:00.000Z");
 
 test("o cerere se creeaza o singura data, chiar daca acelasi id vine de doua ori", async () => {
   const store = collection();
-  const repository = createPermissionRequestRepository(store);
+  const repository = createPermissionRequestRepository(store, silentFailures);
   const input = {
     requestId: "r1", guildId: "g1", type: "bot-add" as const, requesterId: "u1",
     target: "b1", action: "add", botId: "b1", reason: "bot de muzica"
@@ -85,7 +86,7 @@ test("campurile care nu se aplica tipului sunt scoase, nu salvate degeaba", () =
 
 test("aprobarea poate restrange cererea, iar valorile restranse sunt cele care conteaza la consum", async () => {
   const store = collection();
-  const repository = createPermissionRequestRepository(store);
+  const repository = createPermissionRequestRepository(store, silentFailures);
   await repository.create({
     requestId: "r2", guildId: "g1", type: "permission-grant", requesterId: "u1",
     target: "role-1", action: "grant", permissions: ["Administrator", "BanMembers"], reason: "moderare"
@@ -108,7 +109,7 @@ test("aprobarea poate restrange cererea, iar valorile restranse sunt cele care c
 
 test("o aprobare se consuma o singura data", async () => {
   const store = collection();
-  const repository = createPermissionRequestRepository(store);
+  const repository = createPermissionRequestRepository(store, silentFailures);
   await repository.create({
     requestId: "r3", guildId: "g1", type: "webhook", requesterId: "u1",
     target: "canal-1", action: "create", reason: "integrare"
@@ -125,7 +126,7 @@ test("o aprobare se consuma o singura data", async () => {
 
 test("aprobarea e legata de solicitant: alt utilizator nu o poate folosi", async () => {
   const store = collection();
-  const repository = createPermissionRequestRepository(store);
+  const repository = createPermissionRequestRepository(store, silentFailures);
   await repository.create({
     requestId: "r4", guildId: "g1", type: "bot-add", requesterId: "u1",
     target: "b9", action: "add", botId: "b9", reason: "bot"
@@ -138,7 +139,7 @@ test("aprobarea e legata de solicitant: alt utilizator nu o poate folosi", async
 
 test("o cerere expirata nu mai poate fi aprobata", async () => {
   const store = collection();
-  const repository = createPermissionRequestRepository(store);
+  const repository = createPermissionRequestRepository(store, silentFailures);
   await repository.create({
     requestId: "r5", guildId: "g1", type: "moderation-mass", requesterId: "u1",
     target: "membri", action: "ban", amount: 5, reason: "raid"
@@ -152,7 +153,7 @@ test("o cerere expirata nu mai poate fi aprobata", async () => {
 
 test("oprirea unui set de tipuri anuleaza doar cererile acelor tipuri", async () => {
   const store = collection();
-  const repository = createPermissionRequestRepository(store);
+  const repository = createPermissionRequestRepository(store, silentFailures);
   await repository.create({ requestId: "a", guildId: "g1", type: "webhook", requesterId: "u1", target: "c", action: "create", reason: "x" }, AT);
   await repository.create({ requestId: "b", guildId: "g1", type: "bot-add", requesterId: "u1", target: "b", action: "add", botId: "b", reason: "y" }, AT);
 
@@ -172,7 +173,7 @@ test("cantitatea aprobata e un plafon, nu o valoare exacta", () => {
 });
 
 test("fara valabilitate scrisa la aprobare se pastreaza cea ceruta, nu una mai lunga", async () => {
-  const repository = createPermissionRequestRepository(collection());
+  const repository = createPermissionRequestRepository(collection(), silentFailures);
   await repository.create({
     requestId: "scurta", guildId: "g1", type: "bot-add", requesterId: "u1",
     target: "bot-1", action: "add", reason: "test", ttlMs: 10 * 60_000

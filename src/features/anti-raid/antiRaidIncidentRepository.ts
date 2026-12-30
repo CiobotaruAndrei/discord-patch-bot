@@ -1,5 +1,6 @@
 "use strict";
 
+import { isDuplicateKeyError } from "../../shared/errors.js";
 import { dateNow } from "../../shared/clock.js";
 import { decodeRaidIncident } from "./raidIncidentDecoder.js";
 import { createdDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
@@ -44,6 +45,11 @@ export interface ExpiredMute {
   incidentId: string;
   guildId: string;
   userId: string;
+}
+
+function unlessAlreadyOpen(error: unknown): null {
+  if (isDuplicateKeyError(error)) return null;
+  throw error;
 }
 
 export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
@@ -117,7 +123,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
       restoreProgress: 0
     };
     const result = await model.updateOne({ _id: record._id }, { $setOnInsert: record }, { upsert: true })
-      .catch(() => null);
+      .catch(unlessAlreadyOpen);
     return createdDocument(result) ? record : null;
   }
 

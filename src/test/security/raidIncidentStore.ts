@@ -141,7 +141,7 @@ export function raidIncidentStore(records: Doc[] = []): RaidIncidentStore {
           const inserted = structuredClone(update.$setOnInsert);
           const activeKey = indexedActiveKey(inserted);
           if (activeKey !== undefined && records.some(record => indexedActiveKey(record) === activeKey)) {
-            throw new Error("E11000 duplicate key error collection: activeKey");
+            throw Object.assign(new Error("E11000 duplicate key error collection: activeKey"), { code: 11000 });
           }
           records.push(inserted);
           return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
@@ -150,7 +150,7 @@ export function raidIncidentStore(records: Doc[] = []): RaidIncidentStore {
       }
       const nextActiveKey = recordOf(update.$set).activeKey;
       if (nextActiveKey !== undefined && records.some(record => record !== existing && indexedActiveKey(record) === nextActiveKey)) {
-        throw new Error("E11000 duplicate key error collection: activeKey");
+        throw Object.assign(new Error("E11000 duplicate key error collection: activeKey"), { code: 11000 });
       }
       existing.__positional = positionalIndex(existing, filter);
       if (isRecord(update.$push)) applyPush(existing, update.$push);

@@ -1,3 +1,4 @@
+import { createFailureLog, type FailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { BotRole } from "../../shared/botRole.js";
@@ -74,13 +75,13 @@ const EPHEMERAL_MESSAGE_FLAG = 64;
 const INTERACTION_ERROR_MESSAGE = msg("A aparut o eroare la procesarea comenzii. Incearca din nou mai tarziu.");
 const SHUTTING_DOWN_MESSAGE = msg("Botul se reporneste chiar acum, deci comanda nu a fost pornita. Incearca din nou in cateva secunde.");
 
-async function replyInteractionError(inter: LifecycleDiscordInteraction, content = INTERACTION_ERROR_MESSAGE): Promise<void> {
+async function replyInteractionError(inter: LifecycleDiscordInteraction, failures: FailureLog, content = INTERACTION_ERROR_MESSAGE): Promise<void> {
   if (typeof inter?.isRepliable !== "function" || !inter.isRepliable()) return;
   const payload = { content: translated(content), flags: EPHEMERAL_MESSAGE_FLAG };
   const send = (inter.deferred || inter.replied) && typeof inter.followUp === "function"
     ? inter.followUp(payload)
     : (typeof inter.reply === "function" ? inter.reply(payload) : Promise.resolve(undefined));
-  await Promise.resolve(send).catch(() => null);
+  await Promise.resolve(send).catch(failures.instead("inter.reply", null));
 }
 
 function registerDiscordEvents({
@@ -88,6 +89,7 @@ function registerDiscordEvents({
   games, crypto, errorMessage, errorDetail, startHousekeeping, scheduleNextCron, startOutboxWorker, role, moderationLifecycleRuntime, eventModules,
   ingress, isShuttingDown
 }: RegisterDiscordEventsDeps): void {
+  const failures = createFailureLog(logger, "DISCORD");
   const track = <T>(label: string, work: Promise<T>): Promise<T> => ingress ? ingress.track(label, work) : work;
   const effectiveRole = role ?? "all";
   const runsSchedulers = roleRunsSchedulers(effectiveRole);
@@ -101,7 +103,7 @@ function registerDiscordEvents({
         await commands.registerSlashCommands(String(env.DISCORD_TOKEN || ""), String(env.DISCORD_CLIENT_ID || ""));
       } catch (err) {
         logger("ERROR", "DISCORD", "Esec inregistrare slash commands", errorMessage(err));
-        adminAlert("slash:register-failed", "Slash commands nu au putut fi inregistrate", errorMessage(err)).catch(() => null);
+        adminAlert("slash:register-failed", "Slash commands nu au putut fi inregistrate", errorMessage(err)).catch(failures.instead("adminAlert", null));
       }
       if (moderationLifecycleRuntime) {
         try {
@@ -109,7 +111,7 @@ function registerDiscordEvents({
         } catch (err) {
           metrics.security.runtimeErrored();
           logger("ERROR", "MODERATION_LIFECYCLE", "Curatarea sanctiunilor expirate a esuat", errorDetail(err));
-          adminAlert("moderation:cleanup-failed", "Curatarea sanctiunilor expirate a esuat", errorMessage(err)).catch(() => null);
+          adminAlert("moderation:cleanup-failed", "Curatarea sanctiunilor expirate a esuat", errorMessage(err)).catch(failures.instead("adminAlert", null));
         }
       }
     }
@@ -119,7 +121,7 @@ function registerDiscordEvents({
         startHousekeeping();
       } catch (err) {
         logger("ERROR", "BOOT", "startHousekeeping a esuat in handler-ul ready", errorDetail(err));
-        adminAlert("boot:housekeeping", "Housekeeping nu a pornit", errorMessage(err)).catch(() => null);
+        adminAlert("boot:housekeeping", "Housekeeping nu a pornit", errorMessage(err)).catch(failures.instead("adminAlert", null));
       }
     }
     if (runsSchedulers) {
@@ -127,14 +129,14 @@ function registerDiscordEvents({
         scheduleNextCron?.();
       } catch (err) {
         logger("ERROR", "BOOT", "scheduleNextCron a esuat in handler-ul ready", errorDetail(err));
-        adminAlert("boot:cron", "Cron-ul nu a putut fi programat", errorMessage(err)).catch(() => null);
+        adminAlert("boot:cron", "Cron-ul nu a putut fi programat", errorMessage(err)).catch(failures.instead("adminAlert", null));
       }
       if (startOutboxWorker) {
         try {
           startOutboxWorker();
         } catch (err) {
           logger("ERROR", "BOOT", "startOutboxWorker a esuat in handler-ul ready", errorDetail(err));
-          adminAlert("boot:outbox", "Worker-ul outbox nu a putut porni", errorMessage(err)).catch(() => null);
+          adminAlert("boot:outbox", "Worker-ul outbox nu a putut porni", errorMessage(err)).catch(failures.instead("adminAlert", null));
         }
       }
     }
@@ -143,7 +145,7 @@ function registerDiscordEvents({
   if (runsInteractions) {
     client.on("interactionCreate", (interaction) => track("interactionCreate", (async () => {
       if (isShuttingDown?.() === true) {
-        await replyInteractionError(interaction, SHUTTING_DOWN_MESSAGE);
+        await replyInteractionError(interaction, failures, SHUTTING_DOWN_MESSAGE);
         return;
       }
       const commandName = interaction.isChatInputCommand?.() === true && typeof interaction.commandName === "string"
@@ -159,7 +161,7 @@ function registerDiscordEvents({
       } catch (err) {
         if (commandName) metrics.command.errored(commandName);
         logger("ERROR", "INTERACTION", "Eroare top-level la interactionCreate", errorDetail(err));
-        await replyInteractionError(interaction);
+        await replyInteractionError(interaction, failures);
       } finally {
         if (commandName) {
           metrics.command.ran(commandName, timeNow() - startedAt);
@@ -168,7 +170,7 @@ function registerDiscordEvents({
     })()));
 
     const onboarding = createGuildOnboarding({ logger, canSendEmbeds: commands.canSendEmbeds, errorMessage });
-    client.on("guildCreate", (guild: LifecycleDiscordGuild) => { track("guildCreate", onboarding.handleGuildCreate(guild)).catch(() => null); });
+    client.on("guildCreate", (guild: LifecycleDiscordGuild) => { track("guildCreate", onboarding.handleGuildCreate(guild)).catch(failures.instead("track", null, guild.id)); });
     client.on("guildAuditLogEntryCreate", (entry: unknown, guild: unknown) => deliverAuditEntry(guild, entry));
     const context: GatewayEventContext = { guildEvents: createGuildEventFeed(client), messages: createIncomingMessageFeed(client), logger, adminAlert, security: metrics.security, errorMessage, errorDetail, track };
     for (const module of eventModules ?? []) module.register(context);

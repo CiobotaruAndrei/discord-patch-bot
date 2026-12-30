@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -45,7 +46,7 @@ const GUILD = {
 test("baseline-ul de la pornire acopera si canalele fara webhook-uri, deci prima creare este vazuta", async () => {
   const { runtime, documents } = runtimeWith();
 
-  assert.equal(await runtime.captureGuildBaseline("g1", await readGuildWebhookBaseline(GUILD)), true);
+  assert.equal(await runtime.captureGuildBaseline("g1", await readGuildWebhookBaseline(GUILD, silentFailures)), true);
   assert.deepEqual([...documents.keys()].sort(), ["g1:c1", "g1:c2"]);
   assert.deepEqual(documents.get("g1:c2"), []);
 });
@@ -53,11 +54,11 @@ test("baseline-ul de la pornire acopera si canalele fara webhook-uri, deci prima
 test("baseline-ul nu se schimba cand webhook-urile nu pot fi citite sau raidul e confirmat", async () => {
   const unreadable = runtimeWith();
   const failing = { ...GUILD, fetchWebhooks: async () => { throw new Error("Missing Permissions"); } };
-  assert.equal(await unreadable.runtime.captureGuildBaseline("g1", await readGuildWebhookBaseline(failing)), false);
+  assert.equal(await unreadable.runtime.captureGuildBaseline("g1", await readGuildWebhookBaseline(failing, silentFailures)), false);
   assert.deepEqual([...unreadable.documents.keys()], ["g1:sters"]);
 
   const inRaid = runtimeWith(true);
-  assert.equal(await inRaid.runtime.captureGuildBaseline("g1", await readGuildWebhookBaseline(GUILD)), false);
+  assert.equal(await inRaid.runtime.captureGuildBaseline("g1", await readGuildWebhookBaseline(GUILD, silentFailures)), false);
   assert.deepEqual([...inRaid.documents.keys()], ["g1:sters"]);
 });
 
@@ -65,7 +66,7 @@ test("o scriere esuata la recapturare pastreaza baseline-ul vechi al canalelor i
   const { runtime, documents } = runtimeWith(false, "c2");
   documents.set("g1:c1", ["c1 vechi"]).set("g1:c2", ["c2 vechi"]);
 
-  assert.equal(await runtime.captureGuildBaseline("g1", await readGuildWebhookBaseline(GUILD)), false);
+  assert.equal(await runtime.captureGuildBaseline("g1", await readGuildWebhookBaseline(GUILD, silentFailures)), false);
   assert.deepEqual(documents.get("g1:c2"), ["c2 vechi"], "fara baseline, urmatoarea modificare ar fi acceptata fara verificare");
   assert.deepEqual(documents.get("g1:sters"), ["vechi"], "curatarea ruleaza doar dupa ce toate scrierile au reusit");
 });

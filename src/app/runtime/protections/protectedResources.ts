@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../../shared/failureLog.js";
 import { createProtectedResourceRuntime } from "../../../features/protected-resources/protectedResourceRuntime.js";
 import type { GatewayEventModule } from "../../lifecycle/gatewayEvents/gatewayEventModule.js";
 import { protectedResourceEvents } from "../../lifecycle/gatewayEvents/protectedResourceEvents.js";
@@ -31,6 +32,7 @@ export function startProtectedResources(context: ProtectionContext): GatewayEven
     rememberPermitted: context.rememberPermitted,
     logger: mongo.logger
   });
+  const failures = createFailureLog(mongo.logger, "PROTECTED_RESOURCE");
   return {
     ...protectedResourceEvents(runtime, context.handledChanges, context.ownStructureChanges),
     async reviewMissedChanges(guildId, since) {
@@ -38,7 +40,7 @@ export function startProtectedResources(context: ProtectionContext): GatewayEven
       let complete = true;
       for (const record of await context.protectedResources.list(guildId)) {
         const tracker = trackChanges(context.handledChanges, guildId);
-        const adapted = adaptProtectedResourceGuild(guild, guildId, context.ownStructureChanges, undefined, undefined, {
+        const adapted = adaptProtectedResourceGuild(guild, guildId, context.ownStructureChanges, failures, undefined, undefined, {
           tracker, missed: { since: Math.max(since, record.addedAt.getTime()), settled: entryIds => context.handledChanges.settled(guildId, entryIds) }
         });
         const outcome = await runtime.reviewMissedChanges(adapted, record);

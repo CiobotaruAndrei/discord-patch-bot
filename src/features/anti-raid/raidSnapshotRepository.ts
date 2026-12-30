@@ -125,7 +125,7 @@ export function createRaidSnapshotRepository(model: RaidSnapshotModelLike) {
     );
     if (updatedDocument(result)) return true;
 
-    const stored = await read(incidentId).catch(() => null);
+    const stored = await read(incidentId);
     return stored?.operations.some(operation =>
       operation.kind === entry.kind && operation.resourceId === entry.resourceId) === true;
   }

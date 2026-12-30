@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ChannelType } from "discord.js";
@@ -28,7 +29,7 @@ function rolesServer(moveFails = false) {
     }
   };
   const ownChanges = createOwnStructureChanges();
-  return { created, moves, ownChanges, restorer: createStructureRestorer(guild, ownChanges, () => REASON) };
+  return { created, moves, ownChanges, restorer: createStructureRestorer(guild, ownChanges, () => REASON, silentFailures) };
 }
 
 const STAFF = captureSnapshot({ name: "Staff", rawPosition: 3, color: 255, hoist: true, mentionable: false, permissions: 8n });
@@ -53,7 +54,7 @@ function channelsServer(live: Record<string, unknown> = {}) {
     ["cat", { id: "cat", type: ChannelType.GuildCategory, rawPosition: 0 }],
     ["c1", { id: "c1", type: ChannelType.GuildText, rawPosition: 4, edit: remember, ...live }]
   ]);
-  return { payloads, restorer: createStructureRestorer({ channels: { cache, create: remember } }, createOwnStructureChanges(), () => REASON) };
+  return { payloads, restorer: createStructureRestorer({ channels: { cache, create: remember } }, createOwnStructureChanges(), () => REASON, silentFailures) };
 }
 
 const saved = (over: Record<string, unknown> = {}) => captureSnapshot({ name: "reguli", type: ChannelType.GuildText, rawPosition: 4, parentId: "cat", ...over });
@@ -80,7 +81,7 @@ test("tipul canalului se trimite numai cand a fost schimbat", async () => {
 test("o stergere esuata nu ramane notata ca schimbare a botului", async () => {
   const ownChanges = createOwnStructureChanges();
   const cache = new Map([["c1", { id: "c1", delete: async () => { throw new Error("Missing Permissions"); } }]]);
-  const restorer = createStructureRestorer({ channels: { cache } }, ownChanges, () => REASON);
+  const restorer = createStructureRestorer({ channels: { cache } }, ownChanges, () => REASON, silentFailures);
   await assert.rejects(restorer.remove("channel", "c1"), /Missing Permissions/);
   assert.equal(ownChanges.includes("channelDelete", "c1"), false);
 });
@@ -103,7 +104,7 @@ test("o categorie refacuta isi primeste inapoi, pe rand, doar canalele ramase fa
     }
   }] as const;
   const cache = new Map([channel("inca-legat", "veche"), channel("ramas", null), channel("scos-demult", null), channel("mutat", "alta"), channel("refuzat", null, true)]);
-  const restorer = createStructureRestorer({ channels: { cache } }, ownChanges, () => REASON);
+  const restorer = createStructureRestorer({ channels: { cache } }, ownChanges, () => REASON, silentFailures);
   const deletedAt = Date.now();
   ownChanges.rememberLeftCategory("scos-demult", "veche", deletedAt - 60_000);
   for (const id of ["ramas", "mutat", "refuzat"]) ownChanges.rememberLeftCategory(id, "veche", deletedAt);
