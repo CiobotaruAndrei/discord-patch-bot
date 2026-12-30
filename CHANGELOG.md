@@ -1,5 +1,6 @@
 # Changelog
 
+- **Un webhook creat exact cat timp botul corecta altul nu mai scapa neverificat.** Era trecut in starea de referinta fara sa fie judecat; daca era sters apoi, botul il si refacea.
 - **`/future-release add` citeste corect datele scrise scurt.** `05.12.26` era citit ca 12 mai, iar 30 februarie ca 2 martie, deci alertele cu 30, 7 si 1 zi puteau pleca la data gresita. O zi care nu exista este acum tratata ca data necunoscuta.
 - **`/set anti-raid-thresholds` nu mai spune ca a salvat valori cand le-a refuzat pe toate.** Arata motivul pentru fiecare prag.
 - **Canalele YouTube urmarite se gasesc si dupa nume, link sau `@nume`.** `/youtube unsubscribe` si rutele acceptau doar ID-ul, asa ca pentru linkul cu care fusese adaugat canalul raspundeau ca nu e urmarit. Lista rutelor de sters apare si cand canalul e scris dupa nume.

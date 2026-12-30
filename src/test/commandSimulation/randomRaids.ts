@@ -66,7 +66,8 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
     const note = (key: string, value: string): void => { result.set(result.has(key) ? `${key} (inca unul)` : key, value); };
     const ordered = (items: readonly Item[]): Item[] => [...items].sort((left, right) => Number(left.position) - Number(right.position) || Number(BigInt(left.id) - BigInt(right.id)));
     for (const channel of channelsOf) {
-      const overwrites = recordsIn(channel.permission_overwrites).filter(entry => entry.allow !== "0" || entry.deny !== "0")
+      const holderExists = (entry: Record<string, unknown>): boolean => entry.type !== 0 || entry.id === guildId || rolesOf.some(role => role.id === entry.id);
+      const overwrites = recordsIn(channel.permission_overwrites).filter(entry => holderExists(entry) && (entry.allow !== "0" || entry.deny !== "0"))
         .map(entry => [entry.id === guildId ? "@everyone" : nameOf(rolesOf, entry.id), entry.allow, entry.deny].join(":")).sort();
       note(`canal ${textOf(channel.name)}`, JSON.stringify([channel.type, channel.parent_id ? nameOf(channelsOf, channel.parent_id) : null, channel.topic ?? null, channel.nsfw ?? false, overwrites]));
     }

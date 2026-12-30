@@ -70,6 +70,7 @@ interface Harness {
   removedRoles: string[];
   published: string[];
   audits: Array<{ action: string; details: string }>;
+  addWebhook: (entry: WebhookSnapshotEntry) => void;
   model: ReturnType<typeof snapshotModel>;
 }
 
@@ -122,6 +123,7 @@ function harness(options: {
     channelId: "chan-1",
     channelName: "anunturi",
     ownerId: options.ownerId ?? "owner-1",
+    selfBotId: "bot-1",
     botHighestRolePosition: 10,
     everyoneRoleId: "everyone",
     listWebhooks: async () => [...live],
@@ -136,7 +138,7 @@ function harness(options: {
     },
     recreateWebhook: async (entry: WebhookSnapshotEntry) => {
       recreated.push(entry.webhookId);
-      live = [...live, { ...entry, webhookId: `${entry.webhookId}-nou` }];
+      live = [...live, { ...entry, webhookId: `${entry.webhookId}-nou`, creatorId: "bot-1" }];
       return `${entry.webhookId}-nou`;
     },
     resolveActor: async () => ({
@@ -145,7 +147,7 @@ function harness(options: {
     })
   });
 
-  return { runtime: createWebhookGuardRuntime(deps), channel, deleted, edited, recreated, removedRoles, published, audits, model };
+  return { runtime: createWebhookGuardRuntime(deps), channel, deleted, edited, recreated, removedRoles, published, audits, model, addWebhook: entry => { live = [...live, entry]; } };
 }
 
 async function webhookApproval(action: string) {
@@ -515,6 +517,21 @@ test("doua evenimente apropiate pe acelasi canal nu recreeaza webhook-ul de doua
   assert.deepEqual(outcomes.map(outcome => outcome.kind), ["reverted", "no-change"]);
   assert.deepEqual([...setup.recreated].sort(), ["w1", "w2"]);
   assert.equal(setup.published.length, 1);
+});
+
+test("un webhook aparut cat timp botul corecta altul este verificat, nu acceptat in tacere", async () => {
+  const setup = harness({ before: [hook("w1", "anunturi")], after: [hook("w1", "anunturi"), hook("w2", "spam")] });
+  const deleteWebhook = setup.channel.deleteWebhook;
+  setup.channel.deleteWebhook = async (webhookId, reason) => {
+    await deleteWebhook(webhookId, reason);
+    if (webhookId === "w2") setup.addWebhook(hook("w3", "spam nou"));
+  };
+
+  await setup.runtime.handleWebhookUpdate(setup.channel);
+  assert.deepEqual(setup.model.stored?.map(entry => entry.webhookId), ["w1"]);
+
+  await setup.runtime.handleWebhookUpdate(setup.channel);
+  assert.deepEqual(setup.deleted, ["w2", "w3"]);
 });
 
 test("o modificare aprobata ramane in snapshot chiar daca o alta corectie din acelasi eveniment esueaza", async () => {
