@@ -7,6 +7,7 @@ import { sourceActivityState, TRACKED_SOURCE_NAMES, TRACKED_SOURCES, type Source
 import type { SourceHealthSummary } from "../../../sources/sourceHealth.js";
 import { type DeferredText, msg, tr } from "../../../shared/language/botLanguage.js";
 import { technicalText } from "../../../shared/language/operatorText.js";
+import { discordTime } from "../../../shared/discordMoment.js";
 
 export interface LoadedFetchSnapshot {
   payload: unknown;
@@ -70,14 +71,10 @@ function lineForTrackedSource(source: TrackedSource, activities: SourceActivitie
   const activity = activities[source];
   const state = sourceActivityState(activity);
   if (!activity || state === "never-asked") return { label, state: "neverificata", detail: tr`nu a fost intrebata inca` };
-  const answered = activity.lastAnsweredAt ? tr`ultimul raspuns ${discordTimeAgo(activity.lastAnsweredAt)}` : tr`nu a raspuns niciodata`;
+  const answered = activity.lastAnsweredAt ? tr`ultimul raspuns ${discordTime(activity.lastAnsweredAt, "R")}` : tr`nu a raspuns niciodata`;
   if (state === "answering") return { label, state: "OK", detail: answered };
   const failure = tr`ultima cerere a esuat: ${technicalText(activity.lastFailure).slice(0, 80)}`;
   return { label, state: state === "failing" ? "eroare" : "OK", detail: `${answered}, ${failure}` };
-}
-
-function discordTimeAgo(date: Date): string {
-  return `<t:${Math.floor(date.getTime() / 1000)}:R>`;
 }
 
 function formatAge(nowMs: number, date: Date): string {

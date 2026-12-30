@@ -1,6 +1,6 @@
 "use strict";
 
-import { discordMoment } from "../../../shared/discordMoment.js";
+import { discordMoment, discordTime } from "../../../shared/discordMoment.js";
 import { AD_REQUEST_BUTTONS } from "../../command-routing/buttonIds.js";
 import { APPROVAL_STATUS_LABELS } from "../../moderation-guard/approvalStatusLabels.js";
 import { AD_STRIKE_LIMIT } from "../adRequestTypes.js";
@@ -76,7 +76,7 @@ const CLOSED_REQUEST_LABELS: Record<string, DeferredText> = {
 };
 
 function until(value: Date | null): string {
-  return value ? tr` pana <t:${Math.floor(new Date(value).getTime() / 1000)}:t>` : "";
+  return value ? tr` pana ${discordTime(value, "t")}` : "";
 }
 
 export function adDecisionMessage(record: AdRequestRecord, ownerId: string, notified: boolean): string {

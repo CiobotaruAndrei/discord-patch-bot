@@ -23,9 +23,6 @@ export type _CacheSizeIsNumberFn = Expect<
 export type _OutboxPausedIsBoolPromiseFn = Expect<
   Mod["getOutboxPaused"] extends () => Promise<boolean> ? true : false
 >;
-export type _AdminAlertIsTyped = Expect<
-  Mod["adminAlert"] extends (kind: string, title: string, body: unknown) => Promise<boolean> ? true : false
->;
 export type _ActiveLocksIsMap = Expect<
   Mod["activeLocks"] extends Map<string, unknown> ? true : false
 >;
@@ -42,7 +39,7 @@ const FUNCTION_KEYS = [
   "withMongoRetry", "saveFetchSnapshot", "loadFetchSnapshot",
   "loadDealsFetchSnapshots", "acquireDbLock", "renewDbLock", "releaseDbLock", "runMigrations",
   "getSystemTimes", "saveSystemTimes", "saveSystemTime", "getOutboxPaused", "setOutboxPaused",
-  "getGuildSettings", "invalidateGuildCache", "cleanGuildCache", "getGuildCacheSize", "adminAlert",
+  "getGuildSettings", "invalidateGuildCache", "cleanGuildCache", "getGuildCacheSize",
   "getCurrencyConfig", "formatPrice", "getAbortSignal"
 ];
 

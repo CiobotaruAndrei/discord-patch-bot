@@ -4,6 +4,7 @@ import type { GameDlc } from "../../sources/steam/steamDlcSource.js";
 import { dlcSeenDedupKey, type SeenDlcEntry } from "../seen-items/seenDlcKeys.js";
 import type { NotificationEmbed } from "../guild-config/notificationSettingsTypes.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { steamStoreUrl } from "../../sources/steam/steamStoreLinks.js";
 
 interface DlcGameRef {
   key: string;
@@ -69,7 +70,7 @@ export function collectBaselineDlcEntries(
 
 function dlcStoreUrl(candidate: DlcCandidate): string {
   const storeId = /^\d+$/.test(candidate.dlc.dlcKey) ? candidate.dlc.dlcKey : candidate.appId;
-  return storeId ? `https://store.steampowered.com/app/${storeId}` : "";
+  return storeId ? steamStoreUrl(storeId) : "";
 }
 
 export function buildDlcEmbed(candidate: DlcCandidate, color: number = DEFAULT_DLC_EMBED_COLOR): NotificationEmbed {

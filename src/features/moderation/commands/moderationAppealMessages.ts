@@ -3,12 +3,13 @@ import { quoteUntrusted } from "../../../shared/discordText.js";
 import type { AppealDecision, CaseSanction, ModerationCase } from "../moderationCaseRepository.js";
 import type { AppealLift } from "../acceptedAppealLift.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { discordTime } from "../../../shared/discordMoment.js";
 
 const SANCTION_NAMES: Record<CaseSanction, string> = { timeout: "timeout", mute: "mute", kick: "kick", ban: "ban", warn: "warn" };
 
 export function appealMessage(record: ModerationCase, appealText: string): string {
   const lines = [
-    tr`Contestatie de la <@${record.userId}> (\`${record.userId}\`) pentru **${SANCTION_NAMES[record.sanction]}** din <t:${Math.floor(record.appliedAt.getTime() / 1000)}:F>.`
+    tr`Contestatie de la <@${record.userId}> (\`${record.userId}\`) pentru **${SANCTION_NAMES[record.sanction]}** din ${discordTime(record.appliedAt, "F")}.`
   ];
   if (record.reason) lines.push(tr`Motivul sanctiunii:`, quoteUntrusted(record.reason));
   lines.push(tr`Ce spune membrul:`, quoteUntrusted(appealText));

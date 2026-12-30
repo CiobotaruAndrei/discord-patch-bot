@@ -8,6 +8,7 @@ import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { tr } from "../../shared/language/botLanguage.js";
 import { APPEAL_BUTTONS } from "../command-routing/buttonIds.js";
 import type { CaseSanction, ModerationCaseRepository } from "./moderationCaseRepository.js";
+import { discordTime } from "../../shared/discordMoment.js";
 
 export interface AnnouncedSanction {
   sanction: CaseSanction;
@@ -39,7 +40,7 @@ interface SanctionNoticeDeps {
 }
 
 function headline(sanction: AnnouncedSanction, guildName: string): string {
-  const until = sanction.expiresAt ? `<t:${Math.floor(sanction.expiresAt.getTime() / 1000)}:F>` : "";
+  const until = sanction.expiresAt ? discordTime(sanction.expiresAt, "F") : "";
   switch (sanction.sanction) {
     case "timeout":
       return tr`Ai primit timeout pe serverul **${guildName}** pana ${until}. Pana atunci nu poti scrie si nu poti vorbi acolo.`;

@@ -1,7 +1,6 @@
 "use strict";
 
 import { createFailureLog } from "../../shared/failureLog.js";
-import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { ActiveLocks } from "./locks.js";
 import type { CurrencyCode, CurrencyConfig, CurrencyRegistry, PriceValue } from "../../shared/currencyTypes.js";
 import type { LoggerFunction } from "../../shared/logging.js";
@@ -26,7 +25,6 @@ type MongoRuntimeContext = {
   guildSettingsBus: GuildSettingsEventBus;
   mongoose: typeof import("mongoose");
   crypto: typeof import("node:crypto");
-  axios: typeof import("axios").default;
   z: typeof import("zod").z;
   AsyncLocalStorage: typeof import("node:async_hooks").AsyncLocalStorage;
   logger: LoggerFunction;
@@ -68,9 +66,7 @@ type MongoRuntimeContext = {
   invalidateGuildCache: (guildId: string) => void;
   cleanGuildCache: () => void;
   getGuildCacheSize: () => number;
-  adminAlert: (kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<boolean>;
-  sendOperatorReport: (buildPayload: () => OperatorReportPayload) => Promise<void>;
-  setAdminAlertDiscordClient: (client: { user?: { id?: string } | null; channels: { fetch(channelId: string): Promise<unknown> | unknown } } | null) => void;
+  adminAlertCooldowns: AdminAlertCooldowns;
   SchemaDriftError: typeof SchemaDriftError;
   SUPPORTED_CURRENCIES: CurrencyRegistry;
   DEFAULT_CURRENCY: CurrencyCode;
@@ -92,13 +88,13 @@ import { mongoModelsWithDepartedGuilds as attachModelsModule } from "./departedG
 import type { DepartedGuildStore } from "../../features/guild-config/departedGuildCleanup.js";
 import { operatorActivityModule } from "./operatorActivityStore.js";
 import type { OperatorActivityStore } from "../../features/operator-report/operatorActivity.js";
-import type { OperatorReportPayload } from "../../features/operator-report/weeklyOperatorReport.js";
 import { createLocks } from "./locks.js";
 import { createMigrations } from "./migrations.js";
 import { createSystemState } from "./systemState.js";
 import type { GuildLanguageRunner } from "../../shared/language/guildLanguage.js";
 import { createGuildSettings } from "./guildSettings.js";
-import { createAdminAlerts } from "./adminAlerts.js";
+import { createAdminAlertCooldowns } from "./adminAlertCooldowns.js";
+import type { AdminAlertCooldowns } from "../../features/admin-alerts/adminAlerts.js";
 import { createFetchSnapshots } from "./fetchSnapshots.js";
 import { createSourceHealth } from "./sourceHealth.js";
 import { createGuildSettingsEventBus } from "./guildSettingsEventBus.js";
@@ -111,7 +107,6 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     guildSettingsBus: context.guildSettingsBus,
     mongoose: context.mongoose,
     crypto: context.crypto,
-    axios: context.axios,
     z: context.z,
     AsyncLocalStorage: context.AsyncLocalStorage,
     logger: context.logger,
@@ -153,9 +148,7 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     invalidateGuildCache: context.invalidateGuildCache,
     cleanGuildCache: context.cleanGuildCache,
     getGuildCacheSize: context.getGuildCacheSize,
-    adminAlert: context.adminAlert,
-    sendOperatorReport: context.sendOperatorReport,
-    setAdminAlertDiscordClient: context.setAdminAlertDiscordClient,
+    adminAlertCooldowns: context.adminAlertCooldowns,
     SchemaDriftError: context.SchemaDriftError,
     SUPPORTED_CURRENCIES: context.SUPPORTED_CURRENCIES,
     DEFAULT_CURRENCY: context.DEFAULT_CURRENCY,
@@ -186,8 +179,8 @@ function createMongoContext(): MongoRuntimeContext {
   const withSystemState = { ...withMigrations, ...createSystemState(withMigrations) };
   const withGuildSettings = { ...withSystemState, ...createGuildSettings(withSystemState) };
   const withOperatorActivity = { ...withGuildSettings, ...operatorActivityModule.buildFrom(withGuildSettings) };
-  const withAdminAlerts = { ...withOperatorActivity, ...createAdminAlerts(withOperatorActivity) };
-  const withFetchSnapshots = { ...withAdminAlerts, ...createFetchSnapshots(withAdminAlerts) };
+  const withAlertCooldowns = { ...withOperatorActivity, ...createAdminAlertCooldowns(withOperatorActivity) };
+  const withFetchSnapshots = { ...withAlertCooldowns, ...createFetchSnapshots(withAlertCooldowns) };
   const withSourceHealth = { ...withFetchSnapshots, ...createSourceHealth(withFetchSnapshots) };
   guildSettingsBus.setErrorReporter((guildId, error) => {
     withSourceHealth.logger("WARN", "GUILD_EVENTS", `Listener GuildSettingsChanged a esuat pentru guild ${guildId}`, error);

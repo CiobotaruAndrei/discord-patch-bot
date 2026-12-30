@@ -9,13 +9,14 @@ import {
   type SafeCheerioLoad
 } from "./gameInfoEmbedPrimitives.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { steamStoreUrl } from "../../../sources/steam/steamStoreLinks.js";
 
 export function buildSystemRequirementsEmbed(query: string, appId: string | number, details: SteamAppDetailsSummary, load: SafeCheerioLoad): DiscordEmbed {
   const minimum = requirementValue(details, "minimum", load);
   const recommended = requirementValue(details, "recommended", load);
   return {
     title: embedTitle("System requirements", details.name || query),
-    url: `https://store.steampowered.com/app/${appId}`,
+    url: steamStoreUrl(appId),
     color: INFO_COLOR,
     fields: [
       { name: tr`Minim`, value: minimum.slice(0, 1000) || tr`Nedisponibil in metadatele Steam curente.`, inline: false },
@@ -28,7 +29,7 @@ export function buildGameSizeEmbed(query: string, appId: string | number, detail
   const installSize = extractInstallSize(details, load);
   return {
     title: embedTitle("Game size", details.name || query),
-    url: `https://store.steampowered.com/app/${appId}`,
+    url: steamStoreUrl(appId),
     color: INFO_COLOR,
     fields: [
       { name: tr`Instalare`, value: installSize ? tr`Aproximativ **${installSize}**` : tr`indisponibil`, inline: true },

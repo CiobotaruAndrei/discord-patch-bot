@@ -22,6 +22,7 @@ import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { refusal, success } from "../../../shared/commandReply.js";
+import { discordTime } from "../../../shared/discordMoment.js";
 
 type InteractionPayload = string | { content: string; flags?: number };
 
@@ -40,10 +41,6 @@ type SnoozeContext = SnoozeInteractionDeps & {
 function resolveCatalogCommand(raw: string): string | null {
   const entry = findCommandHelpEntry(raw);
   return entry ? entry.command : null;
-}
-
-function formatDiscordTimestamp(date: Date): string {
-  return `<t:${Math.floor(date.getTime() / 1000)}:R>`;
 }
 
 function createSnoozeInteractionHandler(deps: SnoozeInteractionDeps) {
@@ -82,7 +79,7 @@ function createSnoozeInteractionHandler(deps: SnoozeInteractionDeps) {
 
     await safeDefer(interaction, true);
     await setCommandSnooze(GuildModel, guildId, key, duration.until);
-    return safeEdit(interaction, success(tr`${commandLabel} este in pauza pana ${formatDiscordTimestamp(duration.until)}.`));
+    return safeEdit(interaction, success(tr`${commandLabel} este in pauza pana ${discordTime(duration.until, "R")}.`));
   }
 
   return { handleSnoozeInteraction };

@@ -2,6 +2,7 @@
 
 import { dateNow } from "../../shared/clock.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { discordTime } from "../../shared/discordMoment.js";
 
 const RECENT_ACCOUNT_MONTHS = 3;
 
@@ -22,5 +23,5 @@ export function isRecentAccount(createdTimestamp: number | undefined, now = date
 
 export function accountAgeLabel(createdTimestamp: number | undefined): string {
   if (typeof createdTimestamp !== "number" || !Number.isFinite(createdTimestamp)) return tr`varsta necunoscuta`;
-  return `<t:${Math.floor(createdTimestamp / 1000)}:R>`;
+  return discordTime(createdTimestamp, "R");
 }

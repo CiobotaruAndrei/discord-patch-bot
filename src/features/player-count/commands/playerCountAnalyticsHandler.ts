@@ -22,6 +22,7 @@ import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js
 import { currentLanguage, tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { refusal } from "../../../shared/commandReply.js";
+import { discordTime } from "../../../shared/discordMoment.js";
 
 const PERIODS = ["24h", "7d", "30d"] as const;
 
@@ -104,7 +105,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
         description: tr`Perioada: **${period}**\n\`${buildSparkline(points.map(point => point.playerCount))}\``,
         fields: [
           { name: tr`Minim`, value: formatCount(stats.minimum), inline: true },
-          { name: tr`Varf (peak ${period})`, value: tr`${formatCount(stats.maximum)} — atins <t:${Math.floor(stats.peakAt.getTime() / 1000)}:R>`, inline: true },
+          { name: tr`Varf (peak ${period})`, value: tr`${formatCount(stats.maximum)} — atins ${discordTime(stats.peakAt, "R")}`, inline: true },
           { name: tr`Medie`, value: formatCount(stats.average), inline: true },
           { name: tr`Cea mai recenta`, value: formatCount(stats.latest), inline: true },
           { name: tr`Tendinta`, value: directionLabel(stats.direction), inline: true }
@@ -132,7 +133,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
       embeds: [{
         title: tr`Milestone player-count: ${resolved.game.name}`,
         color: 0xf1c40f,
-        description: tr`Record istoric: **${formatCount(record.playerCount)}**\nAtins la: <t:${Math.floor(record.reachedAt.getTime() / 1000)}:F>\nCurent: **${current === undefined ? tr`indisponibil` : formatCount(current)}**\nDiferenta fata de record: **${difference === null ? tr`indisponibila` : formatCount(difference)}**`
+        description: tr`Record istoric: **${formatCount(record.playerCount)}**\nAtins la: ${discordTime(record.reachedAt, "F")}\nCurent: **${current === undefined ? tr`indisponibil` : formatCount(current)}**\nDiferenta fata de record: **${difference === null ? tr`indisponibila` : formatCount(difference)}**`
       }]
     });
   }

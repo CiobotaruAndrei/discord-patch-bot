@@ -58,7 +58,7 @@ function literalsOf(node: ts.Node): ts.StringLiteral[] {
 
 function adminTextNodes(query: ModuleQuery, node: ts.Node): ts.StringLiteral[] {
   if (ts.isPropertyAssignment(node)) {
-    const names = query.relativePath === "infra/mongo/adminAlertContent.ts" ? ["meaning", "action", "alertTitle"] : ["alertTitle"];
+    const names = query.relativePath === "features/admin-alerts/adminAlertContent.ts" ? ["meaning", "action", "alertTitle"] : ["alertTitle"];
     return names.includes(node.name.getText()) ? literalsOf(node.initializer) : [];
   }
   if (!ts.isCallExpression(node) || !/(^|\.)adminAlert$/.test(node.expression.getText())) return [];

@@ -8,6 +8,7 @@ import { paginateTextLines } from "../../../shared/textPagination.js";
 import { escapeInlineText } from "../../../shared/discordText.js";
 import { msg, tr } from "../../../shared/language/botLanguage.js";
 import { technicalText } from "../../../shared/language/operatorText.js";
+import { discordTime } from "../../../shared/discordMoment.js";
 
 const SHOWN_ERRORS = 5;
 
@@ -26,7 +27,7 @@ export function onOff(value: boolean): string {
 
 function formatTime(value: Date | string | null | undefined): string {
   const time = value ? new Date(value).getTime() : 0;
-  return Number.isFinite(time) && time > 0 ? `<t:${Math.floor(time / 1000)}:R>` : tr`niciodata`;
+  return Number.isFinite(time) && time > 0 ? discordTime(time, "R") : tr`niciodata`;
 }
 
 export const YOUTUBE_LIST_EMPTY = msg("Nu exista canale YouTube urmarite.");
@@ -82,7 +83,7 @@ export function formatYouTubeStatus(settings: GuildSettings | null, recentErrors
     tr`rute speciale: ${(settings?.youtubeChannelRoutes || []).reduce((total, route) => total + route.discordChannelIds.length, 0)}`,
     tr`filtre titlu: ${settings?.youtubeTitleIncludeWords?.length || 0}`,
     tr`sablon mesaj: ${settings?.youtubeMessageTemplate ? tr`personalizat` : tr`implicit`}`,
-    tr`ultima verificare: ${lastChecked > 0 ? `<t:${Math.floor(lastChecked / 1000)}:R>` : tr`niciodata`}`,
+    tr`ultima verificare: ${lastChecked > 0 ? discordTime(lastChecked, "R") : tr`niciodata`}`,
     formatFilters(defaultFilters(settings)),
     tr`erori recente: ${recentErrors.length}${recentErrors.length > SHOWN_ERRORS ? tr` (ultimele ${SHOWN_ERRORS})` : ""}`,
     ...recentErrors.slice(0, SHOWN_ERRORS).map(errorLine)

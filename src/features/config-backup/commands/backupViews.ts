@@ -9,6 +9,7 @@ import { buildConfigSnapshot, CONFIG_BACKUP_KEYS } from "../configBackupReposito
 import type { BackupResourceRestorePlan } from "../backupResourceRestorePlan.js";
 import { formatUserReference } from "../../../shared/discordText.js";
 import { type DeferredText, msg, tr } from "../../../shared/language/botLanguage.js";
+import { discordTime } from "../../../shared/discordMoment.js";
 
 const RESOURCE_FIELDS: Array<{ key: keyof GuildConfigurationSettings; label: DeferredText; kind: "canal" | "rol" }> = [
   { key: "notificationChannelId", label: msg("canal update-uri"), kind: "canal" },
@@ -22,7 +23,7 @@ const RESOURCE_FIELDS: Array<{ key: keyof GuildConfigurationSettings; label: Def
 function formatDate(value: Date | string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return tr`data necunoscuta`;
-  return `<t:${Math.floor(date.getTime() / 1000)}:f>`;
+  return discordTime(date, "f");
 }
 
 export function renderBackupList(backups: ConfigBackupRecord[]): string {

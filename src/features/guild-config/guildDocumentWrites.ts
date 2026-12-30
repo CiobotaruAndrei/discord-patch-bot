@@ -56,7 +56,7 @@ export interface GuildSnapshotModel {
 }
 
 export interface GuildFindModel<Document> {
-  find<Filter extends Condition>(filter: Filter & GuildFilter<Filter>): { lean(): Promise<Document[]> };
+  find<Filter extends Condition>(filter: Filter & GuildFilter<Filter>, projection?: { [Field in GuildField]?: 1 } & { _id?: 1 }): { lean(): Promise<Document[]> };
 }
 
 export interface GuildCountModel {

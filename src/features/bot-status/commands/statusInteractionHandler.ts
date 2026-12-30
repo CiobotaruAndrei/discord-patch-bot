@@ -21,6 +21,7 @@ import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { notice, success, refusal } from "../../../shared/commandReply.js";
+import { discordTime } from "../../../shared/discordMoment.js";
 
 type DiscordInteraction = ChatInputInteraction<Partial<SubcommandOption> & StringOption> & AlwaysReplies & { user?: InteractionUserRef | null };
 
@@ -104,7 +105,7 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
       return [{
         title: tr`Status servere pentru watchlist`,
         color: 0x5865f2,
-        description: chunk.map(item => tr`${stateIcon(item.status.state)} **${item.game.name}** — ${item.status.label}\nUltima verificare: <t:${Math.floor(item.status.checkedAt.getTime() / 1000)}:R>`).join("\n\n"),
+        description: chunk.map(item => tr`${stateIcon(item.status.state)} **${item.game.name}** — ${item.status.label}\nUltima verificare: ${discordTime(item.status.checkedAt, "R")}`).join("\n\n"),
         footer: { text: tr`Pagina ${page + 1}/${totalPages}` }
       }];
     };

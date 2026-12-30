@@ -5,6 +5,7 @@ import { type AdminCommandAccessByCommand } from "../../guild-config/adminAccess
 import { dateOrNull } from "../../../shared/unknownValues.js";
 import { listSettableAdminScopePaths } from "../adminScopeIds.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { discordTime } from "../../../shared/discordMoment.js";
 
 type AdminAccessMode = "role" | "role-or-higher";
 
@@ -35,7 +36,7 @@ export function formatCurrentAccess(scope: string, access: GuildAdminAccessDoc["
     return tr`Acces admin pentru ${scopeText}: implicit. Pana ownerul seteaza o regula de rol, comenzile admin raman disponibile prin \`Administrator\` sau codul global de acces.`;
   }
   const changedAt = dateOrNull(access.updatedAt);
-  const updatedAt = changedAt ? tr`\nActualizat la: <t:${Math.floor(changedAt.getTime() / 1000)}:f>` : "";
+  const updatedAt = changedAt ? tr`\nActualizat la: ${discordTime(changedAt, "f")}` : "";
   const updatedBy = access.updatedBy ? tr`\nActualizat de: <@${access.updatedBy}>` : "";
   return tr`Acces admin pentru ${scopeText}: ${labelMode(access.mode)} pentru <@&${access.roleId}>.${updatedBy}${updatedAt}`;
 }

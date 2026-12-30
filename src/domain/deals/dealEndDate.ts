@@ -1,5 +1,7 @@
 "use strict";
 
+import { discordTime } from "../../shared/discordMoment.js";
+
 export const UNKNOWN_DEAL_END = "Nespecificat";
 
 const DAY_MS = 86_400_000;
@@ -55,10 +57,7 @@ export function dealEndOf({ endsAt, endDateStr }: DealEndSource, now: number): D
 
 export function dealEndLabel(deal: DealEndSource, now: number): string | null {
   const end = dealEndOf(deal, now);
-  if (end) {
-    const seconds = Math.floor(end.atMs / 1000);
-    return `<t:${seconds}:${end.dayOnly ? "D" : "f"}> (<t:${seconds}:R>)`;
-  }
+  if (end) return `${discordTime(end.atMs, end.dayOnly ? "D" : "f")} (${discordTime(end.atMs, "R")})`;
   const text = deal.endDateStr?.trim() ?? "";
   return text && text !== UNKNOWN_DEAL_END ? text : null;
 }

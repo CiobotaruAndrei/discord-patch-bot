@@ -46,10 +46,11 @@ export function createServiceGroups(input: CommandRuntimeInput) {
     pickDeclaredKeys({ ...discord, ...mongo, ...gameSources, ...cache }, COMMAND_PRESENTATION_KEYS)
   );
   const notifications = notificationsModule.createNotificationRuntime(
-    pickDeclaredKeys({ ...mongo, ...gameSources, ...prices, ...cache, ...queues, ...presentation }, NOTIFICATION_RUNTIME_KEYS)
+    pickDeclaredKeys({ ...mongo, ...platform, ...gameSources, ...prices, ...cache, ...queues, ...presentation }, NOTIFICATION_RUNTIME_KEYS)
   );
   const playerCounts = playerCountSnapshots.createPlayerCountSnapshotService(pickDeclaredKeys({
     ...mongo,
+    adminAlert: platform.adminAlert,
     fetchSteamCurrentPlayers: cachedSteamPlayerCount.createCachedSteamPlayerCount({
       fetchSteamCurrentPlayers: sources.fetchSteamCurrentPlayers,
       cache: platform.redisCache,

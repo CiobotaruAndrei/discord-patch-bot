@@ -1,7 +1,9 @@
-import { createAdminAlerts } from "../infra/mongo/adminAlerts.js";
-import { valueAt } from "./recordedValuePath.js";
-import { testRuntimeEnv } from "./runtimeEnvTestKit.js";
-import { inLanguage, tr } from "../shared/language/botLanguage.js";
+import { createAdminAlerts } from "../../features/admin-alerts/adminAlerts.js";
+import { createOperatorWebhook } from "../../infra/http/operatorWebhook.js";
+import { createAdminAlertCooldowns } from "../../infra/mongo/adminAlertCooldowns.js";
+import { valueAt } from "../recordedValuePath.js";
+import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
+import { inLanguage, tr } from "../../shared/language/botLanguage.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -9,7 +11,17 @@ import assert from "node:assert/strict";
 type CooldownDoc = { _id: string; lastSentAt: Date };
 type CooldownFilter = { _id: string; lastSentAt?: { $lte: Date } };
 type CooldownUpdate = { $set: { lastSentAt: Date } };
-type AdminAlertsTarget = Parameters<typeof createAdminAlerts>[0];
+type AdminAlertsTarget = Omit<Parameters<typeof createAdminAlerts>[0], "cooldowns" | "webhook">
+  & Parameters<typeof createAdminAlertCooldowns>[0]
+  & { env: { ADMIN_WEBHOOK_URL: string }; axios: Parameters<typeof createOperatorWebhook>[0]["http"] };
+
+function adminAlertsOver(target: AdminAlertsTarget) {
+  return createAdminAlerts({
+    ...target,
+    cooldowns: createAdminAlertCooldowns(target).adminAlertCooldowns,
+    webhook: createOperatorWebhook({ url: target.env.ADMIN_WEBHOOK_URL, http: target.axios })
+  });
+}
 
 function makeAdminAlertsContext(opts: {
   axiosPostFails?: boolean;
@@ -80,7 +92,7 @@ function makeAdminAlertsContext(opts: {
     axios,
     logger: (level: string, context: string, msg: string) => { logs.push({ level, context, msg }); }
   };
-  const runtime = createAdminAlerts(target);
+  const runtime = adminAlertsOver(target);
   return {
     adminAlert: runtime.adminAlert,
     setAdminAlertDiscordClient: runtime.setAdminAlertDiscordClient,
@@ -144,7 +156,7 @@ test("adminAlert skip when ADMIN_WEBHOOK_URL is empty", async () => {
     axios: { post: async () => { throw new Error("trebuie sa nu fie apelat"); } },
     logger: () => undefined
   };
-  const runtime = createAdminAlerts(target);
+  const runtime = adminAlertsOver(target);
 
   await runtime.adminAlert("test", "test", "test");
 });
@@ -261,6 +273,17 @@ test("raportul operatorului pleaca pe webhook, iar un webhook picat ajunge ca er
   await working.sendOperatorReport(() => payload);
   assert.deepEqual(working.posts, [{ url: "https://discord.example/webhook", payload }]);
   await assert.rejects(makeAdminAlertsContext({ axiosPostFails: true }).sendOperatorReport(() => payload), /503/);
+});
+
+test("un webhook picat nu opreste alerta din canalele Discord, iar pauza ramane consumata", async () => {
+  const { adminAlert, setAdminAlertDiscordClient, posts, getCooldownState } = makeAdminAlertsContext({
+    axiosPostFails: true, guilds: [{ _id: "g1", adminAlertChannelId: "c1" }]
+  });
+  const sent: unknown[] = [];
+  setAdminAlertDiscordClient({ user: { id: "bot" }, channels: { fetch: async () => ({ send: async (payload: unknown) => { sent.push(payload); } }) } });
+  assert.equal(await adminAlert("cron:fatal", "Cron a esuat", "Mongo down"), true);
+  assert.deepEqual([posts.length, sent.length], [1, 1]);
+  assert.ok((getCooldownState()?.lastSentAt.getTime() ?? 0) > 0);
 });
 
 test("doua instante de alerte isi pastreaza fiecare webhook-ul si pauza din memorie", async () => {

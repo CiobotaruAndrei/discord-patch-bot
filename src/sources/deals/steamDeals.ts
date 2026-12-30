@@ -7,10 +7,11 @@ import type { ObserveSource } from "../sourceActivity.js";
 import { errorMessage } from "../../shared/errors.js";
 import type { DealCurrencyCode, HttpReq } from "./dealHelpers.js";
 import { decodeSteamPriceBatch, decodeSteamReviewResponse, decodeSteamSpecials } from "../responseDecoders.js";
+import { steamStoreUrl } from "../steam/steamStoreLinks.js";
 
 const STEAM_PRICE_BATCH_SIZE = 100;
 const EVERY_REVIEW = 1;
-const STORE_PAGES: ReadonlyMap<number, string> = new Map([[1, "sub"], [2, "bundle"]]);
+const STORE_PAGES: ReadonlyMap<number, "sub" | "bundle"> = new Map([[1, "sub"], [2, "bundle"]]);
 const NO_REVIEWS: SteamReviewData = { totalReviews: 0, qualityPercent: 0, success: false };
 
 interface SteamDealsDeps {
@@ -121,7 +122,7 @@ export function createSteamDeals(deps: SteamDealsDeps) {
           title: item.name ?? undefined,
           salePrice, normalPrice, savings,
           store: "Steam",
-          link: `https://store.steampowered.com/${packagePage ?? "app"}/${item.id}`,
+          link: steamStoreUrl(item.id, packagePage ?? "app"),
           popularityScore: hybridScore,
           totalReviews: revData.totalReviews,
           qualityScore: revData.success ? revData.qualityPercent : 0,
@@ -157,7 +158,7 @@ export function createSteamDeals(deps: SteamDealsDeps) {
           normalPrice: (price.initial / 100).toFixed(2),
           savings: price.discountPercent,
           store: "Steam",
-          link: `https://store.steampowered.com/app/${price.appId}`,
+          link: steamStoreUrl(price.appId),
           currency: price.currency
         });
       }

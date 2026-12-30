@@ -5,9 +5,10 @@ import { compareRequestedApproved } from "../permissionRequestApproval.js";
 import type { PermissionRequestRecord } from "../permissionRequestTypes.js";
 import { APPROVAL_STATUS_LABELS } from "../approvalStatusLabels.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { discordTime } from "../../../shared/discordMoment.js";
 
 function relTime(value: Date | string | null | undefined): string {
-  return value ? `<t:${Math.floor(new Date(value).getTime() / 1000)}:R>` : "-";
+  return value ? discordTime(value, "R") : "-";
 }
 
 function scopeText(record: PermissionRequestRecord): string {
@@ -52,7 +53,7 @@ const MESSAGE_LIMIT = 2000;
 
 export function permissionDecisionNotice(record: PermissionRequestRecord): string {
   if (record.status === "rejected") return tr`Cererea ta de securitate a fost respinsa de owner.`;
-  const deadline = record.expiresAt ? tr`, pana <t:${Math.floor(new Date(record.expiresAt).getTime() / 1000)}:f>` : "";
+  const deadline = record.expiresAt ? tr`, pana ${discordTime(record.expiresAt, "f")}` : "";
   return tr`Cererea ta de securitate a fost aprobata; ai o singura fereastra pentru operatiunea aprobata${deadline}.\n${compareRequestedApproved(record)}`;
 }
 
