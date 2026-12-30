@@ -9,8 +9,6 @@ const {
   dealHash,
   extractAndRankListingCandidates,
   extractAndRankListingCandidatesFallback,
-  chooseBestSteamMatchIndex,
-  chooseBestSteamMatchIndexFallback,
   dedupeAndRankDealsIndex,
   dedupeAndRankDealsIndexFallback,
   extractDateScore,
@@ -83,61 +81,6 @@ test("extractAndRankListingCandidates: fara keywords pastreaza tot pe data desc 
 test("extractAndRankListingCandidates: max_results taie la cei mai buni; lista goala -> gol", () => {
   assert.equal(extractAndRankListingCandidates(ANCHOR_SAMPLE, [], 2).length, 2);
   assert.deepEqual(extractAndRankListingCandidates([], ["patch"], 0), []);
-});
-
-const STEAM_MATCH_SAMPLE = [
-  { name: "The Witcher 3: Wild Hunt", type: "game" },
-  { name: "The Witcher 3: Wild Hunt - Hearts of Stone", type: "dlc" },
-  { name: "The Witcher 3: Wild Hunt Soundtrack", type: "music" },
-  { name: "The Witcher 2: Assassins of Kings", type: "game" },
-  { name: "The Witcher 3: Wild Hunt - Game of the Year Edition", type: "game" }
-];
-
-test("chooseBestSteamMatchIndex: native == fallback pe interogari variate (paritate)", () => {
-  const cases: Array<{ query: string; force: boolean }> = [
-    { query: "The Witcher 3: Wild Hunt", force: true },
-    { query: "witcher 3 wild hunt", force: true },
-    { query: "witcher 3 soundtrack", force: false },
-    { query: "witcher 3 goty dlc", force: true },
-    { query: "witcher", force: true },
-    { query: "", force: false }
-  ];
-  for (const { query, force } of cases) {
-    assert.equal(
-      chooseBestSteamMatchIndex(STEAM_MATCH_SAMPLE, query, force),
-      chooseBestSteamMatchIndexFallback(STEAM_MATCH_SAMPLE, query, force),
-      `divergenta native/fallback pentru query="${query}" force=${force}`
-    );
-  }
-});
-
-test("chooseBestSteamMatchIndex: potrivire exacta si force-game-only", () => {
-  assert.equal(chooseBestSteamMatchIndex(STEAM_MATCH_SAMPLE, "The Witcher 3: Wild Hunt", true), 0, "potrivirea exacta pe joc castiga");
-  assert.equal(chooseBestSteamMatchIndex(STEAM_MATCH_SAMPLE, "witcher 3 wild hunt", true), 0, "force_game_only tine DLC/soundtrack in afara, jocul de baza castiga");
-  assert.equal(chooseBestSteamMatchIndex([], "orice", false), -1, "lista goala -> -1");
-});
-
-const STEAM_APP_SAMPLE = [
-  { name: "Ghost of Tsushima: Legends Demo", type: "app" },
-  { name: "Ghost of Tsushima DIRECTOR'S CUT", type: "app" },
-  { name: "Frostpunk Original Soundtrack", type: "app" },
-  { name: "Frostpunk", type: "app" },
-  { name: "Democracy 4", type: "app" },
-  { name: "Marvel's Spider-Man Remastered", type: "app" }
-];
-
-test("chooseBestSteamMatchIndex: tipul app trimis de Steam trece filtrul, iar ost si demo conteaza doar ca intregi", () => {
-  const cases = [
-    { query: "ghost of tsushima", expected: 1 },
-    { query: "frostpunk original", expected: 3 },
-    { query: "democracy", expected: 4 },
-    { query: "frostpunk soundtrack", expected: 2 },
-    { query: "marvel's spider-man", expected: 5 }
-  ];
-  for (const { query, expected } of cases) {
-    assert.equal(chooseBestSteamMatchIndex(STEAM_APP_SAMPLE, query, true), expected, query);
-    assert.equal(chooseBestSteamMatchIndexFallback(STEAM_APP_SAMPLE, query, true), expected, `fallback: ${query}`);
-  }
 });
 
 const DEAL_SAMPLE = [

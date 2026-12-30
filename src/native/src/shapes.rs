@@ -34,12 +34,6 @@ pub struct RankedListingResult {
 }
 
 #[napi(object)]
-pub struct SteamMatchItem {
-  pub name: String,
-  pub item_type: String,
-}
-
-#[napi(object)]
 pub struct DealCandidate {
   pub title: String,
   pub popularity_score: f64,

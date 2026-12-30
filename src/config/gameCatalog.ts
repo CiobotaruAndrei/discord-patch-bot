@@ -71,9 +71,14 @@ export function catalogFor(games: readonly GameConfig[]): GameCatalog<GameConfig
   return catalog;
 }
 
-export function steamGameInCatalog(games: readonly GameConfig[], query: string): { id: string; name: string } | null {
+export async function findSteamGame<Found>(
+  games: readonly GameConfig[],
+  query: string,
+  searchSteam: () => Promise<Found | null>
+): Promise<Found | { id: string; name: string } | null> {
   const game = catalogFor(games).byKeyOrAlias(query);
-  return game?.appId ? { id: game.appId, name: game.name } : null;
+  if (!game) return searchSteam();
+  return game.appId ? { id: game.appId, name: game.name } : null;
 }
 
 export function findGameByKey(games: readonly GameConfig[], key: string | null | undefined): GameConfig | null {

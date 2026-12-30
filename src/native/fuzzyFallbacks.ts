@@ -255,55 +255,6 @@ export function extractAndRankListingCandidatesFallback(
   return scored.slice(0, limit).map(entry => ({ href: entry.href, text: entry.text }));
 }
 
-export interface SteamMatchItemInput {
-  name?: unknown;
-  type?: unknown;
-}
-
-const STEAM_MATCH_EXTRA_KEYWORDS = ["dlc", "soundtrack", "demo", "expansion", "deluxe upgrade", "season pass", "ost", "artbook"];
-const STEAM_MATCH_EDITION_KEYWORDS = ["collection", "remaster", "remastered", "bundle", "definitive edition"];
-const STEAM_MATCH_GAME_TYPES = new Set(["", "game", "app"]);
-const STEAM_MATCH_EXTRA_TYPES = new Set(["dlc", "demo", "music"]);
-const STEAM_MATCH_EXTRA_PENALTY = 50;
-const STEAM_MATCH_EDITION_PENALTY = 5;
-
-function normalizeSteamMatch(str: unknown): string {
-  return String(str).toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-}
-
-function namesAny(normalized: string, keywords: readonly string[]): boolean {
-  const padded = ` ${normalized} `;
-  return keywords.some(keyword => padded.includes(` ${keyword} `));
-}
-
-export function chooseBestSteamMatchIndexFallback(items: SteamMatchItemInput[], query: string, forceGameOnly: boolean): number {
-  if (!Array.isArray(items) || items.length === 0) return -1;
-  const normTarget = normalizeSteamMatch(query);
-  const wantsExtra = namesAny(normTarget, STEAM_MATCH_EXTRA_KEYWORDS);
-  const wantsEdition = namesAny(normTarget, STEAM_MATCH_EDITION_KEYWORDS);
-  const candidates = items.map((item, index) => {
-    const name = normalizeSteamMatch(String(item.name || ""));
-    const type = typeof item.type === "string" ? item.type.toLowerCase() : "";
-    return { index, name, type, namedExtra: namesAny(name, STEAM_MATCH_EXTRA_KEYWORDS) };
-  });
-  const gamesOnly = forceGameOnly && !wantsExtra
-    ? candidates.filter(candidate => STEAM_MATCH_GAME_TYPES.has(candidate.type) && !candidate.namedExtra)
-    : [];
-
-  let bestIndex = -1;
-  let bestScore = Infinity;
-  for (const { index, name, type, namedExtra } of gamesOnly.length > 0 ? gamesOnly : candidates) {
-    let score = levenshteinFallback(normTarget, name);
-    if (name === normTarget) score -= 100;
-    else if (name.startsWith(normTarget)) score -= 20;
-    else if (name.includes(normTarget)) score -= 10;
-    if (!wantsExtra && (namedExtra || STEAM_MATCH_EXTRA_TYPES.has(type))) score += STEAM_MATCH_EXTRA_PENALTY;
-    if (!wantsEdition && namesAny(name, STEAM_MATCH_EDITION_KEYWORDS)) score += STEAM_MATCH_EDITION_PENALTY;
-    if (score < bestScore) { bestScore = score; bestIndex = index; }
-  }
-  return bestIndex;
-}
-
 export interface DealCandidateInput {
   title?: unknown;
   popularityScore?: unknown;

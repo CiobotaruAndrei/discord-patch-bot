@@ -63,7 +63,7 @@ test("cpuBenchmark: runCpuBenchmark intoarce metrici valide", () => {
 test("cpuBenchmark: runAreaBenchmarks acopera fuzzy/hashing/deal-filters cu paritate native==TS", () => {
   const results = runAreaBenchmarks(200);
   const areas = results.map(r => r.area);
-  for (const expected of ["fuzzy-match (findGameKeys)", "hashing (dealHash)", "deal-filters (dealPassesFilters)", "listing-batch (extractAndRankListingCandidates)", "steam-match (chooseBestSteamMatch)", "deals-dedupe (dedupeAndRankDeals)"]) {
+  for (const expected of ["fuzzy-match (findGameKeys)", "hashing (dealHash)", "deal-filters (dealPassesFilters)", "listing-batch (extractAndRankListingCandidates)", "deals-dedupe (dedupeAndRankDeals)"]) {
     assert.ok(areas.includes(expected), `acopera zona ${expected}`);
   }
   for (const r of results) {
@@ -109,7 +109,7 @@ test("calibrateIterations respecta plafonul minim, ca o functie foarte scumpa sa
 });
 
 test("runAreaBenchmarks masoara exact ariile cerute, nu pe toate", () => {
-  const requested = ["dealHash", "chooseBestSteamMatch"] as const;
+  const requested = ["dealHash", "stableUpdateId"] as const;
   const results = runAreaBenchmarks(50, requested);
   assert.deepEqual(results.map(entry => entry.key).sort(), [...requested].sort());
 

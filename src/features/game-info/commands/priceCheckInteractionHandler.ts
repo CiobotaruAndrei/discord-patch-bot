@@ -1,7 +1,7 @@
 "use strict";
 
 import type { GameConfig } from "../../../config/configTypes.js";
-import { steamGameInCatalog } from "../../../config/gameCatalog.js";
+import { findSteamGame } from "../../../config/gameCatalog.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
 import type {
@@ -85,8 +85,8 @@ function createPriceCheckInteractionHandler(deps: PriceCheckDeps) {
     const currency = String(guild?.currency || DEFAULT_CURRENCY);
     await safeEdit(interaction, tr`Se incarca: compar pretul pentru **${query}**...`);
     try {
-      const best = steamGameInCatalog(games, query)
-        ?? chooseBestSteamMatch(await searchSteamGameByName(query, currency), query, { forceGameOnly: true });
+      const best = await findSteamGame(games, query, async () =>
+        chooseBestSteamMatch(await searchSteamGameByName(query, currency), query, { forceGameOnly: true }));
       if (!best?.id) {
         endLog("not_found");
         throw refusal(tr`nu am gasit jocul \`${query}\` pe Steam.`);

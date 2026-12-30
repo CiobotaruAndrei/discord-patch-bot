@@ -1,6 +1,6 @@
 "use strict";
 import type { GameConfig } from "../../../config/configTypes.js";
-import { steamGameInCatalog } from "../../../config/gameCatalog.js";
+import { findSteamGame } from "../../../config/gameCatalog.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
@@ -109,16 +109,11 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
     await safeEdit(interaction, tr`Se incarca: *Caut DLC-urile pentru **${gameName}**...*`);
 
     try {
-      const known = steamGameInCatalog(games, gameName);
-      const items = known ? [] : await searchSteamGameByName(gameName, currency);
-      if (!known && !items?.length) {
+      const bestMatch = await findSteamGame(games, gameName, async () =>
+        chooseBestSteamMatch(await searchSteamGameByName(gameName, currency), gameName, { forceGameOnly: true }));
+      if (!bestMatch?.id) {
         endLog("not_found");
         throw refusal(tr`Nu am gasit niciun rezultat pe Steam pentru "**${gameName}**".`);
-      }
-      const bestMatch = known ?? chooseBestSteamMatch(items, gameName, { forceGameOnly: true });
-      if (!bestMatch?.id) {
-        endLog("no_match");
-        throw refusal(tr`Nu am putut selecta un joc valid de pe Steam.`);
       }
 
       const cacheKey = `${bestMatch.id}:${currency}`;

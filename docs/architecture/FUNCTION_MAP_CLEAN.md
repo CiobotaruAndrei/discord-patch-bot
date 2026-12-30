@@ -1053,5 +1053,6 @@ Teste E2E:
 - `src/shared/slowOperationLog.ts` - `createSlowOperationLog` scrie in log operatiile peste prag, cel mult o data la 10 minute pentru aceeasi operatie.
 - `src/infra/mongo/commandTimings.ts` - `attachMongoCommandTimings` asculta evenimentele driverului imediat dupa conectare, inainte de migrari; nicio functie care interogheaza baza nu se masoara separat.
 - `src/infra/http/requestSourceLabel.ts` - `requestSourceLabel` transforma adresa intr-un nume din lista fixa; orice alt domeniu devine `altele`.
+- `src/sources/steam/steamGameChoice.ts` - `chooseBestSteamMatch` alege jocul din rezultatele cautarii Steam: intai titlul identic sau o editie a lui, apoi cuvintele cerute, in ordinea data de Steam; un numar de continuare care lipseste din titlu inseamna alt joc.
 - `src/sources/steam/steamLookupCache.ts` - `createSteamLookupCache` retine 5 minute cautarile si preturile Steam (cel mult 300 de fiecare) si uneste cererile identice simultane. Cine astepta o cerere esuata face propria cerere.
 - `loadSeenUpdates` (`seenRepository.ts`) + `dropSeenPending` (`updateNotificationPlanner.ts`) - scot din coada unui server update-urile deja anuntate, dintr-o singura citire. Doua instante tot nu pot trimite acelasi update: coada nu primeste de doua ori aceeasi noutate.

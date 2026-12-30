@@ -11,7 +11,6 @@ import {
   dealPassesFiltersFallback,
   rankListingCandidatesFallback,
   extractAndRankListingCandidatesFallback,
-  chooseBestSteamMatchIndexFallback,
   dedupeAndRankDealsIndexFallback
 } from "../native/fuzzy.js";
 import type { NativeFuzzyModule } from "../native/fuzzyNativeBridge.js";
@@ -53,7 +52,6 @@ export type BenchmarkAreaKey =
   | "dealPassesFilters"
   | "rankListingCandidates"
   | "extractAndRankListingCandidates"
-  | "chooseBestSteamMatch"
   | "dedupeAndRankDeals";
 
 export interface AreaBenchmarkResult {
@@ -210,17 +208,6 @@ const SAMPLE_LISTING_ANCHORS: Array<{ href: string; rawText: string }> = SAMPLE_
   rawText: i % 4 === 0 ? `  <b>${c.text}</b> &amp; more  ` : c.text
 }));
 const SAMPLE_LISTING_MAX = 3;
-const SAMPLE_STEAM_MATCH_ITEMS: Array<{ name: string; type: string }> = [
-  { name: "The Witcher 3: Wild Hunt", type: "game" },
-  { name: "The Witcher 3: Wild Hunt - Hearts of Stone", type: "dlc" },
-  { name: "The Witcher 3: Wild Hunt - Blood and Wine", type: "dlc" },
-  { name: "The Witcher 3: Wild Hunt Soundtrack", type: "music" },
-  { name: "The Witcher 2: Assassins of Kings", type: "game" },
-  { name: "The Witcher Adventure Game", type: "game" },
-  { name: "Thronebreaker: The Witcher Tales", type: "game" },
-  { name: "The Witcher 3: Wild Hunt - Game of the Year Edition", type: "game" }
-];
-const SAMPLE_STEAM_MATCH_QUERY = "witcher 3 wild hunt";
 const SAMPLE_DEAL_TITLES = ["Hades", "Celeste", "Stardew Valley", "Hollow Knight", "Cuphead", "Dead Cells", "Slay the Spire", "Disco Elysium", "Hades II", "The Witcher 3: Wild Hunt", "Elden Ring", "Baldur's Gate 3"];
 const SAMPLE_DEAL_CANDIDATES: Array<{ title: string; popularityScore: number; id: string }> = Array.from({ length: 200 }, (_, i) => ({
   title: SAMPLE_DEAL_TITLES[i % SAMPLE_DEAL_TITLES.length],
@@ -397,28 +384,6 @@ function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
       const nativeResult = fn(anchorsPayload(), SAMPLE_LISTING_KEYWORDS, SAMPLE_LISTING_MAX);
       const tsResult = extractAndRankListingCandidatesFallback(SAMPLE_LISTING_ANCHORS, SAMPLE_LISTING_KEYWORDS, SAMPLE_LISTING_MAX);
       return JSON.stringify(nativeResult) === JSON.stringify(tsResult);
-    }
-  });
-
-  const steamMatchNativePayload = () => SAMPLE_STEAM_MATCH_ITEMS.map(item => ({ name: item.name, itemType: item.type }));
-  specs.push({
-    key: "chooseBestSteamMatch",
-    area: "steam-match (chooseBestSteamMatch)",
-    callsPerIteration: 1,
-    ts: () => { chooseBestSteamMatchIndexFallback(SAMPLE_STEAM_MATCH_ITEMS, SAMPLE_STEAM_MATCH_QUERY, true); },
-    native: native && (native.chooseBestSteamMatch || native.choose_best_steam_match)
-      ? (n: NativeFns) => {
-          const fn = n.chooseBestSteamMatch || n.choose_best_steam_match;
-          if (!fn) return;
-          fn(steamMatchNativePayload(), SAMPLE_STEAM_MATCH_QUERY, true);
-        }
-      : null,
-    parityOk: (n: NativeFns) => {
-      const fn = n.chooseBestSteamMatch || n.choose_best_steam_match;
-      if (!fn) return true;
-      const nativeIndex = fn(steamMatchNativePayload(), SAMPLE_STEAM_MATCH_QUERY, true);
-      const tsIndex = chooseBestSteamMatchIndexFallback(SAMPLE_STEAM_MATCH_ITEMS, SAMPLE_STEAM_MATCH_QUERY, true);
-      return (nativeIndex ?? -1) === tsIndex;
     }
   });
 

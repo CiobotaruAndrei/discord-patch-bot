@@ -4,8 +4,9 @@ import type { CurrencyCode, CurrencyConfig } from "../../shared/currencyTypes.js
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import type { SteamSearchItem } from "../sourceTypes.js";
-import { chooseBestSteamMatchIndex, levenshtein } from "../../native/fuzzy.js";
-import type { SteamSourceApi, ChooseBestSteamMatchOptions, SteamAppDetailsSummary, SteamCurrentPlayersSummary, SteamLatestUpdateSizeSummary } from "../sourceApis.js";
+import { levenshtein } from "../../native/fuzzy.js";
+import type { SteamSourceApi, SteamAppDetailsSummary, SteamCurrentPlayersSummary, SteamLatestUpdateSizeSummary } from "../sourceApis.js";
+import { chooseBestSteamMatch } from "./steamGameChoice.js";
 import { createSteamLookupCache } from "./steamLookupCache.js";
 import { errorMessage } from "../../shared/errors.js";
 import { decodeSteamDetailsResponse, decodeSteamSearchResponse } from "../responseDecoders.js";
@@ -28,18 +29,6 @@ interface SteamSourceDeps {
   safeCheerioLoad: CheerioLoader;
 }
 
-
-
-function chooseBestSteamMatch(
-  items: SteamSearchItem[] | null | undefined,
-  query: string,
-  options: ChooseBestSteamMatchOptions = {}
-): SteamSearchItem | null {
-  if (!Array.isArray(items) || items.length === 0) return null;
-  const { forceGameOnly = false } = options;
-  const index = chooseBestSteamMatchIndex(items, String(query ?? ""), forceGameOnly);
-  return index >= 0 && index < items.length ? items[index] : null;
-}
 
 function createSteamSource(deps: SteamSourceDeps): SteamSourceApi {
   const { logger, getCurrencyConfig, httpReq, safeCheerioLoad } = deps;

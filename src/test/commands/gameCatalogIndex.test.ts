@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { catalogFor, createGameCatalog, normalizeGameKey, steamGameInCatalog } from "../../config/gameCatalog.js";
+import { catalogFor, createGameCatalog, normalizeGameKey, findSteamGame } from "../../config/gameCatalog.js";
 import type { CatalogGame } from "../../config/gameCatalog.js";
 
 const GAMES: CatalogGame[] = [
@@ -42,9 +42,14 @@ test("catalogul derivat dintr-o lista este reutilizat, nu reconstruit la fiecare
   assert.notEqual(catalogFor(games), catalogFor([...GAMES]));
 });
 
-test("un joc din configuratie se gaseste pe Steam dupa cheie sau alias, fara cautare", () => {
-  assert.deepEqual(steamGameInCatalog(GAMES, "cs2"), { id: "730", name: "Counter-Strike 2" });
-  assert.deepEqual(steamGameInCatalog(GAMES, "counter strike"), { id: "730", name: "Counter-Strike 2" });
-  assert.equal(steamGameInCatalog(GAMES, "fortnite"), null, "un joc fara appId ramane pe cautarea dupa nume");
-  assert.equal(steamGameInCatalog(GAMES, "hades"), null);
+test("un joc urmarit de bot care nu se vinde pe Steam nu este inlocuit cu alt joc din cautare", async () => {
+  const searched: string[] = [];
+  const find = (query: string) => findSteamGame(GAMES, query, async () => {
+    searched.push(query);
+    return { id: 1, name: "Rezultat din cautare" };
+  });
+  assert.deepEqual(await find("counter strike"), { id: "730", name: "Counter-Strike 2" });
+  assert.equal(await find("Minecraft"), null, "Steam ar fi raspuns cu Minecraft Dungeons");
+  assert.deepEqual(await find("hades"), { id: 1, name: "Rezultat din cautare" });
+  assert.deepEqual(searched, ["hades"], "se cauta doar jocurile pe care botul nu le stie");
 });

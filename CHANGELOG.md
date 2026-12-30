@@ -1,5 +1,8 @@
 # Changelog
 
+- **Cautarea dupa nume alege jocul potrivit de pe Steam.** Botul alegea titlul cel mai scurt: „skyrim" dadea un mod, „gothic" pe Gothic Clicker, „ori" pe Life Origins, „witcher 3" un editor, „stalker 2" un DLC. Acum conteaza titlul identic, apoi cuvintele cerute, in ordinea data de Steam. Sunt corectate `/price-check`, `/latest pret`, `/dlc`, `/game`, `/system requirements`, `/player-count game`, `/review-trend`, alertele personale de pret si lansarile viitoare.
+- **Un joc care nu exista inca pe Steam nu mai este inlocuit cu altul.** „grand theft auto vi" ajungea la Vice City, deci `/future-release` ar fi urmarit un joc deja lansat; „half life 3" si „resident evil 10" la fel. Minecraft si League of Legends, care nu se vand pe Steam, nu mai aduc pretul sau DLC-urile altui joc.
+- **Alegerea jocului de pe Steam nu mai are varianta in Rust.** Sunt cel mult zece rezultate de comparat, iar regula sta acum intr-un singur loc.
 - **Recenziile jocurilor gratuite sunt numarate toate.** Steam trimitea doar recenziile celor care au cumparat jocul: Marvel Rivals aparea cu 0 recenzii in loc de peste 430.000, Overwatch cu 304. Se corecteaza calitatea si popularitatea din reduceri, `/deal-score` si `/review-trend`; istoricul de recenzii numarat vechi este golit (migrarea 28), ca trecerea sa nu para review-bombing.
 - **Un joc oferit gratuit de Epic fara pret afisat nu mai apare cu pret vechi 0.** Alerta spune doar ca este gratuit.
 - **O singura oferta stricata nu mai goleste toata lista de reduceri Steam sau Epic.** Lipsea tot magazinul, iar la Steam nu ramanea nici un mesaj in jurnal. Pachetele Steam primesc acum linkul lor (`/sub/` sau `/bundle/`), nu pagina unui joc cu acelasi numar.

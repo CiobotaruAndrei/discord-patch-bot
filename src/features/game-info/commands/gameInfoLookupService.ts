@@ -7,7 +7,7 @@ import type { DealInfo } from "../../../sources/sourceTypes.js";
 import type { SteamAppDetailsSummary } from "../../../sources/sourceApis.js";
 
 import type { GameConfig } from "../../../config/configTypes.js";
-import { steamGameInCatalog } from "../../../config/gameCatalog.js";
+import { findSteamGame } from "../../../config/gameCatalog.js";
 import { errorMessage } from "../../../shared/errors.js";
 
 export const PLAYER_COUNT_SNAPSHOT_FRESH_MS = 15 * 60_000;
@@ -53,8 +53,8 @@ export function createGameInfoLookupService(deps: GameInfoLookupDeps) {
   }
 
   async function resolveSteam(query: string, currency: string, games: readonly GameConfig[] = []): Promise<{ appId: string | number; details: SteamAppDetailsSummary } | null> {
-    const best = steamGameInCatalog(games, query)
-      ?? chooseBestSteamMatch(await searchSteamGameByName(query, currency), query, { forceGameOnly: true });
+    const best = await findSteamGame(games, query, async () =>
+      chooseBestSteamMatch(await searchSteamGameByName(query, currency), query, { forceGameOnly: true }));
     if (!best?.id) return null;
     const details = await fetchSteamPriceDetails(best.id, currency);
     return details ? { appId: best.id, details } : null;

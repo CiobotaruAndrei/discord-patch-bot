@@ -120,7 +120,6 @@ test("defaultGuardConfig: addon-ul nativ este obligatoriu implicit si permite do
     assert.equal(base.warnBelow.stableUpdateId, 1.2);
     assert.equal(base.warnBelow.rankListingCandidates, 1.1);
     assert.equal(base.warnBelow.extractAndRankListingCandidates, 1.1);
-    assert.equal(base.warnBelow.chooseBestSteamMatch, 1.3);
     assert.equal(base.warnBelow.inspectUntrustedContent, 4);
     assert.equal(base.requireNative, true);
 

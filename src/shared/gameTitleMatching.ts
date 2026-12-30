@@ -15,9 +15,12 @@ const EDITION_SUFFIX = new RegExp(`(?:(?: (?:${EDITION_WORDS}))* edition| game o
 
 const EDITION_NAME = /(?: (?:standard|digital|deluxe|premium|ultimate|definitive|complete|gold))+$/;
 
+const DOTTED_ACRONYM = /(?<![\p{L}\p{N}])(?:\p{L}\.){3,}/gu;
+
 export function normalizeGameTitle(value: string): string {
   return value
     .replace(/[®©™'’]/g, "")
+    .replace(DOTTED_ACRONYM, letters => letters.replaceAll(".", ""))
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
@@ -38,7 +41,7 @@ function coversQuery(queryTokens: readonly string[], titleTokens: readonly strin
     || (index > 0 && index === queryTokens.length - 1 && token.length >= PREFIX_MIN_LENGTH && titleTokens.some(candidate => candidate.startsWith(token))));
 }
 
-const ROMAN_SEQUELS: ReadonlyMap<string, string> = new Map([
+export const ROMAN_SEQUELS: ReadonlyMap<string, string> = new Map([
   ["ii", "2"], ["iii", "3"], ["iv", "4"], ["v", "5"], ["vi", "6"], ["vii", "7"], ["viii", "8"], ["ix", "9"], ["x", "10"],
   ["xi", "11"], ["xii", "12"], ["xiii", "13"], ["xiv", "14"], ["xv", "15"], ["xvi", "16"]
 ]);
