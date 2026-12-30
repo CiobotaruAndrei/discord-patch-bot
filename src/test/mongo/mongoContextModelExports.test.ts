@@ -21,7 +21,7 @@ test("mongoContext expune toate modelele Mongo create de attachMongoModels", () 
   }
 });
 
-test("mongoContext expune NotificationOutboxSentModel (regresie: lipsea din exports -> outbox markSent/dedupe primeau undefined si crapau cand NOTIFICATION_OUTBOX_ENABLED=true)", () => {
+test("mongoContext expune NotificationOutboxSentModel (regresie: lipsea din exports -> outbox markSent/dedupe primeau undefined si crapau)", () => {
   assert.ok(mongoContext.collections.NotificationOutboxModel, "NotificationOutboxModel trebuie expus");
   assert.ok(mongoContext.collections.NotificationOutboxSentModel, "NotificationOutboxSentModel trebuie expus alaturi de NotificationOutboxModel");
 });

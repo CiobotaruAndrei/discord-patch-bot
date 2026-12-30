@@ -21,7 +21,7 @@ test("contract compile-time: drainOutbox garanteaza OutboxDrainResult pe tot lan
   assert.equal(factoryGuaranteesDrainResult, true, "createOutboxServices().drainOutbox garanteaza DrainOutboxResult");
 });
 
-interface DrainResult { sent?: number; retried?: number; deadLettered?: number; queued?: number; deliveryMsTotal?: number; oldestJobAgeMs?: number; recoveryDuplicates?: number; recoveryFetches?: number; recoveryFailures?: number; recoveryMarkerMissing?: number; markSentFailures?: number; deleteFailures?: number; deadLetterFailures?: number }
+interface DrainResult { total?: number; sent?: number; retried?: number; deadLettered?: number; queued?: number; deliveryMsTotal?: number; oldestJobAgeMs?: number; recoveryDuplicates?: number; recoveryFetches?: number; recoveryFailures?: number; recoveryMarkerMissing?: number; markSentFailures?: number; deleteFailures?: number; deadLetterFailures?: number }
 interface Harness {
   drainCalls: number;
   releaseCalls: Array<{ jobName: string; token: string }>;
@@ -40,6 +40,7 @@ function makeWorker(overrides: {
   shuttingDown?: boolean;
   drainThrows?: boolean;
   drainResult?: DrainResult;
+  drainResults?: DrainResult[];
   drainLimit?: number;
   perJobBudgetMs?: number;
   paused?: boolean;
@@ -76,7 +77,7 @@ function makeWorker(overrides: {
       harness.lastShouldAbort = shouldAbort;
       if (overrides.drainGate) await overrides.drainGate;
       if (overrides.drainThrows) throw new Error("drain boom");
-      return overrides.drainResult ?? { sent: 0, retried: 0, deadLettered: 0, queued: 0 };
+      return overrides.drainResults?.shift() ?? overrides.drainResult ?? { sent: 0, retried: 0, deadLettered: 0, queued: 0 };
     },
     lifecycle,
     metrics: createMetricRecorders(harness.metrics).outbox,
@@ -277,4 +278,26 @@ test("outboxWorker: stop() asteapta drenarea in curs si eliberarea lock-ului, ca
   await stopping;
   await tick;
   assert.equal(harness.releaseCalls.length, 1, "lock-ul e eliberat inainte ca stop() sa raporteze oprirea");
+});
+
+test("outboxWorker: cat timp coada mai are mesaje dupa un lot plin, urmatorul lot pleaca imediat", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { worker, harness } = makeWorker({ drainLimit: 2, drainResults: [{ total: 2 }, { total: 2 }, { total: 1 }] });
+  const settle = async (): Promise<void> => { for (let step = 0; step < 20; step++) await Promise.resolve(); };
+  worker.start();
+  t.mock.timers.tick(15_000);
+  await settle();
+  assert.equal(harness.drainCalls, 1);
+  for (const expected of [2, 3]) {
+    t.mock.timers.tick(1);
+    await settle();
+    assert.equal(harness.drainCalls, expected);
+  }
+  t.mock.timers.tick(14_000);
+  await settle();
+  assert.equal(harness.drainCalls, 3, "cu coada golita, worker-ul revine la intervalul lui");
+  t.mock.timers.tick(1_000);
+  await settle();
+  assert.equal(harness.drainCalls, 4);
+  worker.stop();
 });

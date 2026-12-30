@@ -55,16 +55,13 @@ export interface DlcNotificationServiceDeps {
   seedSeenDlcs: (guildId: string, entries: Array<{ gameKey: string; dlcKey: string }>) => Promise<void>;
   disableDlcForChannelError: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
   reportRollbackFailure?: ReportRollbackFailure;
-  isPermanentDiscordError: (err: unknown) => boolean;
   transientErrorMessage: (err: unknown) => string;
   fetchGameDlcs: (deps: DlcSourceDeps, appId: string | number, currencyCode?: string) => Promise<FetchGameDlcsOutcome>;
   fetchSteamPriceDetails: (appId: string | number, currencyCode?: string) => Promise<SteamAppDetailsSummary | null>;
   dlcSource: DlcSourceDeps;
-  sleepIfPositive: (ms: number) => Promise<void>;
   DEFAULT_CURRENCY: string;
   MAX_DLCS_PER_CYCLE: number;
   DLC_FETCH_CONCURRENCY: number;
-  DISCORD_SEND_DELAY_MS: number;
   GUILD_PROCESS_CONCURRENCY: number;
 }
 
@@ -86,16 +83,15 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
   const {
     GuildModel, logger, runConcurrent, resolveOutboundChannel,
     claimSeenDlc, rollbackSeenDlc, loadSeenDlcs, seedSeenDlcs, disableDlcForChannelError, reportRollbackFailure,
-    isPermanentDiscordError, transientErrorMessage,
-    fetchGameDlcs, fetchSteamPriceDetails, dlcSource, sleepIfPositive,
+    transientErrorMessage,
+    fetchGameDlcs, fetchSteamPriceDetails, dlcSource,
     DEFAULT_CURRENCY, MAX_DLCS_PER_CYCLE, DLC_FETCH_CONCURRENCY,
-    DISCORD_SEND_DELAY_MS, GUILD_PROCESS_CONCURRENCY
+    GUILD_PROCESS_CONCURRENCY
   } = deps;
 
   const cycleEnvironment: NotificationCycleEnvironment = {
-    logger, isPermanentDiscordError, transientErrorMessage, sleepIfPositive, reportRollbackFailure,
-    maxEmbedsPerMessage: DISCORD_EMBEDS_PER_MESSAGE,
-    sendDelayMs: DISCORD_SEND_DELAY_MS
+    logger, transientErrorMessage, reportRollbackFailure,
+    maxEmbedsPerMessage: DISCORD_EMBEDS_PER_MESSAGE
   };
 
   async function fetchAllGameDlcsWithStatus(games: readonly GameConfig[], options?: { shouldAbort?: (() => boolean) | null }): Promise<FetchedDlcs> {
@@ -189,8 +185,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
       }),
       claim: candidate => claimSeenDlc(guildId, channel.id, candidate.gameKey, candidate.dlc.dlcKey),
       buildEmbed: candidate => buildDlcEmbed(candidate),
-      releaseClaim: candidate => rollbackSeenDlc(guildId, candidate.gameKey, candidate.dlc.dlcKey),
-      disableChannel: reason => disableDlcForChannelError(guildId, channel.id, reason)
+      releaseClaim: candidate => rollbackSeenDlc(guildId, candidate.gameKey, candidate.dlc.dlcKey)
     });
   }
 

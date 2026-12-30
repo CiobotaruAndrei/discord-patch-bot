@@ -97,7 +97,6 @@ function makeUpdateDeps(counters: Counters, guilds: Array<GuildSettings & Record
     loadSeenUpdates: async () => [],
     setSeenHashVersion: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     disableUpdatesForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
-    isPermanentDiscordError: () => false,
     transientErrorMessage: (err: unknown) => String(err),
     normalizePendingUpdateArray,
     toEntries: entriesFrom,
@@ -115,12 +114,10 @@ function makeUpdateDeps(counters: Counters, guilds: Array<GuildSettings & Record
     decodeUpdateFetchSnapshot,
     setUpdatesCache: () => undefined,
     buildUpdateEmbed: () => ({}),
-    sleepIfPositive: async () => undefined,
     PENDING_UPDATE_MAX_AGE_MS: 86_400_000,
     PENDING_UPDATE_MAX_ATTEMPTS: 5,
     PENDING_UPDATES_PER_GAME_LIMIT: 10,
     MAX_UPDATES_PER_CYCLE: 5,
-    DISCORD_SEND_DELAY_MS: 0,
     GUILD_PROCESS_CONCURRENCY: 3
   };
 }
@@ -139,7 +136,6 @@ function makeDiscountDeps(counters: Counters, guilds: Array<GuildSettings & Reco
     seedSeenDiscounts: async () => undefined,
     setSeenHashVersion: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     disableDiscountsForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
-    isPermanentDiscordError: () => false,
     transientErrorMessage: (err: unknown) => String(err),
     normalizePendingDiscountArray,
     decodePendingDiscountSnapshot,
@@ -153,7 +149,6 @@ function makeDiscountDeps(counters: Counters, guilds: Array<GuildSettings & Reco
     enrichDealData: async (deal: DealInfo) => deal,
     readDealPriceHistory: async () => [],
     buildDealEmbed: () => ({}),
-    sleepIfPositive: async () => undefined,
     processGuildPriceAlerts: async () => undefined,
     DEFAULT_CURRENCY: "USD",
     DEALS_HISTORY_LIMIT: 300,
@@ -161,7 +156,6 @@ function makeDiscountDeps(counters: Counters, guilds: Array<GuildSettings & Reco
     PENDING_DISCOUNT_GRACE_CYCLES: 3,
     PENDING_DISCOUNTS_LIMIT: 200,
     MAX_DEALS_PER_CYCLE: 8,
-    DISCORD_SEND_DELAY_MS: 0,
     GUILD_PROCESS_CONCURRENCY: 3
   };
 }

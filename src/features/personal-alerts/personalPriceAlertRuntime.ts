@@ -2,21 +2,20 @@ import type { PeriodicCheck } from "../notification-delivery/periodicCheck.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import { cheapestMatchingDeal } from "../../domain/deals/priceAlertMatching.js";
-import { errorCode, errorMessage, isMemberMissingError } from "../../shared/errors.js";
+import { errorMessage } from "../../shared/errors.js";
 import type { ExactKeys, Proven } from "../../shared/dependencyKeyContract.js";
 import { inLanguage, tr } from "../../shared/language/botLanguage.js";
+import { PERSONAL_ALERT_KIND } from "../../shared/notificationKinds.js";
+import type { OutboxRuntime } from "../notification-delivery/outboxTypes.js";
 import { dealActionRow, type DealActionRow } from "./dealActionRow.js";
-import { createPersonalPriceAlertRepository, type PersonalPriceAlert, type PersonalPriceAlertModelLike } from "./personalPriceAlertRepository.js";
+import { createPersonalPriceAlertRepository, personalAlertItemKey, type PersonalPriceAlert, type PersonalPriceAlertModelLike } from "./personalPriceAlertRepository.js";
 
-const UNREACHABLE_USER_CODES: ReadonlySet<number> = new Set([50007, 50278]);
+const PERSONAL_JOBS_GUILD = "personal";
 
 interface PersonalAlertMessage {
+  [key: string]: unknown;
   embeds: { title: string; description: string; color: number; url?: string; thumbnail?: { url: string } }[];
   components: DealActionRow[];
-}
-
-export interface PrivateMessageClient {
-  users?: { send(userId: string, payload: PersonalAlertMessage): Promise<unknown> };
 }
 
 interface PersonalPriceAlertRuntimeDeps {
@@ -26,15 +25,13 @@ interface PersonalPriceAlertRuntimeDeps {
   getDealsCacheData(currency: string): DealInfo[] | null;
   setDealsCache(currency: string, deals: DealInfo[]): void;
   formatPrice(value: string | number, currencyCode?: string | null): string;
-  sleepIfPositive(ms: number): Promise<void>;
-  DISCORD_SEND_DELAY_MS: number;
+  enqueueOutbox: OutboxRuntime["enqueueOutbox"];
   withMongoRetry<T>(fn: () => Promise<T>, options?: { label?: string }): Promise<T>;
   logger: LoggerFunction;
 }
 
 export function createPersonalPriceAlertRuntime(deps: PersonalPriceAlertRuntimeDeps) {
   const alerts = createPersonalPriceAlertRepository(deps.PersonalPriceAlertModel);
-  const sentButActive = new Set<string>();
 
   async function readable(label: string, load: () => Promise<DealInfo[]>): Promise<DealInfo[]> {
     try {
@@ -75,50 +72,30 @@ export function createPersonalPriceAlertRuntime(deps: PersonalPriceAlertRuntimeD
     };
   }
 
-  async function deliver(users: NonNullable<PrivateMessageClient["users"]>, alert: PersonalPriceAlert, deal: DealInfo, price: number): Promise<boolean> {
-    try {
-      await users.send(alert.userId, inLanguage(alert.language, () => alertMessage(alert, deal, price)));
-    } catch (error: unknown) {
-      if (UNREACHABLE_USER_CODES.has(Number(errorCode(error)))) {
-        await alerts.pause(alert.userId);
-        return false;
-      }
-      if (!isMemberMissingError(error)) {
-        deps.logger("WARN", "PERSONAL_PRICE_ALERT", "O alerta personala de pret nu a putut fi trimisa; se reincearca la ciclul urmator", errorMessage(error));
-        return false;
-      }
-    }
-    await finish(alert);
-    await deps.sleepIfPositive(deps.DISCORD_SEND_DELAY_MS);
-    return true;
+  async function queueAlert(alert: PersonalPriceAlert, deal: DealInfo, price: number): Promise<void> {
+    const outcome = await deps.enqueueOutbox({
+      guildId: PERSONAL_JOBS_GUILD,
+      channelId: alert.userId,
+      kind: PERSONAL_ALERT_KIND,
+      itemKey: personalAlertItemKey(alert),
+      payload: inLanguage(alert.language, () => alertMessage(alert, deal, price))
+    });
+    if (outcome === "already-sent") await deps.withMongoRetry(() => alerts.finish(alert), { label: "personalPriceAlert:finish" });
   }
 
-  async function finish(alert: PersonalPriceAlert): Promise<void> {
-    const key = `${alert._id}:${alert.createdAt.getTime()}`;
-    sentButActive.add(key);
-    try {
-      await deps.withMongoRetry(() => alerts.finish(alert), { label: "personalPriceAlert:finish" });
-      sentButActive.delete(key);
-    } catch (error: unknown) {
-      deps.logger("WARN", "PERSONAL_PRICE_ALERT", "O alerta personala trimisa nu a putut fi incheiata; se incheie la ciclul urmator, fara alt mesaj", errorMessage(error));
-    }
-  }
-
-  async function checkForPersonalPriceAlerts(client: PrivateMessageClient, shouldAbort: (() => boolean) | null = null): Promise<void> {
-    if (shouldAbort?.() || !client.users) return;
-    const unreachable = new Set<string>();
+  async function checkForPersonalPriceAlerts(shouldAbort: (() => boolean) | null = null): Promise<void> {
+    if (shouldAbort?.()) return;
     for (const [currency, sameCurrency] of Map.groupBy(await alerts.active(), alert => alert.currency)) {
       const prices = await pricesIn(currency, [...new Set(sameCurrency.flatMap(alert => alert.appId || []))]);
       for (const alert of sameCurrency) {
         if (shouldAbort?.()) return;
-        if (sentButActive.has(`${alert._id}:${alert.createdAt.getTime()}`)) {
-          await finish(alert);
-          continue;
-        }
-        if (unreachable.has(alert.userId)) continue;
         const best = cheapestMatchingDeal(prices, alert);
         if (!best || best.price > alert.threshold) continue;
-        if (!(await deliver(client.users, alert, best.deal, best.price))) unreachable.add(alert.userId);
+        try {
+          await queueAlert(alert, best.deal, best.price);
+        } catch (error: unknown) {
+          deps.logger("WARN", "PERSONAL_PRICE_ALERT", "O alerta personala de pret nu a putut fi pusa in coada; se reincearca la ciclul urmator", errorMessage(error));
+        }
       }
     }
   }
@@ -127,8 +104,8 @@ export function createPersonalPriceAlertRuntime(deps: PersonalPriceAlertRuntimeD
 }
 
 export const PERSONAL_PRICE_ALERT_RUNTIME_KEYS = [
-  "DISCORD_SEND_DELAY_MS", "PersonalPriceAlertModel", "fetchDeals", "fetchSteamAppPrices", "formatPrice",
-  "getDealsCacheData", "logger", "setDealsCache", "sleepIfPositive", "withMongoRetry"
+  "PersonalPriceAlertModel", "enqueueOutbox", "fetchDeals", "fetchSteamAppPrices", "formatPrice",
+  "getDealsCacheData", "logger", "setDealsCache", "withMongoRetry"
 ] as const;
 
 export type PersonalPriceAlertRuntimeKeysProof = Proven<ExactKeys<PersonalPriceAlertRuntimeDeps, typeof PERSONAL_PRICE_ALERT_RUNTIME_KEYS>>;
@@ -138,6 +115,6 @@ export function personalPriceAlertPeriodicCheck({ checkForPersonalPriceAlerts }:
     label: "checkForPersonalPriceAlerts",
     queues: "reads",
     skippedWhenBehind: true,
-    run: ({ client, shouldAbort }) => checkForPersonalPriceAlerts(client, shouldAbort)
+    run: ({ shouldAbort }) => checkForPersonalPriceAlerts(shouldAbort)
   };
 }

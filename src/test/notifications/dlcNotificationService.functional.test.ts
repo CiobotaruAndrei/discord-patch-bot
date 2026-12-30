@@ -80,7 +80,6 @@ function makeHarness(opts?: {
     }),
     seedSeenDlcs: async (guildId, entries) => { seeded.push({ guildId, entries }); },
     disableDlcForChannelError: async (guildId): Promise<WriteCounts> => { disabled.push(guildId); return { matchedCount: 1 }; },
-    isPermanentDiscordError: opts?.permanent ?? (() => false),
     transientErrorMessage: (err) => String(recordOf(err).message ?? err),
     fetchGameDlcs: async (_deps, appId, currency) => {
       fetched.push({ appId: String(appId), currency: String(currency) });
@@ -88,11 +87,9 @@ function makeHarness(opts?: {
     },
     fetchSteamPriceDetails: async () => null,
     dlcSource: { httpReq: async () => ({ data: "" }), safeCheerioLoad: (html: unknown) => cheerio.load(String(html)), logger: () => undefined },
-    sleepIfPositive: async () => undefined,
     DEFAULT_CURRENCY: "ro",
     MAX_DLCS_PER_CYCLE: 10,
     DLC_FETCH_CONCURRENCY: 2,
-    DISCORD_SEND_DELAY_MS: 0,
     GUILD_PROCESS_CONCURRENCY: 2
   };
 
@@ -134,16 +131,6 @@ test("checkForDlcs: DLC-urile deja vazute (claim 0) nu sunt trimise (audit, #12)
   const service = createDlcNotificationService(h.deps);
   await service.checkForDlcs(CLIENT, GAMES);
   assert.equal(h.sends.length, 0);
-});
-
-test("checkForDlcs: esec permanent Discord la trimitere dezactiveaza canalul DLC (audit, #12)", async () => {
-  const h = makeHarness({
-    sendImpl: async () => { throw { code: 50001, message: "Missing Access" }; },
-    permanent: (err) => recordOf(err).code === 50001
-  });
-  const service = createDlcNotificationService(h.deps);
-  await service.checkForDlcs(CLIENT, GAMES);
-  assert.deepEqual(h.disabled, ["g1"]);
 });
 
 test("checkForDlcs: esec tranzitoriu la trimitere face rollback la revendicari pentru re-incercare (audit, #12)", async () => {

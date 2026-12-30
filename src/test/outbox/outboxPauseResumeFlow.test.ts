@@ -76,7 +76,7 @@ test("P2.3: flux pause/resume end-to-end — starea persistata controleaza drena
   }
 });
 
-test("P2.3: NOTIFICATION_OUTBOX_ENABLED=true -> scheduler activeaza worker-ul si cableaza isPaused la starea reala", async () => {
+test("P2.3: scheduler-ul cableaza isPaused la starea reala", async () => {
   const { getOutboxPaused, setOutboxPaused } = realState();
   let capturedIsPaused: () => Promise<boolean> = async () => { throw new Error("isPaused nu a fost cablat in worker"); };
   let isPausedWired = false;
@@ -90,15 +90,14 @@ test("P2.3: NOTIFICATION_OUTBOX_ENABLED=true -> scheduler activeaza worker-ul si
     errorMessage: (e: unknown) => String(e), errorDetail: (e: unknown) => String(e),
     commands: { drainOutbox: async () => ({}) },
     mongo: {
-      logger: () => { }, env: { PORT: 3000, NOTIFICATION_OUTBOX_ENABLED: true },
+      logger: () => { }, env: { PORT: 3000 },
       acquireDbLock: async () => "token", renewDbLock: async () => true, releaseDbLock: async () => { },
       adminAlert: async () => { }, requestContext: {}, getOutboxPaused, cleanGuildCache() { }
     }
   };
   const services = { client: {}, metrics: createMetrics(), recorders: createMetricRecorders(createMetrics()), lifecycle: { isShuttingDown: false }, config: {}, games: [], rateLimiter: { check: () => true, prune() { }, size: 0, retryAfterSeconds: 1 } };
 
-  const schedulers = createSchedulers(moduleContext<Parameters<typeof createSchedulers>[0]>(deps), moduleContext<Parameters<typeof createSchedulers>[1]>(services));
-  assert.equal(schedulers.outboxEnabled, true, "flag-ul (injectat in env) activeaza outbox-ul");
+  createSchedulers(moduleContext<Parameters<typeof createSchedulers>[0]>(deps), moduleContext<Parameters<typeof createSchedulers>[1]>(services));
   assert.equal(isPausedWired, true, "isPaused cablat in worker");
   assert.equal(await capturedIsPaused(), false, "initial nu e pe pauza");
   await setOutboxPaused(true);

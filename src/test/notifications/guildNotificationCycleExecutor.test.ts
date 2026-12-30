@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { valueAt } from "../recordedValuePath.js";
 
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "../../features/notification-cycle/notificationCycle.js";
 import type { OutboundChannel } from "../../features/notification-delivery/outboundChannel.js";
@@ -10,11 +9,8 @@ type LogLine = { level: string; context: string; message: string };
 function environment(log: LogLine[]): NotificationCycleEnvironment {
   return {
     logger: (level, context, message) => log.push({ level, context, message }),
-    isPermanentDiscordError: err => valueAt(err, "code") === 50001,
     transientErrorMessage: err => (err instanceof Error ? err.message : String(err)),
-    sleepIfPositive: async () => undefined,
-    maxEmbedsPerMessage: 10,
-    sendDelayMs: 0
+    maxEmbedsPerMessage: 10
   };
 }
 
@@ -81,41 +77,10 @@ test("identitatea folosita la raportarea rollback-ului esuat vine din descrierea
   assert.deepEqual(reported, [{ guildId: "g1", kind: "update", itemId: "dota:u1" }]);
 });
 
-test("canalul dezactivat in timpul revendicarii nu mai primeste trimitere", async () => {
+test("persistarea ruleaza si cand punerea in coada esueaza", async () => {
   const log: LogLine[] = [];
   const sent: string[][] = [];
-  const disabled: string[] = [];
-  const released: string[] = [];
-  let claims = 0;
-
-  const outcome = await runGuildNotificationCycle<string>(environment(log), {
-    kind: "discount",
-    guildId: "g1",
-    channel: recordingChannel(sent),
-    limit: 5,
-    candidates: ["a", "b"],
-    identify: hash => ({ itemId: hash, describe: `reducerea ${hash}` }),
-    claim: async () => { claims += 1; return matched; },
-    buildEmbed: candidate => {
-      if (candidate === "b") throw Object.assign(new Error("lipsesc permisiunile"), { code: 50001 });
-      return { title: candidate };
-    },
-    releaseClaim: async hash => { released.push(hash); },
-    disableChannel: async reason => { disabled.push(reason); }
-  });
-
-  assert.equal(claims, 2);
-  assert.deepEqual(released.sort(), ["a", "b"], "itemul revendicat, dar netrimis, nu ramane marcat ca livrat");
-  assert.equal(disabled.length, 1, "canalul e dezactivat o singura data");
-  assert.deepEqual(sent, [], "nu se mai imping mesaje intr-un canal tocmai dezactivat");
-  assert.equal(outcome.channelDisabled, true);
-  assert.equal(outcome.claimed, 0);
-});
-
-test("persistarea ruleaza si cand trimiterea esueaza permanent", async () => {
-  const log: LogLine[] = [];
-  const sent: string[][] = [];
-  const persisted: Array<{ claimed: number; unclaimed: string[]; channelDisabled: boolean }> = [];
+  const persisted: Array<{ claimed: number; unclaimed: string[] }> = [];
 
   await runGuildNotificationCycle<string>(environment(log), {
     kind: "discount",
@@ -127,13 +92,11 @@ test("persistarea ruleaza si cand trimiterea esueaza permanent", async () => {
     claim: async () => matched,
     buildEmbed: candidate => ({ title: candidate }),
     releaseClaim: async () => undefined,
-    disableChannel: async () => undefined,
     persist: async outcome => { persisted.push({ ...outcome, unclaimed: [...outcome.unclaimed] }); }
   });
 
   assert.equal(persisted.length, 1, "starea ciclului se scrie chiar daca livrarea a cazut");
   assert.deepEqual(persisted[0].unclaimed, ["b", "c"], "candidatii nerevendicati ajung la persistare");
-  assert.equal(persisted[0].channelDisabled, true);
 });
 
 test("contextul de log e derivat din kind, nu repetate de apelant", async () => {

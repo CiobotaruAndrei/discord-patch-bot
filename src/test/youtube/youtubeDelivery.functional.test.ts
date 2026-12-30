@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createOutboundChannelResolver } from "../../features/notification-delivery/outboundChannel.js";
 import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps, noPendingDeliveries } from "../youtubeServiceTestKit.js";
 
 const client = { user: { id: "bot" }, channels: { fetch: async () => null } };
@@ -104,7 +103,6 @@ test("YouTube livreaza automat cel mult 5 videoclipuri per lot, esalonate prin c
       abort: false,
       channel: {
         id: "main",
-        honorsAvailableAt: true,
         send: async (payload, meta) => {
           counts.push(payload.embeds?.length ?? 0);
           availableAt.push(meta?.availableAt?.getTime());
@@ -133,19 +131,3 @@ test("YouTube livreaza automat cel mult 5 videoclipuri per lot, esalonate prin c
   assert.deepEqual(availableAt, [0, 1, 2].map(index => now.getTime() + index * 600000));
 });
 
-test("YouTube fara coada de trimitere: pleaca un singur lot, iar restul asteapta verificarea urmatoare fara sa tina ciclul pe loc", async () => {
-  const sizes: number[] = [];
-  const videos = Array.from({ length: 11 }, (_, index) => ({ ...video, videoId: `${String(index).padStart(10, "0")}x` }));
-  const { service, rolledBack } = deliveryHarness({
-    fetchYouTubeFeed: async () => videos,
-    resolveOutboundChannel: createOutboundChannelResolver({ logger: () => undefined, canSendEmbeds: () => true, acquireSendSlot: async () => undefined }),
-    youtubeBatchDelayMs: 600000
-  });
-  const discord = {
-    user: { id: "bot" },
-    channels: { fetch: async () => ({ id: "main", send: async (payload: { embeds?: unknown[] }) => { sizes.push(payload.embeds?.length ?? 0); return {}; } }) }
-  };
-  await service.processGuild(discord, guild, new Map([[channel.channelId, { videos, error: "" }]]), () => false);
-  assert.deepEqual(sizes, [5]);
-  assert.equal(rolledBack.length, videos.length - 5);
-});

@@ -13,17 +13,17 @@ import {
   isPermanentDiscordError
 } from "../notification-delivery/outboundChannel.js";
 import { createOutboxRuntime, applyDedupeMarker, messageHasDedupeMarker, outboxDedupeMarker } from "./notificationOutbox.js";
-import { createOutboxDelivery } from "./outboxDelivery.js";
+import { createOutboxDelivery, type PersonalAlertRecipient } from "./outboxDelivery.js";
 import { buildDeadLetterEntry, deadLetterTitleFromPayload } from "../dead-letters/deadLetter.js";
 import { recordDeadLetters } from "../dead-letters/deadLetterRepository.js";
 import { createDefaultDiscordSendLimiter } from "./discordRateLimiter.js";
-import type { NotificationKind } from "../../shared/notificationKinds.js";
-import { notificationKindOr, subscriptionFilterFor } from "../../shared/notificationKinds.js";
+import type { OutboxKind } from "../notification-delivery/outboxTypes.js";
+import { PERSONAL_ALERT_KIND, notificationKindOr, subscriptionFilterFor } from "../../shared/notificationKinds.js";
 
 const OUTBOX_MAX_ATTEMPTS = 5;
 const OUTBOX_BACKOFF_MS = 60_000;
 
-interface OutboxJobShape { _id?: unknown; guildId: string; channelId: string; kind: NotificationKind; payload: unknown; attempts?: number; deliveries?: number; dedupeKey?: string; manual?: boolean; }
+interface OutboxJobShape { _id?: unknown; guildId: string; channelId: string; kind: OutboxKind; payload: unknown; itemKey?: string; attempts?: number; deliveries?: number; dedupeKey?: string; manual?: boolean; }
 
 export function outboxSubscriptionFilter(job: OutboxJobShape) {
   return subscriptionFilterFor({
@@ -34,8 +34,10 @@ export function outboxSubscriptionFilter(job: OutboxJobShape) {
   });
 }
 
-export function createIsStillSubscribed(GuildModel: GuildCountModel) {
-  return (job: OutboxJobShape): Promise<boolean> => GuildModel.countDocuments(outboxSubscriptionFilter(job)).then(count => count > 0);
+export function createIsStillSubscribed(GuildModel: GuildCountModel, personalAlerts: Pick<PersonalAlertRecipient, "isWaiting">) {
+  return async (job: OutboxJobShape): Promise<boolean> => job.kind === PERSONAL_ALERT_KIND
+    ? personalAlerts.isWaiting(job.channelId, job.itemKey ?? "")
+    : GuildModel.countDocuments(outboxSubscriptionFilter(job)).then(count => count > 0);
 }
 
 export interface OutboxServicesDeps {
@@ -49,9 +51,8 @@ export interface OutboxServicesDeps {
   canSendEmbeds(channel: unknown, botId: string): boolean;
 }
 
-export function createOutboxServices(deps: OutboxServicesDeps) {
+export function createOutboxServices(deps: OutboxServicesDeps, personalAlerts: PersonalAlertRecipient) {
   const {
-    NOTIFICATION_OUTBOX_ENABLED: outboxEnabled,
     NOTIFICATION_OUTBOX_DRAIN_LIMIT: OUTBOX_DRAIN_LIMIT,
     NOTIFICATION_OUTBOX_CHANNEL_CONCURRENCY: OUTBOX_CHANNEL_CONCURRENCY,
     NOTIFICATION_OUTBOX_MAX_AGE_MS: OUTBOX_MAX_AGE_MS,
@@ -64,23 +65,27 @@ export function createOutboxServices(deps: OutboxServicesDeps) {
     NotificationOutboxModel, NotificationOutboxSentModel
   } = deps;
 
-  const outbox = createOutboxRuntime({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry, logger });
-  const enqueueOutbox = outboxEnabled ? outbox.enqueueOutbox : undefined;
+  const { enqueueOutbox, drainOutbox: drain } = createOutboxRuntime({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry, logger });
 
   const sendLimiter = createDefaultDiscordSendLimiter(deps.env);
-  const resolveOutboundChannel = createOutboundChannelResolver({ logger, canSendEmbeds, acquireSendSlot: () => sendLimiter.acquire(), enqueueOutbox });
+  const resolveOutboundChannel = createOutboundChannelResolver({ logger, canSendEmbeds, enqueueOutbox });
 
   const outboxDelivery = createOutboxDelivery({
     canSendEmbeds,
     isPermanentDiscordError,
     acquireSendSlot: () => sendLimiter.acquire(),
     applyDedupeMarker, messageHasDedupeMarker, outboxDedupeMarker,
+    personalAlerts,
     recoveryVerify: OUTBOX_RECOVERY_VERIFY,
     recoveryStrict: OUTBOX_RECOVERY_STRICT,
     historyLimit: OUTBOX_RECOVERY_HISTORY_LIMIT
   });
 
   async function recordOutboxDeadLetter(job: OutboxJobShape, reason: string): Promise<void> {
+    if (job.kind === PERSONAL_ALERT_KIND) {
+      logger("WARN", "OUTBOX", `O alerta personala nu a putut fi livrata (${reason})`);
+      return;
+    }
     await recordDeadLetters(GuildDeadLetterModel, job.guildId, [buildDeadLetterEntry({
       kind: job.kind, itemId: String(job._id ?? ""), title: deadLetterTitleFromPayload(job.payload), channelId: job.channelId, dedupeKey: job.dedupeKey, reason, attempts: (job.attempts || 0) + 1
     })]).catch((err: unknown) => {
@@ -90,10 +95,13 @@ export function createOutboxServices(deps: OutboxServicesDeps) {
   }
 
   async function drainOutbox(client: OutboxDiscordClient, shouldAbort?: () => boolean): Promise<DrainOutboxResult> {
-    return outbox.drainOutbox({
-      deliver: (job: OutboxJobShape) => outboxDelivery.deliver(client, job),
-      isStillSubscribed: createIsStillSubscribed(GuildModel),
+    return drain({
+      deliver: job => outboxDelivery.deliver(client, job),
+      isStillSubscribed: createIsStillSubscribed(GuildModel, personalAlerts),
       recordDeadLetter: recordOutboxDeadLetter,
+      onDelivered: async job => {
+        if (job.kind === PERSONAL_ALERT_KIND) await personalAlerts.finish(job.channelId, job.itemKey ?? "");
+      },
       maxAttempts: OUTBOX_MAX_ATTEMPTS,
       backoffMs: OUTBOX_BACKOFF_MS,
       limit: OUTBOX_DRAIN_LIMIT,

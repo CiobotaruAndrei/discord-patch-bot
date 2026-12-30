@@ -24,6 +24,7 @@ interface LifecycleState {
 }
 
 interface OutboxDrainResult {
+  total?: number;
   sent?: number;
   retried?: number;
   deadLettered?: number;
@@ -85,9 +86,10 @@ function createOutboxWorker({
 
   let draining = false;
   let lostLock = false;
+  let moreWaiting = false;
   const timer = createRearmingTimer({
     isShuttingDown: () => lifecycle.isShuttingDown,
-    delayMs: () => intervalMs,
+    delayMs: () => moreWaiting ? 0 : intervalMs,
     onTick: drainTick
   });
   const heartbeat = createLockHeartbeat({
@@ -141,6 +143,7 @@ function createOutboxWorker({
   }
 
   async function drainOnce(): Promise<void> {
+    moreWaiting = false;
     if (mongoose.connection.readyState !== 1 || !client.isReady() || !client.user?.id) {
       timer.schedule();
       return;
@@ -166,7 +169,9 @@ function createOutboxWorker({
       }
       lostLock = false;
       heartbeat.start(token);
-      recordDrain(await drainOutbox(client, () => lostLock || lifecycle.isShuttingDown));
+      const drained = await drainOutbox(client, () => lostLock || lifecycle.isShuttingDown);
+      recordDrain(drained);
+      moreWaiting = (drained.total ?? 0) >= drainLimit;
     } catch (err) {
       logger("WARN", "OUTBOX", "Drain outbox (worker) esuat", errorMessage(err));
     } finally {

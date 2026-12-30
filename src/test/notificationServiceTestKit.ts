@@ -86,7 +86,6 @@ export function makeUpdateDeps(overrides: Partial<UpdateDeps> = {}) {
     seedSeenUpdates: async () => undefined,
     loadSeenUpdates: async () => [],
     setSeenHashVersion: async () => ({ matchedCount: 1, modifiedCount: 1 }),
-    isPermanentDiscordError: () => false,
     transientErrorMessage: messageOf,
     normalizePendingUpdateArray,
     toEntries,
@@ -101,12 +100,10 @@ export function makeUpdateDeps(overrides: Partial<UpdateDeps> = {}) {
     decodeUpdateFetchSnapshot: _vUpd,
     setUpdatesCache: () => undefined,
     buildUpdateEmbed: (name: string) => ({ title: name }),
-    sleepIfPositive: async () => undefined,
     PENDING_UPDATE_MAX_AGE_MS: 86_400_000,
     PENDING_UPDATE_MAX_ATTEMPTS: 5,
     PENDING_UPDATES_PER_GAME_LIMIT: 10,
     MAX_UPDATES_PER_CYCLE: 5,
-    DISCORD_SEND_DELAY_MS: 0,
     GUILD_PROCESS_CONCURRENCY: 1,
     ...overrides
   };
@@ -150,7 +147,6 @@ export function makeDiscountDeps(overrides: Partial<DiscountDeps> = {}) {
     seedSeenDiscounts: async () => undefined,
     setSeenHashVersion: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     disableDiscountsForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
-    isPermanentDiscordError: () => false,
     transientErrorMessage: messageOf,
     normalizePendingDiscountArray,
     decodePendingDiscountSnapshot: _vDisc,
@@ -164,7 +160,6 @@ export function makeDiscountDeps(overrides: Partial<DiscountDeps> = {}) {
     enrichDealData: async (deal: DealInfo) => deal,
     readDealPriceHistory: async () => [],
     buildDealEmbed: (deal: DealInfo) => ({ deal: deal.id }),
-    sleepIfPositive: async () => undefined,
     processGuildPriceAlerts: async () => undefined,
     DEFAULT_CURRENCY: "USD",
     DEALS_HISTORY_LIMIT: 300,
@@ -172,7 +167,6 @@ export function makeDiscountDeps(overrides: Partial<DiscountDeps> = {}) {
     PENDING_DISCOUNT_GRACE_CYCLES: 3,
     PENDING_DISCOUNTS_LIMIT: 50,
     MAX_DEALS_PER_CYCLE: 8,
-    DISCORD_SEND_DELAY_MS: 0,
     GUILD_PROCESS_CONCURRENCY: 1,
     ...overrides
   };

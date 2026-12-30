@@ -15,8 +15,6 @@ function optiuni(over: Partial<Parameters<typeof claimIntoBatch<Candidat, string
     prepare: (candidate: Candidat) => candidate.id,
     rollback: async () => undefined,
     describe: (candidate: Candidat) => candidate.id,
-    isPermanentError: () => false,
-    onPermanentError: async () => undefined,
     errorMessage: (err: unknown) => String(err),
     ...over
   };
@@ -44,23 +42,7 @@ test("o eroare tranzitorie sare candidatul si continua cu restul", async () => {
     logger: (_l: string, _c: string, message: string) => jurnal.push(message)
   }));
   assert.deepEqual(rezultat.batch, ["a", "c"], "un esec pe un candidat nu are voie sa opreasca ciclul");
-  assert.equal(rezultat.stopped, false);
   assert.equal(jurnal.length, 1);
-});
-
-test("o eroare permanenta opreste ciclul si anunta apelantul", async () => {
-  let oprit = false;
-  const rezultat = await claimIntoBatch<Candidat, string>(optiuni({
-    claim: async (candidate: Candidat) => {
-      if (candidate.id === "b") throw new Error("cod 50001");
-      return { matchedCount: 1 };
-    },
-    isPermanentError: () => true,
-    onPermanentError: async () => { oprit = true; }
-  }));
-  assert.equal(rezultat.stopped, true, "apelantul trebuie sa stie ca s-a oprit, ca sa nu trimita batch-ul partial ca si cum ar fi complet");
-  assert.deepEqual(rezultat.batch, ["a"], "ce s-a revendicat inainte de oprire ramane vizibil");
-  assert.equal(oprit, true);
 });
 
 test("revendicarea reusita urmata de eroare se da inapoi, ca sa nu ramana marcat trimis", async () => {
@@ -98,7 +80,6 @@ test("politica stop opreste ciclul la prima eroare tranzitorie si raporteaza res
   assert.deepEqual(rezultat.batch, ["a"]);
   assert.deepEqual(tratate, ["b"], "candidatul cazut e predat politicii de retry, nu pierdut");
   assert.deepEqual(rezultat.remaining.map(item => item.id), ["c", "d"], "restul se intoarce in coada, nu se arunca");
-  assert.equal(rezultat.stopped, false, "oprirea pe eroare tranzitorie nu e acelasi lucru cu oprirea pe eroare permanenta");
 });
 
 test("politica implicita continua peste eroarea tranzitorie si nu lasa rest", async () => {
@@ -111,20 +92,6 @@ test("politica implicita continua peste eroarea tranzitorie si nu lasa rest", as
   }));
   assert.deepEqual(rezultat.batch, ["a", "c"]);
   assert.deepEqual(rezultat.remaining, []);
-});
-
-test("o eroare permanenta opreste ciclul si nu lasa candidati in rest", async () => {
-  const rezultat = await claimIntoBatch<Candidat, string>(optiuni({
-    candidates: [{ id: "a" }, { id: "b" }, { id: "c" }],
-    prepare: (candidate: Candidat) => {
-      if (candidate.id === "b") throw new Error("permanent");
-      return candidate.id;
-    },
-    isPermanentError: () => true
-  }));
-  assert.equal(rezultat.stopped, true);
-  assert.deepEqual(rezultat.batch, ["a"]);
-  assert.deepEqual(rezultat.remaining, [], "dupa o eroare permanenta canalul e oprit, deci restul nu se mai reprogrameaza");
 });
 
 test("pregatirea asincrona e asteptata inainte de a intra in batch", async () => {

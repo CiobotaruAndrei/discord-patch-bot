@@ -34,7 +34,6 @@ import type { GuildAuditLogModelLike } from "../features/admin-records/auditLogR
 import type { PermissionRequestModelLike } from "../features/moderation-guard/permissionRequestRepository.js";
 import type { ProtectedResourceModelLike } from "../features/protected-resources/protectedResourceRepository.js";
 import type { RaidIncidentModelLike } from "../features/anti-raid/antiRaidIncidentRepository.js";
-import type { PrivateMessageClient } from "../features/personal-alerts/personalPriceAlertRuntime.js";
 import type { PeriodicCheck } from "../features/notification-delivery/periodicCheck.js";
 import type { ModerationCaseModelLike } from "../features/moderation/moderationCaseRepository.js";
 import type { AdRequestModelLike, AdAttemptModelLike } from "../features/ad-protection/adProtectionRepository.js";
@@ -164,7 +163,7 @@ interface PerformanceLike {
   now(): number;
 }
 
-export interface DiscordClientLike extends LifecycleEventClient, PrivateMessageClient {
+export interface DiscordClientLike extends LifecycleEventClient, Pick<OutboxDiscordClient, "users"> {
   channels: { fetch(channelId: string, options?: { force: boolean }): Promise<LifecycleDiscordChannel | null> | LifecycleDiscordChannel | null };
   guilds?: { fetch?(guildId: string): Promise<unknown>; cache: { values(): IterableIterator<{ id: string; bans?: { fetch?(options: { user: string; force: boolean }): Promise<{ reason?: string | null }>; remove(userId: string, reason?: string): Promise<unknown> }; members: { fetch(): Promise<{ values(): IterableIterator<{ id: string; communicationDisabledUntil?: Date | null }> }> } }> } };
   emit?(event: string, ...args: readonly unknown[]): boolean;
@@ -236,7 +235,6 @@ export interface RuntimeServices {
 export interface Schedulers {
   cronController: CronController;
   outboxWorker: OutboxWorker;
-  outboxEnabled: boolean;
 }
 
 export interface AppRuntime {

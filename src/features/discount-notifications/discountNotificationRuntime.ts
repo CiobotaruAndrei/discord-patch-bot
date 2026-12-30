@@ -4,7 +4,7 @@ import type { OutboundChannelResolver } from "../notification-outbox/outboxRunti
 import type { SeenServices } from "../seen-items/seenRuntimeFactory.js";
 import { createReportRollbackFailure, type RollbackReportDeps } from "../dead-letters/rollbackDeadLetters.js";
 
-import { isPermanentDiscordError, transientErrorMessage } from "../notification-delivery/outboundChannel.js";
+import { transientErrorMessage } from "../notification-delivery/outboundChannel.js";
 import { createDiscountNotificationService, type DiscountNotificationServiceDeps } from "./discountNotificationService.js";
 
 type GeneratedDeps =
@@ -17,7 +17,6 @@ type GeneratedDeps =
   | "seedSeenDiscounts"
   | "setSeenHashVersion"
   | "disableDiscountsForChannelError"
-  | "isPermanentDiscordError"
   | "transientErrorMessage"
   | "processGuildPriceAlerts";
 
@@ -36,9 +35,9 @@ export function createDiscountNotificationRuntime(
     decodePendingDiscountSnapshot, fetchDeals, fetchSteamAppPrices, enrichDealData, readDealPriceHistory, dealHash,
     buildDealEmbed, getDealsCacheData, setDealsCache,
     saveFetchSnapshot, loadFetchSnapshot,
-    normalizeCurrencyKey, normalizePendingDiscountArray, dealPassesFilters, sleepIfPositive,
+    normalizeCurrencyKey, normalizePendingDiscountArray, dealPassesFilters,
     DEALS_HISTORY_LIMIT, PENDING_DISCOUNT_MAX_ATTEMPTS, PENDING_DISCOUNT_GRACE_CYCLES,
-    PENDING_DISCOUNTS_LIMIT, MAX_DEALS_PER_CYCLE, DISCORD_SEND_DELAY_MS, GUILD_PROCESS_CONCURRENCY
+    PENDING_DISCOUNTS_LIMIT, MAX_DEALS_PER_CYCLE, GUILD_PROCESS_CONCURRENCY
   } = deps;
   const {
     claimSeenDiscount, rollbackSeenDiscount, seedSeenDiscounts, loadSeenDiscountHashes,
@@ -49,14 +48,14 @@ export function createDiscountNotificationRuntime(
   return createDiscountNotificationService({
     GuildModel, GuildDeadLetterModel, logger, runConcurrent, resolveOutboundChannel,
     claimSeenDiscount, rollbackSeenDiscount, loadSeenDiscountHashes, seedSeenDiscounts, setSeenHashVersion, disableDiscountsForChannelError, reportRollbackFailure,
-    isPermanentDiscordError, transientErrorMessage,
+    transientErrorMessage,
     normalizePendingDiscountArray, decodePendingDiscountSnapshot,
     normalizeCurrencyKey, dealPassesFilters, dealHash,
     fetchDeals, fetchSteamAppPrices, getDealsCacheData, setDealsCache, persistFetchSnapshot: saveFetchSnapshot, loadFetchSnapshot, enrichDealData, readDealPriceHistory, buildDealEmbed,
-    sleepIfPositive, processGuildPriceAlerts,
+    processGuildPriceAlerts,
     DEFAULT_CURRENCY, DEALS_HISTORY_LIMIT,
     PENDING_DISCOUNT_MAX_ATTEMPTS, PENDING_DISCOUNT_GRACE_CYCLES,
     PENDING_DISCOUNTS_LIMIT, MAX_DEALS_PER_CYCLE,
-    DISCORD_SEND_DELAY_MS, GUILD_PROCESS_CONCURRENCY
+    GUILD_PROCESS_CONCURRENCY
   });
 }

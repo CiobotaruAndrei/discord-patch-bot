@@ -3,7 +3,6 @@ import { listOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
 import { sendEmbedBatch } from "../../features/notification-cycle/notificationBatchExecutor.js";
-import { isRecord } from "../../shared/unknownValues.js";
 
 type Entry = { id: string; embed: { title: string } };
 
@@ -14,8 +13,6 @@ function makeEntries(count: number): Entry[] {
 function makeHarness(sendImpl?: (call: number) => Promise<unknown>) {
   const sends: Array<{ payload: Record<string, unknown> }> = [];
   const rollbacks: string[] = [];
-  const sleeps: number[] = [];
-  const permanentReasons: string[] = [];
   const transientCalls: Array<{ failedIds: string[]; err: unknown }> = [];
   const channel = {
     id: "channel-1",
@@ -33,20 +30,15 @@ function makeHarness(sendImpl?: (call: number) => Promise<unknown>) {
     messageTemplate: null,
     roleId: overrides.roleId ?? "role-9",
     maxEmbedsPerMessage: 10,
-    sendDelayMs: 5,
-    sleepIfPositive: async ms => { sleeps.push(ms); },
-    isPermanentDiscordError: err => isRecord(err) && err.code === 50013,
-    transientErrorMessage: err => String(err instanceof Error ? err.message || err : err),
     rollbackEntry: entry => {
       rollbacks.push(entry.id);
       return overrides.rollbackRejects ? Promise.reject(new Error("rollback boom")) : Promise.resolve({});
     },
     rollbackFailureContext: entry => ({ guildId: "guild-1", kind: "update", itemId: entry.id }),
     logger: () => undefined,
-    onPermanentError: async reason => { permanentReasons.push(reason); },
-    onTransientFailure: (failed, err) => { transientCalls.push({ failedIds: failed.map(entry => entry.id), err }); }
+    onFailure: (failed, err) => { transientCalls.push({ failedIds: failed.map(entry => entry.id), err }); }
   });
-  return { run, sends, rollbacks, sleeps, permanentReasons, transientCalls };
+  return { run, sends, rollbacks, transientCalls };
 }
 
 test("sendEmbedBatch imparte pe chunk-uri de max N si pune content/mentiune doar pe primul mesaj", async () => {
@@ -59,12 +51,11 @@ test("sendEmbedBatch imparte pe chunk-uri de max N si pune content/mentiune doar
   assert.deepEqual(harness.sends[0].payload.allowedMentions, { roles: ["role-9"] });
   assert.equal(harness.sends[1].payload.content, undefined, "mesajele urmatoare nu repeta ping-ul");
   assert.deepEqual(listOf(harness.sends[0].payload.embeds)[0], { title: "Titlu 0" });
-  assert.deepEqual(harness.sleeps, [5, 5, 5], "pauza intre mesaje dupa fiecare trimitere reusita");
   assert.deepEqual(harness.rollbacks, []);
   assert.deepEqual(harness.transientCalls, []);
 });
 
-test("sendEmbedBatch la esec tranzitoriu face rollback pe TOATE chunk-urile ramase, cheama onTransientFailure o data si se opreste", async () => {
+test("sendEmbedBatch la esec tranzitoriu face rollback pe TOATE chunk-urile ramase, cheama onFailure o data si se opreste", async () => {
   const harness = makeHarness(call => call === 1 ? Promise.reject(new Error("ECONNRESET")) : Promise.resolve({}));
   await harness.run(makeEntries(25));
 
@@ -74,17 +65,6 @@ test("sendEmbedBatch la esec tranzitoriu face rollback pe TOATE chunk-urile rama
   assert.equal(harness.transientCalls.length, 1);
   assert.deepEqual(harness.transientCalls[0].failedIds.slice(0, 2), ["e10", "e11"]);
   assert.equal(harness.transientCalls[0].failedIds.length, 15);
-  assert.deepEqual(harness.permanentReasons, []);
-});
-
-test("sendEmbedBatch la eroare permanenta face rollback, cheama onPermanentError cu codul Discord si NU cheama onTransientFailure", async () => {
-  const harness = makeHarness(() => Promise.reject(Object.assign(new Error("Missing Permissions"), { code: 50013 })));
-  await harness.run(makeEntries(5));
-
-  assert.equal(harness.sends.length, 1);
-  assert.equal(harness.rollbacks.length, 5);
-  assert.deepEqual(harness.permanentReasons, ["Discord cod 50013: Missing Permissions"]);
-  assert.deepEqual(harness.transientCalls, []);
 });
 
 test("sendEmbedBatch inghite erorile de rollback (best-effort) si tot raporteaza esecul tranzitoriu", async () => {

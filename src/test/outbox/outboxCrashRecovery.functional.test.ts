@@ -1,5 +1,6 @@
+import { noPersonalAlerts } from "../personalAlertRecipientStub.js";
 import { textOf } from "../../shared/unknownValues.js";
-import { outboxJobDoc } from "../outboxJobTestKit.js";
+import { makeStore } from "../deliverableOutboxStore.js";
 import { valueAt } from "../recordedValuePath.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -11,53 +12,6 @@ import {
 } from "../../features/notification-outbox/notificationOutbox.js";
 import { createOutboxDelivery } from "../../features/notification-outbox/outboxDelivery.js";
 import type { OutboxDeliveryClient } from "../../features/notification-outbox/outboxDelivery.js";
-type OutboxRuntimeDeps = Parameters<typeof createOutboxRuntime>[0];
-type OutboxModelMock = OutboxRuntimeDeps["NotificationOutboxModel"];
-type OutboxSentModelMock = OutboxRuntimeDeps["NotificationOutboxSentModel"];
-
-type OutboxJobDoc = ReturnType<typeof outboxJobDoc>;
-
-function makeStore() {
-  const jobs: OutboxJobDoc[] = [];
-  const sent = new Set<string>();
-  let idCounter = 0;
-  const TERMINAL = ["delivered", "dead-lettered", "dropped"];
-  function activeJob(job: OutboxJobDoc): boolean {
-    return !TERMINAL.includes(String(job.status ?? ""));
-  }
-  function available(job: OutboxJobDoc, now: Date): boolean {
-    const availableOk = !job.availableAt || job.availableAt.getTime() <= now.getTime();
-    const lockOk = !job.lockedUntil || job.lockedUntil.getTime() <= now.getTime();
-    return activeJob(job) && availableOk && lockOk;
-  }
-  const model: OutboxModelMock = {
-    create: async (doc: Record<string, unknown>) => { const job = outboxJobDoc(`job-${++idCounter}`, doc); jobs.push(job); return job; },
-    findOneAndUpdate: async (filter: { availableAt?: { $lte?: Date } }, update: { $set?: Record<string, unknown>; $inc?: { deliveries?: number } }) => {
-      const now = filter?.availableAt?.$lte ?? new Date();
-      const job = jobs.find(j => available(j, now));
-      if (!job) return null;
-      if (update.$set) Object.assign(job, update.$set);
-      if (update.$inc?.deliveries) job.deliveries = (job.deliveries || 0) + update.$inc.deliveries;
-      return job;
-    },
-    find: () => ({ sort: () => ({ limit: () => ({ lean: async () => jobs.slice() }) }) }),
-    deleteOne: async (filter: { _id: string }) => { const i = jobs.findIndex(j => j._id === filter._id); if (i >= 0) jobs.splice(i, 1); return { deletedCount: i >= 0 ? 1 : 0 }; },
-    updateOne: async (filter: { _id: string }, update: { $set?: Record<string, unknown>; $unset?: Record<string, string> }) => {
-      const job = jobs.find(j => j._id === filter._id);
-      if (job) {
-        if (update.$set) Object.assign(job, update.$set);
-        if (update.$unset) for (const key of Object.keys(update.$unset)) delete job[key];
-      }
-      return { matchedCount: job ? 1 : 0, modifiedCount: job ? 1 : 0 };
-    },
-    countDocuments: async () => jobs.filter(activeJob).length
-  };
-  const sentModel: OutboxSentModelMock = {
-    exists: async (filter: { dedupeKey: string }) => (sent.has(filter.dedupeKey) ? { _id: filter.dedupeKey } : null),
-    updateOne: async (filter: { dedupeKey: string }) => { sent.add(filter.dedupeKey); return { upsertedCount: 1 }; }
-  };
-  return { model, sentModel, jobs, sent };
-}
 
 function makeChannel() {
   const sentPayloads: unknown[] = [];
@@ -76,6 +30,7 @@ function makeDelivery(recoveryVerify: boolean) {
     isPermanentDiscordError: () => false,
     acquireSendSlot: async () => undefined,
     applyDedupeMarker, messageHasDedupeMarker, outboxDedupeMarker,
+    personalAlerts: noPersonalAlerts,
     recoveryVerify
   });
 }

@@ -37,7 +37,6 @@ export interface DailyDigestServiceDeps {
   rollbackSeenDiscount: (guildId: string, hash: string) => SeenWrite;
   disableDigestForChannelError: (guildId: string, channelId: string, message: string) => SeenWrite;
   reportRollbackFailure?: ReportRollbackFailure;
-  isPermanentDiscordError: (err: unknown) => boolean;
   transientErrorMessage: (err: unknown) => string;
   normalizePendingUpdateArray: (value: unknown) => PendingUpdate[];
   normalizePendingDiscountArray: (value: unknown) => PendingDiscount[];
@@ -128,9 +127,7 @@ export function createDailyDigestService(deps: DailyDigestServiceDeps) {
       for (const { itemId, undo } of releases) {
         await rollbackOrReport(undo, logger, { guildId, kind: NOTIFICATION_KIND, itemId }, deps.reportRollbackFailure);
       }
-      if (!deps.isPermanentDiscordError(err)) throw err;
-      await deps.disableDigestForChannelError(guildId, channel.id, transientErrorMessage(err));
-      return;
+      throw err;
     }
     await markSent(guildId, channel.id, day);
   }

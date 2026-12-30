@@ -12,6 +12,7 @@ import {
   transientErrorMessage
 } from "../notification-delivery/outboundChannel.js";
 import { createOutboxServices, createIsStillSubscribed, outboxSubscriptionFilter } from "../notification-outbox/outboxRuntimeFactory.js";
+import { createPersonalAlertRecipient } from "../personal-alerts/personalAlertRecipient.js";
 import { createSeenServices } from "../seen-items/seenRuntimeFactory.js";
 import { resumeInterruptedActivations } from "../notification-delivery/interruptedActivations.js";
 import { createUpdateNotificationRuntime } from "../update-notifications/updateNotificationRuntime.js";
@@ -49,7 +50,7 @@ function createNotificationDispatchServices(
 }
 
 function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
-  const { enqueueOutbox, resolveOutboundChannel, drainOutbox } = createOutboxServices(deps);
+  const { enqueueOutbox, resolveOutboundChannel, drainOutbox } = createOutboxServices(deps, createPersonalAlertRecipient(deps));
   const seenRepository = createSeenServices(deps);
   const {
     digestService,

@@ -40,7 +40,7 @@ const EXACT_GUIDANCE: Record<string, AdminAlertGuidance> = {
   "boot:outbox": {
     severity: "warning",
     meaning: "Worker-ul outbox nu a pornit — notificarile din coada nu se vor drena.",
-    action: "Verifica NOTIFICATION_OUTBOX_ENABLED si log-urile [OUTBOX]; reporneste. Vezi OPERATIONS.md - sectiunile de outbox."
+    action: "Verifica log-urile [OUTBOX]; reporneste. Vezi OPERATIONS.md - sectiunile de outbox."
   },
   "http:listen": {
     severity: "warning",

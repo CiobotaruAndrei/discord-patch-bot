@@ -21,7 +21,7 @@ function buildResolver(overrides: Partial<OutboundChannelResolverDeps> = {}) {
       captured.logs.push({ level, context, message, meta });
     },
     canSendEmbeds: () => true,
-    acquireSendSlot: async () => undefined,
+    enqueueOutbox: async () => "queued",
     ...overrides
   });
   return { resolveOutboundChannel, captured };
@@ -138,39 +138,11 @@ test("resolveOutboundChannel: channel without Send/Embed perms triggers disable"
   assert.match(calls[0].reason, /permisiuni/);
 });
 
-test("resolveOutboundChannel: healthy channel returns a rate-limited channel that gates send", async () => {
-  const order: string[] = [];
-  const acquireSendSlot = async () => { order.push("acquire"); };
-  const { resolveOutboundChannel } = buildResolver({ canSendEmbeds: () => true, acquireSendSlot });
-  const { fn: disableFn, calls } = makeDisableFnStub();
-  const fakeChannel = {
-    id: "channel-5",
-    isTextBased: () => true,
-    send: async (payload: unknown) => { order.push("send"); return { id: "msg", payload }; }
-  };
-  const client = makeClient(fakeChannel);
-
-  const result = await resolveOutboundChannel({
-    client,
-    guild: { _id: "guild-5" },
-    channelId: "channel-5",
-    context: "TEST_OK",
-    disableFn
-  });
-
-  assert.equal(result.abort, false);
-  assert.equal(calls.length, 0, "no disable on happy path");
-  const channel = result.channel;
-  assert.ok(channel, "canalul este rezolvat");
-  assert.equal(channel.id, "channel-5", "id-ul canalului este pastrat");
-  await channel.send({ embeds: [] });
-  assert.deepEqual(order, ["acquire", "send"], "rate limiter-ul este asteptat inainte de send");
-});
-
-test("resolveOutboundChannel: cu outbox activ, send enqueue-uieste in loc sa trimita direct", async () => {
+test("resolveOutboundChannel: send pune mesajul in coada, nu il trimite direct", async () => {
   const enqueued: Array<{ guildId: string; channelId: string; kind: string; payload: unknown; manual?: boolean; availableAt?: Date }> = [];
   const enqueueOutbox: EnqueueOutbox = async (job) => {
     enqueued.push(job);
+    return "queued" as const;
   };
   const { resolveOutboundChannel } = buildResolver({ canSendEmbeds: () => true, enqueueOutbox });
   const { fn: disableFn } = makeDisableFnStub();
@@ -190,15 +162,16 @@ test("resolveOutboundChannel: cu outbox activ, send enqueue-uieste in loc sa tri
   const channel = result.channel;
   assert.ok(channel, "canalul este rezolvat");
   await channel.send({ embeds: [{ t: 1 }] });
-  assert.equal(directSends, 0, "nu trimite direct cand outbox e activ");
+  assert.equal(directSends, 0, "nu trimite direct");
   assert.equal(enqueued.length, 1, "send-ul enqueue-uieste un job");
-  assert.deepEqual(enqueued[0], { guildId: "guild-9", channelId: "channel-9", kind: "discount", payload: { embeds: [{ t: 1 }] }, manual: undefined, availableAt: undefined });
+  assert.deepEqual(enqueued[0], { guildId: "guild-9", channelId: "channel-9", kind: "discount", payload: { embeds: [{ t: 1 }] }, itemKey: undefined, manual: undefined, availableAt: undefined });
 });
 
 test("resolveOutboundChannel: cu outbox activ si manual=true, jobul enqueued poarta manual:true (livrarea manuala supravietuieste lui /youtube notify off), R21 #2", async () => {
   const enqueued: Array<{ kind: string; manual?: boolean }> = [];
   const enqueueOutbox: EnqueueOutbox = async (job) => {
     enqueued.push(job);
+    return "queued" as const;
   };
   const { resolveOutboundChannel } = buildResolver({ canSendEmbeds: () => true, enqueueOutbox });
   const { fn: disableFn } = makeDisableFnStub();
@@ -283,6 +256,7 @@ test("resolveOutboundChannel: notificarile DLC intra in outbox cu propriul tip, 
   const enqueued: Array<{ kind: string }> = [];
   const enqueueOutbox = async (job: { guildId: string; channelId: string; kind: NotificationKind; payload: unknown; manual?: boolean; availableAt?: Date }) => {
     enqueued.push(job);
+    return "queued" as const;
   };
   const { resolveOutboundChannel } = buildResolver({ canSendEmbeds: () => true, enqueueOutbox });
   const { fn: disableFn } = makeDisableFnStub();

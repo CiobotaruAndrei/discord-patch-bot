@@ -22,7 +22,7 @@ const factory = loadModule("features", "notification-outbox", "outboxRuntimeFact
 test("schemele Mongo isi iau enum-ul de kind din registru, nu dintr-o lista scrisa de mana", () => {
   const enums = propertyValues(schemas, "kind").filter(declared => declared.includes("enum:"));
   assert.ok(enums.length > 0, "schemele declara enum-uri de kind");
-  const handwritten = enums.filter(declared => !declared.includes("NOTIFICATION_KINDS"));
+  const handwritten = enums.filter(declared => !declared.includes("...OUTBOX_KINDS"));
   assert.deepEqual(
     handwritten,
     [],
@@ -30,7 +30,7 @@ test("schemele Mongo isi iau enum-ul de kind din registru, nu dintr-o lista scri
       handwritten.join(" | ")
   );
   assert.equal(
-    enums.filter(declared => declared.includes("...NOTIFICATION_KINDS")).length,
+    enums.filter(declared => declared.includes("...OUTBOX_KINDS")).length,
     1,
     "singura colectie cu kind deriva din registru"
   );

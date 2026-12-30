@@ -170,11 +170,11 @@ test("drainOutbox: livrare la max-attempts NU sterge jobul daca auditul dead-let
     logger: () => undefined
   });
   const result = await runtime.drainOutbox({
-    deliver: async (): Promise<DeliverResult> => ({ ok: false, permanent: false }),
+    deliver: async (): Promise<DeliverResult> => ({ ok: false, permanent: false, rejected: true }),
     recordDeadLetter: async () => { throw new Error("colectia dead-letter cazuta"); },
     maxAttempts: 5, backoffMs: 1000, limit: 5, maxAgeMs: 0
   });
-  assert.equal(fake.deleted.length, 0, "esec tranzitoriu la attempts>=maxAttempts cu audit esuat -> jobul NU e sters");
+  assert.equal(fake.deleted.length, 0, "refuz al Discord la attempts>=maxAttempts cu audit esuat -> jobul NU e sters");
   assert.equal(result.deadLetterFailures, 1, "esecul auditului dead-letter e contorizat si pe calea max-attempts");
   assert.equal(result.deadLettered, 0, "jobul nu e numarat ca dead-lettered fiindca nu a fost finalizat/sters");
 });
@@ -190,7 +190,7 @@ test("drainOutbox: livrare la max-attempts cu audit reusit sterge jobul cu motiv
     logger: () => undefined
   });
   const result = await runtime.drainOutbox({
-    deliver: async (): Promise<DeliverResult> => ({ ok: false, permanent: false }),
+    deliver: async (): Promise<DeliverResult> => ({ ok: false, permanent: false, rejected: true }),
     recordDeadLetter: async (_job, reason) => { deadLetters.push(reason); },
     maxAttempts: 5, backoffMs: 1000, limit: 5, maxAgeMs: 0
   });
@@ -377,4 +377,16 @@ test("drainOutbox metrics: oldestJobAgeMs se calculeaza din availableAt, nu crea
     maxAttempts: 5, backoffMs: 1000, limit: 50, now, maxAgeMs: 0
   });
   assert.equal(result.oldestJobAgeMs, 300_000, "cel mai vechi DUE e cel cu availableAt minim (due de 300s); jobul de retry creat acum 500s dar due abia de 10s NU domina metrica");
+});
+
+test("drainOutbox: o cadere a Discordului nu arunca mesajul, oricate incercari au trecut", async () => {
+  const job: OutboxJob = { _id: "cadere", guildId: "g1", channelId: "c1", kind: "update", payload: {}, attempts: 40 };
+  const { runtime, finalized } = makeRuntime([job]);
+  const result = await runtime.drainOutbox({
+    deliver: async (): Promise<DeliverResult> => ({ ok: false, permanent: false }),
+    recordDeadLetter: async () => { throw new Error("mesajul nu trebuie abandonat"); },
+    maxAttempts: 5, backoffMs: 1000, limit: 5
+  });
+  assert.equal(result.retried, 1);
+  assert.deepEqual(finalized(), []);
 });

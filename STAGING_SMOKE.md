@@ -70,7 +70,7 @@ pentru proba live). Vezi si `OPERATIONS.md` pentru interpretarea metricilor.
 - [ ] Nu apar duplicate la al doilea ciclu (dedup `seen` functioneaza).
 - [ ] Ping-ul de rol (daca e configurat prin `/set role ...`) apare doar pe primul mesaj.
 
-## Outbox (daca `NOTIFICATION_OUTBOX_ENABLED=true`)
+## Outbox
 
 - [ ] `/metrics` arata `bot_outbox_sent` in crestere si `bot_outbox_queue_depth` inapoi la 0 dupa drenare.
 - [ ] `bot_outbox_last_drain_age_seconds` ramane la valori mici.

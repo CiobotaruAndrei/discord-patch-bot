@@ -85,7 +85,6 @@ test("dlcNotificationService: un server cu dlcBaselineSeeded=true notifica primu
     rollbackSeenDlc: async () => ({}),
     loadSeenDlcs: async () => [],
     seedSeenDlcs: async () => undefined,
-    isPermanentDiscordError: () => false,
     transientErrorMessage: err => String(err),
     fetchGameDlcs: async () => ({
       status: "ok",
@@ -97,11 +96,9 @@ test("dlcNotificationService: un server cu dlcBaselineSeeded=true notifica primu
       safeCheerioLoad: () => { throw new Error("unused"); },
       logger: () => undefined
     },
-    sleepIfPositive: async () => undefined,
     DEFAULT_CURRENCY: "USD",
     MAX_DLCS_PER_CYCLE: 10,
     DLC_FETCH_CONCURRENCY: 1,
-    DISCORD_SEND_DELAY_MS: 0,
     GUILD_PROCESS_CONCURRENCY: 1
   });
 

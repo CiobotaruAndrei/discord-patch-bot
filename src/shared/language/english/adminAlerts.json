@@ -84,7 +84,6 @@
   "Cron-ul de fetch nu a putut fi programat — botul nu va mai cauta update-uri/reduceri.": "The fetch cron could not be scheduled — the bot will no longer look for updates/deals.",
   "Verifica configuratia cron si log-urile de pornire, apoi reporneste botul.": "Check the cron configuration and the startup logs, then restart the bot.",
   "Worker-ul outbox nu a pornit — notificarile din coada nu se vor drena.": "The outbox worker did not start — queued notifications will not be sent.",
-  "Verifica NOTIFICATION_OUTBOX_ENABLED si log-urile [OUTBOX]; reporneste. Vezi OPERATIONS.md - sectiunile de outbox.": "Check NOTIFICATION_OUTBOX_ENABLED and the [OUTBOX] logs; restart. See OPERATIONS.md - the outbox sections.",
   "Serverul HTTP de health/metrics nu a putut asculta (probabil portul e ocupat).": "The health/metrics HTTP server could not listen (the port is probably in use).",
   "Verifica portul de health (env PORT, implicit 3000) si daca alt proces il foloseste deja; health/metrics raman indisponibile pana la remediere.": "Check the health port (env PORT, default 3000) and whether another process already uses it; health/metrics stay unavailable until this is fixed.",
   "Inregistrarea slash command-urilor a esuat — comenzile pot lipsi in Discord.": "Registering the slash commands failed — commands may be missing in Discord.",
@@ -146,5 +145,6 @@
   "Nicio sursa cu probleme.": "No source has problems.",
   "Ce s-a stricat": "What broke",
   "Nimic.": "Nothing.",
-  "Zilele sunt numarate dupa ora UTC": "Days are counted in UTC"
+  "Zilele sunt numarate dupa ora UTC": "Days are counted in UTC",
+  "Verifica log-urile [OUTBOX]; reporneste. Vezi OPERATIONS.md - sectiunile de outbox.": "Check the [OUTBOX] logs; restart. See OPERATIONS.md - the outbox sections."
 }

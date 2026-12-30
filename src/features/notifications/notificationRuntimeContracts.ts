@@ -4,12 +4,14 @@ import type { DiscountNotificationRuntimeDeps } from "../discount-notifications/
 import type { DlcNotificationRuntimeDeps } from "../dlc/dlcNotificationRuntime.js";
 import type { FutureReleaseNotificationRuntimeDeps } from "../future-release/futureReleaseNotificationRuntime.js";
 import type { OutboxServicesDeps } from "../notification-outbox/outboxRuntimeFactory.js";
+import type { PersonalPriceAlertModelLike } from "../personal-alerts/personalPriceAlertRepository.js";
 import type { PriceAlertRuntimeDeps } from "../price-alerts/priceAlertRuntime.js";
 import type { SeenRepositoryDeps } from "../seen-items/seenRepository.js";
 import type { UpdateNotificationRuntimeDeps } from "../update-notifications/updateNotificationRuntime.js";
 import type { YouTubeNotificationRuntimeDeps } from "../youtube/youtubeNotificationRuntime.js";
 
 export type NotificationsRuntimeDeps = OutboxServicesDeps
+  & { PersonalPriceAlertModel: PersonalPriceAlertModelLike }
   & SeenRepositoryDeps
   & UpdateNotificationRuntimeDeps
   & DiscountNotificationRuntimeDeps
@@ -20,19 +22,19 @@ export type NotificationsRuntimeDeps = OutboxServicesDeps
   & YouTubeNotificationRuntimeDeps;
 
 export const NOTIFICATION_RUNTIME_KEYS = [
-  "DEALS_HISTORY_LIMIT", "DEFAULT_CURRENCY", "DISCORD_SEND_DELAY_MS", "FETCH_CONCURRENCY", "GUILD_PROCESS_CONCURRENCY",
+  "DEALS_HISTORY_LIMIT", "DEFAULT_CURRENCY", "FETCH_CONCURRENCY", "GUILD_PROCESS_CONCURRENCY",
   "GuildDeadLetterModel", "GuildFutureReleaseModel", "GuildModel", "GuildSeenDiscountModel", "GuildSeenDlcModel",
   "GuildSeenUpdateModel", "GuildSeenYoutubeModel", "GuildYoutubeErrorModel", "GuildYoutubeStateModel",
   "MAX_DEALS_PER_CYCLE", "MAX_UPDATES_PER_CYCLE", "NotificationOutboxModel", "NotificationOutboxSentModel",
   "OP_UPDATE_OPTS", "PENDING_DISCOUNTS_LIMIT", "PENDING_DISCOUNT_GRACE_CYCLES", "PENDING_DISCOUNT_MAX_ATTEMPTS",
   "PENDING_UPDATES_PER_GAME_LIMIT", "PENDING_UPDATE_MAX_AGE_MS", "PENDING_UPDATE_MAX_ATTEMPTS",
-  "PRICE_ALERT_REARM_ABSENT_CYCLES", "SEEN_PER_GAME_LIMIT", "adminAlert", "buildDealEmbed", "buildUpdateEmbed",
+  "PRICE_ALERT_REARM_ABSENT_CYCLES", "PersonalPriceAlertModel", "SEEN_PER_GAME_LIMIT", "adminAlert", "buildDealEmbed", "buildUpdateEmbed",
   "canSendEmbeds", "chooseBestSteamMatch", "dealHash", "dealPassesFilters", "decodePendingDiscountSnapshot",
   "decodeUpdateFetchSnapshot", "enrichDealData", "env", "fetchDeals", "fetchSteamAppPrices", "fetchSteamPriceDetails",
   "formatPrice", "getDealsCacheData", "getLatestForAllGames", "httpReq", "loadFetchSnapshot", "logger", "mapToObject",
   "normalizeCurrencyKey", "normalizePendingDiscountArray", "normalizePendingUpdateArray",
   "readDealPriceHistory", "rotateAfter", "runConcurrent", "safeCheerioLoad",
-  "saveFetchSnapshot", "searchSteamGameByName", "setDealsCache", "setUpdatesCache", "sleepIfPositive", "toEntries",
+  "saveFetchSnapshot", "searchSteamGameByName", "setDealsCache", "setUpdatesCache", "toEntries",
   "withMongoRetry"
 ] as const;
 

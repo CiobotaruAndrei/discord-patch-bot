@@ -79,7 +79,7 @@ export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps)
       destinations++;
       const chunks = packYouTubeDeliveries(destinationItems, guild.youtubeMessageTemplate);
       for (let index = 0; index < chunks.length; index++) {
-        if (shouldAbort() || (index > 0 && resolved.channel.honorsAvailableAt !== true)) break;
+        if (shouldAbort()) break;
         const chunk = chunks[index];
         try {
           await resolved.channel.send(

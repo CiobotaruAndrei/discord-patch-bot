@@ -4,6 +4,7 @@ import type {
   DrainOutboxOptions,
   DrainOutboxResult,
   EnqueueOutboxJobInput,
+  EnqueueOutcome,
   OutboxJob,
   OutboxLeaseToken,
   OutboxRuntime,
@@ -30,15 +31,16 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
   const repository = createOutboxRepository({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry });
   const deliveredUnconfirmed = new Set<string>();
 
-  async function enqueueOutbox(job: EnqueueOutboxJobInput): Promise<void> {
+  async function enqueueOutbox(job: EnqueueOutboxJobInput): Promise<EnqueueOutcome> {
     if (!isDeliverableOutboxPayload(job.payload)) {
       logger("WARN", "OUTBOX", `Refuz enqueue pentru guild ${job.guildId} (${job.kind}): payload-ul nu e un obiect de mesaj livrabil`);
       throw new Error(`Payload outbox nelivrabil pentru ${job.kind} (guild ${job.guildId}); jobul a fost refuzat la enqueue`);
     }
     const storedJob = { ...job, payload: jsonRecord(JSON.stringify(job.payload)) };
     const dedupeKey = dedupeKeyFor(storedJob);
-    if (await repository.alreadySent(dedupeKey)) return;
+    if (await repository.alreadySent(dedupeKey)) return "already-sent";
     await repository.insertJob(storedJob, dedupeKey, new Date());
+    return "queued";
   }
 
   async function drainOutbox(options: DrainOutboxOptions): Promise<DrainOutboxResult> {
@@ -102,8 +104,8 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
       }
     };
 
-    const retryOrDeadLetter = async (job: OutboxJob, reason: string, permanent: boolean): Promise<void> => {
-      const verdict = planNotificationFailure(job.attempts, options.maxAttempts, permanent);
+    const retryOrDeadLetter = async (job: OutboxJob, reason: string, cause: "permanent" | "rejected" | "outage"): Promise<void> => {
+      const verdict = planNotificationFailure(job.attempts, cause === "outage" ? Number.POSITIVE_INFINITY : options.maxAttempts, cause === "permanent");
       if (verdict.action === "dead-letter") {
         if (!(await recordDeadLetterOrKeep(job, verdict.cause === "permanent" ? reason : "max-attempts"))) return;
         if (await finalizeJob(job, "dead-lettered")) deadLettered++;
@@ -161,10 +163,17 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
       logger
     });
 
+    const afterDelivery = async (job: OutboxJob): Promise<void> => {
+      await options.onDelivered?.(job).catch((err: unknown) => {
+        logger("WARN", "OUTBOX", `Urmarile livrarii jobului ${String(job._id)} nu au putut fi salvate; se reiau la verificarea urmatoare`, err instanceof Error ? err.message : String(err));
+      });
+    };
+
     const processClaimedJob = async (job: OutboxJob): Promise<"continue" | "stop"> => {
       if (job.deliveryAcceptedAt || deliveredUnconfirmed.delete(String(job._id))) {
         const outcome = await finalizer.finalizeDeliveredJob(job, { ok: true });
         resumedFinalizations++;
+        await afterDelivery(job);
         if (outcome.markSentFailed) markSentFailures++;
         if (outcome.leaseLost) leaseLost++;
         return outcome.stopDrain ? "stop" : "continue";
@@ -185,11 +194,11 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
         return "continue";
       }
       if (verdict.step === "retry") {
-        await retryOrDeadLetter(job, verdict.reason, false);
+        await retryOrDeadLetter(job, verdict.reason, "outage");
         return "continue";
       }
       if (verdict.step === "dead-letter") {
-        await retryOrDeadLetter(job, verdict.reason, true);
+        await retryOrDeadLetter(job, verdict.reason, "permanent");
         return "continue";
       }
 
@@ -206,10 +215,11 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
         if (outcome.markSentFailed) markSentFailures++;
         if (outcome.leaseLost) leaseLost++;
         sent++;
+        await afterDelivery(job);
         return outcome.stopDrain ? "stop" : "continue";
       }
       if (result.recoveryFailed) recoveryFailures++;
-      await retryOrDeadLetter(job, "permanent", result.permanent);
+      await retryOrDeadLetter(job, "permanent", result.permanent ? "permanent" : result.rejected ? "rejected" : "outage");
       return "continue";
     };
 

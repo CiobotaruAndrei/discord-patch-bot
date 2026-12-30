@@ -1,3 +1,4 @@
+import { noPersonalAlerts } from "../personalAlertRecipientStub.js";
 import { createOutboundChannelResolver } from "../../features/notification-delivery/outboundChannel.js";
 import { outboxJobDoc } from "../outboxJobTestKit.js";
 import type { OutboxJobDoc } from "../outboxJobTestKit.js";
@@ -81,7 +82,6 @@ test("E2E outbox: cron -> enqueue -> drain -> delivery -> markSent -> job sters"
   const resolveOutboundChannel = createOutboundChannelResolver({
     logger: () => undefined,
     canSendEmbeds: () => true,
-    acquireSendSlot: async () => { throw new Error("trimiterea directa nu face parte din fluxul outbox"); },
     enqueueOutbox: runtime.enqueueOutbox
   });
 
@@ -115,6 +115,7 @@ test("E2E outbox: cron -> enqueue -> drain -> delivery -> markSent -> job sters"
     isPermanentDiscordError: () => false,
     acquireSendSlot: async () => undefined,
     applyDedupeMarker, messageHasDedupeMarker, outboxDedupeMarker,
+    personalAlerts: noPersonalAlerts,
     recoveryVerify: true
   });
 
@@ -152,6 +153,7 @@ test("E2E outbox: re-enqueue acelasi continut dupa livrare e idempotent (nu reap
     isPermanentDiscordError: () => false,
     acquireSendSlot: async () => undefined,
     applyDedupeMarker, messageHasDedupeMarker, outboxDedupeMarker,
+    personalAlerts: noPersonalAlerts,
     recoveryVerify: false
   });
   await runtime.drainOutbox({

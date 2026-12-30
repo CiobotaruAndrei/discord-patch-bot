@@ -18,7 +18,7 @@ function makeEnv(overrides: Partial<RuntimeLimitsEnv> = {}): RuntimeLimitsEnv {
     DEALS_HISTORY_LIMIT: 300, SEEN_PER_GAME_LIMIT: 10, PENDING_UPDATES_PER_GAME_LIMIT: 10,
     PENDING_DISCOUNTS_LIMIT: 50, PENDING_UPDATE_MAX_AGE_MS: 1, PENDING_DISCOUNT_GRACE_CYCLES: 3,
     PRICE_ALERT_REARM_ABSENT_CYCLES: 2, PENDING_UPDATE_MAX_ATTEMPTS: 5, PENDING_DISCOUNT_MAX_ATTEMPTS: 5,
-    MAX_UPDATES_PER_CYCLE: 5, MAX_DEALS_PER_CYCLE: 8, DISCORD_SEND_DELAY_MS: 0,
+    MAX_UPDATES_PER_CYCLE: 5, MAX_DEALS_PER_CYCLE: 8,
     GUILD_PROCESS_CONCURRENCY: 1, MAX_FUZZY_SEARCH_INPUT: 100, USER_COMMAND_COOLDOWN_MS: 50,
     COLLECTOR_TIMEOUT_MS: 1000,
     ...overrides
@@ -125,7 +125,7 @@ test("createCommandCache compune modulele cu API-ul plat neschimbat", () => {
     "getUpdatesCacheData", "setUpdatesCache", "getDealsCacheData", "setDealsCache",
     "cacheGetLRU", "cacheSetLRU", "checkUserCooldown", "cleanUserCooldowns",
     "cleanCache", "getCacheSizes", "smoothTime", "formatUserError", "canSendEmbeds",
-    "listMissingChannelPerms", "missingChannelPermsMessage", "makeActivationId", "sleepIfPositive"
+    "listMissingChannelPerms", "missingChannelPermsMessage", "makeActivationId"
   ]) {
     assert.ok(key in runtime, `API-ul plat pastreaza cheia ${key}`);
   }

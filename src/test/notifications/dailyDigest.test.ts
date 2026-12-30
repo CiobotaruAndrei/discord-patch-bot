@@ -53,7 +53,6 @@ function makeDigest(guild: GuildSettings, overrides: Partial<DailyDigestServiceD
     claimSeenDiscount: async (_guild, channelId, hash) => { claimed.push(`${channelId}/${hash}`); return { matchedCount: 1 }; },
     rollbackSeenDiscount: async (_guild, hash) => { released.push(hash); return { matchedCount: 1 }; },
     disableDigestForChannelError: async (_guild, channelId) => { disabled.push(channelId); return { matchedCount: 1 }; },
-    isPermanentDiscordError: () => false,
     transientErrorMessage: err => String(err),
     normalizePendingUpdateArray, normalizePendingDiscountArray, toEntries,
     formatPrice: (value, currency) => `${value} ${currency}`,
@@ -122,16 +121,6 @@ test("rezumatul zilnic: o trimitere esuata elibereaza tot si lasa ziua netrimisa
   assert.deepEqual(digest.released, ["cs2/u1", "mare", "mic"]);
   assert.deepEqual(digest.writes, []);
   assert.deepEqual(digest.disabled, []);
-});
-
-test("rezumatul zilnic: un canal pierdut definitiv opreste rezumatul", async () => {
-  const digest = makeDigest(digestGuild(), {
-    resolveOutboundChannel: async () => ({ abort: false, channel: { id: "ch-digest", send: async () => { throw new Error("Unknown Channel"); } } }),
-    isPermanentDiscordError: () => true
-  });
-  await digest.run();
-  assert.deepEqual(digest.disabled, ["ch-digest"]);
-  assert.equal(digest.released.length, 3);
 });
 
 test("rezumatul zilnic: ce nu incape ramane nerevendicat pentru a doua zi, iar mesajul respecta limita Discord", async () => {

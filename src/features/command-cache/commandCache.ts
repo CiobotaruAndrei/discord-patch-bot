@@ -1,5 +1,4 @@
 import type { LoggerFunction } from "../../shared/logging.js";
-import { waitFor } from "../../shared/wait.js";
 import { createRuntimeLimits, type RuntimeLimitsEnv } from "./runtimeLimits.js";
 import { createUserCooldowns } from "./userCooldowns.js";
 import { createCommandCaches } from "./commandCaches.js";
@@ -48,10 +47,6 @@ function createCommandCache(deps: CommandCacheDeps) {
     return buildActivationId(Date.now(), crypto.randomBytes(8).toString("hex"));
   }
 
-  async function sleepIfPositive(ms: number): Promise<void> {
-    if (ms > 0) await waitFor(ms);
-  }
-
   return {
     ...limits,
     ...caches,
@@ -62,8 +57,7 @@ function createCommandCache(deps: CommandCacheDeps) {
     canSendEmbeds: channelPerms.canSendEmbeds,
     listMissingChannelPerms: channelPerms.listMissingChannelPerms,
     missingChannelPermsMessage: channelPerms.missingChannelPermsMessage,
-    makeActivationId,
-    sleepIfPositive
+    makeActivationId
   };
 }
 

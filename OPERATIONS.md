@@ -259,7 +259,7 @@ intre timp.
 
 ## Validarea `.env` la boot (flag-uri booleene si numerice)
 
-Toate flag-urile booleene operationale (`METRICS_PUBLIC`, `TRUST_PROXY`, `NOTIFICATION_OUTBOX_ENABLED`,
+Toate flag-urile booleene operationale (`METRICS_PUBLIC`, `TRUST_PROXY`, `NOTIFICATION_OUTBOX_RECOVERY_VERIFY`,
 `NOTIFICATION_OUTBOX_RECOVERY_VERIFY`, `NOTIFICATION_OUTBOX_RECOVERY_STRICT`, `MIGRATIONS_CONTINUE_ON_ERROR`,
 `ALLOW_DEFAULT_PROXIES`) sunt validate la pornire de schema Zod din `shared/env.ts`: trebuie sa fie
 `true` / `false` / `1` / `0` (case-insensitive). Un **typo** (`treu`, `yes`, `2`) **opreste boot-ul**
@@ -280,7 +280,7 @@ defensiv neschimbat). Daca botul nu porneste cu acest mesaj, corecteaza valoarea
 
 Monitorizarea YouTube foloseste feed-ul Atom public al fiecarui canal, fara API key si fara acces la contul personal YouTube al administratorului. La `/youtube subscribe`, botul rezolva channel ID-ul, marcheaza drept baseline numai videoclipurile mai vechi de o luna si lasa continutul recent eligibil pentru prima `/youtube notify on`. Dupa prima activare, continutul aparut cat timp notificarile sunt oprite este revendicat fara livrare, ca reactivarea sa nu creeze backlog. Cron-ul grupeaza abonamentele dupa channel ID, citeste fiecare feed o singura data per ciclu si distribuie rezultatele catre guild-urile interesate.
 
-Deduplicarea este atomica in colectia `guildSeenYoutube`, pe combinatia server + canal YouTube + ID video. Schimbarea titlului sau a thumbnail-ului nu retrimite acelasi ID; un reupload cu ID nou este continut nou. Un videoclip este revendicat inainte de trimitere si revendicarea este anulata daca metadatele sau toate destinatiile de livrare esueaza, astfel incat ciclul urmator sa poata reincerca. Cand outbox-ul este activ, joburile folosesc `kind: youtube`, sunt revalidate pe `youtubeNotificationsEnabled` si pe canalul principal sau una dintre rutele speciale, iar `notificationHistory` este scris numai dupa livrarea reala.
+Deduplicarea este atomica in colectia `guildSeenYoutube`, pe combinatia server + canal YouTube + ID video. Schimbarea titlului sau a thumbnail-ului nu retrimite acelasi ID; un reupload cu ID nou este continut nou. Un videoclip este revendicat inainte de trimitere si revendicarea este anulata daca metadatele sau toate destinatiile de livrare esueaza, astfel incat ciclul urmator sa poata reincerca. In coada, joburile folosesc `kind: youtube`, sunt revalidate pe `youtubeNotificationsEnabled` si pe canalul principal sau una dintre rutele speciale, iar `notificationHistory` este scris numai dupa livrarea reala.
 
 Filtrele Shorts/live/premiere necesita o citire a paginii videoclipului. Filtrul de durata minima este fail-closed: daca este configurat peste `0` si durata nu poate fi determinata, videoclipul nu este trimis. Filtrul inclusiv de titlu accepta un videoclip daca titlul contine cel putin una dintre valorile configurate. Sablonul mesajului permite numai `{channel}`, `{title}` si `{url}`, iar payload-ul dezactiveaza mentiunile Discord. Un mesaj contine maximum 5 videoclipuri. Cu outbox-ul activ, loturile suplimentare sunt programate la 10 minute unul de altul; fara el pleaca un singur lot pe verificare, iar restul la verificarile urmatoare, ca ciclul cron sa nu stea pe loc pentru celelalte servere.
 
@@ -330,7 +330,7 @@ Daca procesul se opreste intre inceputul unui `/start updates|reduceri|dlc|playe
 
 ## Operare notificari DLC (`checkForDlcs`)
 
-Motorul DLC (`checkForDlcs`) ruleaza in ciclul cron pe aceeasi lista globala de jocuri ca `checkForUpdates`. Per ciclu, pentru fiecare joc cu `appId`, botul citeste o singura data pagina de magazin Steam prin `fetchGameDlcs`, cu o concurenta mica de preluare; un joc cu status `age-gate`, `parse-error` sau `unavailable` este sarit, restul continua. Moneda implicita a instantei este convertita in codul de tara Steam (`cc=`) prin `currencyToSteamCountry` (ex. `EUR` -> `de`, `RON` -> `ro`, necunoscut -> `us`), fiindca Steam asteapta cod de tara, nu cod de valuta. Fiecare guild abonat (`dlcSubscribed`, cu `dlcChannelId` valid si care nu este in curs de initializare) primeste apoi notificari doar pentru DLC-urile care ii sunt inca nevazute. Livrarea DLC foloseste trimitere directa (nu outbox), cu exact-once garantat de revendicarea atomica `claimSeenDlc` + rollback la esec.
+Motorul DLC (`checkForDlcs`) ruleaza in ciclul cron pe aceeasi lista globala de jocuri ca `checkForUpdates`. Per ciclu, pentru fiecare joc cu `appId`, botul citeste o singura data pagina de magazin Steam prin `fetchGameDlcs`, cu o concurenta mica de preluare; un joc cu status `age-gate`, `parse-error` sau `unavailable` este sarit, restul continua. Moneda implicita a instantei este convertita in codul de tara Steam (`cc=`) prin `currencyToSteamCountry` (ex. `EUR` -> `de`, `RON` -> `ro`, necunoscut -> `us`), fiindca Steam asteapta cod de tara, nu cod de valuta. Fiecare guild abonat (`dlcSubscribed`, cu `dlcChannelId` valid si care nu este in curs de initializare) primeste apoi notificari doar pentru DLC-urile care ii sunt inca nevazute. Livrarea DLC trece prin coada comuna, fara dubluri datorita revendicarii atomice `claimSeenDlc` + rollback la esec.
 
 Deduplicarea este atomica in colectia `guildSeenDlc`, pe combinatia server + `gameKey` + `dlcKey`. `dlcKey` este `appId`-ul numeric al DLC-ului cand exista, altfel o cheie stabila derivata din nume, astfel incat un DLC fara appId sa nu fie renotificat la fiecare ciclu. Cheia de deduplicare in memorie (`dlcSeenDedupKey`) foloseste o codificare structurala fara coliziuni (`JSON.stringify([gameKey, dlcKey])`) - nu un delimitator brut care ar putea produce coliziuni sau bytes NUL literal in sursa. Un gate CI (`check-no-nul-bytes`) refuza orice byte `0x00` in fisierele text urmarite, ca fisierele sursa sa ramana text cautabil de git/ripgrep/linters. Un DLC este revendicat inainte de trimitere; daca trimiterea esueaza tranzitoriu, revendicarea este anulata (rollback) ca ciclul urmator sa reincerce, iar un cod permanent Discord opreste notificarile DLC pentru guild si seteaza `dlcLastError`.
 
@@ -529,21 +529,17 @@ brut de membri. Valorile sunt puncte de plecare.
 
 ### Server mic (1-50 servere abonate, volum mic)
 
-- `NOTIFICATION_OUTBOX_ENABLED=false` este acceptabil (trimitere inline simpla), sau `true`
-  daca vrei rezilienta la caderi Discord.
 - `NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS=15000`, `NOTIFICATION_OUTBOX_DRAIN_LIMIT=50`.
 - `NOTIFICATION_OUTBOX_RECOVERY_VERIFY=false`.
 
 ### Server mediu (50-300 servere, volum moderat)
 
-- `NOTIFICATION_OUTBOX_ENABLED=true` (decupleaza detectia de trimitere).
 - `NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS=10000`, `NOTIFICATION_OUTBOX_DRAIN_LIMIT=100`.
 - `NOTIFICATION_OUTBOX_SENT_TTL_HOURS=24`.
 - Recovery-verify per-guild doar pentru serverele care cer protectie maxima.
 
 ### Server mare (300+ servere, volum ridicat)
 
-- `NOTIFICATION_OUTBOX_ENABLED=true`.
 - `NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS=5000`, `NOTIFICATION_OUTBOX_DRAIN_LIMIT=200-500`
   (TTL-ul lock-ului se auto-dimensioneaza; nu seta manual decat daca un drain depaseste
   legitim plafonul auto).

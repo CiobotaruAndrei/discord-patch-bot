@@ -1,5 +1,5 @@
 import type { OutboxJob } from "../features/notification-outbox/notificationOutbox.js";
-import { NOTIFICATION_KINDS } from "../shared/notificationKinds.js";
+import { NOTIFICATION_KINDS, OUTBOX_KINDS } from "../shared/notificationKinds.js";
 import { listOf, recordOf, textOf } from "../shared/unknownValues.js";
 import { valueAt } from "./recordedValuePath.js";
 
@@ -11,7 +11,7 @@ export type OutboxJobDoc = OutboxJob & {
 };
 
 export function outboxJobDoc(id: string, doc: Record<string, unknown>): OutboxJobDoc {
-  const kind = NOTIFICATION_KINDS.find(candidate => candidate === doc.kind);
+  const kind = OUTBOX_KINDS.find(candidate => candidate === doc.kind);
   if (!kind) throw new Error(`kind necunoscut in outbox: ${String(doc.kind)}`);
   const history = listOf(doc.history).flatMap(entry => {
     const entryKind = NOTIFICATION_KINDS.find(candidate => candidate === valueAt(entry, "kind"));

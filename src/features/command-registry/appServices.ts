@@ -57,7 +57,7 @@ export function createServiceGroups(input: CommandRuntimeInput) {
     })
   }, PLAYER_COUNT_SNAPSHOT_KEYS));
   const personalAlerts = createPersonalPriceAlertRuntime(
-    pickDeclaredKeys({ ...mongo, ...gameSources, ...prices, ...cache }, PERSONAL_PRICE_ALERT_RUNTIME_KEYS)
+    pickDeclaredKeys({ ...mongo, ...gameSources, ...prices, ...cache, ...notifications }, PERSONAL_PRICE_ALERT_RUNTIME_KEYS)
   );
   const reviews = createReviewTrendSnapshotService(pickDeclaredKeys({ ...mongo, ...gameSources }, REVIEW_TREND_KEYS));
   const feedback = createReportRepository(pickDeclaredKeys(mongo, REPORT_REPOSITORY_KEYS));

@@ -15,8 +15,6 @@ type ClaimBatchOptions<Candidate, Entry> = {
   prepare: (candidate: Candidate) => Entry | Promise<Entry>;
   rollback: (candidate: Candidate) => Promise<void>;
   describe: (candidate: Candidate) => string;
-  isPermanentError: (err: unknown) => boolean;
-  onPermanentError: (err: unknown) => Promise<void>;
   onTransientError?: (candidate: Candidate, err: unknown) => Promise<void> | void;
   transientPolicy?: TransientFailurePolicy;
   errorMessage: (err: unknown) => string;
@@ -24,7 +22,6 @@ type ClaimBatchOptions<Candidate, Entry> = {
 
 export type ClaimBatchResult<Candidate, Entry> = {
   batch: Entry[];
-  stopped: boolean;
   remaining: Candidate[];
 };
 
@@ -60,10 +57,6 @@ export async function claimIntoBatch<Candidate, Entry>(
       batch.push(await options.prepare(candidate));
     } catch (err: unknown) {
       if (claimed) await options.rollback(candidate);
-      if (options.isPermanentError(err)) {
-        await options.onPermanentError(err);
-        return { batch, stopped: true, remaining: [] };
-      }
       await options.onTransientError?.(candidate, err);
       options.logger(
         "WARN",
@@ -71,9 +64,9 @@ export async function claimIntoBatch<Candidate, Entry>(
         `Nu am putut revendica ${options.describe(candidate)}`,
         options.errorMessage(err)
       );
-      if (policy === "stop") return { batch, stopped: false, remaining: remainingCandidates() };
+      if (policy === "stop") return { batch, remaining: remainingCandidates() };
     }
   }
 
-  return { batch, stopped: false, remaining: remainingCandidates() };
+  return { batch, remaining: remainingCandidates() };
 }

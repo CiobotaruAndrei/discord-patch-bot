@@ -31,8 +31,6 @@ export interface PriceAlertServiceDeps {
   disableDiscountsForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts>;
   rollbackTriggeredAlert(guildId: string, alert: PriceAlertRule): Promise<WriteCounts>;
   formatPrice(value: PriceValue, currencyCode?: string | null): string;
-  sleepIfPositive(ms: number): Promise<void>;
-  DISCORD_SEND_DELAY_MS: number;
   rearmAbsentCycles: number;
   reportRollbackFailure?: ReportRollbackFailure;
 }
@@ -94,7 +92,7 @@ function splitIntoChunks<T>(items: T[], size: number): T[][] {
 export function createPriceAlertService(deps: PriceAlertServiceDeps) {
   const {
     GuildModel, logger, resolveOutboundChannel, disableDiscountsForChannelError,
-    rollbackTriggeredAlert, formatPrice, sleepIfPositive, DISCORD_SEND_DELAY_MS, rearmAbsentCycles,
+    rollbackTriggeredAlert, formatPrice, rearmAbsentCycles,
     reportRollbackFailure
   } = deps;
 
@@ -188,7 +186,6 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
       }
       try {
         await resolved.channel.send(payload);
-        await sleepIfPositive(DISCORD_SEND_DELAY_MS);
       } catch (err: unknown) {
         const failed = chunks.slice(index).flat();
         for (const item of failed) await rollbackOrReport(() => rollbackTriggeredAlert(guildId, item.alert), logger, { guildId, kind: "price-alert", itemId: `${item.alert.gameKey}:${item.alert.currency}` }, reportRollbackFailure);
