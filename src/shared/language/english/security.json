@@ -369,6 +369,8 @@
   "Contesta sanctiunea": "Appeal the sanction",
   "Scrie de ce crezi ca sanctiunea este o greseala.": "Write why you think the sanction is a mistake.",
   "Contestatia a fost trimisa moderatorilor serverului **{0}**. Primesti raspunsul in privat.": "The appeal was sent to the moderators of **{0}**. You will get the answer privately.",
+  "Contestatia a fost salvata pentru moderatorii serverului **{0}**, dar ei nu au putut fi anuntati acum. O gasesc in lista de contestatii, iar tu primesti raspunsul in privat.": "The appeal was saved for the moderators of **{0}**, but they could not be notified now. They will find it in the list of appeals, and you will get the answer privately.",
+  " Sanctiunea nu a putut fi inregistrata, deci membrul nu o poate contesta.": " The sanction could not be recorded, so the member cannot appeal it.",
   "Nu am gasit nicio sanctiune a ta pe acest server. Alege serverul din lista care apare cand completezi `server`.": "I found no sanction of yours on this server. Pick the server from the list shown while you fill in `server`.",
   "Nu exista contestatii in asteptare.": "There are no pending appeals.",
   "Cele mai vechi {0} contestatii in asteptare. Dupa ce le decizi, ruleaza din nou comanda pentru restul.": "The oldest {0} pending appeals. After you decide them, run the command again for the rest.",

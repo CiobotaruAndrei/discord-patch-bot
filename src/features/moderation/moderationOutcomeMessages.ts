@@ -1,6 +1,7 @@
 "use strict";
 
 import type { ModerationOutcome } from "./moderationSanctionUseCase.js";
+import type { MemberNotice } from "./sanctionNotice.js";
 import { type DeferredText, msg, tr, translated } from "../../shared/language/botLanguage.js";
 import { refusal, success, warning , type CommandReply } from "../../shared/commandReply.js";
 
@@ -28,10 +29,9 @@ const AUTO_BAN_SUFFIX: Record<"not-reached" | "applied" | "failed" | "skipped", 
   skipped: msg(" Limita de auto-ban a fost atinsa, dar ban-ul nu a putut fi aplicat (lipseste permisiunea Ban Members sau ierarhia Discord nu permite).")
 };
 
-function memberNoticeSuffix(notified: boolean): string {
-  return notified
-    ? tr` Membrul a fost anuntat in privat.`
-    : tr` Membrul nu a putut fi anuntat in privat.`;
+function memberNoticeSuffix({ told, canAppeal }: MemberNotice): string {
+  const notice = told ? tr` Membrul a fost anuntat in privat.` : tr` Membrul nu a putut fi anuntat in privat.`;
+  return canAppeal ? notice : notice + tr` Sanctiunea nu a putut fi inregistrata, deci membrul nu o poate contesta.`;
 }
 
 export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: string): CommandReply {
@@ -59,7 +59,7 @@ export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: st
     case "discord-action-unavailable":
       return refusal(translated(UNAVAILABLE_ACTIONS[outcome.action]));
     case "sanctioned":
-      return success(tr`${subject} a primit ${SANCTION_LABELS[outcome.command]} pana <t:${Math.floor(outcome.expiresAt.getTime() / 1000)}:F>.`) + memberNoticeSuffix(outcome.memberNotified);
+      return success(tr`${subject} a primit ${SANCTION_LABELS[outcome.command]} pana <t:${Math.floor(outcome.expiresAt.getTime() / 1000)}:F>.`) + memberNoticeSuffix(outcome.memberNotice);
     case "conflicting-sanctions":
       return refusal(tr`persistenta contine simultan timeout si mute pentru acest utilizator. Ruleaza reconcilierea inainte de eliminare.`);
     case "wrong-sanction-type":
@@ -79,7 +79,7 @@ export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: st
     case "member-removed":
       return (outcome.expiresAt
         ? success(tr`${subject} a fost banat pana <t:${Math.floor(outcome.expiresAt.getTime() / 1000)}:F>; ban-ul se ridica singur.`)
-        : success(tr`${subject} a fost ${outcome.command === "kick" ? tr`eliminat` : tr`banat`}.`)) + memberNoticeSuffix(outcome.memberNotified);
+        : success(tr`${subject} a fost ${outcome.command === "kick" ? tr`eliminat` : tr`banat`}.`)) + memberNoticeSuffix(outcome.memberNotice);
     case "warn-removed":
       return success(tr`${subject} are ${outcome.remaining} warn(uri) ramase.`);
     case "no-warnings":
@@ -97,7 +97,7 @@ export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: st
     case "warn-orphaned":
       return warning(tr`warn-ul pentru ${subject} a fost salvat, dar mesajul pe canal nu a putut fi livrat si compensarea a esuat. Inregistrarea ramane si necesita interventie manuala (\`/warn remove\`).`);
     case "warned":
-      return success(tr`${subject} a primit warn-ul #${outcome.count}.${AUTO_BAN_SUFFIX[outcome.autoBan]}`) + memberNoticeSuffix(outcome.memberNotified);
+      return success(tr`${subject} a primit warn-ul #${outcome.count}.${AUTO_BAN_SUFFIX[outcome.autoBan]}`) + memberNoticeSuffix(outcome.memberNotice);
     case "unknown-command":
       return refusal(tr`comanda de moderare nu este recunoscuta.`);
   }

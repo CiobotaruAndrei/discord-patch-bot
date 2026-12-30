@@ -39,6 +39,7 @@ export interface SimulatedRun {
   refusal: string | null;
   logged: string[];
   texts: string[];
+  replies: string[];
 }
 
 type OptionChooser = (option: OptionDefinition, resolved: ResolvedOptions) => string | number | boolean | undefined;
@@ -98,6 +99,10 @@ function listCommands(definitions: readonly unknown[]): SimulatedCommand[] {
       ? [leaf(name, null, textOf(option.name), option.options)]
       : recordsIn(option.options).map(inner => leaf(name, textOf(option.name), textOf(inner.name), inner.options)));
   });
+}
+
+function textsOf(messages: readonly RecordedMessage[]): string[] {
+  return messages.flatMap(({ message }) => visibleTexts(message));
 }
 
 export async function mongoIsReachable(dbName: string): Promise<boolean> {
@@ -226,7 +231,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     }
     if (activity.acknowledgements.length === 0) problems.push("comanda nu a raspuns");
     problems.push(...activity.problems);
-    return { activity, problems, failure, refusal, logged: [...logged], texts: activity.messages.flatMap(({ message }) => visibleTexts(message)) };
+    return { activity, problems, failure, refusal, logged: [...logged], texts: textsOf(activity.messages), replies: textsOf(activity.messages.filter(({ sentToChannel }) => !sentToChannel)) };
   }
 
   return {

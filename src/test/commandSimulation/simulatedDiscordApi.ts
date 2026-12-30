@@ -12,6 +12,7 @@ export interface RecordedMessage {
   message: Payload;
   id: string;
   initialResponse: boolean;
+  sentToChannel: boolean;
 }
 
 export interface DiscordActivity {
@@ -107,8 +108,8 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
     };
   }
 
-  function recordMessage(message: Payload, id: string, initialResponse = false): void {
-    activity.messages.push({ message, id, initialResponse });
+  function recordMessage(message: Payload, id: string, { initialResponse = false, sentToChannel = false } = {}): void {
+    activity.messages.push({ message, id, initialResponse, sentToChannel });
     activity.problems.push(...payloadProblems(message));
   }
 
@@ -119,7 +120,7 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
     if (body.type === MODAL_RESPONSE) activity.modals.push(data);
     if (body.type === MESSAGE_RESPONSE || body.type === UPDATE_RESPONSE) {
       originalMessages.set(token, id);
-      recordMessage(data, id, true);
+      recordMessage(data, id, { initialResponse: true });
     }
     return json({ interaction: { id: "1", type: 2 }, resource: { type: body.type, message: messagePayload(data, id) } });
   }
@@ -132,9 +133,9 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
     return json(messagePayload(body, id));
   }
 
-  function sendMessage({ body }: ApiRequest, channelId: string): Response {
+  function sendMessage({ body }: ApiRequest, channelId: string, sentToChannel = true): Response {
     const id = nextId();
-    recordMessage(body, id);
+    recordMessage(body, id, { sentToChannel });
     const sent = messagePayload(body, id, channelId);
     messages.keep(sent);
     return json(sent);
@@ -199,7 +200,7 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
 
   const routes: readonly ApiRoute[] = [
     { method: "POST", pattern: /^\/interactions\/\d+\/([^/]+)\/callback$/, answer: answerInteraction },
-    { method: "POST", pattern: /^\/webhooks\/\d+\/[^/]+$/, answer: ({ body }) => sendMessage({ body, method: "", path: "", query: new URLSearchParams(), list: [], reason: null }, SIMULATED_IDS.channel) },
+    { method: "POST", pattern: /^\/webhooks\/\d+\/[^/]+$/, answer: request => sendMessage(request, SIMULATED_IDS.channel, false) },
     { method: "PATCH", pattern: /^\/webhooks\/\d+\/([^/]+)\/messages\/([^/]+)$/, answer: editInteractionMessage },
     { method: "PATCH", pattern: /^\/webhooks\/(\d+)$/, answer: ({ body, reason }, [id]) => found(structure.editWebhook(bot, id, body, reason), unknown("Webhook", 10015)) },
     { method: "PATCH", pattern: /^\/webhooks\/(\d+)\/[^/]+$/, answer: ({ body, reason }, [id]) => found(structure.editWebhook(bot, id, body, reason), unknown("Webhook", 10015)) },
@@ -207,7 +208,7 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
     { method: "DELETE", pattern: /^\/webhooks\//, answer: done },
     { method: "GET", pattern: /^\/channels\/(\d+)\/messages$/, answer: ({ query }, [id]) => readMessages(id, query) },
     { method: "POST", pattern: /^\/channels\/(\d+)\/messages$/, answer: (request, [id]) => sendMessage(request, id) },
-    { method: "PATCH", pattern: /^\/channels\/(\d+)\/messages\/(\d+)$/, answer: ({ body }, [channelId, id]) => { recordMessage(body, id); return json(messagePayload(body, id, channelId)); } },
+    { method: "PATCH", pattern: /^\/channels\/(\d+)\/messages\/(\d+)$/, answer: ({ body }, [channelId, id]) => { recordMessage(body, id, { sentToChannel: true }); return json(messagePayload(body, id, channelId)); } },
     { method: "GET", pattern: /^\/channels\/(\d+)\/messages\/(\d+)$/, answer: (_request, [channelId, id]) => json(messagePayload({}, id, channelId)) },
     { method: "DELETE", pattern: /^\/channels\/(\d+)\/messages\/(\d+)$/, answer: (_request, [channelId, id]) => deleteMessages(channelId, [id]) },
     { method: "POST", pattern: /^\/channels\/(\d+)\/messages\/bulk-delete$/, answer: ({ body }, [id]) => deleteMessages(id, listOf(body.messages)) },

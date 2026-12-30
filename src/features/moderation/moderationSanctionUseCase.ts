@@ -3,7 +3,7 @@
 import { attributeReason } from "./moderationAttribution.js";
 
 import type { ModerationRecord } from "./moderationRecords.js";
-import type { AnnouncedSanction } from "./sanctionNotice.js";
+import type { AnnouncedSanction, MemberNotice } from "./sanctionNotice.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export type ModerationBotPermission = "ModerateMembers" | "KickMembers" | "BanMembers";
@@ -37,13 +37,13 @@ export type ModerationOutcome =
   | { kind: "invalid-duration"; maxDays: number }
   | { kind: "bot-missing-permission"; permission: ModerationBotPermission }
   | { kind: "discord-action-unavailable"; action: "timeout" | "remove-timeout" | "kick" | "ban" }
-  | { kind: "sanctioned"; command: "timeout" | "mute"; expiresAt: Date; memberNotified: boolean }
+  | { kind: "sanctioned"; command: "timeout" | "mute"; expiresAt: Date; memberNotice: MemberNotice }
   | { kind: "conflicting-sanctions" }
   | { kind: "wrong-sanction-type"; has: "timeout" | "mute"; asked: "timeout" | "mute" }
   | { kind: "no-active-sanction"; asked: "timeout" | "mute" }
   | { kind: "sanction-removed" }
   | { kind: "sanction-remove-partial"; asked: "timeout" | "mute"; restoreState: TimeoutRestoreState }
-  | { kind: "member-removed"; command: "kick" | "ban"; expiresAt: Date | null; memberNotified: boolean }
+  | { kind: "member-removed"; command: "kick" | "ban"; expiresAt: Date | null; memberNotice: MemberNotice }
   | { kind: "warn-removed"; remaining: number }
   | { kind: "no-warnings" }
   | { kind: "warn-needs-evidence" }
@@ -52,7 +52,7 @@ export type ModerationOutcome =
   | { kind: "warn-channel-without-id" }
   | { kind: "warn-channel-unavailable" }
   | { kind: "warn-orphaned" }
-  | { kind: "warned"; count: number; autoBan: AutoBanResult; memberNotified: boolean }
+  | { kind: "warned"; count: number; autoBan: AutoBanResult; memberNotice: MemberNotice }
   | { kind: "unknown-command" };
 
 export type ModerationInput = {
@@ -104,8 +104,8 @@ export type ModerationDeps = {
   reportOrphanedWarning: (error: unknown) => void;
   reportFailedAutoBan: (error: unknown) => void;
   now: () => number;
-  removeAnnounced: (sanction: AnnouncedSanction, act: () => Promise<unknown>) => Promise<boolean>;
-  announceApplied: (sanction: AnnouncedSanction) => Promise<boolean>;
+  removeAnnounced: (sanction: AnnouncedSanction, act: () => Promise<unknown>) => Promise<MemberNotice>;
+  announceApplied: (sanction: AnnouncedSanction) => Promise<MemberNotice>;
   forgetPlannedUnbans: () => Promise<void>;
 };
 
@@ -167,8 +167,8 @@ async function applySanction(
     await undoUnsavedTimeout(deps, target, previous.timeout ?? previous.mute).catch(() => undefined);
     throw error;
   }
-  const memberNotified = await deps.announceApplied({ sanction: command, reason: discordReason, appliedAt: record.appliedAt, expiresAt });
-  return { kind: "sanctioned", command, expiresAt, memberNotified };
+  const memberNotice = await deps.announceApplied({ sanction: command, reason: discordReason, appliedAt: record.appliedAt, expiresAt });
+  return { kind: "sanctioned", command, expiresAt, memberNotice };
 }
 
 async function liftSanction(
@@ -232,8 +232,8 @@ async function removeMember(
   }
   const attributed = attributeReason(discordReason, input.moderatorId);
   const sanction = removalSanction(command, input, deps, discordReason);
-  const memberNotified = await deps.removeAnnounced(sanction, () => command === "kick" ? target.kick(attributed) : target.ban(attributed));
-  return { kind: "member-removed", command, expiresAt: sanction.expiresAt, memberNotified };
+  const memberNotice = await deps.removeAnnounced(sanction, () => command === "kick" ? target.kick(attributed) : target.ban(attributed));
+  return { kind: "member-removed", command, expiresAt: sanction.expiresAt, memberNotice };
 }
 
 async function banAbsentUser(input: ModerationInput, deps: ModerationDeps, discordReason: string | undefined): Promise<ModerationOutcome> {
@@ -241,8 +241,8 @@ async function banAbsentUser(input: ModerationInput, deps: ModerationDeps, disco
   const ban = deps.banAbsentUser;
   if (!ban) return { kind: "discord-action-unavailable", action: "ban" };
   const sanction = removalSanction("ban", input, deps, discordReason);
-  const memberNotified = await deps.removeAnnounced(sanction, () => ban(attributeReason(discordReason, input.moderatorId)));
-  return { kind: "member-removed", command: "ban", expiresAt: sanction.expiresAt, memberNotified };
+  const memberNotice = await deps.removeAnnounced(sanction, () => ban(attributeReason(discordReason, input.moderatorId)));
+  return { kind: "member-removed", command: "ban", expiresAt: sanction.expiresAt, memberNotice };
 }
 
 async function dropLatestWarning(deps: ModerationDeps): Promise<ModerationOutcome> {
@@ -286,21 +286,21 @@ async function recordWarning(
     } else {
       try {
         const limitReason = tr`Limita de warn-uri atinsa (${result.limit})`;
-        const memberNotified = await deps.removeAnnounced(
+        const memberNotice = await deps.removeAnnounced(
           { sanction: "ban", reason: limitReason, appliedAt, expiresAt: null },
           () => target.ban(limitReason)
         );
-        return { kind: "warned", count: result.count, autoBan: "applied", memberNotified };
+        return { kind: "warned", count: result.count, autoBan: "applied", memberNotice };
       } catch (error: unknown) {
         deps.reportFailedAutoBan(error);
         autoBan = "failed";
       }
     }
   }
-  const memberNotified = await deps.announceApplied({
+  const memberNotice = await deps.announceApplied({
     sanction: "warn", reason: discordReason, appliedAt, expiresAt: null, warningId, warningCount: result.count
   });
-  return { kind: "warned", count: result.count, autoBan, memberNotified };
+  return { kind: "warned", count: result.count, autoBan, memberNotice };
 }
 
 export async function applyModerationCommand(input: ModerationInput, deps: ModerationDeps): Promise<ModerationOutcome> {

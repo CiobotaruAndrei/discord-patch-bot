@@ -136,6 +136,7 @@ test("contestatia ramane in /contest-list si cand canalul moderatorilor nu merge
   const h = harness(caseRecord(), { channelFails: true });
   await h.press("moderation-appeal:open:c1", "u1", false);
   assert.equal(h.store.records[0].appealStatus, "pending");
+  assert.match(h.replies[0], /a fost salvata.*nu au putut fi anuntati/);
   await h.run("contest-list", {}, "m1", "g1");
   assert.match(JSON.stringify(h.followUps), /Nu eu am scris mesajul/);
 });
