@@ -66,6 +66,8 @@ export function inertRuntimeModels(): InertModels {
     RaidSnapshotModel: inertModel,
     RaidIncidentModel: inertModel,
     AuditEntryClaimModel: inertModel,
+    ChangeReviewModel: inertModel,
+    UnfinishedSanctionModel: inertModel,
     ModerationCaseModel: inertModel,
     AdRequestModel: inertModel,
     AdAttemptModel: inertModel,

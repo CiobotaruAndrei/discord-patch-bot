@@ -169,6 +169,7 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS }: OperationalSch
     respondedAt: { type: Date, default: null },
     usedAt: { type: Date, default: null },
     claimBatchId: { type: String, default: null },
+    spentOn: { type: [String], default: undefined },
     cancelReason: { type: String, default: null },
     expiresAt: { type: Date, default: null }
   }, { minimize: false, _id: false });
@@ -241,9 +242,26 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS }: OperationalSch
     guildId: { type: String, required: true },
     entryId: { type: String, required: true },
     claimedAt: { type: Date, required: true },
+    settledAt: { type: Date, default: null },
     expiresAt: { type: Date, required: true, expires: 0 }
   }, { minimize: false, _id: false });
   auditEntryClaimSchema.index({ guildId: 1, entryId: 1 }, { background: true });
+
+  const unfinishedSanctionSchema = new mongoose.Schema({
+    _id: String,
+    guildId: { type: String, required: true },
+    actorId: { type: String, required: true },
+    reason: { type: String, required: true },
+    expiresAt: { type: Date, required: true, expires: 0 }
+  }, { minimize: false, _id: false });
+  unfinishedSanctionSchema.index({ guildId: 1, actorId: 1 }, { background: true });
+
+  const changeReviewSchema = new mongoose.Schema({
+    _id: String,
+    guildId: { type: String, required: true },
+    guardedSince: { type: Date, required: true },
+    reviewedUntil: { type: Date, required: true }
+  }, { minimize: false, _id: false });
 
   const raidSnapshotSchema = new mongoose.Schema({
     _id: String,
@@ -446,6 +464,8 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS }: OperationalSch
     webhookSnapshotSchema,
     massModerationWindowSchema,
     auditEntryClaimSchema,
+    changeReviewSchema,
+    unfinishedSanctionSchema,
     raidSnapshotSchema,
     raidIncidentSchema,
     adRequestSchema,

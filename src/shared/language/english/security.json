@@ -207,6 +207,7 @@
   "canal sters": "channel deleted",
   "rol creat": "role created",
   "rol sters": "role deleted",
+  "Revenirea care nu reusise a fost incercata din nou.": "The rollback that had failed was tried again.",
   "<@{0}> a modificat structura serverului fara aprobare.": "<@{0}> changed the server structure without approval.",
   "<@{0}> a modificat structura serverului, iar aprobarea nu a putut fi verificata.": "<@{0}> changed the server structure, and the approval could not be checked.",
   "Modificare: {0} `{1}`": "Change: {0} `{1}`",
@@ -424,5 +425,8 @@
   "Contesta": "Appeal",
   "Webhook-uri": "Webhooks",
   "Rolul recreat `{0}` nu a putut fi mutat la locul lui (probabil era peste rolul botului). Muta-l manual.": "The recreated role `{0}` could not be moved to its place (it was probably above the bot's role). Move it manually.",
-  "Sanctiunea {0} pentru {1} se reincearca: Discord nu raspunde ({2})": "Sanction {0} for {1} will be retried: Discord is not responding ({2})"
+  "Sanctiunea {0} pentru {1} se reincearca: Discord nu raspunde ({2})": "Sanction {0} for {1} will be retried: Discord is not responding ({2})",
+  "Schimbarea a fost facuta <t:{0}:R> si a fost verificata abia acum: botul era oprit sau nu a putut citi baza de date ori Discord.": "The change was made <t:{0}:R> and was only checked now: the bot was stopped or could not read the database or Discord.",
+  "Botul incearca din nou singur, la fiecare cateva minute, timp de {0} de ore.": "The bot tries again on its own every few minutes for {0} hours.",
+  "Sanctiunea ramasa neterminata pentru <@{0}> a fost reluata. {1}": "The unfinished sanction for <@{0}> was resumed. {1}"
 }

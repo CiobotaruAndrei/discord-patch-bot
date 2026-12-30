@@ -94,6 +94,7 @@ export async function correctDelegation<Item>(
     scope: "PERMISSION_DELEGATION",
     reason: translated(DELEGATION_SANCTION_REASON),
     logger: deps.logger,
+    retryLater: deps.retrySanctionLater,
     server: await deps.sanctionContext(guild.id).catch(() => null)
   });
   const complete = failed.length === 0;

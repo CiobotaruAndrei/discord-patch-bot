@@ -1,5 +1,6 @@
 "use strict";
 
+import { isMemberMissingError } from "../../shared/errors.js";
 import { numberOrNull, recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier } from "../../shared/discordGuildReading.js";
@@ -15,7 +16,10 @@ function elevated(holder: Record<string, unknown>): boolean {
 
 export async function resolveSanctionActor(guild: unknown, actorId: string): Promise<SanctionActorLike | null> {
   const fetchMember = asyncMethodOf(recordOf(guild).members, "fetch");
-  const member = await fetchMember?.({ user: actorId, force: true }).catch(() => null);
+  const member = await fetchMember?.({ user: actorId, force: true }).catch((error: unknown) => {
+    if (isMemberMissingError(error)) return null;
+    throw error;
+  });
   if (!member) return null;
 
   const roles: SanctionRole[] = recordsInCollection(fieldAt(member, "roles", "cache")).flatMap(entry => {

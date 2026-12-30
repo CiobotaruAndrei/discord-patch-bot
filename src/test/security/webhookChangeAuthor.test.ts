@@ -1,3 +1,4 @@
+import { authorId } from "./authoredBy.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { AuditLogEvent } from "discord.js";
@@ -37,7 +38,7 @@ const hook = (name: string, avatar: string | null = null): WebhookSnapshotEntry 
 
 test("din doua redenumiri simultane, raspunde cel al carui nume a ramas", async () => {
   const channel = channelWith([{ by: "primul", key: "name", new: "unu" }, { by: "al-doilea", key: "name", new: "doi" }]);
-  const authorOf = (name: string) => channel.findAuditActor({ kind: "update", webhookId: "w1", previous: hook("vechi"), current: hook(name) });
+  const authorOf = (name: string) => authorId(channel.findAuditActor({ kind: "update", webhookId: "w1", previous: hook("vechi"), current: hook(name) }));
 
   assert.equal(await authorOf("unu"), "primul");
   assert.equal(await authorOf("doi"), "al-doilea");
@@ -46,14 +47,14 @@ test("din doua redenumiri simultane, raspunde cel al carui nume a ramas", async 
 test("poza schimbata nu este pusa pe seama celui care a redenumit", async () => {
   const channel = channelWith([{ by: "redenumeste", key: "name", new: "vechi" }, { by: "poza", key: "avatar_hash", new: "abc" }]);
 
-  assert.equal(await channel.findAuditActor({ kind: "update", webhookId: "w1", previous: hook("vechi"), current: hook("vechi", "abc") }), "poza");
+  assert.equal(await authorId(channel.findAuditActor({ kind: "update", webhookId: "w1", previous: hook("vechi"), current: hook("vechi", "abc") })), "poza");
 });
 
 test("un webhook mutat are autor si in canalul vechi, si in cel nou", async () => {
   const move: LoggedEdit = { by: "muta", key: "channel_id", old: "chan-1", new: "chan-2" };
 
-  assert.equal(await channelWith([move], "chan-1").findAuditActor({ kind: "delete", webhookId: "w1" }), "muta");
-  assert.equal(await channelWith([move], "chan-2").findAuditActor({ kind: "create", webhookId: "w1" }), "muta");
-  assert.equal(await channelWith([move], "chan-3").findAuditActor({ kind: "create", webhookId: "w1" }), null);
-  assert.equal(await channelWith([{ by: "redenumeste", key: "name", new: "x" }]).findAuditActor({ kind: "delete", webhookId: "w1" }), null, "o redenumire nu scoate webhook-ul din canal");
+  assert.equal(await authorId(channelWith([move], "chan-1").findAuditActor({ kind: "delete", webhookId: "w1" })), "muta");
+  assert.equal(await authorId(channelWith([move], "chan-2").findAuditActor({ kind: "create", webhookId: "w1" })), "muta");
+  assert.equal(await authorId(channelWith([move], "chan-3").findAuditActor({ kind: "create", webhookId: "w1" })), null);
+  assert.equal(await authorId(channelWith([{ by: "redenumeste", key: "name", new: "x" }]).findAuditActor({ kind: "delete", webhookId: "w1" })), null, "o redenumire nu scoate webhook-ul din canal");
 });

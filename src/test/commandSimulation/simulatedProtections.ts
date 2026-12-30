@@ -17,7 +17,9 @@ export interface SimulatedProtections {
   passTime(milliseconds: number): void;
   sweep(): Promise<void>;
   crashDuring(answeredRequests: number, work: () => Promise<unknown>): Promise<void>;
+  reviewMissedChanges(): Promise<void>;
   restart(): Promise<void>;
+  whileStopped(work: () => void): Promise<void>;
   forgetApprovals(): Promise<void>;
   approve(type: PermissionRequestType, requesterId: string, scope: PermissionRequestScope): Promise<void>;
 }
@@ -84,7 +86,7 @@ export async function startSimulatedProtections(
     });
     mongo.raidIntervention.bind(guildId => gateway.antiRaidRuntime.tick(guildId));
     mongo.raidIntervention.bindBaseline(guildId => gateway.antiRaidRuntime.captureBaseline(guildId));
-    mongo.raidIntervention.bindWebhookBaseline(guildId => gateway.webhookGuardRuntime.captureBaseline(guildId));
+    mongo.raidIntervention.bindWebhookBaseline(guildId => gateway.startGuarding(guildId));
     const subscriptions: unknown[][] = [];
     const subscribe = client.on;
     const recording = mock.method(client, "on", (...args: unknown[]): unknown => {
@@ -100,6 +102,7 @@ export async function startSimulatedProtections(
     recording.mock.restore();
     return {
       sweep: () => gateway.antiRaidRuntime.sweep(),
+      reviewMissedChanges: () => gateway.missedChanges.reviewAll(),
       stop: () => { for (const subscription of subscriptions) Reflect.apply(client.off, client, subscription); }
     };
   }
@@ -142,12 +145,23 @@ export async function startSimulatedProtections(
       connection.reconnect();
       replaceRuntime();
     },
+    async reviewMissedChanges() {
+      await runtime.reviewMissedChanges();
+      await settled();
+    },
+    async whileStopped(work) {
+      await settled();
+      runtime.stop();
+      work();
+      await settled();
+      runtime = startRuntime();
+    },
     async restart() {
       await settled();
       replaceRuntime();
     },
     async forgetApprovals() {
-      await mongo.PermissionRequestModel.updateMany({ status: "approved" }, { $set: { status: "expired" } });
+      await mongo.PermissionRequestModel.updateMany({ status: "approved" }, { $set: { status: "cancelled" } });
     },
     async approve(type, requesterId, scope) {
       const requestId = randomBytes(12).toString("hex");

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { RememberUnfinishedSanction } from "../moderation-guard/unfinishedSanctions.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { decideChange, isTrustedAuthor, readGuardState, sanctionRefusedChange, type GuardSituationReader, type RefusedChange } from "../moderation-guard/guardedChangeReview.js";
@@ -36,6 +37,7 @@ export interface MassModerationDeps {
   publish: (guildId: string, message: string) => Promise<unknown>;
   recordAudit: (guildId: string, entry: { userId: string; action: string; details: string }) => Promise<void>;
   logger?: LoggerFunction;
+  retrySanctionLater?: RememberUnfinishedSanction;
   now?: () => number;
 }
 
@@ -83,6 +85,7 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
       scope: "MASS_MODERATION",
       reason: translated(REASON),
       logger: deps.logger,
+      retryLater: deps.retrySanctionLater,
       server: guild
     });
 

@@ -4,12 +4,15 @@ import type { createReputationEngine } from "../../../features/threat-inspection
 import { createRepeatedAlertNotices } from "../../../features/threat-inspection/repeatedNotices.js";
 import { recordServerAuditEntry } from "../../../features/admin-records/auditLogRepository.js";
 import { createPermissionRequestRepository } from "../../../features/moderation-guard/permissionRequestRepository.js";
+import { createUnfinishedSanctions } from "../../../features/moderation-guard/unfinishedSanctions.js";
 import { createModerationGuardGate } from "../../../features/permission-delegation/moderationGuardGate.js";
 import { createProtectedResourceRepository } from "../../../features/protected-resources/protectedResourceRepository.js";
 import { cachedGuild } from "../../../shared/discordGuildReading.js";
 import type { GatewayMongoContext, RuntimeServices, ScraperRuntime } from "../../appRuntimeContracts.js";
 import { createAntiRaidGatewayRuntime } from "../antiRaidGatewayRuntime.js";
 import { createModerationGuardAlerts } from "../moderationGuardAlerts.js";
+import { createHandledChanges } from "../../../features/change-review/handledChanges.js";
+import { createObservedStructureChanges } from "../observedStructureChanges.js";
 import { createOwnStructureChanges } from "../ownStructureChanges.js";
 import { createProtectionAlertPublisher } from "../protectionAlertPublisher.js";
 import { adaptSanctionServer } from "../sanctionActorAdapter.js";
@@ -50,6 +53,9 @@ export function createProtectionContext(input: ProtectionInput) {
     guildOf,
     protectedResources,
     ownStructureChanges,
+    observedStructureChanges: createObservedStructureChanges(),
+    unfinishedSanctions: createUnfinishedSanctions(mongo.UnfinishedSanctionModel),
+    handledChanges: createHandledChanges(mongo.AuditEntryClaimModel, logger),
     antiRaidRuntime,
     rememberRecreated,
     rememberPermitted: rememberPermitted.remember,

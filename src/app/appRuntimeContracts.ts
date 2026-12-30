@@ -44,7 +44,9 @@ import type { NewAccountAlertDeliveryModelLike } from "../features/account-secur
 import type { ChannelLockRecoveryModelLike } from "../features/channel-lock/channelLockRecoveryRepository.js";
 import type { WebhookSnapshotModelLike } from "../features/webhook-guard/webhookSnapshotRepository.js";
 import type { MassModerationModelLike } from "../features/mass-moderation/massModerationRepository.js";
-import type { AuditEntryClaimModelLike } from "../features/protected-resources/auditEntryClaim.js";
+import type { AuditEntryClaimModelLike } from "../features/change-review/handledChanges.js";
+import type { UnfinishedSanctionModelLike } from "../features/moderation-guard/unfinishedSanctions.js";
+import type { ChangeReviewModelLike } from "../features/change-review/reviewCoverage.js";
 import type { RaidSnapshotModelLike } from "../features/anti-raid/raidSnapshotRepository.js";
 
 import type { OperatorActivityStore } from "../features/operator-report/operatorActivity.js";
@@ -124,6 +126,8 @@ export interface GatewayMongoContext extends MongoContextLike, ModerationMongoMo
   MassModerationModel: MassModerationModelLike;
   RaidSnapshotModel: RaidSnapshotModelLike;
   AuditEntryClaimModel: AuditEntryClaimModelLike;
+  ChangeReviewModel: ChangeReviewModelLike;
+  UnfinishedSanctionModel: UnfinishedSanctionModelLike;
   GuildSecurityModel: { updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown> };
   RaidIncidentModel: RaidIncidentModelLike;
   AdRequestModel: AdRequestModelLike;

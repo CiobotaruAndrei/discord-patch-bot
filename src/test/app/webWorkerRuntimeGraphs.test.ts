@@ -270,7 +270,7 @@ test("task-urile de fundal apartin rolului cu schedulere, nu celui cu interactiu
   const web = makeGraphHarness("web");
   createWebRuntime(web.deps);
   const webShutdown = web.getShutdownOpts();
-  assert.deepEqual(taskNames(webShutdown), ["anti-raid-sweep"], "web nu porneste curatarea sanctiunilor si nici recuperarea lacatelor de canal");
+  assert.deepEqual(taskNames(webShutdown), ["missed-changes", "anti-raid-sweep"], "web nu porneste curatarea sanctiunilor si nici recuperarea lacatelor de canal");
 
   const worker = makeGraphHarness("worker");
   createWorkerRuntime(worker.deps);
@@ -284,7 +284,7 @@ test("rolul 'all' pastreaza comportamentul dinainte: ambele jumatati sunt constr
   await app.start();
   const events = combined.getEventsOpts();
   assert.ok((events.eventModules ?? []).length > 0, "'all' ruleaza si interactiunile");
-  assert.deepEqual(taskNames(combined.getShutdownOpts()), [...WORKER_TASKS, "anti-raid-sweep"], "'all' ruleaza si schedulerele");
+  assert.deepEqual(taskNames(combined.getShutdownOpts()), [...WORKER_TASKS, "missed-changes", "anti-raid-sweep"], "'all' ruleaza si schedulerele");
   assert.equal(combined.modelCalls.newAccountReconcile, 1, "'all' reconciliaza o singura data dupa boot");
   assert.notEqual(app.cronController, null);
 });

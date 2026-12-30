@@ -1,5 +1,6 @@
 "use strict";
 
+import type { RememberUnfinishedSanction } from "../moderation-guard/unfinishedSanctions.js";
 import { fieldAt, identifier } from "../../shared/discordGuildReading.js";
 import { readAuditEntries, type AuditEntry } from "../../shared/auditLogReading.js";
 import { findChangeAuthor, madeWithinWindow } from "../../shared/changeAuthor.js";
@@ -73,6 +74,7 @@ export interface PermissionDelegationRuntimeDeps {
   reportRaidActor?: ReportRaidActor;
   rememberPermitted?: RememberPermittedChange;
   logger?: LoggerFunction;
+  retrySanctionLater?: RememberUnfinishedSanction;
 }
 
 interface AuditMatchSearch {
@@ -81,6 +83,7 @@ interface AuditMatchSearch {
   eventTime: number;
   processed: ReadonlySet<AuditEntryId>;
   concerns(entry: AuditEntry): boolean;
+  isExactChange?(entry: AuditEntry): boolean;
   wait(ms: number): Promise<void>;
 }
 
@@ -142,9 +145,9 @@ function isProcessed(entry: AuditEntry, processed: ReadonlySet<AuditEntryId>): b
 }
 
 export async function findAuditMatch(search: AuditMatchSearch): Promise<AuditMatch> {
-  const { guild, types, eventTime, processed, concerns, wait } = search;
+  const { guild, types, eventTime, processed, concerns, isExactChange, wait } = search;
   const author = await findChangeAuthor({
-    guild, types, eventTime, wait, concerns: entry => concerns(entry) && !isProcessed(entry, processed)
+    guild, types, eventTime, wait, isExactChange, concerns: entry => concerns(entry) && !isProcessed(entry, processed)
   });
   return { executorId: author?.executorId ?? null, entryId: author?.id ?? null };
 }

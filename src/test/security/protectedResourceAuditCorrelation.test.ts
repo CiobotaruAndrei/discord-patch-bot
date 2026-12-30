@@ -1,3 +1,4 @@
+import { authorId } from "./authoredBy.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { captureSnapshot } from "../../features/resource-state/resourceState.js";
@@ -54,7 +55,7 @@ test("se interogheaza exact tipurile de eveniment cerute (F-23)", async () => {
   const asked: number[] = [];
   const guild = guildWith({ [AuditLogEvent.ChannelDelete]: [{ id: "e1", executorId: "mod-1", targetId: "c1", at: NOW }] }, asked);
 
-  const actor = await adaptProtectedResourceGuild(guild, "g1", createOwnStructureChanges(), NOW, new Set(), { wait: NO_WAIT }).findAuditActor("c1", [AuditLogEvent.ChannelDelete]);
+  const actor = await authorId(adaptProtectedResourceGuild(guild, "g1", createOwnStructureChanges(), NOW, new Set(), { wait: NO_WAIT }).findAuditActor("c1", [AuditLogEvent.ChannelDelete]));
 
   assert.equal(actor, "mod-1");
   assert.deepEqual(asked, [AuditLogEvent.ChannelDelete], "fara tip explicit, o alta operatiune recenta pe aceeasi resursa era atribuita gresit");
@@ -66,7 +67,7 @@ test("doua redenumiri in aceeasi clipa isi gasesc fiecare autorul dupa numele pu
   });
   const entries = [renamed("e2", "mod-2", "al-doilea", NOW + 40), renamed("e1", "mod-1", "primul", NOW)];
   const adapted = adaptProtectedResourceGuild({ fetchAuditLogs: async () => ({ entries }) }, "g1", createOwnStructureChanges(), NOW, new Set(), { wait: NO_WAIT });
-  const authorOf = (name: string) => adapted.findAuditActor("c1", [AuditLogEvent.ChannelUpdate], ["rename"], captureSnapshot({ name }));
+  const authorOf = (name: string) => authorId(adapted.findAuditActor("c1", [AuditLogEvent.ChannelUpdate], ["rename"], captureSnapshot({ name })));
 
   assert.equal(await authorOf("primul"), "mod-1");
   assert.equal(await authorOf("al-doilea"), "mod-2");
@@ -79,7 +80,7 @@ test("mutarea unui canal se leaga de categoria in care a ajuns", async () => {
   });
   const guild = { fetchAuditLogs: async () => ({ entries: [moved("e2", "mod-2", null), moved("e1", "mod-1", "categorie")] }) };
   const adapted = adaptProtectedResourceGuild(guild, "g1", createOwnStructureChanges(), NOW, new Set(), { wait: NO_WAIT });
-  const authorOf = (parentId: string | null) => adapted.findAuditActor("c1", [AuditLogEvent.ChannelUpdate], ["move"], captureSnapshot({ parentId }));
+  const authorOf = (parentId: string | null) => authorId(adapted.findAuditActor("c1", [AuditLogEvent.ChannelUpdate], ["move"], captureSnapshot({ parentId })));
 
   assert.equal(await authorOf("categorie"), "mod-1");
   assert.equal(await authorOf(null), "mod-2");
@@ -91,9 +92,9 @@ test("o schimbare de subiect nu face din autorul ei si autorul unei mutari", asy
       entries: [{ id: key, executor: { id: "mod-1" }, target: { id: "c1" }, createdTimestamp: NOW, changes: [{ key }] }]
     })
   });
-  const actorFor = (key: string) => adaptProtectedResourceGuild(
+  const actorFor = (key: string) => authorId(adaptProtectedResourceGuild(
     guildWithChange(key), "g1", createOwnStructureChanges(), NOW, new Set(), { wait: NO_WAIT }
-  ).findAuditActor("c1", [AuditLogEvent.ChannelUpdate], ["reposition"]);
+  ).findAuditActor("c1", [AuditLogEvent.ChannelUpdate], ["reposition"]));
 
   assert.equal(await actorFor("topic"), null);
   assert.equal(await actorFor("position"), "mod-1");
@@ -108,7 +109,7 @@ test("se alege intrarea cea mai apropiata de moment, nu cea mai recenta absoluta
     ]
   }, asked);
 
-  const actor = await adaptProtectedResourceGuild(guild, "g1", createOwnStructureChanges(), NOW, new Set(), { wait: NO_WAIT }).findAuditActor("c1", [AuditLogEvent.ChannelUpdate]);
+  const actor = await authorId(adaptProtectedResourceGuild(guild, "g1", createOwnStructureChanges(), NOW, new Set(), { wait: NO_WAIT }).findAuditActor("c1", [AuditLogEvent.ChannelUpdate]));
 
   assert.equal(actor, "mod-aproape");
 });
@@ -119,9 +120,9 @@ test("aceeasi intrare nu e atribuita de doua ori la doua evenimente (F-23)", asy
   const shared = new Set<string>();
   const adapted = adaptProtectedResourceGuild(guild, "g1", createOwnStructureChanges(), NOW, shared, { wait: NO_WAIT });
 
-  assert.equal(await adapted.findAuditActor("c1", [AuditLogEvent.ChannelUpdate]), "mod-1");
+  assert.equal(await authorId(adapted.findAuditActor("c1", [AuditLogEvent.ChannelUpdate])), "mod-1");
   assert.equal(
-    await adapted.findAuditActor("c1", [AuditLogEvent.ChannelUpdate]),
+    await authorId(adapted.findAuditActor("c1", [AuditLogEvent.ChannelUpdate])),
     null,
     "fara dedup, o singura intrare de audit ar acuza acelasi autor pentru doua modificari diferite"
   );
@@ -136,7 +137,7 @@ test("cand doua intrari apropiate au autori diferiti, corelarea refuza conservat
     ]
   }, asked);
 
-  const actor = await adaptProtectedResourceGuild(guild, "g1", createOwnStructureChanges(), NOW, new Set(), { wait: NO_WAIT }).findAuditActor("c1", [AuditLogEvent.ChannelUpdate]);
+  const actor = await authorId(adaptProtectedResourceGuild(guild, "g1", createOwnStructureChanges(), NOW, new Set(), { wait: NO_WAIT }).findAuditActor("c1", [AuditLogEvent.ChannelUpdate]));
 
   assert.equal(actor, null, "specificatia interzice sanctionarea cuiva ales dintr-o corelare ambigua");
 });
@@ -147,7 +148,7 @@ test("intrarile din afara ferestrei nu sunt luate in seama (F-23)", async () => 
     [AuditLogEvent.ChannelUpdate]: [{ id: "vechi", executorId: "mod-1", targetId: "c1", at: NOW - 5 * 60_000 }]
   }, asked);
 
-  assert.equal(await adaptProtectedResourceGuild(guild, "g1", createOwnStructureChanges(), NOW, new Set(), { wait: NO_WAIT }).findAuditActor("c1", [AuditLogEvent.ChannelUpdate]), null);
+  assert.equal(await authorId(adaptProtectedResourceGuild(guild, "g1", createOwnStructureChanges(), NOW, new Set(), { wait: NO_WAIT }).findAuditActor("c1", [AuditLogEvent.ChannelUpdate])), null);
 });
 
 test("stergerea isi gaseste autorul chiar daca intrarea enumera si numele resursei", async () => {
@@ -158,5 +159,5 @@ test("stergerea isi gaseste autorul chiar daca intrarea enumera si numele resurs
   };
   const adapted = adaptProtectedResourceGuild(deleted, "g1", createOwnStructureChanges(), NOW, new Set(), { wait: NO_WAIT });
 
-  assert.equal(await adapted.findAuditActor("c1", [AuditLogEvent.ChannelDelete], ["delete"]), "mod-1");
+  assert.equal(await authorId(adapted.findAuditActor("c1", [AuditLogEvent.ChannelDelete], ["delete"])), "mod-1");
 });

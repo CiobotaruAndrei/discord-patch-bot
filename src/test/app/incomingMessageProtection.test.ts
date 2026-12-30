@@ -1,3 +1,5 @@
+import { handledChangesInMemory } from "../security/handledChangesInMemory.js";
+import { createObservedStructureChanges } from "../../app/runtime/observedStructureChanges.js";
 import test from "node:test";
 import { ignoredPermittedChanges } from "../permittedChangesStub.js";
 import assert from "node:assert/strict";
@@ -48,7 +50,7 @@ test("un mesaj redirectionat este verificat ca unul scris direct, de reclame, am
     tick: async () => ({ kind: "ignored" }),
     sweep: async () => [],
     isRaidConfirmed: async () => false
-  }, { handleStructureChange: async () => ({ kind: "protected-resource" }) }, createOwnStructureChanges(), ignoredPermittedChanges).register(context);
+  }, { handleStructureChange: async () => ({ kind: "protected-resource" }), reviewMissedChange: async () => ({ kind: "protected-resource" }) }, createOwnStructureChanges(), ignoredPermittedChanges, createObservedStructureChanges(), handledChangesInMemory()).register(context);
 
   await emit("messageCreate", forwardedMessage());
 

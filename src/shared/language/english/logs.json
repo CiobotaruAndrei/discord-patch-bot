@@ -544,5 +544,9 @@
   "Eroare in verificarea {0} #{1}": "Error in check {0} #{1}",
   "Verificare {0} #{1} abandonata": "Check {0} #{1} abandoned",
   "Verificare {0} #{1} finalizata in {2}ms": "Check {0} #{1} finished in {2}ms",
-  "{0}: rata de succes {1}% < {2}% in ultimele {3} rulari. Sar peste rularea curenta pentru backoff.": "{0}: success rate {1}% < {2}% over the last {3} runs. Skipping the current run for backoff."
+  "{0}: rata de succes {1}% < {2}% in ultimele {3} rulari. Sar peste rularea curenta pentru backoff.": "{0}: success rate {1}% < {2}% over the last {3} runs. Skipping the current run for backoff.",
+  "Schimbarea verificata nu a putut fi insemnata ca tratata": "The reviewed change could not be marked as handled",
+  "Verificarea schimbarilor ratate nu s-a terminat; se reia la urmatorul ciclu": "The review of missed changes did not finish; it is retried on the next cycle",
+  "Aprobarile nu au putut fi citite.": "The approvals could not be read.",
+  "Audit Log nu poate fi citit.": "The Audit Log cannot be read."
 }

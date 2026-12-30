@@ -10,6 +10,7 @@ export function startServerEventLogAndMassModeration(context: ProtectionContext)
   const { mongo, approvals, moderationGuardAlert } = context;
   const { logger } = mongo;
   const massModeration = createMassModerationRuntime({
+    retrySanctionLater: context.unfinishedSanctions.remember,
     MassModerationModel: mongo.MassModerationModel,
     gate: {
       readSituation: context.moderationGuardGate.readSituation,

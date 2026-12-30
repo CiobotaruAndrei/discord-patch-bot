@@ -1,5 +1,6 @@
 "use strict";
 
+import type { RememberUnfinishedSanction } from "../moderation-guard/unfinishedSanctions.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { waitFor } from "../../shared/wait.js";
@@ -40,6 +41,7 @@ export interface BotAddSecurityRuntimeDeps {
   claimNewAccountAlert?: (guildId: string, userId: string) => Promise<NewAccountAlertClaim | null>;
   sanctionContext?: (guildId: string) => Promise<SanctionServer | null>;
   logger?: LoggerFunction;
+  retrySanctionLater?: RememberUnfinishedSanction;
   metrics?: SecurityMetricRecorder;
   now?: () => number;
   wait?: (ms: number) => Promise<void>;
@@ -143,6 +145,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
         scope: "BOT_ADD",
         reason: translated(BOT_ADD_SANCTION_REASON),
         logger: deps.logger,
+      retryLater: deps.retrySanctionLater,
         server: await deps.sanctionContext?.(guildId).catch(() => null) ?? null
       });
       const sanctionLine = describeSanctionOutcome(sanction);

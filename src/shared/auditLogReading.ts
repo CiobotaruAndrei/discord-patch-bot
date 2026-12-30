@@ -121,6 +121,21 @@ async function fetchedEntries(guild: unknown, types: readonly number[]): Promise
   return pages.flatMap(page => page.status === "fulfilled" ? page.value : []);
 }
 
+export async function readAuditEntriesSince(guild: unknown, type: number, since: number): Promise<AuditEntry[]> {
+  const fetchAuditLogs = asyncMethodOf(guild, "fetchAuditLogs");
+  if (!fetchAuditLogs) throw new Error("Audit Log nu poate fi citit.");
+  const found: AuditEntry[] = [];
+  let before: string | null = null;
+  for (;;) {
+    const payload: unknown = await fetchAuditLogs({ type, limit: AUDIT_LOG_PAGE_SIZE, ...(before ? { before } : {}) });
+    const entries = recordsInCollection(recordOf(payload).entries).map(raw => auditEntryOf(raw, type));
+    found.push(...entries.filter(entry => entry.createdTimestamp >= since));
+    const oldest = entries.at(-1);
+    if (!oldest || oldest.id === null || oldest.id === before || entries.length < AUDIT_LOG_PAGE_SIZE || oldest.createdTimestamp < since) return found;
+    before = oldest.id;
+  }
+}
+
 export async function readAuditEntries(
   guild: unknown,
   types: readonly number[],

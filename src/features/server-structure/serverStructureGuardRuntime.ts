@@ -1,12 +1,17 @@
 "use strict";
 
+import type { RememberUnfinishedSanction } from "../moderation-guard/unfinishedSanctions.js";
+import { timeNow } from "../../shared/clock.js";
+import type { FoundAuthor } from "../../shared/changeAuthor.js";
+import { missedChangeNote } from "../change-review/missedChangeNote.js";
+import type { ApprovedChange } from "../moderation-guard/permissionRequestRepository.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { decideChange, escalateRefusedInRaid, readGuardState, sanctionRefusedChange, type GuardSituationReader, type RefusedChange, type ReportRaidActor } from "../moderation-guard/guardedChangeReview.js";
 import { describeSanctionOutcome, type SanctionServer } from "../moderation-guard/elevatedRoleSanction.js";
 
 import { refillRecreatedCategory, type CategoryRefill } from "../resource-state/recreatedCategory.js";
 import { STRUCTURE_ACTIONS, STRUCTURE_RESOURCE_KINDS } from "./serverStructureActions.js";
-import { describeStructureRollback, executeStructureRollback } from "./serverStructureRollback.js";
+import { describeStructureRollback, executeStructureRollback, rollbackFailed } from "./serverStructureRollback.js";
 import { correctsDuringRaid } from "../anti-raid/raidSurfaceEnforcement.js";
 
 import type { StructureChangeKind } from "./serverStructureActions.js";
@@ -26,7 +31,7 @@ export interface StructureGuardGuild extends StructureRollbackPort, SanctionServ
   id: string;
   ownerId: string | null;
   selfBotId?: string | null;
-  findStructureActor(kind: StructureChangeKind, resourceId: string): Promise<string | null>;
+  findStructureActor(kind: StructureChangeKind, resourceId: string): Promise<FoundAuthor | null>;
 }
 
 interface StructureGuardGate extends GuardSituationReader {
@@ -35,7 +40,8 @@ interface StructureGuardGate extends GuardSituationReader {
     actorId: string,
     resourceId: string,
     action: string,
-    resourceKind: string
+    resourceKind: string,
+    change: ApprovedChange
   ): Promise<{ _id: string } | null>;
 }
 
@@ -52,6 +58,7 @@ export interface ServerStructureGuardDeps {
   reportRaidActor?: ReportRaidActor;
   rememberRecreated?: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
   logger?: LoggerFunction;
+  retrySanctionLater?: RememberUnfinishedSanction;
 }
 
 export type StructureGuardOutcome =
@@ -110,7 +117,8 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     refusal: RefusedChange,
     kind: StructureChangeKind,
     resourceId: string,
-    reverted: StructureRollbackOutcome
+    reverted: StructureRollbackOutcome,
+    missedAt: number | null = null
   ): Promise<void> {
     const { approvalReadable } = refusal;
     const outcome = await sanctionRefusedChange(refusal, {
@@ -118,6 +126,7 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
       scope: "STRUCTURE_GUARD",
       reason: translated(UNAPPROVED_STRUCTURE_REASON),
       logger: deps.logger,
+      retryLater: deps.retrySanctionLater,
       server: guild
     });
 
@@ -136,9 +145,18 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
         ? tr`Motiv: fara aprobare activa de tip server-structure`
         : tr`Motiv: aprobarea de tip server-structure nu a putut fi citita`,
       describeStructureRollback(reverted),
-      describeSanctionOutcome(outcome)
+      describeSanctionOutcome(outcome),
+      ...missedChangeNote(missedAt)
     ];
     await deps.publish(guild.id, lines.join("\n")).catch(() => undefined);
+  }
+
+  async function reportLateRollback(guildId: string, kind: StructureChangeKind, resourceId: string, reverted: StructureRollbackOutcome): Promise<void> {
+    await deps.publish(guildId, [
+      tr`Revenirea care nu reusise a fost incercata din nou.`,
+      tr`Modificare: ${STRUCTURE_LABELS[kind]} \`${resourceId}\``,
+      describeStructureRollback(reverted)
+    ].join("\n")).catch(() => undefined);
   }
 
   async function reportUnknownActor(
@@ -201,11 +219,14 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     }
     const isProtected = await protectionCheck;
     if (isProtected && mode !== "off") return { kind: "protected-resource" };
-    const actorId = await guild.findStructureActor(kind, resourceId).catch(() => null);
+    const found = await guild.findStructureActor(kind, resourceId).catch(() => null);
+    const actorId = found?.executorId ?? null;
 
     const mayBeApproved = mode !== "off" && !creationRefused && !managedByIntegration;
     const decision = await decideChange(guild, actorId, mayBeApproved
-      ? author => deps.gate.consumeApproval(guild.id, author, resourceId, STRUCTURE_ACTIONS[kind], STRUCTURE_RESOURCE_KINDS[kind])
+      ? author => deps.gate.consumeApproval(guild.id, author, resourceId, STRUCTURE_ACTIONS[kind], STRUCTURE_RESOURCE_KINDS[kind], {
+        entryId: found?.entryId ?? null, madeAt: found?.madeAt ?? timeNow()
+      })
       : null);
     if (decision.kind === "trusted") return { kind: "allowed-owner" };
 
@@ -246,7 +267,29 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
       : { kind: "approval-unreadable", actorId, rollback: reverted };
   }
 
-  return { handleStructureChange };
+  async function reviewMissedChange(guild: StructureGuardGuild, { kind, resourceId, snapshot, author, reverted, reported }: MissedStructureChange): Promise<StructureGuardOutcome> {
+    const decision = await decideChange(guild, author.executorId, requesterId => deps.gate
+      .consumeApproval(guild.id, requesterId, resourceId, STRUCTURE_ACTIONS[kind], STRUCTURE_RESOURCE_KINDS[kind], author));
+    if (decision.kind === "trusted") return { kind: "allowed-owner" };
+    if (decision.kind === "approved") return { kind: "allowed-approval", requestId: decision.approval._id };
+    if (!decision.approvalReadable) return { kind: "guard-unavailable" };
+    const outcome = reverted ?? await rollback(guild, kind, resourceId, snapshot);
+    if (reverted?.recreatedId && kind === "channelDelete") await refillRecreatedCategory(guild, resourceId, reverted.recreatedId, deps);
+    if (!reported) await sanction(guild, author.executorId, decision, kind, resourceId, outcome, author.madeAt);
+    else if (!rollbackFailed(outcome)) await reportLateRollback(guild.id, kind, resourceId, outcome);
+    return { kind: "sanctioned", actorId: author.executorId, rollback: outcome };
+  }
+
+  return { handleStructureChange, reviewMissedChange };
+}
+
+interface MissedStructureChange {
+  kind: StructureChangeKind;
+  resourceId: string;
+  snapshot: ProtectedResourceSnapshot | null;
+  author: FoundAuthor;
+  reverted: StructureRollbackOutcome | null;
+  reported: boolean;
 }
 
 export interface ServerStructureGuardRuntime {
@@ -257,4 +300,5 @@ export interface ServerStructureGuardRuntime {
     snapshot?: ProtectedResourceSnapshot | null,
     managedByIntegration?: boolean
   ) => Promise<StructureGuardOutcome>;
+  reviewMissedChange: (guild: StructureGuardGuild, change: MissedStructureChange) => Promise<StructureGuardOutcome>;
 }

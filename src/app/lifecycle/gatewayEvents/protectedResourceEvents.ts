@@ -1,5 +1,5 @@
 import { tr } from "../../../shared/language/botLanguage.js";
-import type { AuditEntryClaim } from "../../../features/protected-resources/auditEntryClaim.js";
+import { trackChanges, type HandledChanges } from "../../../features/change-review/handledChanges.js";
 import type { EnforcementOutcome, ProtectedResourceGuild, ProtectedResourceRuntime } from "../../../features/protected-resources/protectedResourceRuntime.js";
 import { adaptProtectedResourceGuild } from "../../runtime/protectedResourceGuildAdapter.js";
 import type { OwnStructureChanges } from "../../runtime/ownStructureChanges.js";
@@ -9,7 +9,7 @@ import { createProtectionGuard } from "../protectionGuard.js";
 
 export function protectedResourceEvents(
   runtime: ProtectedResourceRuntime,
-  auditEntryClaim: AuditEntryClaim,
+  handledChanges: HandledChanges,
   ownStructureChanges: OwnStructureChanges
 ): GatewayEventModule {
   return {
@@ -18,12 +18,16 @@ export function protectedResourceEvents(
       const { guildEvents } = context;
       const guarded = createProtectionGuard("PROTECTED_RESOURCE", context);
       const processedAuditEntries = new Set<string>();
-      const claimAuditEntry = (guildId: string, entryId: string) => auditEntryClaim.claim(guildId, entryId);
+      const claimAuditEntry = (guildId: string, entryId: string) => handledChanges.claim(guildId, entryId);
       const guard = (name: string, event: ResourceEvent<unknown>, review: (guild: ProtectedResourceGuild) => Promise<EnforcementOutcome>): void => {
         const { guildId } = event;
         const alert = { kind: "security:protected-resource", title: () => tr`Protectia resurselor critice a esuat` };
-        const guild = adaptProtectedResourceGuild(event.guild, guildId, ownStructureChanges, event.at, processedAuditEntries, { claimAuditEntry });
-        guarded({ label: `protectedResource:${name}`, event: name, guildId, alert }, () => review(guild));
+        const tracker = trackChanges(handledChanges, guildId);
+        const guild = adaptProtectedResourceGuild(event.guild, guildId, ownStructureChanges, event.at, processedAuditEntries, { claimAuditEntry, tracker });
+        guarded({ label: `protectedResource:${name}`, event: name, guildId, alert }, async () => {
+          const outcome = await review(guild);
+          if (outcome.kind !== "guard-unavailable") await tracker.settle();
+        });
       };
       const updated = (name: string, event: ResourceUpdateEvent<unknown>): void =>
         guard(name, event, guild => runtime.handleResourceUpdate(guild, event.resourceId, event.state, event.previousState));

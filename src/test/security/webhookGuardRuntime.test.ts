@@ -1,3 +1,4 @@
+import { authorId, authoredBy } from "./authoredBy.js";
 import test from "node:test";
 import { recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
@@ -39,6 +40,7 @@ function snapshotModel(seeded: readonly WebhookSnapshotEntry[] | null): WebhookS
           : null)
       };
     },
+    find: () => ({ lean: async () => state.stored ? [{ _id: "g1:chan-1", channelId: "chan-1", entries: state.stored, capturedAt: new Date(NOW - 1000) }] : [] }),
     async updateOne(filter: Record<string, unknown>, update: Record<string, unknown>) {
       if (state.stored === null && !("upsert" in filter)) {
         const upsertable = valueAt(update.$set, "entries") !== undefined;
@@ -122,7 +124,7 @@ function harness(options: {
     botHighestRolePosition: 10,
     everyoneRoleId: "everyone",
     listWebhooks: async () => [...live],
-    findAuditActor: async () => (options.actorId === undefined ? "mod-1" : options.actorId),
+    findAuditActor: async () => authoredBy(options.actorId === undefined ? "mod-1" : options.actorId),
     deleteWebhook: async (webhookId: string) => {
       deleted.push(webhookId);
       live = live.filter(entry => entry.webhookId !== webhookId);
@@ -474,7 +476,7 @@ test("cautarea autorului reincearca inainte sa declare Audit Log gol (F-48)", as
     fetchWebhooks: async () => []
   }), () => NOW, async () => undefined);
 
-  assert.equal(await channel?.findAuditActor({ kind: "update", webhookId: "w1" }), "intarziat", "evenimentul de gateway poate sosi inaintea intrarii din Audit Log");
+  assert.equal(await authorId(channel?.findAuditActor({ kind: "update", webhookId: "w1" })), "intarziat", "evenimentul de gateway poate sosi inaintea intrarii din Audit Log");
 });
 
 test("dupa toate reincercarile, autorul ramane necunoscut si nu se inventeaza unul (F-48)", async () => {
@@ -490,7 +492,7 @@ test("dupa toate reincercarile, autorul ramane necunoscut si nu se inventeaza un
     fetchWebhooks: async () => []
   }), () => NOW, async () => undefined);
 
-  assert.equal(await channel?.findAuditActor({ kind: "update", webhookId: "w1" }), null, "o intrare fara executor nu e un autor");
+  assert.equal(await authorId(channel?.findAuditActor({ kind: "update", webhookId: "w1" })), null, "o intrare fara executor nu e un autor");
 });
 
 test("cand aprobarea nu poate fi citita, webhook-ul este corectat fara sanctiune", async () => {
@@ -572,7 +574,7 @@ test("webhook-uri care nu pot fi citite nu trec drept canal neschimbat", async (
 
 test("fiecare webhook modificat este pus pe seama celui care l-a modificat", async () => {
   const setup = harness({ before: [hook("w1", "vechi"), hook("w2", "vechi")], after: [hook("w1", "de la owner"), hook("w2", "malitios")] });
-  setup.channel.findAuditActor = async ({ webhookId }) => (webhookId === "w1" ? "owner-1" : "mod-1");
+  setup.channel.findAuditActor = async ({ webhookId }) => authoredBy(webhookId === "w1" ? "owner-1" : "mod-1");
 
   const outcome = await setup.runtime.handleWebhookUpdate(setup.channel);
 
@@ -583,7 +585,7 @@ test("fiecare webhook modificat este pus pe seama celui care l-a modificat", asy
 
 test("un webhook fara autor cunoscut nu este pus pe seama celui care modifica altul", async () => {
   const setup = harness({ before: [hook("w1", "vechi")], after: [hook("w1", "vechi"), hook("w2", "necunoscut"), hook("w3", "malitios")] });
-  setup.channel.findAuditActor = async ({ webhookId }) => (webhookId === "w3" ? "mod-1" : null);
+  setup.channel.findAuditActor = async ({ webhookId }) => authoredBy(webhookId === "w3" ? "mod-1" : null);
 
   const outcome = await setup.runtime.handleWebhookUpdate(setup.channel);
 

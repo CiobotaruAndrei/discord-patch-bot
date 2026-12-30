@@ -5,9 +5,10 @@ import { timeNow } from "../../shared/clock.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, hasMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { mayHaveSet, sameAuditValue, type AuditEntry } from "../../shared/auditLogReading.js";
-import { findChangeAuthor } from "../../shared/changeAuthor.js";
+import { findChangeAuthor, findMissedChangeAuthor, foundAuthor, type MissedChangeSearch } from "../../shared/changeAuthor.js";
 import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { webhookAvatarUrl } from "../../features/anti-raid/raidSnapshotTypes.js";
+import type { ChangeTracker } from "../../features/change-review/handledChanges.js";
 import { recreateWebhook } from "./structureRestorer.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 
@@ -60,10 +61,16 @@ export async function readGuildWebhookBaseline(guild: unknown): Promise<WebhookB
   });
 }
 
+interface WebhookReviewScope {
+  tracker?: ChangeTracker;
+  missed?: MissedChangeSearch;
+}
+
 export function adaptWebhookGuardChannel(
   channel: unknown,
   now: () => number = timeNow,
-  wait?: (ms: number) => Promise<void>
+  wait?: (ms: number) => Promise<void>,
+  { tracker, missed }: WebhookReviewScope = {}
 ): WebhookGuardChannel | null {
   const { guild } = recordOf(channel);
   const guildId = identifierAt(guild, "id");
@@ -86,6 +93,7 @@ export function adaptWebhookGuardChannel(
   return {
     guildId,
     channelId,
+    reviewsMissedChange: missed !== undefined,
     channelName: identifierAt(channel, "name") ?? channelId,
     ownerId: identifierAt(guild, "ownerId"),
     selfBotId: identifier(fieldAt(guild, "members", "me", "id")),
@@ -93,11 +101,13 @@ export function adaptWebhookGuardChannel(
     everyoneRoleId: everyoneRoleId(guild) ?? "",
     listWebhooks: () => listWebhooks(channelId),
     async findAuditActor(change) {
-      const author = await findChangeAuthor({
+      const search = {
         guild, types: AUDIT_EVENTS_BY_KIND[change.kind], eventTime, wait,
-        concerns: entry => entry.targetId === change.webhookId && mayHaveCausedWebhookChange(entry, change, channelId)
-      });
-      return author?.executorId ?? null;
+        concerns: (entry: AuditEntry) => entry.targetId === change.webhookId && mayHaveCausedWebhookChange(entry, change, channelId)
+      };
+      const author = missed ? await findMissedChangeAuthor(search, missed) : foundAuthor(await findChangeAuthor(search));
+      tracker?.found(author?.entryId ?? null);
+      return author;
     },
     async deleteWebhook(webhookId, reason) {
       const remove = asyncMethodOf(webhookById.get(webhookId), "delete");

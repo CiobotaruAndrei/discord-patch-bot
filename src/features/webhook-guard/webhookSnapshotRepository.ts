@@ -7,6 +7,7 @@ import type { WebhookSnapshotEntry, WebhookSnapshotRecord } from "./webhookGuard
 
 export interface WebhookSnapshotModelLike {
   findOne(filter: Record<string, unknown>): { lean(): Promise<Record<string, unknown> | null> };
+  find(filter: Record<string, unknown>): { lean(): Promise<ReadonlyArray<Record<string, unknown>>> };
   updateOne(
     filter: Record<string, unknown>,
     update: Record<string, unknown>,
@@ -34,7 +35,14 @@ export function createWebhookSnapshotRepository(model: WebhookSnapshotModelLike)
 
   async function read(guildId: string, channelId: string): Promise<WebhookSnapshotRecord | null> {
     const document = await model.findOne({ _id: documentId(guildId, channelId) }).lean();
-    if (!document) return null;
+    return document ? recordFrom(document, guildId, channelId) : null;
+  }
+
+  async function list(guildId: string): Promise<WebhookSnapshotRecord[]> {
+    return (await model.find({ guildId }).lean()).map(document => recordFrom(document, guildId, String(document.channelId)));
+  }
+
+  function recordFrom(document: Record<string, unknown>, guildId: string, channelId: string): WebhookSnapshotRecord {
     return {
       _id: String(document._id),
       guildId,
@@ -74,5 +82,5 @@ export function createWebhookSnapshotRepository(model: WebhookSnapshotModelLike)
     await model.deleteMany({ guildId, channelId: { $nin: [...keptChannelIds] } });
   }
 
-  return { read, write, removeOtherChannels, markOwnerIntervention };
+  return { read, list, write, removeOtherChannels, markOwnerIntervention };
 }

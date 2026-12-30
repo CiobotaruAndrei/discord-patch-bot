@@ -6,6 +6,10 @@ type Doc = Record<string, unknown>;
 function matches(record: Doc, filter: Doc): boolean {
   for (const [key, expected] of Object.entries(filter)) {
     const actual = record[key];
+    if (Array.isArray(actual)) {
+      if (isRecord(expected) ? actual.includes(expected.$ne) : !actual.includes(expected)) return false;
+      continue;
+    }
     if (typeof expected === "object" && expected !== null && !(expected instanceof Date)) {
       const clause = recordOf(expected);
       if ("$in" in clause && !listOf(clause.$in).includes(actual)) return false;
@@ -53,6 +57,7 @@ export function permissionRequestStore(records: Doc[] = []): PermissionRequestSt
         const current = existing[field];
         existing[field] = (typeof current === "number" ? current : 0) + Number(delta);
       }
+      for (const [field, value] of Object.entries(recordOf(update.$push))) existing[field] = [...listOf(existing[field]), value];
       for (const field of Object.keys(recordOf(update.$unset))) delete existing[field];
       return { matchedCount: 1, modifiedCount: 1 };
     },

@@ -1,5 +1,11 @@
 # Changelog
 
+- **Schimbarile facute cat botul era oprit sunt acum verificate.** La pornire si apoi la fiecare 5 minute, `moderation-guard` compara resursele protejate si webhook-urile cu starea salvata si citeste din Audit Log canalele si rolurile create ori sterse, cel mult 7 zile in urma. Autorul se cauta la fel ca pentru o schimbare vazuta pe loc, cu aprobarile valabile atunci. Alerta spune cand a fost facuta schimbarea. La fel se reiau verificarile intrerupte de o cadere a bazei de date sau a Discordului.
+- **O sanctiune ratata fiindca Discord nu a raspuns este reluata singura** la cateva minute, timp de 24 de ore. Pana acum autorul isi pastra rolurile. La fel, un canal sau rol facut ori sters cat botul era oprit, pe care Discord nu il lasa pe moment refacut, este incercat din nou timp de o ora.
+- **Oprirea botului in mijlocul unei corectari nu mai lasa autorul nesanctionat si nu mai dubleaza canalul recreat.** Sanctiunea se aplica inaintea refacerii, iar la reluare botul isi recunoaste propriul canal, rol sau webhook.
+- **O aprobare nu se mai pierde cand baza de date o consuma, dar raspunsul nu mai ajunge la bot.** Schimbarea aprobata era anulata, iar autorul ei isi pierdea rolurile.
+- **Cand doi oameni schimba deodata permisiunile aceluiasi rol, schimbarea aprobata ramane.** Botul isi confunda uneori propria corectare cu un al doilea autor.
+- **Simularile protectiilor opresc botul, baza de date si Discordul in mijlocul schimbarilor** si verifica aceleasi garantii dupa revenire.
 - **Cand doi oameni schimba in aceeasi clipa acelasi lucru, fiecare raspunde doar pentru schimbarea lui, in toate protectiile.** Valorile din Audit Log se comparau doar la numele si categoria resurselor protejate. Acum se compara si permisiunile rolurilor si ale canalelor, numele si poza webhook-urilor si termenul unui timeout. Inainte, cel fara aprobare putea scapa nesanctionat, iar schimbarea aprobata putea fi anulata.
 - **Mutarea unui webhook in alt canal are acum autor.** Botul o vedea ca stergere si creare fara autor: mutarea neaprobata ramanea, iar cea facuta de owner dadea alerta.
 - **Un canal mutat de owner intr-o categorie cu permisiuni sensibile nu si le mai pierde.** Protectia nu recunostea ownerul drept autor si le retragea.

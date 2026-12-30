@@ -1,4 +1,5 @@
 import type { LoggerFunction } from "../../shared/logging.js";
+import type { RememberUnfinishedSanction } from "./unfinishedSanctions.js";
 import { lookupApproval } from "./approvalLookup.js";
 import {
   ACTOR_UNKNOWN_OUTCOME,
@@ -66,13 +67,13 @@ export async function escalateRefusedInRaid(
 
 export async function sanctionRefusedChange(
   { actorId, approvalReadable }: RefusedChange,
-  sanction: { guildId: string; scope: string; reason: string; logger?: LoggerFunction; server: SanctionServer | null }
+  sanction: { guildId: string; scope: string; reason: string; logger?: LoggerFunction; server: SanctionServer | null; retryLater?: RememberUnfinishedSanction }
 ): Promise<SanctionOutcome> {
   if (!actorId) return ACTOR_UNKNOWN_OUTCOME;
-  const { guildId, scope, reason, logger, server } = sanction;
+  const { guildId, scope, reason, logger, server, retryLater } = sanction;
   const outcome = !approvalReadable
     ? APPROVAL_UNREADABLE_OUTCOME
-    : !server ? SANCTION_UNAVAILABLE_OUTCOME : await executeElevatedRoleSanction({
+    : !server ? { ...SANCTION_UNAVAILABLE_OUTCOME, interrupted: true } : await executeElevatedRoleSanction({
       resolveActor: () => server.resolveActor(actorId),
       botHighestRolePosition: () => server.botHighestRolePosition,
       everyoneRoleId: server.everyoneRoleId,
@@ -87,5 +88,7 @@ export async function sanctionRefusedChange(
       verified: outcome.verified
     });
   }
-  return outcome;
+  const retriedLater = outcome.interrupted === true && retryLater !== undefined
+    && await retryLater(guildId, { actorId, reason }).then(() => true, () => false);
+  return { ...outcome, retriedLater };
 }

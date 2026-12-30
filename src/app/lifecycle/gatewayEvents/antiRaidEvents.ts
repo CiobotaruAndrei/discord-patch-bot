@@ -3,18 +3,29 @@ import { tr } from "../../../shared/language/botLanguage.js";
 import type { AntiRaidRuntime } from "../../../features/anti-raid/antiRaidRuntime.js";
 import type { ObservedChange, PermittedChangeMemory } from "../../../features/anti-raid/permittedChangeMemory.js";
 import type { StructureChangeKind } from "../../../features/server-structure/serverStructureActions.js";
-import type { ServerStructureGuardRuntime } from "../../../features/server-structure/serverStructureGuardRuntime.js";
+import type { ServerStructureGuardRuntime, StructureGuardOutcome } from "../../../features/server-structure/serverStructureGuardRuntime.js";
+import { rollbackFailed } from "../../../features/server-structure/serverStructureRollback.js";
 import { adaptStructureGuardGuild } from "../../runtime/serverStructureGuildAdapter.js";
+import { trackChanges, type HandledChanges } from "../../../features/change-review/handledChanges.js";
+import type { ObservedStructureChanges } from "../../runtime/observedStructureChanges.js";
 import type { OwnStructureChanges } from "../../runtime/ownStructureChanges.js";
 import type { ResourceEvent } from "../guildEventFeed.js";
 import type { GatewayEventModule } from "./gatewayEventModule.js";
 import { createProtectionGuard } from "../protectionGuard.js";
 
+const LEFT_FOR_LATER: ReadonlySet<StructureGuardOutcome["kind"]> = new Set<StructureGuardOutcome["kind"]>(["guard-unavailable", "approval-unreadable", "protected-resource"]);
+
+function failedRollback(outcome: StructureGuardOutcome): boolean {
+  return outcome.kind === "sanctioned" && rollbackFailed(outcome.rollback);
+}
+
 export function antiRaidEvents(
   runtime: AntiRaidRuntime,
   structureGuard: ServerStructureGuardRuntime,
   ownStructureChanges: OwnStructureChanges,
-  permitted: PermittedChangeMemory
+  permitted: PermittedChangeMemory,
+  observed: ObservedStructureChanges,
+  handledChanges: HandledChanges
 ): GatewayEventModule {
   return {
     name: "anti-raid",
@@ -25,9 +36,12 @@ export function antiRaidEvents(
         guarded({ label: `antiRaid:${event}`, event, guildId, alert: { kind: "security:anti-raid", title: () => tr`Protectia anti-raid a esuat` } }, run);
       const structureEvent = (kind: StructureChangeKind, event: ResourceEvent<unknown>): void => {
         const deleted = kind === "channelDelete" || kind === "roleDelete";
-        const guild = adaptStructureGuardGuild(event.guild, event.guildId, ownStructureChanges, event.at);
+        const tracker = trackChanges(handledChanges, event.guildId);
+        const guild = adaptStructureGuardGuild(event.guild, event.guildId, ownStructureChanges, event.at, undefined, tracker);
+        const reviewed = observed.reviewing(kind, event.resourceId, { state: event.state, managed: event.managed });
         watch(kind, event.guildId, async () => {
-          const outcome = await structureGuard.handleStructureChange(guild, kind, event.resourceId, deleted ? event.state : null, event.managed);
+          const outcome = await structureGuard.handleStructureChange(guild, kind, event.resourceId, deleted ? event.state : null, event.managed).finally(reviewed);
+          if (!LEFT_FOR_LATER.has(outcome.kind) && !failedRollback(outcome)) await tracker.settle();
           if (outcome.kind !== "allowed-approval") return;
           await permitted.remember(event.guildId, {
             at: new Date(event.at), kind: kind === "roleCreate" || kind === "roleDelete" ? "role" : "channel", resourceId: event.resourceId, before: null, after: deleted ? null : event.state

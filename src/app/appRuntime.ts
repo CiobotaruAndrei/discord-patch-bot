@@ -34,6 +34,7 @@ import { namedTask } from "./runtime/backgroundTask.js";
 import { createIdleSchedulerFeatureTasks, createSchedulerFeatureTasks } from "./runtime/schedulerFeatureTasks.js";
 import type { ActiveGatewayFeatureRuntimes, GatewayFeatureRuntimes } from "./runtime/gatewayFeatureRuntimes.js";
 import type { SchedulerFeatureTasks } from "./runtime/schedulerFeatureTasks.js";
+import { createMissedChangeTask } from "./scheduler/missedChangeTask.js";
 import { createAntiRaidSweepTask } from "../features/anti-raid/antiRaidSweepTask.js";
 
 type ModerationLifecycle = ReturnType<typeof createModerationLifecycleRuntime>;
@@ -85,8 +86,10 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
   const guildInvalidationChannel = createGuildSettingsInvalidationChannel({ redis: deps.redis, logger, bus: mongo.guildSettingsBus });
 
   const antiRaidRuntime = gateway.antiRaidRuntime;
+  const { missedChanges } = gateway;
   const backgroundTasks = [
     ...tasks,
+    ...(missedChanges ? [namedTask("missed-changes", createMissedChangeTask(() => missedChanges.reviewAll()))] : []),
     ...(antiRaidRuntime ? [namedTask("anti-raid-sweep", createAntiRaidSweepTask({ sweep: () => antiRaidRuntime.sweep(), logger }))] : [])
   ];
 
@@ -144,7 +147,7 @@ function composeGatewayFeatures(deps: SharedRuntimeDeps & GatewayCapabilities, s
   const antiRaid = gateway.antiRaidRuntime;
   deps.mongo.raidIntervention.bind(guildId => antiRaid.tick(guildId));
   deps.mongo.raidIntervention.bindBaseline(guildId => antiRaid.captureBaseline(guildId));
-  deps.mongo.raidIntervention.bindWebhookBaseline(guildId => gateway.webhookGuardRuntime.captureBaseline(guildId));
+  deps.mongo.raidIntervention.bindWebhookBaseline(gateway.startGuarding);
   return gateway;
 }
 
