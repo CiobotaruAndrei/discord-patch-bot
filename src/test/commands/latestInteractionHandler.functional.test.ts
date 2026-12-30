@@ -122,6 +122,19 @@ test("/latest updates arata intai update-ul cel mai recent, nu ordinea din catal
   assert.deepEqual(order, ["nou", "vechi", "nedatat"]);
 });
 
+test("/latest updates arata doar jocurile active pe server", async () => {
+  let shown: string[] = [];
+  const rememberShown = async (...args: readonly unknown[]): Promise<void> => {
+    shown = listOf(args[3]).map(item => String(valueAt(item, "game", "key")));
+  };
+  const { context } = makeContext({
+    getGuildSettings: async () => ({ _id: "guild-1", enabledGames: ["gta5"] }),
+    handlePagination: rememberShown
+  });
+  await context.handleInteraction(makeInteraction({ sub: "updates" }), [{ key: "cs2", name: "CS2" }, { key: "gta5", name: "GTA V" }]);
+  assert.deepEqual(shown, ["gta5"]);
+});
+
 test("/latest updates: fetch live picat + snapshot proaspat -> update-urile vin din snapshot, cu banner vizibil (review #449 #1)", async () => {
   const { context, safeEditPayloads } = makeContext({
     getLatestForAllGames: async () => { throw new Error("fetch live picat"); },

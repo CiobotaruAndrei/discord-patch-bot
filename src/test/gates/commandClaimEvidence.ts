@@ -570,7 +570,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
   ],
   "/latest updates": [
     ["Afiseaza cele mai recente update-uri pentru jocurile active ale serverului.",
-      "manual latest updates respects the per-game filter"],
+      "/latest updates arata doar jocurile active pe server"],
     ["Foloseste cache si poate folosi snapshot-ul persistat daca fetch-ul live esueaza.",
       "/latest updates: fetch live picat + snapshot proaspat -> update-urile vin din snapshot, cu banner vizibil (review #449 #1)"]
   ],
