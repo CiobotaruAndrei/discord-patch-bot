@@ -1,5 +1,6 @@
 "use strict";
 
+import { type FailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LockedChannelPermissionState } from "./lockedChannelsRepository.js";
 
@@ -46,6 +47,7 @@ interface ChannelLockDivergence {
 
 export async function recordChannelLockDivergence(
   model: Pick<ChannelLockRecoveryModelLike, "updateOne">,
+  failures: FailureLog,
   divergence: ChannelLockDivergence,
   now: () => number = timeNow
 ): Promise<boolean> {
@@ -68,55 +70,63 @@ export async function recordChannelLockDivergence(
       { upsert: true }
     );
     return true;
-  } catch {
+  } catch (error: unknown) {
+    failures.note("recordChannelLockDivergence", error, divergence.guildId);
     return false;
   }
 }
 
 export async function listChannelLockRecoveries(
   model: Pick<ChannelLockRecoveryModelLike, "find">,
+  failures: FailureLog,
   limit = 25
 ): Promise<ChannelLockRecoveryRecord[]> {
   try {
     return await model.find({}).sort({ attempts: 1, createdAt: 1 }).limit(limit).lean();
-  } catch {
+  } catch (error: unknown) {
+    failures.note("listChannelLockRecoveries", error);
     return [];
   }
 }
 
 export async function countChannelLockRecoveries(
   model: Pick<ChannelLockRecoveryModelLike, "countDocuments">,
+  failures: FailureLog,
   guildId: string
 ): Promise<number> {
   try {
     return await model.countDocuments({ guildId });
-  } catch {
+  } catch (error: unknown) {
+    failures.note("countChannelLockRecoveries", error, guildId);
     return -1;
   }
 }
 
 export async function closeChannelLockRecovery(
   model: Pick<ChannelLockRecoveryModelLike, "deleteOne">,
+  failures: FailureLog,
   guildId: string,
   channelId: string
 ): Promise<boolean> {
   try {
     const result = await model.deleteOne({ _id: `${guildId}:${channelId}` });
     return (result.deletedCount ?? 0) > 0;
-  } catch {
+  } catch (error: unknown) {
+    failures.note("closeChannelLockRecovery", error, guildId);
     return false;
   }
 }
 
 export async function recordChannelLockRecoveryAttempt(
   model: Pick<ChannelLockRecoveryModelLike, "updateOne">,
+  failures: FailureLog,
   guildId: string,
   channelId: string,
   reason: string
 ): Promise<void> {
   try {
     await model.updateOne({ _id: `${guildId}:${channelId}` }, { $inc: { attempts: 1 }, $set: { lastError: reason } });
-  } catch {
-    return;
+  } catch (error: unknown) {
+    failures.note("recordChannelLockRecoveryAttempt", error, guildId);
   }
 }

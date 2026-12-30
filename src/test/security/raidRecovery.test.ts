@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createOwnStructureChanges } from "../../app/runtime/ownStructureChanges.js";
@@ -536,7 +537,7 @@ test("eliminarea unui webhook disparut odata cu canalul lui nu tine incidentul d
   const live = { id: "wh-2", delete: async () => { deleted.push("wh-2"); } };
   const port = (fetchWebhooks: () => Promise<unknown>) => adaptRecoveryGuild(
     moduleContext<Parameters<typeof adaptRecoveryGuild>[0]>({ id: "g1", fetchWebhooks }),
-    createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined
+    createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined, silentFailures
   );
   const readable = port(async () => new Map([["wh-2", live]]));
   assert.equal(await readable?.removeExtraResource("webhook", "wh-disparut"), true);
@@ -583,7 +584,7 @@ test("cand Audit Log nu arata cine a creat canalul cu acelasi nume, nu se modifi
 test("autorul unei resurse recreate se citeste din Audit Log", async () => {
   const port = (fetchAuditLogs: () => Promise<unknown>) => adaptRecoveryGuild(
     moduleContext<Parameters<typeof adaptRecoveryGuild>[0]>({ id: "g1", members: { me: { id: "bot" } }, fetchAuditLogs }),
-    createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined
+    createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined, silentFailures
   );
   const entry = (target: string, executor: string) => ({ id: `e-${target}`, target: { id: target }, executor: { id: executor }, createdTimestamp: NOW });
   const readable = port(async () => ({ entries: new Map([["a", entry("rol-bot", "bot")], ["b", entry("rol-owner", "owner")]]) }));
@@ -644,7 +645,7 @@ function recoveryGuild(options: {
   });
 
   return {
-    port: adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined),
+    port: adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined, silentFailures),
     createdWebhooks,
     createdInvites
   };
@@ -732,7 +733,7 @@ test("un avatar respins nu impinge webhook-ul la owner: se recreeaza fara el (re
     }
   });
 
-  const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined);
+  const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined, silentFailures);
   const created = await port?.recreateWebhook({ ...WEBHOOK, avatar: "hash-invalid" });
 
   assert.equal(created, "wh-fara-avatar", "un avatar pe care Discord il refuza nu are voie sa piarda webhook-ul cu totul");
@@ -879,7 +880,7 @@ function roleGuild(options: { positionFails?: boolean; withoutSetPosition?: bool
   });
 
   return {
-    port: adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async (body: string) => { published.push(String(body)); }),
+    port: adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async (body: string) => { published.push(String(body)); }, silentFailures),
     created,
     positioned,
     published
@@ -922,7 +923,7 @@ test("un rol pe care Discord nu il creeaza deloc ramane la owner (review PR #994
     id: "g1",
     roles: { cache: { values: () => [] }, create: async () => { throw new Error("Missing Permissions"); } }
   });
-  const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined);
+  const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined, silentFailures);
 
   assert.deepEqual(await port?.recreateRole(DELETED_ROLE), { roleId: null, positioned: false },
     "esecul crearii ramane esec, nu se mascheaza");
@@ -1065,7 +1066,7 @@ test("restaurarea semantica ajunge la portul de editare, nu doar in plan (N-03)"
     },
     roles: { cache: new Map([["role-1", { id: "role-1", edit: async () => undefined, setPosition: async () => undefined }]]) }
   });
-  const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined);
+  const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined, silentFailures);
 
   assert.equal(await port?.restoreChannel(BASE_CHANNEL), true);
   assert.deepEqual(edited, [{ id: "chan-1", name: "anunturi" }]);
@@ -1080,7 +1081,7 @@ test("o resursa care nu mai poate fi editata raporteaza esec, nu succes tacut (N
     channels: { cache: { get: () => undefined, values: () => [] } },
     roles: { cache: { values: () => [] } }
   });
-  const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined);
+  const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined, silentFailures);
 
   assert.equal(await port?.restoreChannel(BASE_CHANNEL), false);
   assert.equal(await port?.restoreRole(BASE_ROLE), false);
@@ -1115,7 +1116,7 @@ function editableGuild(options: { positionFails?: boolean; withoutSetPosition?: 
       }))
     }
   });
-  return { port: adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined), edits, positions };
+  return { port: adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined, silentFailures), edits, positions };
 }
 
 test("restaurarea rolului aplica si pozitia, nu doar proprietatile (review PR #995)", async () => {
@@ -1357,12 +1358,12 @@ test("adaptorul de recovery raporteaza ca necunoscute resursele pe care nu le po
     refusing,
     createOwnStructureChanges(), async () => { throw new Error("mongo cazut"); },
     async () => true,
-    async () => undefined
+    async () => undefined, silentFailures
   );
   assert.ok(port);
 
   await assert.rejects(port.readCurrentState(), /mongo cazut/, "fara setari nu se face niciun plan; refacerea se reia la urmatoarea verificare");
-  const readable = adaptRecoveryGuild(refusing, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined);
+  const readable = adaptRecoveryGuild(refusing, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined, silentFailures);
   assert.ok(readable);
   const current = await readable.readCurrentState();
   assert.deepEqual([current.webhookIds, current.inviteCodes], [null, null]);
@@ -1506,7 +1507,7 @@ test("baseline-ul pastreaza webhook-urile si invitatiile cunoscute cand Discord 
     fetchWebhooks: readOr(new Map([["w1", { id: "w1", channelId: "c1", name: "anunturi" }]])),
     invites: { fetch: readOr(new Map([["abc", { code: "abc", channelId: "c1" }]])) }
   });
-  const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined);
+  const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined, silentFailures);
   assert.ok(port);
   const model = snapshotModel();
   const runtime = createRaidRecoveryRuntime({ RaidSnapshotModel: model, now: () => clock });
@@ -1607,7 +1608,7 @@ test("un canal de voce sters in raid este recreat cu bitrate-ul, limita si motiv
       }
     }
   });
-  const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined);
+  const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined, silentFailures);
 
   assert.equal(await port?.recreateChannel(VOICE_CHANNEL), "voce-nou");
   assert.equal(payloads[0].bitrate, 96000);
@@ -1723,7 +1724,7 @@ test("starea serverului se citeste de la Discord, fara fire de discutie, iar o c
     },
     roles: { cache: new Map<string, object>() }
   };
-  const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined);
+  const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined, silentFailures);
   assert.ok(port);
   assert.deepEqual((await port.readCurrentState()).channels?.map(entry => [entry.channelId, entry.position]), [["c1", 4]]);
 

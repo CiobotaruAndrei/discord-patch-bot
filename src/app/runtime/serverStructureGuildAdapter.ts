@@ -1,5 +1,6 @@
 "use strict";
 
+import { type FailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import { callMethod } from "../../shared/objectMethods.js";
 import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
@@ -30,11 +31,12 @@ export function adaptStructureGuardGuild(
   guild: unknown,
   id: string,
   ownChanges: OwnStructureChanges,
+  failures: FailureLog,
   eventTime: number = timeNow(),
   wait?: (ms: number) => Promise<void>,
   tracker?: ChangeTracker
 ): StructureGuardGuild {
-  const restorer = createStructureRestorer(guild, ownChanges, () => translated(UNAPPROVED_STRUCTURE_REASON));
+  const restorer = createStructureRestorer(guild, ownChanges, () => translated(UNAPPROVED_STRUCTURE_REASON), failures);
   const selfBotId = identifier(fieldAt(guild, "members", "me", "id"));
 
   return {

@@ -2,6 +2,7 @@
 
 
 
+import { createFailureLog, type FailureLog } from "../../shared/failureLog.js";
 import { matchesGuildCommand, receivedSubcommand } from "../command-routing/commandMatch.js";
 import { readLockedChannelPermissionState } from "../channel-lock/channelLockRecoveryRuntime.js";
 import { isSecuritySetSubcommand, protectionSubcommandOf } from "../command-catalog/securitySubcommands.js";
@@ -57,13 +58,15 @@ export async function revertOverwriteWithRetry(
   edit: OverwriteEditor,
   everyoneId: string,
   value: boolean | null,
+  failures: FailureLog,
   attempts: number = OVERWRITE_REVERT_ATTEMPTS
 ): Promise<boolean> {
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       await edit(everyoneId, { SendMessages: value });
       return true;
-    } catch {
+    } catch (error: unknown) {
+      failures.note("permissionOverwrites.edit", error);
       if (attempt === attempts) return false;
     }
   }
@@ -81,6 +84,7 @@ export async function sendExistingAccountAlerts(
   const send = channel.send;
   if (!members || !send) return { delivered: 0, sentUnconfirmed: 0, undetermined: 0 };
   const now = dateNow();
+  const failures = createFailureLog(logger, "NEW_ACCOUNT_ALERT");
   let delivered = 0;
   let sentUnconfirmed = 0;
   let undetermined = 0;
@@ -94,7 +98,7 @@ export async function sendExistingAccountAlerts(
         content: tr`:shield: Cont existent mai nou de 3 luni: <@${user.id}> (${user.tag ?? user.id}), creat ${accountAgeLabel(user.createdTimestamp)}.`,
         allowedMentions: { parse: [] }
       });
-    });
+    }, failures);
     if (outcome === "delivered") delivered++;
     else if (outcome === "sent-unconfirmed") {
       sentUnconfirmed++;

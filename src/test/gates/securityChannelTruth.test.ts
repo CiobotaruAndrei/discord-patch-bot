@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -86,7 +87,7 @@ test("verificarea live prinde canalul de fallback sters (F-43)", async () => {
     moduleContext<SecurityOverviewGuild>({
       channels: { fetch: async () => null },
       members: { me: { permissions: { has: () => true }, roles: { highest: { position: 5 } } } }
-    })
+    }), silentFailures
   );
 
   assert.ok(
@@ -101,7 +102,7 @@ test("verificarea live prinde permisiunile pierdute pe canalul de fallback (F-43
     moduleContext<SecurityOverviewGuild>({
       channels: { fetch: async () => ({ permissionsFor: () => ({ has: () => false }) }) },
       members: { me: { permissions: { has: () => true }, roles: { highest: { position: 5 } } } }
-    })
+    }), silentFailures
   );
 
   assert.ok((gaps["anti-raid"] ?? []).length > 0, "un canal fara Send Messages nu poate primi alerte de raid");
@@ -113,7 +114,7 @@ test("cu canal de fallback functional, anti-raid nu primeste lipsuri de canal (F
     moduleContext<SecurityOverviewGuild>({
       channels: { fetch: async () => ({ permissionsFor: () => ({ has: () => true }) }) },
       members: { me: { permissions: { has: () => true }, roles: { highest: { position: 5 } } } }
-    })
+    }), silentFailures
   );
 
   assert.deepEqual(

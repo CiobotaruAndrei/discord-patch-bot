@@ -1,4 +1,4 @@
-import { dateNow } from "../../shared/clock.js";
+import { dateNow, timeNow } from "../../shared/clock.js";
 import { jsonRecord, listOf, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { componentsOf, payloadProblems } from "./discordPayloadLimits.js";
 import { neverAnswered, processStopped } from "./simulatedProcess.js";
@@ -169,9 +169,14 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
     return done();
   }
 
+  function inSimulatedTime(computedByDiscordLibrary: string): string {
+    return new Date(Date.parse(computedByDiscordLibrary) - Date.now() + timeNow()).toISOString();
+  }
+
   function editMember(id: string, body: Payload, reason: string | null): Response {
-    if (textOf(body.communication_disabled_until) && structure.administrates(id)) return refused({ status: 403, code: 50013, message: "Missing Permissions" });
-    return found(structure.editMember(bot, id, body, reason), unknown("Member", 10007));
+    const silencedUntil = textOf(body.communication_disabled_until);
+    if (silencedUntil && structure.administrates(id)) return refused({ status: 403, code: 50013, message: "Missing Permissions" });
+    return found(structure.editMember(bot, id, silencedUntil ? { ...body, communication_disabled_until: inSimulatedTime(silencedUntil) } : body, reason), unknown("Member", 10007));
   }
 
   function readMessages(channelId: string, query: URLSearchParams): Response {

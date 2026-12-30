@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -143,7 +144,7 @@ test("outage Mongo TOTAL dupa un send reusit: starea ramane nedeterminata si NU 
   assert.ok(claim);
 
   let sends = 0;
-  const outcome = await deliverNewAccountAlert(claim, async () => { sends++; });
+  const outcome = await deliverNewAccountAlert(claim, async () => { sends++; }, silentFailures);
   assert.equal(sends, 1, "mesajul a fost trimis o data");
   assert.equal(outcome, "undetermined", "cand ambele scrieri de finalizare esueaza, starea raportata este nedeterminata, nu sent-unconfirmed confirmat");
   assert.equal(memory.rows.get("guild-1:user-1")?.status, "sending", "documentul ramane in starea protectoare persistata INAINTE de send");
@@ -165,7 +166,7 @@ test("scrierea protectoare esuata INAINTE de send opreste trimiterea (fail-close
   assert.ok(claim);
 
   let sends = 0;
-  await assert.rejects(deliverNewAccountAlert(claim, async () => { sends++; }), /user-1 nu a putut fi trimisa: baza de date nu a raspuns/);
+  await assert.rejects(deliverNewAccountAlert(claim, async () => { sends++; }, silentFailures), /user-1 nu a putut fi trimisa: baza de date nu a raspuns/);
   assert.equal(sends, 0, "fara starea protectoare persistata nu se trimite nimic");
   assert.equal(memory.rows.get("guild-1:user-1")?.status, "claimed", "documentul ramane doar revendicat, nu trece in starea de trimitere");
 
@@ -180,7 +181,7 @@ test("un send esuat elibereaza claim-ul, deci alerta poate fi reincercata", asyn
   const claim = await delivery.claim("guild-1", "user-1");
   assert.ok(claim);
 
-  await assert.rejects(deliverNewAccountAlert(claim, async () => { throw new Error("Discord 503"); }));
+  await assert.rejects(deliverNewAccountAlert(claim, async () => { throw new Error("Discord 503"); }, silentFailures));
   assert.equal(memory.rows.get("guild-1:user-1")?.status, "released");
   assert.ok(await delivery.claim("guild-1", "user-1"), "un esec de trimitere nu blocheaza definitiv alerta");
 });
@@ -191,8 +192,8 @@ test("recovery-ul de la repornire inchide starea ambigua fara sa retrimita nimic
   const delivery = createNewAccountAlertDelivery(memory.model, () => `token-${++token}`, () => FIXED_NOW);
   const claim = await delivery.claim("guild-1", "user-1");
   assert.ok(claim);
-  await deliverNewAccountAlert(claim, async () => undefined);
-  assert.equal(await countUnresolvedNewAccountSends(memory.model, "guild-1"), 1, "starea nedeterminata este vizibila operational");
+  await deliverNewAccountAlert(claim, async () => undefined, silentFailures);
+  assert.equal(await countUnresolvedNewAccountSends(memory.model, "guild-1", silentFailures), 1, "starea nedeterminata este vizibila operational");
 
   const tooEarly = await reconcileStuckNewAccountSends(memory.model, 15 * 60_000, () => FIXED_NOW + 60_000);
   assert.equal(tooEarly, 0, "o trimitere in curs nu e inchisa prematur");
@@ -200,7 +201,7 @@ test("recovery-ul de la repornire inchide starea ambigua fara sa retrimita nimic
   const closed = await reconcileStuckNewAccountSends(memory.model, 15 * 60_000, () => FIXED_NOW + 30 * 60_000);
   assert.equal(closed, 1);
   assert.equal(memory.rows.get("guild-1:user-1")?.status, "sent-unconfirmed", "recovery-ul presupune ca mesajul a plecat si inchide starea; NU redeschide claim-ul");
-  assert.equal(await countUnresolvedNewAccountSends(memory.model, "guild-1"), 0);
+  assert.equal(await countUnresolvedNewAccountSends(memory.model, "guild-1", silentFailures), 0);
 
   const afterRecovery = createNewAccountAlertDelivery(memory.model, () => "token-later", () => FIXED_NOW + 60 * 60_000);
   assert.equal(await afterRecovery.claim("guild-1", "user-1"), null, "dupa reconciliere alerta tot nu se retrimite");

@@ -38,7 +38,7 @@ test("schemele Mongo isi iau enum-ul de kind din registru, nu dintr-o lista scri
 
 test("filtrul de abonament al outbox-ului deriva din registru, fara lant de if-uri pe kind", () => {
   assert.ok(
-    callsWithin(factory, "outboxSubscriptionFilter").some(call => call.callee === "subscriptionFilterFor"),
+    callsWithin(factory, "outboxSubscriptionFilter").some(call => call.callee === "queuedMessageFilterFor"),
     "filtrul intreaba registrul"
   );
   const named = stringLiteralsWithin(factory, "outboxSubscriptionFilter")

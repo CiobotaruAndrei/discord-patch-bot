@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -56,7 +57,7 @@ function harness(options: {
     alertOwner: async body => { ownerAlerts.push(body); return undefined; }
   };
 
-  const intervention = createRaidIntervention({
+  const intervention = createRaidIntervention({ failures: silentFailures,
     RaidIncidentModel: model,
     thresholds: async () => ({ ...DEFAULT_ANTI_RAID_THRESHOLDS, ...options.thresholds }),
     now: options.clock ?? (() => T0),

@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import { waitFor } from "../../shared/wait.js";
 import type { SharedRuntimeDeps, DiscordClientLike, HttpServerLike } from "../appRuntimeContracts.js";
@@ -102,9 +103,10 @@ function createBootSequence(deps: SharedRuntimeDeps, context: { games: readonly 
       runHttpStartupPhase({ httpServer, port: env.PORT, logger, adminAlert, errorMessage, errorDetail });
       await runDiscordStartupPhase({ client, token: env.DISCORD_TOKEN });
     } catch (err) {
+      const failures = createFailureLog(logger, "BOOT");
       logger("ERROR", "BOOT", "Eroare la pornire", errorDetail(err));
       await Promise.race([
-        adminAlert("boot:fatal", "Botul nu a putut porni", errorMessage(err)).catch(() => null),
+        adminAlert("boot:fatal", "Botul nu a putut porni", errorMessage(err)).catch(failures.instead("adminAlert", null)),
         new Promise<void>(resolve => {
           const timer = setTimeout(resolve, BOOT_ALERT_BUDGET_MS);
           if (typeof timer.unref === "function") timer.unref();

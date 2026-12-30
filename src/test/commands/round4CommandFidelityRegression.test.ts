@@ -29,7 +29,7 @@ test("protectionToggleGate permite /stop anti-raid cand interactiunea e autoriza
 
 test("maintenanceInteractionHandler raporteaza ATENTIE cand getOutboxPaused() esueaza (null)", async () => {
   const edits: string[] = [];
-  const handler = maintenanceHandler.createMaintenanceInteractionHandler({
+  const handler = maintenanceHandler.createMaintenanceInteractionHandler({ logger: () => undefined,
     enforceCooldown: async () => true,
     startCommandLog: () => () => undefined,
     safeDefer: async () => undefined,

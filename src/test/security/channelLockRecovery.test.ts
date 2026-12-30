@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -115,7 +116,7 @@ function runtimeFor(memory: ReturnType<typeof memoryRecoveryModel>, channel: Rec
 test("lock esuat: divergenta inregistrata e restaurata automat de worker si inchisa doar dupa convergenta (audit 154c #3)", async () => {
   const memory = memoryRecoveryModel();
   assert.equal(
-    await recordChannelLockDivergence(memory.model, {
+    await recordChannelLockDivergence(memory.model, silentFailures, {
       guildId: "guild-1",
       channelId: "chan-1",
       command: "lock-channel",
@@ -126,7 +127,7 @@ test("lock esuat: divergenta inregistrata e restaurata automat de worker si inch
     }),
     true
   );
-  assert.equal(await countChannelLockRecoveries(memory.model, "guild-1"), 1, "divergenta e vizibila operational");
+  assert.equal(await countChannelLockRecoveries(memory.model, silentFailures, "guild-1"), 1, "divergenta e vizibila operational");
 
   const channel = makeChannel("deny");
   const persisted: Array<{ locked: boolean; previous: LockedChannelPermissionState }> = [];
@@ -136,12 +137,12 @@ test("lock esuat: divergenta inregistrata e restaurata automat de worker si inch
   assert.equal(totals.converged, 1);
   assert.equal(channel.state, "inherit", "permisiunea Discord e restaurata exact la starea anterioara");
   assert.deepEqual(persisted, [{ locked: false, previous: "inherit" }], "persistenta reflecta faptul ca blocarea nu a ramas in picioare");
-  assert.equal(await countChannelLockRecoveries(memory.model, "guild-1"), 0, "inregistrarea se inchide dupa convergenta");
+  assert.equal(await countChannelLockRecoveries(memory.model, silentFailures, "guild-1"), 0, "inregistrarea se inchide dupa convergenta");
 });
 
 test("restaurarea este confirmata pe canalul recitit de la Discord, nu pe copia dinaintea editarii", async () => {
   const memory = memoryRecoveryModel();
-  await recordChannelLockDivergence(memory.model, {
+  await recordChannelLockDivergence(memory.model, silentFailures, {
     guildId: "guild-1",
     channelId: "chan-1",
     command: "lock-channel",
@@ -157,12 +158,12 @@ test("restaurarea este confirmata pe canalul recitit de la Discord, nu pe copia 
     persistState: async () => undefined
   }).runRecoveryCycle();
   assert.equal(totals.converged, 1);
-  assert.equal(await countChannelLockRecoveries(memory.model, "guild-1"), 0);
+  assert.equal(await countChannelLockRecoveries(memory.model, silentFailures, "guild-1"), 0);
 });
 
 test("unlock esuat: recovery-ul readuce canalul la deny si pastreaza canalul marcat blocat", async () => {
   const memory = memoryRecoveryModel();
-  await recordChannelLockDivergence(memory.model, {
+  await recordChannelLockDivergence(memory.model, silentFailures, {
     guildId: "guild-1",
     channelId: "chan-1",
     command: "unlock-channel",
@@ -183,7 +184,7 @@ test("unlock esuat: recovery-ul readuce canalul la deny si pastreaza canalul mar
 
 test("o schimbare legitima facuta intre timp NU este suprascrisa: recovery-ul inchide inregistrarea ca depasita", async () => {
   const memory = memoryRecoveryModel();
-  await recordChannelLockDivergence(memory.model, {
+  await recordChannelLockDivergence(memory.model, silentFailures, {
     guildId: "guild-1",
     channelId: "chan-1",
     command: "lock-channel",
@@ -201,12 +202,12 @@ test("o schimbare legitima facuta intre timp NU este suprascrisa: recovery-ul in
   assert.equal(channel.edits, 0, "nu se scrie nimic peste schimbarea legitima");
   assert.equal(persistCalls, 0);
   assert.equal(channel.state, "allow");
-  assert.equal(await countChannelLockRecoveries(memory.model, "guild-1"), 0);
+  assert.equal(await countChannelLockRecoveries(memory.model, silentFailures, "guild-1"), 0);
 });
 
 test("un esec Discord la restaurare pastreaza inregistrarea si o reincearca la ciclul urmator (idempotent)", async () => {
   const memory = memoryRecoveryModel();
-  await recordChannelLockDivergence(memory.model, {
+  await recordChannelLockDivergence(memory.model, silentFailures, {
     guildId: "guild-1",
     channelId: "chan-1",
     command: "lock-channel",
@@ -219,19 +220,19 @@ test("un esec Discord la restaurare pastreaza inregistrarea si o reincearca la c
   const failing = makeChannel("deny", { editFails: true });
   const firstTotals = await runtimeFor(memory, failing, async () => undefined).runRecoveryCycle();
   assert.equal(firstTotals["discord-failed"], 1);
-  const [pending] = await listChannelLockRecoveries(memory.model);
+  const [pending] = await listChannelLockRecoveries(memory.model, silentFailures);
   assert.equal(pending?.attempts, 1, "incercarea esuata e contorizata");
   assert.match(String(pending?.lastError), /Discord 503/);
 
   const recovered = makeChannel("deny");
   const secondTotals = await runtimeFor(memory, recovered, async () => undefined).runRecoveryCycle();
   assert.equal(secondTotals.converged, 1, "dupa revenirea Discord acelasi record converge");
-  assert.equal(await countChannelLockRecoveries(memory.model, "guild-1"), 0);
+  assert.equal(await countChannelLockRecoveries(memory.model, silentFailures, "guild-1"), 0);
 });
 
 test("un esec Mongo la persistare nu inchide inregistrarea, chiar daca Discord a fost deja restaurat", async () => {
   const memory = memoryRecoveryModel();
-  await recordChannelLockDivergence(memory.model, {
+  await recordChannelLockDivergence(memory.model, silentFailures, {
     guildId: "guild-1",
     channelId: "chan-1",
     command: "lock-channel",
@@ -244,7 +245,7 @@ test("un esec Mongo la persistare nu inchide inregistrarea, chiar daca Discord a
   const totals = await runtimeFor(memory, channel, async () => { throw new Error("mongo down"); }).runRecoveryCycle();
   assert.equal(totals["persist-failed"], 1);
   assert.equal(channel.state, "inherit", "Discord e deja restaurat");
-  assert.equal(await countChannelLockRecoveries(memory.model, "guild-1"), 1, "inregistrarea ramane pana cand si persistenta reuseste");
+  assert.equal(await countChannelLockRecoveries(memory.model, silentFailures, "guild-1"), 1, "inregistrarea ramane pana cand si persistenta reuseste");
 
   const converged = await runtimeFor(memory, channel, async () => undefined).runRecoveryCycle();
   assert.equal(converged.converged, 1, "la ciclul urmator, cu Discord deja in starea dorita, doar persistenta se finalizeaza");
@@ -253,7 +254,7 @@ test("un esec Mongo la persistare nu inchide inregistrarea, chiar daca Discord a
 
 test("canalul indisponibil (restart, canal sters temporar) lasa inregistrarea pentru mai tarziu", async () => {
   const memory = memoryRecoveryModel();
-  await recordChannelLockDivergence(memory.model, {
+  await recordChannelLockDivergence(memory.model, silentFailures, {
     guildId: "guild-1",
     channelId: "chan-1",
     command: "lock-channel",
@@ -264,7 +265,7 @@ test("canalul indisponibil (restart, canal sters temporar) lasa inregistrarea pe
   });
   const totals = await runtimeFor(memory, null, async () => undefined).runRecoveryCycle();
   assert.equal(totals.unavailable, 1);
-  assert.equal(await countChannelLockRecoveries(memory.model, "guild-1"), 1);
+  assert.equal(await countChannelLockRecoveries(memory.model, silentFailures, "guild-1"), 1);
 });
 
 test("readLockedChannelPermissionState citeste exact allow/deny/inherit din overwrite", () => {

@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../../shared/failureLog.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
@@ -88,13 +89,15 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
   } = deps;
   const loadEstimate = createLoadEstimate(deps, "all");
 
+  const failures = createFailureLog(logger, "LATEST_UPDATES");
+
   async function handleLatestUpdates(interaction: DiscordInteraction, games: readonly GameConfig[]) {
     if (!(await enforceCooldown(interaction, "latest updates"))) return;
     const endLog = startCommandLog(interaction, "latest updates");
     await safeDefer(interaction);
 
     const tryLoadUpdatesSnapshot = async (): Promise<{ data: UpdateRecord[]; ageMin: number } | null> => {
-      const snapshot = loadFetchSnapshot ? await loadFetchSnapshot("updates").catch(() => null) : null;
+      const snapshot = loadFetchSnapshot ? await loadFetchSnapshot("updates").catch(failures.instead("loadFetchSnapshot", null)) : null;
       const ageMs = snapshot ? timeNow() - new Date(snapshot.fetchedAt).getTime() : Number.POSITIVE_INFINITY;
       const valid = snapshot && Array.isArray(snapshot.payload) && ageMs <= SNAPSHOT_FALLBACK_MAX_AGE_MS
         ? snapshot.payload.flatMap(item => { const result = decodeUpdateFetchSnapshot(item); return result ? [result] : []; })

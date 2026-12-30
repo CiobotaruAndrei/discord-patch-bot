@@ -1,3 +1,5 @@
+import type { LoggerFunction } from "../../../shared/logging.js";
+import { createFailureLog } from "../../../shared/failureLog.js";
 import { MessageFlags } from "discord.js";
 import { PERMISSION_REQUEST_BUTTONS } from "../../command-routing/buttonIds.js";
 import { isCommand, matchesGuildCommand, readInteractionSource } from "../../command-routing/commandMatch.js";
@@ -74,6 +76,7 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
 };
 
 type Deps = {
+  logger: LoggerFunction;
   PermissionRequestModel: PermissionRequestModelLike;
   getGuildSettings: (guildId: string) => Promise<{ permissionRequestChannelId?: string | null } | null>;
 };
@@ -131,7 +134,8 @@ function isPermissionRequestInteraction(interaction: unknown): boolean {
 }
 
 function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
-  const repository = createPermissionRequestRepository(deps.PermissionRequestModel);
+  const failures = createFailureLog(deps.logger, "PERMISSION_REQUEST");
+  const repository = createPermissionRequestRepository(deps.PermissionRequestModel, failures);
 
   async function decide(interaction: Interaction, guild: Guild, decision: "approve" | "reject", requestId: string): Promise<unknown> {
     if (!(await isOwner(interaction))) {
@@ -201,9 +205,9 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const record = await repository.resolve(guild.id, requestId, decision === "approve" ? "approved" : "rejected", ownerId, restriction);
     if (!record) return respond({ content: stalePermissionRequestMessage(await repository.read(guild.id, requestId)) });
 
-    const requester = guild.members?.fetch ? await guild.members.fetch(record.requesterId).catch(() => null) : null;
+    const requester = guild.members?.fetch ? await guild.members.fetch(record.requesterId).catch(failures.instead("guild.members.fetch", null, guild.id)) : null;
     const delivered = requester?.send
-      ? await requester.send({ content: permissionDecisionNotice(record), allowedMentions: { parse: [] } }).then(() => true).catch(() => false)
+      ? await requester.send({ content: permissionDecisionNotice(record), allowedMentions: { parse: [] } }).then(() => true).catch(failures.instead("requester.send", false, guild.id))
       : false;
     return respond({
       content: permissionDecisionMessage(record, delivered),
@@ -252,7 +256,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const responder = await deferEphemeralResponder(interaction);
     const settings = await deps.getGuildSettings(guild.id);
     const channelId = settings?.permissionRequestChannelId;
-    const channel = channelId && guild.channels?.fetch ? await guild.channels.fetch(channelId).catch(() => null) : null;
+    const channel = channelId && guild.channels?.fetch ? await guild.channels.fetch(channelId).catch(failures.instead("guild.channels.fetch", null, guild.id)) : null;
     if (!channel?.send) {
       return responder.reply({ content: tr`Canalul de cereri de securitate nu este configurat sau nu este disponibil.`, flags: MessageFlags.Ephemeral });
     }
@@ -282,7 +286,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
         allowedMentions: guild.ownerId ? { parse: [], users: [guild.ownerId] } : { parse: [] }
       });
     } catch (error: unknown) {
-      await repository.cancelUndelivered(guild.id, requestId).catch(() => false);
+      await repository.cancelUndelivered(guild.id, requestId).catch(failures.instead("repository.cancelUndelivered", false, guild.id));
       throw commandFailure(error, tr`Nu am putut livra cererea in canalul de aprobare; cererea a fost anulata. Reincearca.`);
     }
     return responder.reply({ content: tr`Cererea a fost trimisa proprietarului serverului.`, flags: MessageFlags.Ephemeral });
@@ -311,7 +315,7 @@ export default { buildCommandHandler };
 
 export const PERMISSION_REQUEST_HANDLER_KEYS = [
   "PermissionRequestModel",
-  "getGuildSettings"
+  "getGuildSettings", "logger"
 ] as const;
 
 export type PermissionRequestKeysProof = Proven<ExactKeys<Parameters<typeof buildCommandHandler>[0], typeof PERMISSION_REQUEST_HANDLER_KEYS>>;

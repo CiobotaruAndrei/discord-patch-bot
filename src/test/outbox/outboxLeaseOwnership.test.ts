@@ -24,7 +24,7 @@ function casModel(doc: { _id: string; lockedBy: string; leaseVersion: number }):
 const sentModel: OutboxSentModelMock = { exists: async () => null, updateOne: async () => ({ upsertedCount: 1 }) };
 
 function makeRepo(doc: { _id: string; lockedBy: string; leaseVersion: number }) {
-  return createOutboxRepository({ NotificationOutboxModel: casModel(doc), NotificationOutboxSentModel: sentModel, withMongoRetry: async <T>(fn: () => Promise<T>) => fn() });
+  return createOutboxRepository({ NotificationOutboxModel: casModel(doc), NotificationOutboxSentModel: sentModel, withMongoRetry: async <T>(fn: () => Promise<T>) => fn(), logger: () => undefined });
 }
 
 test("finalizeJob e no-op daca leaseVersion nu mai corespunde (worker cu lease expirat nu suprascrie jobul preluat de altul)", async () => {

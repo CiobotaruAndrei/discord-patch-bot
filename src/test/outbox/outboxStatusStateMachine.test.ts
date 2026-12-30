@@ -11,7 +11,8 @@ function makeRepo(jobs: OutboxJob[]) {
   const repository = createOutboxRepository({
     NotificationOutboxModel: fake.model,
     NotificationOutboxSentModel: fake.sentModel,
-    withMongoRetry: async <T>(fn: () => Promise<T>) => fn()
+    withMongoRetry: async <T>(fn: () => Promise<T>) => fn(),
+    logger: () => undefined
   });
   return { repository, fake };
 }

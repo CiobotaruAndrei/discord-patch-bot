@@ -1,3 +1,5 @@
+import type { LoggerFunction } from "../../../shared/logging.js";
+import { createFailureLog, type FailureLog } from "../../../shared/failureLog.js";
 import { MessageFlags } from "discord.js";
 import { matchesCommandAnywhere } from "../../command-routing/commandMatch.js";
 import { handledCommandError } from "../../admin-access/commandOutcome.js";
@@ -53,6 +55,7 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
 };
 
 type Deps = {
+  logger: LoggerFunction;
   ProtectedResourceModel: ProtectedResourceModelLike;
 };
 
@@ -147,13 +150,14 @@ function preventionTargets(guild: Guild, resource: unknown): PreventionTarget[] 
   return targets;
 }
 
-async function runPrevention(guild: Guild, resource: unknown): Promise<PreventionOutcome | null> {
+async function runPrevention(guild: Guild, resource: unknown, failures: FailureLog): Promise<PreventionOutcome | null> {
   const port = adaptPreventionPort(resource);
   if (!port) return null;
-  return applyChannelPrevention(planChannelPrevention(preventionTargets(guild, resource)), port);
+  return applyChannelPrevention(planChannelPrevention(preventionTargets(guild, resource)), port, failures);
 }
 
 function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
+  const failures = createFailureLog(deps.logger, "PROTECTED_RESOURCE");
   const repository = createProtectedResourceRepository(deps.ProtectedResourceModel);
 
   function resolveResource(guild: Guild, type: ProtectedResourceType, targetId: string): Record<string, unknown> | null {
@@ -207,7 +211,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       });
     }
 
-    const prevention = rawType === "role" ? null : await runPrevention(guild, resource);
+    const prevention = rawType === "role" ? null : await runPrevention(guild, resource, failures);
     const reasons = [...verdict.reasons, ...(prevention ? preventionGaps(prevention) : [])];
     const degraded = reasons.length > 0;
     const restorePoints = prevention?.restorePoints ?? [];
@@ -218,10 +222,10 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       reasons,
       prevention !== null && preventionHolds(prevention),
       restorePoints
-    ).catch(() => false);
+    ).catch(failures.instead("repository.markReadiness", false, guild.id));
     if (!saved && restorePoints.length > 0) return withdrawResource(responder, guild, targetId, restorePoints);
 
-    if (prevention) await repository.refreshSnapshot(guild.id, targetId, captureSnapshot(resource)).catch(() => false);
+    if (prevention) await repository.refreshSnapshot(guild.id, targetId, captureSnapshot(resource)).catch(failures.instead("repository.refreshSnapshot", false, guild.id));
 
     const suffix = degraded
       ? tr`\nMarcata **degraded**:\n${reasons.map(reason => `- ${reason}`).join("\n")}`
@@ -239,7 +243,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     if (saved.length === 0) return 0;
     const port = adaptPreventionPort(callMethod(guild.channels?.cache, "get", targetId));
     if (!port) return 0;
-    return restoreChannelPrevention(port, saved).catch(() => 0);
+    return restoreChannelPrevention(port, saved, failures).catch(failures.instead("restoreChannelPrevention", 0, guild.id));
   }
 
   async function withdrawResource(
@@ -249,7 +253,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     restorePoints: readonly RestoredTarget[]
   ): Promise<unknown> {
     const restored = await undoPrevention(guild, targetId, restorePoints);
-    const withdrawn = await repository.remove(guild.id, targetId).catch(() => false);
+    const withdrawn = await repository.remove(guild.id, targetId).catch(failures.instead("repository.remove", false, guild.id));
     const access = restored === restorePoints.length
       ? tr`Accesul Manage Channels restrictionat a fost restaurat.`
       : tr`Accesul Manage Channels a fost restaurat numai pentru ${restored} din ${restorePoints.length} tinte; verifica manual: ${restorePoints.map(point => point.id).join(", ").slice(0, 900)}.`;
@@ -331,6 +335,6 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
 
 export default { buildCommandHandler };
 
-export const PROTECTED_RESOURCE_HANDLER_KEYS = ["ProtectedResourceModel"] as const;
+export const PROTECTED_RESOURCE_HANDLER_KEYS = ["ProtectedResourceModel", "logger"] as const;
 
 export type ProtectedResourceKeysProof = Proven<ExactKeys<Parameters<typeof buildCommandHandler>[0], typeof PROTECTED_RESOURCE_HANDLER_KEYS>>;

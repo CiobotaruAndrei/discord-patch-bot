@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../shared/failureLog.js";
 import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
@@ -99,6 +100,8 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
     logger, transientErrorMessage,
     maxEmbedsPerMessage: DISCORD_EMBEDS_PER_MESSAGE
   };
+
+  const failures = createFailureLog(logger, "CRON_UPDATES");
 
   async function processGuildUpdates(
     client: NotificationDiscordClient,
@@ -254,7 +257,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
         const allNull = results.length > 0 && results.every(result => result.latest == null);
         if (allNull) return;
         if (optimizedGames.length === games.length) setUpdatesCache(results);
-        if (persistFetchSnapshot) await persistFetchSnapshot("updates", results).catch(() => undefined);
+        if (persistFetchSnapshot) await persistFetchSnapshot("updates", results).catch(failures.instead("persistFetchSnapshot", undefined));
       },
       loadSnapshot: loadFetchSnapshot,
       maxSnapshotAgeMs: SNAPSHOT_FALLBACK_MAX_AGE_MS,

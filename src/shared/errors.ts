@@ -3,7 +3,7 @@ import { recordOf } from "./unknownValues.js";
 const MONGO_DUPLICATE_KEY = 11000;
 
 function errorMessage(err: unknown): string {
-  if (err instanceof Error) return err.message;
+  if (err instanceof Error) return err.message || [err.name, recordOf(err).status].filter(Boolean).join(" ");
   const fields = recordOf(err);
   return "message" in fields ? String(fields.message) : String(err);
 }

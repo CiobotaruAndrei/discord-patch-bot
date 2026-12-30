@@ -1,3 +1,4 @@
+import { type FailureLog } from "../../shared/failureLog.js";
 import { captureSnapshot, type ProtectedResourceSnapshot } from "../../features/resource-state/resourceState.js";
 import { webhookAvatarUrl } from "../../features/anti-raid/raidSnapshotTypes.js";
 import { fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
@@ -18,7 +19,7 @@ function present(fields: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== null && value !== undefined));
 }
 
-export function createStructureRestorer(guild: unknown, ownChanges: OwnStructureChanges, reason: () => string) {
+export function createStructureRestorer(guild: unknown, ownChanges: OwnStructureChanges, reason: () => string, failures: FailureLog) {
   const liveResource = (kind: ResourceKind, id: string): unknown => callMethod(fieldAt(guild, kind === "role" ? "roles" : "channels", "cache"), "get", id);
 
   function channelPayload(saved: SavedChannel): Record<string, unknown> {
@@ -52,7 +53,7 @@ export function createStructureRestorer(guild: unknown, ownChanges: OwnStructure
         const id = identifier(channel.id);
         if (!id || !(channel.parentId === deletedId || (!channel.parentId && left.has(id)))) continue;
         const setParent = asyncMethodOf(channel, "setParent");
-        const moved = await setParent?.(categoryId, { lockPermissions: false, reason: reason() }).then(() => true, () => false);
+        const moved = await setParent?.(categoryId, { lockPermissions: false, reason: reason() }).then(() => true, failures.instead("setParent", false, identifierAt(guild, "id")));
         if (!moved) leftOut.push(id);
       }
       return leftOut;
@@ -75,7 +76,7 @@ export function createStructureRestorer(guild: unknown, ownChanges: OwnStructure
       ownChanges.remember("roleCreate", roleId);
       if (place === null) return { roleId, positioned: true };
       const setPosition = asyncMethodOf(created, "setPosition");
-      return { roleId, positioned: setPosition ? await setPosition(place.place, { reason: reason() }).then(() => place.reachable, () => false) : false };
+      return { roleId, positioned: setPosition ? await setPosition(place.place, { reason: reason() }).then(() => place.reachable, failures.instead("setPosition", false, identifierAt(guild, "id"))) : false };
     },
 
     async restoreChannel(channelId: string, saved: SavedChannel): Promise<boolean> {

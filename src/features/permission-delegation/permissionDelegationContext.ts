@@ -173,13 +173,15 @@ export async function recentlyAddedRoleIds(guild: GuildLike, memberId: string, e
 export async function revertEach<T>(
   items: readonly T[],
   label: (item: T) => string,
-  revert: (item: T) => Promise<unknown>
+  revert: (item: T) => Promise<unknown>,
+  onFailure: (error: unknown) => unknown
 ): Promise<string[]> {
   const failed: string[] = [];
   for (const item of items) {
     try {
       await revert(item);
-    } catch {
+    } catch (error: unknown) {
+      onFailure(error);
       failed.push(label(item));
     }
   }

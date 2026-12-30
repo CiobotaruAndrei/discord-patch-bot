@@ -1,5 +1,6 @@
 "use strict";
 
+import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -10,7 +11,7 @@ function harness(settings: { moderationGuardEnabled?: boolean; permissionRequest
   const published: string[] = [];
   const adminAlerts: string[] = [];
   let now = 1_000_000;
-  const alert = createModerationGuardAlerts({
+  const alert = createModerationGuardAlerts({ failures: silentFailures,
     notices: createRepeatedAlertNotices(() => now, 60_000),
     readSettings: async () => settings,
     publish: async (_guildId, message) => {

@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../shared/failureLog.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { GameConfig } from "../../config/configTypes.js";
@@ -104,6 +105,8 @@ export function createScheduleRunner({ name, checks }: CheckSchedule, timing: Cr
     onLost: () => cycleAbort?.abort()
   });
 
+  const notes = createFailureLog(logger, "CRON");
+
   function runNow(): Promise<void> {
     inFlight ??= runOnce().finally(() => {
       inFlight = null;
@@ -135,7 +138,7 @@ export function createScheduleRunner({ name, checks }: CheckSchedule, timing: Cr
       metrics.errored();
       health.recordHealth(false, Math.round(performance.now() - lockStartedAt));
       logger("ERROR", "CRON", `Nu am putut obtine lock-ul verificarii ${name}`, errorDetail(err));
-      adminAlert("cron:lock", "Botul nu a putut obtine lock-ul cron", `${name}: ${errorMessage(err)}`).catch(() => null);
+      adminAlert("cron:lock", "Botul nu a putut obtine lock-ul cron", `${name}: ${errorMessage(err)}`).catch(notes.instead("adminAlert", null));
       return;
     }
     if (!lockToken) {
@@ -151,7 +154,7 @@ export function createScheduleRunner({ name, checks }: CheckSchedule, timing: Cr
       await runChecks(abort.signal);
     } finally {
       heartbeat.stop();
-      await releaseDbLock(lockName, lockToken).catch(() => null);
+      await releaseDbLock(lockName, lockToken).catch(notes.instead("releaseDbLock", null));
       cycleAbort = null;
     }
   }
@@ -167,7 +170,7 @@ export function createScheduleRunner({ name, checks }: CheckSchedule, timing: Cr
       const checkStartedAt = performance.now();
       const limit = limitCheckTime(cycleSignal, timing.checkTimeLimitMs, () => {
         logger("WARN", "CRON", `Verificarea ${check.label} a depasit limita de ${timing.checkTimeLimitMs}ms si este oprita`);
-        adminAlert("cron:timeout", "O verificare periodica a depasit limita de timp", check.label, undefined, check.label).catch(() => null);
+        adminAlert("cron:timeout", "O verificare periodica a depasit limita de timp", check.label, undefined, check.label).catch(notes.instead("adminAlert", null));
       });
       const requestId = `cron-${check.label}-${run}-${crypto.randomBytes(3).toString("hex")}`;
       try {
@@ -187,7 +190,7 @@ export function createScheduleRunner({ name, checks }: CheckSchedule, timing: Cr
       metrics.errored();
       for (const failure of failures) logger("ERROR", "CRON", `Eroare in verificarea ${failure.label} #${run}`, errorDetail(failure.reason));
       const details = failures.map(failure => `${failure.label}: ${errorMessage(failure.reason)}`).join(" | ");
-      adminAlert("cron:fatal", "Eroare in ciclul de verificare", `#${run}: ${details}`, undefined, name).catch(() => null);
+      adminAlert("cron:fatal", "Eroare in ciclul de verificare", `#${run}: ${details}`, undefined, name).catch(notes.instead("adminAlert", null));
     } else if (timedOut || cycleSignal.aborted) {
       metrics.aborted();
       logger("WARN", "CRON", `Verificare ${name} #${run} abandonata`);

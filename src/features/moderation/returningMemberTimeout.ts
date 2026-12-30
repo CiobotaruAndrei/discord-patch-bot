@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { errorDetail } from "../../shared/errors.js";
@@ -21,6 +22,7 @@ export interface ReturningMemberTimeoutRuntime {
 }
 
 export function createReturningMemberTimeoutRuntime(deps: ReturningMemberTimeoutDeps): ReturningMemberTimeoutRuntime {
+  const failures = createFailureLog(deps.logger, "MODERATION_APPEAL");
   const cases = createModerationCaseRepository(deps.ModerationCaseModel);
   const now = deps.now ?? timeNow;
 
@@ -43,7 +45,7 @@ export function createReturningMemberTimeoutRuntime(deps: ReturningMemberTimeout
         () => tr`<@${userId}> a revenit pe server cu timeout-ul inca activ, desi contestatia i-a fost acceptata. Verifica permisiunea Moderate Members a botului sau ruleaza \`/timeout remove\`.`,
         guildId,
         userId
-      ).catch(() => null);
+      ).catch(failures.instead("adminAlert", null, guildId));
     }
   }
 

@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -87,7 +88,7 @@ function scenario(options: ScenarioOptions = {}) {
 
 async function approvedRequest(): Promise<PermissionRequestStore> {
   const model = permissionRequestStore();
-  const repository = createPermissionRequestRepository(model);
+  const repository = createPermissionRequestRepository(model, silentFailures);
   await repository.create({
     requestId: "req-1", guildId: "g1", type: "bot-add", requesterId: REQUESTER,
     target: BOT_ID, action: "add", botId: BOT_ID, reason: "bot de muzica"

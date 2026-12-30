@@ -147,6 +147,11 @@ test("un singur incident activ per server", async () => {
   assert.match(first?._id ?? "", /^raid-/);
 });
 
+test("o baza de date cazuta nu este confundata cu un incident deja deschis", async () => {
+  const repository = createRaidIncidentRepository({ ...raidIncidentStore(), updateOne: async () => { throw new Error("baza de date nu raspunde"); } });
+  await assert.rejects(() => repository.open({ guildId: "g1", triggerReason: "spam identic" }), /nu raspunde/);
+});
+
 test("dupa rezolvare se poate deschide un incident nou", async () => {
   const model = raidIncidentStore();
   const repository = createRaidIncidentRepository(model);

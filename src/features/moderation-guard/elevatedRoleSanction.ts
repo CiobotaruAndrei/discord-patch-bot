@@ -1,5 +1,6 @@
 "use strict";
 
+import { type FailureLog } from "../../shared/failureLog.js";
 import { tr } from "../../shared/language/botLanguage.js";
 import { SANCTION_RETRY_HOURS } from "./unfinishedSanctions.js";
 
@@ -49,6 +50,7 @@ interface SanctionExecution {
   botHighestRolePosition(): number | null;
   everyoneRoleId: string;
   reason: string;
+  failures: FailureLog;
 }
 
 export interface SanctionOutcome {
@@ -96,10 +98,12 @@ export const ACTOR_UNKNOWN_OUTCOME: SanctionOutcome = {
 };
 
 export async function executeElevatedRoleSanction(execution: SanctionExecution): Promise<SanctionOutcome> {
+  const { failures } = execution;
   let actor: SanctionActorLike | null;
   try {
     actor = await execution.resolveActor();
-  } catch {
+  } catch (error: unknown) {
+    failures.note("resolveActor", error);
     return { ...SANCTION_UNAVAILABLE_OUTCOME, interrupted: true };
   }
   if (!actor) return ACTOR_UNKNOWN_OUTCOME;
@@ -122,9 +126,9 @@ export async function executeElevatedRoleSanction(execution: SanctionExecution):
     };
   }
 
-  await actor.removeRoles(plan.removable.map(role => role.id), execution.reason).catch(() => undefined);
+  await actor.removeRoles(plan.removable.map(role => role.id), execution.reason).catch(failures.instead("actor.removeRoles", undefined));
 
-  const after = await execution.resolveActor().catch(() => null);
+  const after = await execution.resolveActor().catch(failures.instead("execution.resolveActor", null));
   if (!after) {
     return {
       actorKnown: true,

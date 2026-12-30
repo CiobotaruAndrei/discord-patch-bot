@@ -1,5 +1,6 @@
 "use strict";
 
+import { type FailureLog } from "../../shared/failureLog.js";
 import { AuditLogEvent } from "discord.js";
 
 import { timeNow } from "../../shared/clock.js";
@@ -35,11 +36,12 @@ export function adaptProtectedResourceGuild(
   guild: unknown,
   guildId: string,
   ownChanges: OwnStructureChanges,
+  failures: FailureLog,
   eventTime: number = timeNow(),
   processedAuditEntries: Set<string> = new Set(),
   correlation: AuditCorrelationDeps = {}
 ): ProtectedResourceGuild {
-  const restorer = createStructureRestorer(guild, ownChanges, () => translated(RESTORE_REASON));
+  const restorer = createStructureRestorer(guild, ownChanges, () => translated(RESTORE_REASON), failures);
 
   async function findAuditActor(resourceId: string, events: readonly number[], actions: readonly ResourceChangeAction[] = [], after: ProtectedResourceSnapshot | null = null, before: ProtectedResourceSnapshot | null = null): Promise<FoundAuthor | null> {
     if (correlation.missed) {
@@ -60,7 +62,7 @@ export function adaptProtectedResourceGuild(
     });
     if (author && author.id !== null) {
       const fresh = correlation.claimAuditEntry
-        ? await correlation.claimAuditEntry(guildId, author.id).catch(() => true)
+        ? await correlation.claimAuditEntry(guildId, author.id).catch(failures.instead("correlation.claimAuditEntry", true, guildId))
         : true;
       if (!fresh) return null;
       rememberBounded(processedAuditEntries, author.id, PROCESSED_AUDIT_ENTRY_LIMIT);

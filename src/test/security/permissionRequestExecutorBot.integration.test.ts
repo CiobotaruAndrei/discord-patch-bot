@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
@@ -17,7 +18,7 @@ test("real Mongo: o aprobare cu bot executor acopera botul numit si nimic altcev
       find: filter => ({ sort: () => ({ limit: count => ({ lean: () => requests.find(filter).sort({ respondedAt: 1 }).limit(count).toArray() }) }) }),
       updateOne: (filter, update, options) => requests.updateOne(filter, update, options),
       updateMany: (filter, update) => requests.updateMany(filter, update)
-    });
+    }, silentFailures);
     const create = async (requestId: string, botId: string | null, approvedBotId?: string): Promise<void> => {
       await repository.create({ requestId, guildId: "g", type: "webhook", requesterId: "om", target: "canal", action: "create", botId, reason: "rss" });
       await repository.resolve("g", requestId, "approved", "owner", approvedBotId ? { botId: approvedBotId } : {});

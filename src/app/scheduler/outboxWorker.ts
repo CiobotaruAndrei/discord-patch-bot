@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
@@ -105,28 +106,30 @@ function createOutboxWorker({
     onLost: () => { lostLock = true; }
   });
 
+  const failures = createFailureLog(logger, "OUTBOX");
+
   function recordDrain(r: OutboxDrainResult): void {
     metrics.drained(r, timeNow());
 
     if ((r.recoveryFailures ?? 0) > 0) {
       adminAlert("outbox:recovery-read",
         "Recovery verify activ, dar nu pot citi istoricul canalului",
-        "Verifica permisiunea Read Message History pentru canalele de notificari.").catch(() => undefined);
+        "Verifica permisiunea Read Message History pentru canalele de notificari.").catch(failures.instead("adminAlert", undefined));
     }
     if ((r.markSentFailures ?? 0) > 0) {
       adminAlert("outbox:mark-sent",
         "Marcarea livrarilor outbox in istoric esueaza",
-        "Mesaje au fost trimise dar nu s-au putut marca in notificationOutboxSent; risc de duplicare la recovery.").catch(() => undefined);
+        "Mesaje au fost trimise dar nu s-au putut marca in notificationOutboxSent; risc de duplicare la recovery.").catch(failures.instead("adminAlert", undefined));
     }
     if ((r.deleteFailures ?? 0) > 0) {
       adminAlert("outbox:delete",
         "Stergerea job-urilor outbox dupa procesare esueaza",
-        "Job-uri procesate nu s-au putut sterge din coada; raman deduse/reluate, dar verifica disponibilitatea Mongo.").catch(() => undefined);
+        "Job-uri procesate nu s-au putut sterge din coada; raman deduse/reluate, dar verifica disponibilitatea Mongo.").catch(failures.instead("adminAlert", undefined));
     }
     if ((r.deadLetterFailures ?? 0) > 0) {
       adminAlert("outbox:deadletter-write",
         "Scrierea auditului dead-letter la expirare esueaza",
-        "Job-uri expirate NU au fost sterse fiindca auditul dead-letter a esuat (mesajul ramane in coada); raman in coada pana se reia auditul. Verifica disponibilitatea Mongo / colectia de dead-letter.").catch(() => undefined);
+        "Job-uri expirate NU au fost sterse fiindca auditul dead-letter a esuat (mesajul ramane in coada); raman in coada pana se reia auditul. Verifica disponibilitatea Mongo / colectia de dead-letter.").catch(failures.instead("adminAlert", undefined));
     }
   }
 
@@ -177,7 +180,7 @@ function createOutboxWorker({
       logger("WARN", "OUTBOX", "Drain outbox (worker) esuat", errorMessage(err));
     } finally {
       heartbeat.stop();
-      if (token) await releaseDbLock(OUTBOX_DRAIN_LOCK_NAME, token).catch(() => null);
+      if (token) await releaseDbLock(OUTBOX_DRAIN_LOCK_NAME, token).catch(failures.instead("releaseDbLock", null));
       draining = false;
       timer.schedule();
     }

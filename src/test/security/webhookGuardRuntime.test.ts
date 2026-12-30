@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import { authorId, authoredBy } from "./authoredBy.js";
 import test from "node:test";
 import { recordOf } from "../../shared/unknownValues.js";
@@ -91,7 +92,7 @@ function harness(options: {
   const audits: Array<{ action: string; details: string }> = [];
   const model = snapshotModel(options.before);
   const approvals = options.approvals ?? permissionRequestStore();
-  const requests = createPermissionRequestRepository(approvals);
+  const requests = createPermissionRequestRepository(approvals, silentFailures);
 
   let live = [...options.after];
 
@@ -149,7 +150,7 @@ function harness(options: {
 
 async function webhookApproval(action: string) {
   const model = permissionRequestStore();
-  const repository = createPermissionRequestRepository(model);
+  const repository = createPermissionRequestRepository(model, silentFailures);
   await repository.create({
     requestId: `req-${action}`, guildId: "g1", type: "webhook", requesterId: "mod-1",
     target: "chan-1", action, reason: "integrare"
@@ -331,7 +332,7 @@ test("o corectie esuata este raportata explicit, fara sa opreasca restul", async
 
 async function approvalsFor(entries: readonly { id: string; target: string; action: string }[]) {
   const model = permissionRequestStore();
-  const repository = createPermissionRequestRepository(model);
+  const repository = createPermissionRequestRepository(model, silentFailures);
   for (const entry of entries) {
     await repository.create({
       requestId: entry.id, guildId: "g1", type: "webhook", requesterId: "mod-1",

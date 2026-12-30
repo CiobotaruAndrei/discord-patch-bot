@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { waitFor } from "../../shared/wait.js";
@@ -84,6 +85,8 @@ export function adaptRaidGuild(
   wait: (ms: number) => Promise<void> = waitFor,
   reportUndelivered: (guildId: string, body: string, subject: string) => Promise<unknown> = async () => undefined
 ): RaidGuildPort {
+  const failures = createFailureLog(logger, "ANTI_RAID");
+
   function channel(channelId: string): unknown {
     return callMethod(fieldAt(guild, "channels", "cache"), "get", channelId);
   }
@@ -100,19 +103,19 @@ export function adaptRaidGuild(
   }
 
   async function keepAlertChannelWritable(channelId: string, edit: (...args: unknown[]) => Promise<unknown>): Promise<void> {
-    const settings = await readGuildSettings(guildId).catch(() => null);
+    const settings = await readGuildSettings(guildId).catch(failures.instead("readGuildSettings", null, guildId));
     const botId = identifierAt(fieldAt(guild, "members", "me"), "id");
     if (!botId || resolveProtectionChannel("anti-raid", settings) !== channelId) return;
     await edit(
       botId,
       { ViewChannel: true, SendMessages: true },
       { reason: tr`Anti-raid: alertele raman posibile in timpul lockdown-ului` }
-    ).catch(() => undefined);
+    ).catch(failures.instead("edit", undefined, guildId));
   }
 
   async function member(userId: string): Promise<unknown> {
     const fetchMember = asyncMethodOf(recordOf(guild).members, "fetch");
-    return await fetchMember?.({ user: userId, force: true }).catch(() => null) ?? null;
+    return await fetchMember?.({ user: userId, force: true }).catch(failures.instead("fetchMember", null, guildId)) ?? null;
   }
 
   function probeWritableChannels(target: unknown): WritableChannelProbe[] {
@@ -196,7 +199,7 @@ export function adaptRaidGuild(
       }
       if (fieldAt(target, "voice", "serverMute") !== true) return true;
       const setVoiceMute = asyncMethodOf(recordOf(target).voice, "setMute");
-      return setVoiceMute ? setVoiceMute(false, reason).then(() => true, () => false) : false;
+      return setVoiceMute ? setVoiceMute(false, reason).then(() => true, failures.instead("setVoiceMute", false, guildId)) : false;
     },
 
     async applySanction(userId: string, step: SanctionStep, durationMs: number, reason: string) {
@@ -227,7 +230,7 @@ export function adaptRaidGuild(
             return { applied: false, retryable: false, error: tr`rolul Muted este peste rolul botului` };
           }
           await addRole(role.id, reason);
-          await asyncMethodOf(recordOf(target).voice, "setMute")?.(true, reason).catch(() => undefined);
+          await asyncMethodOf(recordOf(target).voice, "setMute")?.(true, reason).catch(failures.instead("setMute", undefined, guildId));
           const after = await member(userId);
           if (callMethod(fieldAt(after, "roles", "cache"), "has", role.id) !== true) {
             return { applied: false, retryable: true, error: tr`rolul Muted nu a ramas aplicat dupa verificare` };
@@ -289,7 +292,8 @@ export function adaptRaidGuild(
       }
 
       if (removable.length > 0) {
-        await asyncMethodOf(recordOf(target).roles, "remove")?.(removable, reason).catch(() => {
+        await asyncMethodOf(recordOf(target).roles, "remove")?.(removable, reason).catch((error: unknown) => {
+          failures.note("roles.remove", error, guildId);
           blocked.push(...removed);
           removed.length = 0;
         });

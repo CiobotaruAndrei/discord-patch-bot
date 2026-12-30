@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PermissionFlagsBits } from "discord.js";
@@ -45,7 +46,7 @@ test("sanctiunea raporteaza rolurile ramase dupa re-citire, nu ce a planificat (
   const roles = [role("r1", "Moderator", 10, true), role("r2", "Ajutor", 5, true)];
   let call = 0;
 
-  const outcome = await executeElevatedRoleSanction({
+  const outcome = await executeElevatedRoleSanction({ failures: silentFailures,
     resolveActor: async () => {
       call += 1;
       return call === 1 ? actor(roles, () => undefined) : actor([roles[1]], () => undefined);
@@ -66,7 +67,7 @@ test("cand eliminarea reuseste complet, raportul nu cere interventia ownerului (
   const removed: string[] = [];
   let call = 0;
 
-  const outcome = await executeElevatedRoleSanction({
+  const outcome = await executeElevatedRoleSanction({ failures: silentFailures,
     resolveActor: async () => {
       call += 1;
       return call === 1 ? actor(roles, ids => removed.push(...ids)) : actor([], () => undefined);
@@ -84,7 +85,7 @@ test("cand eliminarea reuseste complet, raportul nu cere interventia ownerului (
 test("daca re-citirea esueaza, rezultatul e neverificat si cere interventia ownerului (F-22)", async () => {
   let call = 0;
 
-  const outcome = await executeElevatedRoleSanction({
+  const outcome = await executeElevatedRoleSanction({ failures: silentFailures,
     resolveActor: async () => {
       call += 1;
       if (call === 1) return actor([role("r1", "Moderator", 10, true)], () => undefined);
@@ -101,7 +102,7 @@ test("daca re-citirea esueaza, rezultatul e neverificat si cere interventia owne
 });
 
 test("autorul neconfirmat nu produce un raport care sugereaza ca s-a actionat (F-22)", async () => {
-  const outcome = await executeElevatedRoleSanction({
+  const outcome = await executeElevatedRoleSanction({ failures: silentFailures,
     resolveActor: async () => null,
     botHighestRolePosition: () => 50,
     everyoneRoleId: "everyone",
@@ -148,7 +149,7 @@ test("calea de overwrite de canal sanctioneaza autorul, ca si cea de rol (review
 test("pozitia rolului botului se citeste odata cu rolurile autorului, nu la inceputul cautarii", async () => {
   let botPosition = 9;
   const removed: string[] = [];
-  const outcome = await executeElevatedRoleSanction({
+  const outcome = await executeElevatedRoleSanction({ failures: silentFailures,
     resolveActor: async () => {
       botPosition = 10;
       return actor(removed.length > 0 ? [] : [role("r1", "Admin", 9, true)], ids => removed.push(...ids));

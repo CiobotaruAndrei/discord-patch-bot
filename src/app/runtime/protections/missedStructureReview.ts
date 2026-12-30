@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../../shared/failureLog.js";
 import { AuditLogEvent } from "discord.js";
 
 import { trackChanges } from "../../../features/change-review/handledChanges.js";
@@ -68,6 +69,8 @@ export function createMissedStructureReview(context: ProtectionContext, guard: S
     return departures.flat().some(departure => departure.executorId === entry.executorId && Math.abs(departure.createdTimestamp - entry.createdTimestamp) <= WITH_INTEGRATION_MS);
   }
 
+  const failures = createFailureLog(context.mongo.logger, "STRUCTURE_GUARD");
+
   return async (guildId: string, since: number, until: number): Promise<boolean> => {
     const guild = guildOf(guildId);
     const selfBotId = identifierAt(fieldAt(guild, "members", "me"), "id");
@@ -104,7 +107,7 @@ export function createMissedStructureReview(context: ProtectionContext, guard: S
       const managed = saved?.managed ?? recordOf(live).managed === true;
       const byIntegration = managed || (kind === "roleDelete" && !saved && !reverted && await leftWithIntegration(guild, entry, since));
       if (!nothingLeft && !byIntegration) {
-        const adapted = adaptStructureGuardGuild(guild, guildId, ownStructureChanges, entry.createdTimestamp);
+        const adapted = adaptStructureGuardGuild(guild, guildId, ownStructureChanges, failures, entry.createdTimestamp);
         const outcome = await guard.reviewMissedChange(adapted, {
           kind, resourceId: targetId, snapshot: saved?.state ?? null, reverted, reported: failedAt !== undefined,
           author: { executorId: entry.executorId, entryId: entry.id, madeAt: entry.createdTimestamp, settled: false }

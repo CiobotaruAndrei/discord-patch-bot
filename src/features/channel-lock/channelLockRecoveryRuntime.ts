@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../shared/failureLog.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { LockedChannelPermissionState } from "./lockedChannelsRepository.js";
 import {
@@ -52,12 +53,13 @@ function permissionValue(state: LockedChannelPermissionState): boolean | null {
 }
 
 export function createChannelLockRecoveryRuntime(deps: ChannelLockRecoveryDeps) {
+  const failures = createFailureLog(deps.logger, "LOCK_CHANNEL_RECOVERY");
   async function recoverOne(record: ChannelLockRecoveryRecord): Promise<RecoveryOutcome> {
-    const channel = await deps.fetchChannel(record.guildId, record.channelId).catch(() => null);
+    const channel = await deps.fetchChannel(record.guildId, record.channelId).catch(failures.instead("fetchChannel", null, record.guildId));
     const everyone = channel?.guild?.roles?.everyone ?? null;
     const edit = channel?.permissionOverwrites?.edit;
     if (!everyone || !channel || !edit) {
-      await recordChannelLockRecoveryAttempt(deps.RecoveryModel, record.guildId, record.channelId, "canal sau rol @everyone indisponibil");
+      await recordChannelLockRecoveryAttempt(deps.RecoveryModel, failures, record.guildId, record.channelId, "canal sau rol @everyone indisponibil");
       return "unavailable";
     }
 
@@ -72,21 +74,21 @@ export function createChannelLockRecoveryRuntime(deps: ChannelLockRecoveryDeps) 
         expected: record.divergedState,
         found: current
       });
-      await closeChannelLockRecovery(deps.RecoveryModel, record.guildId, record.channelId);
+      await closeChannelLockRecovery(deps.RecoveryModel, failures, record.guildId, record.channelId);
       return "superseded";
     }
 
     try {
       await edit.call(channel.permissionOverwrites, everyone.id, { SendMessages: permissionValue(record.desiredState) });
     } catch (error) {
-      await recordChannelLockRecoveryAttempt(deps.RecoveryModel, record.guildId, record.channelId, error instanceof Error ? error.message : "eroare Discord");
+      await recordChannelLockRecoveryAttempt(deps.RecoveryModel, failures, record.guildId, record.channelId, error instanceof Error ? error.message : "eroare Discord");
       return "discord-failed";
     }
 
-    const reread = await deps.fetchChannel(record.guildId, record.channelId).catch(() => null);
+    const reread = await deps.fetchChannel(record.guildId, record.channelId).catch(failures.instead("fetchChannel", null, record.guildId));
     const verified = reread ? readLockedChannelPermissionState(reread, everyone.id) : null;
     if (verified !== record.desiredState) {
-      await recordChannelLockRecoveryAttempt(deps.RecoveryModel, record.guildId, record.channelId, `verificarea post-restaurare a intors ${verified ?? "canal indisponibil"}`);
+      await recordChannelLockRecoveryAttempt(deps.RecoveryModel, failures, record.guildId, record.channelId, `verificarea post-restaurare a intors ${verified ?? "canal indisponibil"}`);
       return "discord-failed";
     }
 
@@ -97,10 +99,10 @@ export function createChannelLockRecoveryRuntime(deps: ChannelLockRecoveryDeps) 
     try {
       await deps.persistState(record.guildId, record.channelId, record.previousState, record.desiredLocked);
     } catch (error) {
-      await recordChannelLockRecoveryAttempt(deps.RecoveryModel, record.guildId, record.channelId, error instanceof Error ? error.message : "eroare Mongo");
+      await recordChannelLockRecoveryAttempt(deps.RecoveryModel, failures, record.guildId, record.channelId, error instanceof Error ? error.message : "eroare Mongo");
       return false;
     }
-    await closeChannelLockRecovery(deps.RecoveryModel, record.guildId, record.channelId);
+    await closeChannelLockRecovery(deps.RecoveryModel, failures, record.guildId, record.channelId);
     return true;
   }
 
@@ -112,7 +114,7 @@ export function createChannelLockRecoveryRuntime(deps: ChannelLockRecoveryDeps) 
       "discord-failed": 0,
       "persist-failed": 0
     };
-    const records = await listChannelLockRecoveries(deps.RecoveryModel, deps.batchSize ?? 25);
+    const records = await listChannelLockRecoveries(deps.RecoveryModel, failures, deps.batchSize ?? 25);
     for (const record of records) {
       const outcome = await recoverOne(record);
       totals[outcome]++;

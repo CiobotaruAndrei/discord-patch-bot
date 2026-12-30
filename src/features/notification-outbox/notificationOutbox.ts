@@ -29,7 +29,7 @@ export type {
 const DEFAULT_LEASE_MS = 60_000;
 
 export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry, logger }: OutboxRuntimeDeps): OutboxRuntime {
-  const repository = createOutboxRepository({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry });
+  const repository = createOutboxRepository({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry, logger });
   const deliveredUnconfirmed = new Set<string>();
 
   async function enqueueOutbox(job: EnqueueOutboxJobInput): Promise<EnqueueOutcome> {

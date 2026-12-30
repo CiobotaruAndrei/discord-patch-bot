@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import { randomBytes } from "node:crypto";
 import { mock } from "node:test";
 import type { Client } from "discord.js";
@@ -113,7 +114,7 @@ export async function startSimulatedProtections(
     runtime = startRuntime();
   }
 
-  const requests = createPermissionRequestRepository(mongo.PermissionRequestModel);
+  const requests = createPermissionRequestRepository(mongo.PermissionRequestModel, silentFailures);
 
   async function settled(): Promise<void> {
     do {

@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../shared/failureLog.js";
 import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
@@ -118,6 +119,8 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
   };
 
   const dealsHashIndexCache = new WeakMap<DealInfo[], ReturnType<typeof buildDealsHashIndex>>();
+
+  const failures = createFailureLog(logger, "CRON_DISCOUNTS");
 
   function getDealsHashIndex(deals: DealInfo[]) {
     let cached = dealsHashIndexCache.get(deals);
@@ -267,7 +270,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
           decodeItem: decodePendingDiscountSnapshot,
           persistFresh: async deals => {
             setDealsCache(cur, deals);
-            if (persistFetchSnapshot) await persistFetchSnapshot(`deals:${cur}`, deals).catch(() => undefined);
+            if (persistFetchSnapshot) await persistFetchSnapshot(`deals:${cur}`, deals).catch(failures.instead("persistFetchSnapshot", undefined));
           },
           loadSnapshot: loadFetchSnapshot,
           maxSnapshotAgeMs: SNAPSHOT_FALLBACK_MAX_AGE_MS,

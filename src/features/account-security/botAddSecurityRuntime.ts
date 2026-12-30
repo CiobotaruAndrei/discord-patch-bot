@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../shared/failureLog.js";
 import type { RememberUnfinishedSanction } from "../moderation-guard/unfinishedSanctions.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
@@ -48,9 +49,10 @@ export interface BotAddSecurityRuntimeDeps {
 }
 
 export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
+  const failures = createFailureLog(deps.logger, "BOT_ADD");
   const now = deps.now ?? timeNow;
   const approvals = deps.PermissionRequestModel
-    ? createPermissionRequestRepository(deps.PermissionRequestModel)
+    ? createPermissionRequestRepository(deps.PermissionRequestModel, failures)
     : null;
   const wait = deps.wait ?? waitFor;
 
@@ -102,13 +104,13 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
   async function enforceBotAdd(member: GuildMemberEvent, botId: string, steps: StepFailures, notify: (payload: unknown) => Promise<void>): Promise<void> {
     if (!approvals) return;
     const guildId = String(member.guild?.id ?? "");
-    if (deps.isRaidConfirmed && await deps.isRaidConfirmed(guildId).catch(() => false)) return;
+    if (deps.isRaidConfirmed && await deps.isRaidConfirmed(guildId).catch(failures.instead("isRaidConfirmed", false, guildId))) return;
 
     const currentTime = now();
     const requesterId = await findBotRequester(member, botId, currentTime, wait);
     const ownerId = member.guild?.ownerId;
     const decision = await decideChange({ ownerId }, requesterId, requester => approvals
-      .consume(guildId, "bot-add", requester, { target: botId, action: "add", botId }, new Date(currentTime)));
+      .consume(guildId, "bot-add", requester, { target: botId, action: "add", botId }, new Date(currentTime)), failures.instead("consume", null, guildId));
     const addedByOwner = decision.kind === "trusted";
     const approved = decision.kind !== "refused";
     const owner = ownerMention(ownerId);
@@ -136,7 +138,8 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
       if (typeof kick === "function") {
         try {
           await kick.call(member, tr`Bot adaugat fara aprobare owner valida si neconsumata`);
-        } catch {
+        } catch (error: unknown) {
+          failures.note("kick", error, guildId);
           removed = false;
         }
       }
@@ -146,7 +149,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
         reason: translated(BOT_ADD_SANCTION_REASON),
         logger: deps.logger,
       retryLater: deps.retrySanctionLater,
-        server: await deps.sanctionContext?.(guildId).catch(() => null) ?? null
+        server: await deps.sanctionContext?.(guildId).catch(failures.instead("sanctionContext", null, guildId)) ?? null
       });
       const sanctionLine = describeSanctionOutcome(sanction);
       const sanctionDetail = `sanctiune=${sanction.attempted ? "aplicata" : "neincercata"}; retrase=${sanction.removed.length}; blocate=${sanction.blocked.length}; ramase=${sanction.failed.length}; verificata=${sanction.verified}`;
@@ -224,7 +227,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
         ].join("\n"),
         allowedMentions: { parse: [] }
       });
-    });
+    }, failures);
     if (outcome === "undetermined") {
       deps.logger?.("ERROR", "NEW_ACCOUNT_ALERT", "Alerta cont nou trimisa, dar starea nu a putut fi persistata deloc (nedeterminata); claim-ul ramane blocat pana la reconciliere si NU se retrimite", { guildId, userId: user.id });
     }

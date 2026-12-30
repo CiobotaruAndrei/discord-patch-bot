@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../shared/failureLog.js";
 import type { RememberUnfinishedSanction } from "../moderation-guard/unfinishedSanctions.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
@@ -129,6 +130,7 @@ function resourceActions(actions: readonly string[]): ResourceChangeAction[] {
 }
 
 export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDeps) {
+  const failures = createFailureLog(deps.logger, "PROTECTED_RESOURCE");
   const repository = createProtectedResourceRepository(deps.ProtectedResourceModel);
   const now = deps.now ?? timeNow;
   const inOrder = createKeyedSerial();
@@ -162,7 +164,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
   }
 
   async function gateOpen(guildId: string, resourceId: string): Promise<EnforcementOutcome | null> {
-    const { mode } = await readGuardState(deps.guard, guildId);
+    const { mode } = await readGuardState(deps.guard, guildId, failures);
     if (mode === "unreadable") {
       deps.logger?.("ERROR", "PROTECTED_RESOURCE", "Setarile guard-ului nu au putut fi citite; modificarea resursei protejate nu a fost verificata", { guildId, resourceId });
       return { kind: "guard-unavailable" };
@@ -192,7 +194,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       const change = { entryId: author?.entryId ?? null, madeAt: author?.madeAt ?? now() };
       const approvals = await deps.guard.consumeResourceApproval(guild.id, requesterId, record.resourceId, requested, change);
       return approvals?.length === requested.length ? approvals : null;
-    });
+    }, failures.instead("consumeResourceApproval", null, guild.id));
     if (decision.kind === "trusted") return { outcome: { kind: "allowed-owner" }, byBot: actorId === guild.selfBotId };
     if (decision.kind === "approved") return { outcome: { kind: "allowed-approval", requestId: decision.approval.map(entry => entry._id).join(",") }, byBot: false };
     if (guild.reviewsMissedChange && !decision.approvalReadable) throw new Error("Aprobarile nu au putut fi citite.");
@@ -219,9 +221,9 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     return async (restored, recreatedId) => {
       const storedId = recreatedId ?? record.resourceId;
       if (outcome.ownerInterventionRequired) {
-        await repository.markOwnerInterventionRequired(guild.id, storedId, new Date(now())).catch(() => false);
+        await repository.markOwnerInterventionRequired(guild.id, storedId, new Date(now())).catch(failures.instead("repository.markOwnerInterventionRequired", false, guild.id));
       } else {
-        await repository.clearOwnerIntervention(guild.id, storedId).catch(() => false);
+        await repository.clearOwnerIntervention(guild.id, storedId).catch(failures.instead("repository.clearOwnerIntervention", false, guild.id));
       }
 
       await deps
@@ -233,7 +235,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
           recreatedId,
           outcome
         }), ...missedChangeNote(guild.reviewsMissedChange && author ? author.madeAt : null)].join("\n"))
-        .catch(() => undefined);
+        .catch(failures.instead("publish", undefined, guild.id));
     };
   }
 
@@ -252,7 +254,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       resourceId: record.resourceId,
       before,
       after: before && after ? changeLimitedTo(actions, before, after) : null
-    }).catch(() => undefined);
+    }).catch(failures.instead("rememberPermitted", undefined, guild.id));
   }
 
   async function correctDuringRaid(
@@ -279,7 +281,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       await rememberApproved(guild, record, decision.outcome, authored, before, observed);
       const accepted = acceptActions(record.snapshot, observed, authored.filter(action => action !== "permissions"));
       const kept = before && !decision.byBot && authored.includes("permissions") ? withPermissionChange(accepted, before, observed) : accepted;
-      if (diffSnapshot(record.snapshot, kept).length > 0) await repository.changeSnapshot(guild.id, resourceId, record.snapshot, kept, new Date(now())).catch(() => false);
+      if (diffSnapshot(record.snapshot, kept).length > 0) await repository.changeSnapshot(guild.id, resourceId, record.snapshot, kept, new Date(now())).catch(failures.instead("repository.changeSnapshot", false, guild.id));
       return decision.outcome;
     }
     const current = guild.liveState?.(resourceId) ?? observed;
@@ -289,14 +291,14 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     const target = withUntrackedFields(expectedFor(current), current) ?? expectedFor(current);
     const remaining = diffSnapshot(target, current);
     if (remaining.length === 0 || onlyRepositioned(remaining)) {
-      if (decision) await escalateRefusedInRaid(deps.reportRaidActor, guild.id, decision, "protected-resource");
+      if (decision) await escalateRefusedInRaid(deps.reportRaidActor, guild.id, decision, "protected-resource", failures);
       return { kind: "raid-active", corrected: false, restored: false };
     }
 
     const restored = record.type === "role"
-      ? await guild.restoreRole(resourceId, target).catch(() => false)
-      : await guild.restoreChannel(resourceId, target).catch(() => false);
-    if (restored) await repository.markRestored(guild.id, resourceId, new Date(now())).catch(() => false);
+      ? await guild.restoreRole(resourceId, target).catch(failures.instead("guild.restoreRole", false, guild.id))
+      : await guild.restoreChannel(resourceId, target).catch(failures.instead("guild.restoreChannel", false, guild.id));
+    if (restored) await repository.markRestored(guild.id, resourceId, new Date(now())).catch(failures.instead("repository.markRestored", false, guild.id));
 
     if (!restored) {
       deps.logger?.("ERROR", "PROTECTED_RESOURCE", "Corectia in raid a esuat; snapshotul ramane neschimbat", {
@@ -306,7 +308,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       });
     }
 
-    if (decision) await escalateRefusedInRaid(deps.reportRaidActor, guild.id, decision, "protected-resource");
+    if (decision) await escalateRefusedInRaid(deps.reportRaidActor, guild.id, decision, "protected-resource", failures);
 
     await deps
       .publish(guild.id, [
@@ -315,7 +317,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
         describeRaidCorrection("protected-resource", "change"),
         restored ? "" : tr`Restaurarea NU a reusit; resursa ramane in planul de recovery.`
       ].filter(line => line.length > 0).join("\n"))
-      .catch(() => undefined);
+      .catch(failures.instead("publish", undefined, guild.id));
 
     return { kind: "raid-active", corrected: true, restored };
   }
@@ -361,7 +363,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
 
   async function followPosition(guild: ProtectedResourceGuild, record: ProtectedResourceRecord, position: number | null): Promise<ProtectedResourceRecord> {
     const snapshot = { ...record.snapshot, position };
-    await repository.changeSnapshot(guild.id, record.resourceId, record.snapshot, snapshot, new Date(now())).catch(() => false);
+    await repository.changeSnapshot(guild.id, record.resourceId, record.snapshot, snapshot, new Date(now())).catch(failures.instead("repository.changeSnapshot", false, guild.id));
     return { ...record, snapshot };
   }
 
@@ -380,14 +382,14 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     const record = shiftedEarlier ? await followPosition(guild, known, position) : known;
     const followUntracked = async (): Promise<void> => {
       const followed = withUntrackedFields(record.snapshot, guild.liveState?.(resourceId) ?? live);
-      if (followed) await repository.changeSnapshot(guild.id, resourceId, record.snapshot, followed, new Date(now())).catch(() => false);
+      if (followed) await repository.changeSnapshot(guild.id, resourceId, record.snapshot, followed, new Date(now())).catch(failures.instead("repository.changeSnapshot", false, guild.id));
     };
 
     const blocked = await gateOpen(guild.id, resourceId);
     if (blocked) {
       if (blocked.kind === "guard-unavailable" || (blocked.kind === "raid-active" && guild.reviewsMissedChange)) return blocked;
       if (blocked.kind !== "raid-active") {
-        await repository.changeSnapshot(guild.id, resourceId, record.snapshot, live, new Date(now())).catch(() => false);
+        await repository.changeSnapshot(guild.id, resourceId, record.snapshot, live, new Date(now())).catch(failures.instead("repository.changeSnapshot", false, guild.id));
         return blocked;
       }
       const outcome = await correctDuringRaid(guild, record, live, before);
@@ -409,7 +411,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       const accepted = guild.reviewsMissedChange && before
         ? withStepAccepted(record.snapshot, before, live, actions)
         : decision.outcome.kind === "allowed-approval" ? acceptActions(record.snapshot, live, actions) : live;
-      await repository.changeSnapshot(guild.id, resourceId, record.snapshot, accepted, new Date(now())).catch(() => false);
+      await repository.changeSnapshot(guild.id, resourceId, record.snapshot, accepted, new Date(now())).catch(failures.instead("repository.changeSnapshot", false, guild.id));
       return decision.outcome;
     }
 
@@ -429,9 +431,9 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     const report = await sanction(guild, decision, record, actions);
     const target = guild.reviewsMissedChange && before ? before : record.snapshot;
     const restored = record.type === "role"
-      ? await guild.restoreRole(resourceId, target).catch(() => false)
-      : await guild.restoreChannel(resourceId, target).catch(() => false);
-    if (restored) await repository.markRestored(guild.id, resourceId, new Date(now())).catch(() => false);
+      ? await guild.restoreRole(resourceId, target).catch(failures.instead("guild.restoreRole", false, guild.id))
+      : await guild.restoreChannel(resourceId, target).catch(failures.instead("guild.restoreChannel", false, guild.id));
+    if (restored) await repository.markRestored(guild.id, resourceId, new Date(now())).catch(failures.instead("repository.markRestored", false, guild.id));
 
     await report(restored, null);
     return { kind: "corrected", actions, restored, recreatedId: null };
@@ -442,7 +444,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     for (const candidate of await guild.recreatedBefore(record.type, record.snapshot.name, author.madeAt)) {
       const known = await repository.read(guild.id, candidate);
       if (known && known.recreatedFromId !== record.resourceId) continue;
-      await (record.type === "role" ? guild.restoreRole(candidate, record.snapshot) : guild.restoreChannel(candidate, record.snapshot)).catch(() => false);
+      await (record.type === "role" ? guild.restoreRole(candidate, record.snapshot) : guild.restoreChannel(candidate, record.snapshot)).catch(failures.instead("restoreSnapshot", false, guild.id));
       return candidate;
     }
     return null;
@@ -450,7 +452,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
 
   async function signalDeletion(guildId: string, record: ProtectedResourceRecord, actorId: string | null): Promise<void> {
     const surface = record.type === "role" ? "role" : "channel";
-    await deps.signalAntiRaid?.(guildId, record.resourceId, { surface, actorId }).catch(() => undefined);
+    await deps.signalAntiRaid?.(guildId, record.resourceId, { surface, actorId }).catch(failures.instead("signalAntiRaid", undefined, guildId));
   }
 
   async function reviewDelete(guild: ProtectedResourceGuild, resourceId: string): Promise<EnforcementOutcome> {
@@ -465,22 +467,22 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
         const decision = await authorize(guild, record, ["delete"]);
         if ("outcome" in decision) {
           await rememberApproved(guild, record, decision.outcome, ["delete"], null, null);
-          await repository.remove(guild.id, resourceId).catch(() => false);
+          await repository.remove(guild.id, resourceId).catch(failures.instead("repository.remove", false, guild.id));
           return decision.outcome;
         }
         await signalDeletion(guild.id, record, decision.actorId);
-        await escalateRefusedInRaid(deps.reportRaidActor, guild.id, decision, "protected-resource");
-        await repository.markDeletedDuringRaid(guild.id, resourceId, new Date(now())).catch(() => false);
+        await escalateRefusedInRaid(deps.reportRaidActor, guild.id, decision, "protected-resource", failures);
+        await repository.markDeletedDuringRaid(guild.id, resourceId, new Date(now())).catch(failures.instead("repository.markDeletedDuringRaid", false, guild.id));
         return { kind: "raid-active", corrected: false, restored: false };
       }
-      await repository.remove(guild.id, resourceId).catch(() => false);
+      await repository.remove(guild.id, resourceId).catch(failures.instead("repository.remove", false, guild.id));
       return blocked;
     }
 
     const decision = await authorize(guild, record, ["delete"]);
     if ("outcome" in decision) {
       await rememberApproved(guild, record, decision.outcome, ["delete"], null, null);
-      await repository.remove(guild.id, resourceId).catch(() => false);
+      await repository.remove(guild.id, resourceId).catch(failures.instead("repository.remove", false, guild.id));
       return decision.outcome;
     }
 
@@ -493,14 +495,14 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
 
     const report = await sanction(guild, decision, record, ["delete"]);
     const alreadyRecreated = await recreatedBeforeStopping(guild, record, decision.author);
-    const recreatedRole = record.type === "role" && !alreadyRecreated ? await guild.recreateRole(record.snapshot).catch(() => null) : null;
+    const recreatedRole = record.type === "role" && !alreadyRecreated ? await guild.recreateRole(record.snapshot).catch(failures.instead("guild.recreateRole", null, guild.id)) : null;
     const recreatedId = alreadyRecreated ?? (record.type === "role"
       ? recreatedRole?.roleId ?? null
-      : await guild.recreateChannel(record.snapshot).catch(() => null));
+      : await guild.recreateChannel(record.snapshot).catch(failures.instead("guild.recreateChannel", null, guild.id)));
     let stillProtected = true;
     if (recreatedId) {
-      stillProtected = await repository.rebind(guild.id, resourceId, recreatedId, new Date(now())).then(rebound => rebound !== null, () => false);
-      await deps.rememberRecreated?.(guild.id, resourceId, recreatedId).catch(() => undefined);
+      stillProtected = await repository.rebind(guild.id, resourceId, recreatedId, new Date(now())).then(rebound => rebound !== null, failures.instead("repository.rebind", false, guild.id));
+      await deps.rememberRecreated?.(guild.id, resourceId, recreatedId).catch(failures.instead("rememberRecreated", undefined, guild.id));
       if (record.type === "category") await refillRecreatedCategory(guild, resourceId, recreatedId, deps);
     } else {
       deps.logger?.("WARN", "PROTECTED_RESOURCE", "Resursa protejata nu a putut fi recreata din snapshot", {
@@ -511,10 +513,10 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
 
     await report(Boolean(recreatedId), recreatedId);
     if (recreatedId && recreatedRole?.positioned === false) {
-      await deps.publish(guild.id, tr`Rolul recreat \`${recreatedId}\` nu a putut fi mutat la locul lui (probabil era peste rolul botului). Muta-l manual.`).catch(() => undefined);
+      await deps.publish(guild.id, tr`Rolul recreat \`${recreatedId}\` nu a putut fi mutat la locul lui (probabil era peste rolul botului). Muta-l manual.`).catch(failures.instead("publish", undefined, guild.id));
     }
     if (recreatedId && !stillProtected) {
-      await deps.publish(guild.id, tr`Resursa recreata \`${recreatedId}\` NU mai este protejata: baza de date nu a salvat ID-ul nou. Scoate \`${resourceId}\` cu \`/protected-resource action:remove\` si adauga ID-ul nou.`).catch(() => undefined);
+      await deps.publish(guild.id, tr`Resursa recreata \`${recreatedId}\` NU mai este protejata: baza de date nu a salvat ID-ul nou. Scoate \`${resourceId}\` cu \`/protected-resource action:remove\` si adauga ID-ul nou.`).catch(failures.instead("publish", undefined, guild.id));
     }
     return { kind: "corrected", actions: ["delete"], restored: Boolean(recreatedId), recreatedId };
   }

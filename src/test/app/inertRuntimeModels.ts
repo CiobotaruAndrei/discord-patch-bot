@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import { createRaidInterventionSeam } from "../../features/anti-raid/antiRaidInterventionSeam.js";
 
 import type { GatewayMongoContext, SchedulerMongoContext } from "../../app/appRuntimeContracts.js";
@@ -54,7 +55,7 @@ export function inertRuntimeModels(): InertModels {
     },
     loadSourceHealth: async () => [],
     sendOperatorReport: async () => undefined,
-    raidIntervention: createRaidInterventionSeam(),
+    raidIntervention: createRaidInterventionSeam(silentFailures),
     GuildModel: inertModel,
     GuildModerationModel: inertModel,
     GuildSecurityModel: inertModel,

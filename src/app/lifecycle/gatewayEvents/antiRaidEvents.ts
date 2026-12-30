@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../../shared/failureLog.js";
 import { timeNow } from "../../../shared/clock.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import type { AntiRaidRuntime } from "../../../features/anti-raid/antiRaidRuntime.js";
@@ -32,12 +33,13 @@ export function antiRaidEvents(
     register(context) {
       const { guildEvents, messages } = context;
       const guarded = createProtectionGuard("ANTI_RAID", context);
+      const failures = createFailureLog(context.logger, "STRUCTURE_GUARD");
       const watch = (event: string, guildId: string, run: () => Promise<unknown>): void =>
         guarded({ label: `antiRaid:${event}`, event, guildId, alert: { kind: "security:anti-raid", title: () => tr`Protectia anti-raid a esuat` } }, run);
       const structureEvent = (kind: StructureChangeKind, event: ResourceEvent<unknown>): void => {
         const deleted = kind === "channelDelete" || kind === "roleDelete";
         const tracker = trackChanges(handledChanges, event.guildId);
-        const guild = adaptStructureGuardGuild(event.guild, event.guildId, ownStructureChanges, event.at, undefined, tracker);
+        const guild = adaptStructureGuardGuild(event.guild, event.guildId, ownStructureChanges, failures, event.at, undefined, tracker);
         const reviewed = observed.reviewing(kind, event.resourceId, { state: event.state, managed: event.managed });
         watch(kind, event.guildId, async () => {
           const outcome = await structureGuard.handleStructureChange(guild, kind, event.resourceId, deleted ? event.state : null, event.managed).finally(reviewed);

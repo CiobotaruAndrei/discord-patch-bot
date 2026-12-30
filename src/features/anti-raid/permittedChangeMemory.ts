@@ -1,3 +1,4 @@
+import { type FailureLog } from "../../shared/failureLog.js";
 import { identifierAt } from "../../shared/discordGuildReading.js";
 import type { ProtectedResourceSnapshot } from "../resource-state/resourceState.js";
 import { madeByOwner, partMadeByOwner, webhooksDeletedByOwner } from "./ownerChangeProof.js";
@@ -23,10 +24,11 @@ export interface PermittedChangeMemory {
 
 export function createPermittedChangeMemory(
   readSettings: (guildId: string) => Promise<{ antiRaidEnabled?: boolean } | null>,
-  save: (guildId: string, change: PermittedChange) => Promise<void>
+  save: (guildId: string, change: PermittedChange) => Promise<void>,
+  failures: FailureLog
 ): PermittedChangeMemory {
   const needed = async (guildId: string): Promise<boolean> => (await readSettings(guildId))?.antiRaidEnabled === true;
-  const searchFor = (change: ObservedChange) => ({ ...change, ownerId: identifierAt(change.guild, "ownerId") });
+  const searchFor = (change: ObservedChange) => ({ ...change, failures, ownerId: identifierAt(change.guild, "ownerId") });
 
   async function wholeResource(kind: ResourceKind, action: "created" | "deleted", change: ObservedChange, after: ProtectedResourceSnapshot | null): Promise<void> {
     if (!await needed(change.guildId) || !await madeByOwner(searchFor(change), kind, action)) return;

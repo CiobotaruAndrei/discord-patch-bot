@@ -1,7 +1,9 @@
+import { type FailureLog } from "../../shared/failureLog.js";
 import { AuditLogEvent } from "discord.js";
 
 import { newValueOf, readAuditEntries, sameAuditValue, type AuditEntry } from "../../shared/auditLogReading.js";
 import { AUTHOR_RETRY_DELAYS_MS, madeWithinWindow } from "../../shared/changeAuthor.js";
+import { identifierAt } from "../../shared/discordGuildReading.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { waitFor } from "../../shared/wait.js";
 import type { ProtectedOverwrite, ProtectedResourceSnapshot } from "../resource-state/resourceState.js";
@@ -19,6 +21,7 @@ interface ChangeSearch {
   resourceId: string;
   at: number;
   wait?: (milliseconds: number) => Promise<void>;
+  failures: FailureLog;
 }
 
 const AUDIT_KEYS: Record<ScalarField, string> = {
@@ -80,7 +83,7 @@ function changedParts(kind: "channel" | "role", before: ProtectedResourceSnapsho
 }
 
 async function collectEntries(
-  { guild, at, wait = waitFor }: ChangeSearch,
+  { guild, at, failures, wait = waitFor }: ChangeSearch,
   types: readonly number[],
   concerns: (entry: AuditEntry) => boolean,
   enough: (entries: readonly AuditEntry[]) => boolean
@@ -88,7 +91,7 @@ async function collectEntries(
   const found = new Map<string | null, AuditEntry>();
   for (const delay of AUTHOR_RETRY_DELAYS_MS) {
     if (delay > 0) await wait(delay);
-    const entries = await readAuditEntries(guild, types, at, entry => madeWithinWindow(entry, at) && concerns(entry)).catch(() => []);
+    const entries = await readAuditEntries(guild, types, at, entry => madeWithinWindow(entry, at) && concerns(entry)).catch(failures.instead("readAuditEntries", [], identifierAt(guild, "id")));
     for (const entry of entries) found.set(entry.id, entry);
     if (enough([...found.values()])) break;
   }

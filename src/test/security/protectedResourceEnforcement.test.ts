@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import { authoredBy } from "./authoredBy.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -680,7 +681,7 @@ test("cererea de interventie a ownerului apare in lista si dispare dupa o sancti
 test("un canal fara categorie si fara subiect este scos din categoria in care a fost mutat", async () => {
   const edits: unknown[] = [];
   const target = { edit: async (payload: unknown) => { edits.push(payload); } };
-  const guild = adaptProtectedResourceGuild({ channels: { cache: new Map([["c1", target], ["cat", target]]) } }, "g1", createOwnStructureChanges());
+  const guild = adaptProtectedResourceGuild({ channels: { cache: new Map([["c1", target], ["cat", target]]) } }, "g1", createOwnStructureChanges(), silentFailures);
 
   await guild.restoreChannel("c1", captureSnapshot(channel({ type: 0, parentId: null, topic: null })));
   await guild.restoreChannel("cat", captureSnapshot(channel({ type: 4, parentId: null, topic: null })));

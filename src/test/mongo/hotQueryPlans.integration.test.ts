@@ -63,7 +63,8 @@ function repository() {
   return createOutboxRepository({
     NotificationOutboxModel: models.NotificationOutboxModel,
     NotificationOutboxSentModel: models.NotificationOutboxSentModel,
-    withMongoRetry: task => task()
+    withMongoRetry: task => task(),
+    logger: () => undefined
   });
 }
 

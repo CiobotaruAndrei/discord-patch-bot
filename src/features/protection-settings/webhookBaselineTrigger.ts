@@ -1,11 +1,14 @@
 "use strict";
 
+import { createFailureLog } from "../../shared/failureLog.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { ProtectionSubcommand } from "../command-catalog/securitySubcommands.js";
 import type { ToggleProtectionOutcome } from "./toggleProtectionUseCase.js";
 import { msg, translated } from "../../shared/language/botLanguage.js";
 import { warning } from "../../shared/commandReply.js";
 
 interface WebhookBaselineTriggerDeps {
+  logger?: LoggerFunction;
   captureWebhookBaseline?: (guildId: string) => Promise<boolean>;
 }
 
@@ -24,5 +27,5 @@ export async function webhookBaselineNoteOnStart(
 ): Promise<string | null> {
   if (outcome.kind !== "toggled" || command !== "start" || subcommand !== "moderation-guard") return null;
   if (!deps.captureWebhookBaseline) return null;
-  return await deps.captureWebhookBaseline(guildId).catch(() => false) ? translated(CAPTURED) : warning(NOT_CAPTURED.join(""));
+  return await deps.captureWebhookBaseline(guildId).catch(createFailureLog(deps.logger, "WEBHOOK_GUARD").instead("captureWebhookBaseline", false, guildId)) ? translated(CAPTURED) : warning(NOT_CAPTURED.join(""));
 }

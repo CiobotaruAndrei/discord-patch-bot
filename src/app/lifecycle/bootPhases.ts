@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../shared/failureLog.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 
@@ -20,6 +21,7 @@ interface DatabaseStartupDeps {
 
 export async function runDatabaseStartupPhase(deps: DatabaseStartupDeps): Promise<void> {
   const { connectMongo, waitForMongoReady, runMigrations, migrationsContinueOnError, recoverOperationJournal, logger, adminAlert, errorMessage, errorDetail } = deps;
+  const failures = createFailureLog(logger, "BOOT");
   await connectMongo();
   const mongoReady = await waitForMongoReady(10000);
   if (!mongoReady) {
@@ -36,7 +38,7 @@ export async function runDatabaseStartupPhase(deps: DatabaseStartupDeps): Promis
       throw migErr;
     }
     logger("ERROR", "MIGRATE", "Migrari esuate la boot — continui fara ele (MIGRATIONS_CONTINUE_ON_ERROR=true; risc de schema inconsistenta, retry la urmatorul restart)", errorDetail(migErr));
-    adminAlert("boot:migrations", "Migrari DB esuate la pornire (pornit oricum)", errorMessage(migErr)).catch(() => null);
+    adminAlert("boot:migrations", "Migrari DB esuate la pornire (pornit oricum)", errorMessage(migErr)).catch(failures.instead("adminAlert", null));
   }
   if (recoverOperationJournal) {
     try {
@@ -78,9 +80,10 @@ interface HttpStartupDeps {
 
 export function runHttpStartupPhase(deps: HttpStartupDeps): void {
   const { httpServer, port, logger, adminAlert, errorMessage, errorDetail } = deps;
+  const failures = createFailureLog(logger, "HTTP");
   httpServer.on("error", (err: Error) => {
     logger("ERROR", "HTTP", `httpServer error (port=${port})`, errorDetail(err));
-    adminAlert("http:listen", "Eroare HTTP server", errorMessage(err)).catch(() => null);
+    adminAlert("http:listen", "Eroare HTTP server", errorMessage(err)).catch(failures.instead("adminAlert", null));
   });
   httpServer.listen(port, () => {
     logger("INFO", "HTTP", `Health/metrics server pornit pe port ${port}`);

@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../shared/failureLog.js";
 import { createAntiRaidRuntime } from "../../features/anti-raid/antiRaidRuntime.js";
 import { createRaidIncidentRepository } from "../../features/anti-raid/antiRaidIncidentRepository.js";
 import { createRaidRecoveryRuntime } from "../../features/anti-raid/raidRecoveryRuntime.js";
@@ -27,6 +28,7 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
   const permissionRequestModel = mongo.PermissionRequestModel;
   const readGuildSettings = mongo.getGuildSettings;
   const raidIncidentModel = mongo.RaidIncidentModel;
+  const failures = createFailureLog(logger, "ANTI_RAID");
   const raidRecovery = createRaidRecoveryRuntime({
     RaidSnapshotModel: mongo.RaidSnapshotModel,
     readIncidentScope: async incidentId => {
@@ -46,7 +48,7 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
   });
 
   const applyProtection = (guildId: string, field: ProtectionEnabledField, enabled: boolean): Promise<boolean> =>
-    saveProtectionEnabled(mongo.GuildModel, guildId, field, enabled).then(() => true, () => false);
+    saveProtectionEnabled(mongo.GuildModel, guildId, field, enabled).then(() => true, failures.instead("saveProtectionEnabled", false, guildId));
 
   const antiRaidRuntime = createAntiRaidRuntime({
     RaidIncidentModel: mongo.RaidIncidentModel,
@@ -55,9 +57,9 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
     guildIds: () => Array.from(client.guilds?.cache.values() ?? [], guild => guild.id),
     isGuildOwner: async (guildId, actorId) => recordOf(cachedGuild(client, guildId)).ownerId === actorId,
     consumeStructureApproval: async (guildId, actorId, resourceId, action) => {
-      const approval = await createPermissionRequestRepository(permissionRequestModel)
+      const approval = await createPermissionRequestRepository(permissionRequestModel, failures)
         .consume(guildId, "server-structure", actorId, { target: resourceId, action })
-        .catch(() => null);
+        .catch(failures.instead("consume", null, guildId));
       return approval !== null;
     },
     resolveGuild: async guildId => {
@@ -65,7 +67,7 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
       if (!guild) return null;
       const port = adaptRaidGuild(guild, guildId, readGuildSettings, logger, timeNow, undefined, (id, body, subject) =>
         mongo.adminAlert("security:protection-channel", "O alerta anti-raid nu a ajuns in canalul ei", body, id, subject));
-      const recovery = adaptRecoveryGuild(guild, ownStructureChanges, readGuildSettings, applyProtection, body => port.publish(body));
+      const recovery = adaptRecoveryGuild(guild, ownStructureChanges, readGuildSettings, applyProtection, body => port.publish(body), failures);
       if (!recovery) return port;
       return {
         ...port,
@@ -99,5 +101,5 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
     return raidRecovery.rememberRecreated(guildId, previousId, nextId);
   };
 
-  return { antiRaidRuntime, rememberRecreated, rememberPermitted: createPermittedChangeMemory(readGuildSettings, raidRecovery.rememberPermitted) };
+  return { antiRaidRuntime, rememberRecreated, rememberPermitted: createPermittedChangeMemory(readGuildSettings, raidRecovery.rememberPermitted, failures) };
 }

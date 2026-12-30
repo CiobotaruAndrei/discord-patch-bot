@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import { listOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
@@ -64,7 +65,7 @@ function harness(options: {
   const audits: Array<{ action: string; details: string }> = [];
   const model = windowModel();
   const approvals = options.approvals ?? permissionRequestStore();
-  const requests = createPermissionRequestRepository(approvals);
+  const requests = createPermissionRequestRepository(approvals, silentFailures);
 
   const logged: string[] = [];
   const deps: MassModerationDeps = {
@@ -192,7 +193,7 @@ test("ownerul serverului poate modera in masa fara aprobare", async () => {
 
 test("o aprobare moderation-mass acopera actiunea si reseteaza fereastra", async () => {
   const approvals = permissionRequestStore();
-  const repository = createPermissionRequestRepository(approvals);
+  const repository = createPermissionRequestRepository(approvals, silentFailures);
   await repository.create({
     requestId: "req-1", guildId: "g1", type: "moderation-mass", requesterId: "mod-1",
     target: "mod-1", action: "ban", amount: 5, reason: "curatare conturi spam"
@@ -212,7 +213,7 @@ test("o aprobare moderation-mass acopera actiunea si reseteaza fereastra", async
 
 test("o aprobare pentru mai putine persoane decat au fost lovite nu acopera actiunea", async () => {
   const approvals = permissionRequestStore();
-  const repository = createPermissionRequestRepository(approvals);
+  const repository = createPermissionRequestRepository(approvals, silentFailures);
   await repository.create({
     requestId: "req-1", guildId: "g1", type: "moderation-mass", requesterId: "mod-1",
     target: "mod-1", action: "ban", amount: 2, reason: "doua conturi"
@@ -271,7 +272,7 @@ test("un ban care nu poate fi ridicat este raportat explicit", async () => {
 
 async function seedApprovals(entries: readonly { id: string; action: string; amount: number }[]) {
   const approvals = permissionRequestStore();
-  const repository = createPermissionRequestRepository(approvals);
+  const repository = createPermissionRequestRepository(approvals, silentFailures);
   for (const entry of entries) {
     await repository.create({
       requestId: entry.id, guildId: "g1", type: "moderation-mass", requesterId: "mod-1",

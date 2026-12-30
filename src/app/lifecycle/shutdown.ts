@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../shared/failureLog.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { waitFor } from "../../shared/wait.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
@@ -186,6 +187,7 @@ function createShutdownController({
   function handleFatalProcessError(kind: "uncaughtException" | "unhandledRejection", reason: unknown): void {
     process.exitCode = 1;
     const detail = errorDetail(reason);
+    const failures = createFailureLog(logger, "PROCESS");
     logger("ERROR", "PROCESS", kind, detail);
 
     const ALERT_BUDGET_MS = 2000;
@@ -195,7 +197,7 @@ function createShutdownController({
       if (typeof budgetTimer.unref === "function") budgetTimer.unref();
     });
     const alertWithBudget = Promise.race([
-      adminAlert(`process:${kind}`, kind, detail).catch(() => null),
+      adminAlert(`process:${kind}`, kind, detail).catch(failures.instead("adminAlert", null)),
       budgetPromise
     ]).finally(() => {
       if (budgetTimer) clearTimeout(budgetTimer);

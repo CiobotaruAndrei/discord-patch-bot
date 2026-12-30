@@ -1,3 +1,4 @@
+import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import { isRecord } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
@@ -68,7 +69,7 @@ test("regula de coordonare e explicita: doi participanti inseamna raid coordonat
 test("la doi participanti lockdown-ul se aplica INAINTEA sanctiunilor (F-34)", async () => {
   const { model, incidentId } = await incidentWith(["u1", "u2"]);
   const trace: string[] = [];
-  const engine = createRaidIntervention({
+  const engine = createRaidIntervention({ failures: silentFailures,
     RaidIncidentModel: model,
     thresholds: async () => THRESHOLDS
   });
@@ -90,7 +91,7 @@ test("la doi participanti lockdown-ul se aplica INAINTEA sanctiunilor (F-34)", a
 test("lockdown-ul se aplica si cand exista un singur participant, doar ordinea difera (F-34)", async () => {
   const { model } = await incidentWith(["u1"]);
   const trace: string[] = [];
-  const engine = createRaidIntervention({
+  const engine = createRaidIntervention({ failures: silentFailures,
     RaidIncidentModel: model,
     thresholds: async () => THRESHOLDS
   });
@@ -121,7 +122,7 @@ test("un esec de persistenta la lockdown nu mai opreste sanctiunile (review PR #
   const trace: string[] = [];
   const alerts: string[] = [];
   const port = guildPort(trace);
-  const engine = createRaidIntervention({
+  const engine = createRaidIntervention({ failures: silentFailures,
     RaidIncidentModel: failing,
     thresholds: async () => THRESHOLDS
   });

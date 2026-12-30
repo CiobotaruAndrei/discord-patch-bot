@@ -1,3 +1,4 @@
+import { createFailureLog } from "../../shared/failureLog.js";
 import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { errorDetail } from "../../shared/errors.js";
@@ -22,6 +23,7 @@ interface ExpiredBanRuntimeDeps {
 }
 
 export function createExpiredBanRuntime(deps: ExpiredBanRuntimeDeps) {
+  const failures = createFailureLog(deps.logger, "TEMPORARY_BAN");
   const cases = createModerationCaseRepository(deps.ModerationCaseModel);
   const now = deps.now ?? dateNow;
 
@@ -34,14 +36,14 @@ export function createExpiredBanRuntime(deps: ExpiredBanRuntimeDeps) {
 
   async function reportFailure(record: ModerationCase, error: unknown): Promise<void> {
     deps.logger("WARN", "TEMPORARY_BAN", "Un ban temporar expirat nu a putut fi ridicat; se reincearca peste o ora", { guildId: record.guildId, userId: record.userId, error: errorDetail(error) });
-    await cases.postponeUnban(record._id, new Date(now().getTime() + RETRY_DELAY_MS)).catch(() => undefined);
+    await cases.postponeUnban(record._id, new Date(now().getTime() + RETRY_DELAY_MS)).catch(failures.instead("cases.postponeUnban", undefined, record.guildId));
     await deps.adminAlert(
       "moderation:temporary-ban",
       () => tr`Un ban temporar expirat nu a putut fi ridicat`,
       () => tr`Utilizatorul <@${record.userId}> trebuia debanat. Verifica permisiunea Ban Members a botului sau ruleaza \`/unban\`. Botul reincearca peste o ora.`,
       record.guildId,
       record.userId
-    ).catch(() => null);
+    ).catch(failures.instead("adminAlert", null, record.guildId));
   }
 
   async function liftExpired(client: ExpiredBanClient): Promise<void> {

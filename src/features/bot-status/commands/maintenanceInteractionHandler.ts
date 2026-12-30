@@ -17,6 +17,8 @@ import { countDeadLetters, type DeadLetterModelLike } from "../../dead-letters/d
 import { countUnresolvedNewAccountSends, type NewAccountAlertDeliveryModelLike } from "../../account-security/newAccountAlertDedup.js";
 import { countChannelLockRecoveries, type ChannelLockRecoveryModelLike } from "../../channel-lock/channelLockRecoveryRepository.js";
 
+import { createFailureLog } from "../../../shared/failureLog.js";
+import type { LoggerFunction } from "../../../shared/logging.js";
 import { timeNow } from "../../../shared/clock.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
@@ -37,6 +39,7 @@ interface CountModel {
 }
 
 interface MaintenanceDeps {
+  logger: LoggerFunction;
   enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
   startCommandLog(interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>): CommandLogEnd;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
@@ -130,16 +133,17 @@ function outboxLine(queued: number, delayed: number): string {
 
 async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string, channelExists: ChannelExists = () => true): Promise<string> {
   const now = timeNow();
+  const failures = createFailureLog(deps.logger, "MAINTENANCE");
   const [settings, queued, delayed, paused, newestBackup, youtubeErrors, deadLetters, unresolvedAlertSends, lockRecoveries] = await Promise.all([
     deps.getGuildSettings(guildId),
-    countGuildQueuedJobs(deps.NotificationOutboxModel, guildId).then(count => count, () => -1),
-    countGuildDelayedJobs(deps.NotificationOutboxModel, guildId, now).then(count => count, () => -1),
-    deps.getOutboxPaused().catch(() => null),
-    findNewestConfigBackup(deps.GuildConfigBackupModel, guildId).then(found => ({ found }), () => null),
+    countGuildQueuedJobs(deps.NotificationOutboxModel, guildId).then(count => count, failures.instead("countGuildQueuedJobs", -1, guildId)),
+    countGuildDelayedJobs(deps.NotificationOutboxModel, guildId, now).then(count => count, failures.instead("countGuildDelayedJobs", -1, guildId)),
+    deps.getOutboxPaused().catch(failures.instead("getOutboxPaused", null, guildId)),
+    findNewestConfigBackup(deps.GuildConfigBackupModel, guildId).then(found => ({ found }), failures.instead("findNewestConfigBackup", null, guildId)),
     countYoutubeErrors(deps.GuildYoutubeErrorModel, guildId),
     countDeadLetters(deps.GuildDeadLetterModel, guildId),
-    deps.NewAccountAlertDeliveryModel ? countUnresolvedNewAccountSends(deps.NewAccountAlertDeliveryModel, guildId) : Promise.resolve(0),
-    deps.ChannelLockRecoveryModel ? countChannelLockRecoveries(deps.ChannelLockRecoveryModel, guildId) : Promise.resolve(0)
+    deps.NewAccountAlertDeliveryModel ? countUnresolvedNewAccountSends(deps.NewAccountAlertDeliveryModel, guildId, failures) : Promise.resolve(0),
+    deps.ChannelLockRecoveryModel ? countChannelLockRecoveries(deps.ChannelLockRecoveryModel, failures, guildId) : Promise.resolve(0)
   ]);
   const backupsOld = newestBackup === null || isOldBackup(newestBackup.found, now);
   const missingChannels = MAINTENANCE_MODULES
@@ -246,6 +250,7 @@ export const MAINTENANCE_HANDLER_KEYS = [
   "enforceCooldown",
   "getGuildSettings",
   "getOutboxPaused",
+  "logger",
   "safeDefer",
   "safeEdit",
   "startCommandLog"

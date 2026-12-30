@@ -1,5 +1,6 @@
 "use strict";
 
+import { createFailureLog } from "../../../shared/failureLog.js";
 import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
@@ -137,6 +138,7 @@ type ModalSaveOutcome<TResult> =
   | { saved: false; failure: ReturnType<typeof handledCommandError> };
 
 function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
+  const failures = createFailureLog(deps.logger, "REPORT_INTERACTION");
   async function saveFromModal<TResult>({ submit, description }: { submit: ModalSubmit; description: string }, save: () => Promise<TResult>): Promise<ModalSaveOutcome<TResult>> {
     if (submit.deferReply) await submit.deferReply({ flags: deps.MessageFlags.Ephemeral });
     try {
@@ -166,7 +168,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     if (!outcome.saved) return outcome.failure;
     const { result } = outcome;
     if (!result.created) return replyModal(modal.submit, tr`Problema exista deja. ID raport: \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
-    deps.adminAlert("report:bug", () => tr`Bug nou pentru ${game.name}`, () => `${result.record.description}\nID: ${result.record.id}`, guildId, result.record.id).catch(() => undefined);
+    deps.adminAlert("report:bug", () => tr`Bug nou pentru ${game.name}`, () => `${result.record.description}\nID: ${result.record.id}`, guildId, result.record.id).catch(failures.instead("adminAlert", undefined, guildId));
     return replyModal(modal.submit, success(tr`raportul de bug a fost salvat cu ID \`${result.record.id}\`.`), deps.MessageFlags.Ephemeral);
   }
 
@@ -183,7 +185,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     if (!outcome.saved) return outcome.failure;
     const { result } = outcome;
     if (!result.created) return replyModal(modal.submit, tr`Ai trimis deja aceasta reclamatie. ID: \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
-    deps.adminAlert("report:complaint", () => tr`Reclamatie noua impotriva ${target.username || target.id}`, () => `${result.record.reason}\nID: ${result.record.id}`, guildId, result.record.id).catch(() => undefined);
+    deps.adminAlert("report:complaint", () => tr`Reclamatie noua impotriva ${target.username || target.id}`, () => `${result.record.reason}\nID: ${result.record.id}`, guildId, result.record.id).catch(failures.instead("adminAlert", undefined, guildId));
     return replyModal(modal.submit, success(tr`reclamatia a fost salvata cu ID \`${result.record.id}\`.`), deps.MessageFlags.Ephemeral);
   }
 

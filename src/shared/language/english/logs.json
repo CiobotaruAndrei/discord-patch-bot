@@ -530,6 +530,7 @@
   "Un buton sau un meniu nu a putut fi procesat": "A button or a menu could not be processed",
   "Utilizatorul nu a putut fi anuntat ca o comanda a esuat": "The user could not be told that a command failed",
   "Comanda /{0} a venit fara optiunea obligatorie {1}": "The /{0} command arrived without the required option {1}",
+  "O operatie a esuat; se continua fara rezultatul ei": "An operation failed; continuing without its result",
   "O schimbare permisa nu a putut fi retinuta; un raid ar putea-o anula la refacere": "A permitted change could not be remembered; a raid recovery might undo it",
   "Referintele resursei protejate {0} s-au schimbat prea des ca sa fie mutate.": "The references of protected resource {0} changed too often to be moved.",
   "O alerta personala de pret nu a putut fi pusa in coada; se reincearca la ciclul urmator": "A personal price alert could not be queued; it is retried on the next cycle",

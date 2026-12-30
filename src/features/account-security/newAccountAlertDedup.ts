@@ -1,5 +1,6 @@
 "use strict";
 
+import { type FailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import { errorMessage, isDuplicateKeyError } from "../../shared/errors.js";
 import { modifiedDocuments, updatedDocument } from "../../shared/persistenceOutcome.js";
@@ -124,7 +125,8 @@ export function createNewAccountAlertDelivery(
 
 export async function deliverNewAccountAlert(
   claim: NewAccountAlertClaim | null,
-  send: () => Promise<void>
+  send: () => Promise<void>,
+  failures: FailureLog
 ): Promise<NewAccountAlertOutcome> {
   if (!claim) {
     await send();
@@ -134,22 +136,24 @@ export async function deliverNewAccountAlert(
   try {
     await send();
   } catch (error) {
-    await claim.release().catch(() => false);
+    await claim.release().catch(failures.instead("claim.release", false));
     throw error;
   }
-  if (await claim.markDelivered().catch(() => false)) return "delivered";
-  if (await claim.markSentUnconfirmed().catch(() => false)) return "sent-unconfirmed";
+  if (await claim.markDelivered().catch(failures.instead("claim.markDelivered", false))) return "delivered";
+  if (await claim.markSentUnconfirmed().catch(failures.instead("claim.markSentUnconfirmed", false))) return "sent-unconfirmed";
   return "undetermined";
 }
 
 export async function countUnresolvedNewAccountSends(
   model: Pick<NewAccountAlertDeliveryModelLike, "countDocuments">,
-  guildId: string
+  guildId: string,
+  failures: FailureLog
 ): Promise<number> {
   if (!model.countDocuments) return 0;
   try {
     return await model.countDocuments({ guildId, status: "sending" });
-  } catch {
+  } catch (error: unknown) {
+    failures.note("countUnresolvedNewAccountSends", error, guildId);
     return -1;
   }
 }
@@ -161,16 +165,11 @@ export async function reconcileStuckNewAccountSends(
 ): Promise<number> {
   if (!model.updateMany) return 0;
   const cutoff = new Date(now() - olderThanMs);
-  try {
-    const result = await model.updateMany(
-      { status: "sending", sendingAt: { $lte: cutoff } },
-      {
-        $set: { status: "sent-unconfirmed", reconciledAt: new Date(now()), expiresAt: new Date(now() + RETENTION_MS) },
-        $unset: { leaseUntil: "", sendingAt: "" }
-      }
-    );
-    return modifiedDocuments(result);
-  } catch {
-    return 0;
-  }
+  return modifiedDocuments(await model.updateMany(
+    { status: "sending", sendingAt: { $lte: cutoff } },
+    {
+      $set: { status: "sent-unconfirmed", reconciledAt: new Date(now()), expiresAt: new Date(now() + RETENTION_MS) },
+      $unset: { leaseUntil: "", sendingAt: "" }
+    }
+  ));
 }
