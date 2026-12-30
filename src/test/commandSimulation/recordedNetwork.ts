@@ -10,7 +10,7 @@ const PUBLIC_ADDRESS = "93.184.215.14";
 const NOT_RECORDED: RecordedResponse = { status: 404, contentType: "text/plain", body: "" };
 
 function keyOf(config: InternalAxiosRequestConfig): string {
-  return requestKey(config.method, axios.getUri({ url: config.url, params: config.params }));
+  return requestKey(config.method, config.url ?? "");
 }
 
 function answer(config: InternalAxiosRequestConfig, { status, contentType, body }: RecordedResponse): AxiosResponse {
