@@ -1,3 +1,4 @@
+import { REPEATABLE_WRITE } from "../../shared/repeatableWrite.js";
 import { resolveDocument, type ModerationGuildModel } from "./moderationModel.js";
 import { warningRecords, type WarningRecord } from "./moderationRecords.js";
 
@@ -14,26 +15,32 @@ function warningsWhere(comparison: "$eq" | "$ne", userId: string): Record<string
   };
 }
 
-export async function addWarning(model: ModerationGuildModel, guildId: string, record: WarningRecord): Promise<{ count: number; limit: number }> {
+export async function addWarning(model: ModerationGuildModel, guildId: string, record: WarningRecord & { warningId: string }): Promise<{ count: number; limit: number }> {
   const document = await resolveDocument(model.findOneAndUpdate(
     { _id: guildId },
     [{
       $set: {
         moderationWarnings: {
-          $slice: [
+          $cond: [
+            { $in: [{ $literal: record.warningId }, { $ifNull: ["$moderationWarnings.warningId", []] }] },
+            "$moderationWarnings",
             {
-              $concatArrays: [
-                warningsWhere("$ne", record.userId),
-                { $slice: [{ $concatArrays: [warningsWhere("$eq", record.userId), [{ $literal: record }]] }, -MAX_WARNINGS_PER_MEMBER] }
+              $slice: [
+                {
+                  $concatArrays: [
+                    warningsWhere("$ne", record.userId),
+                    { $slice: [{ $concatArrays: [warningsWhere("$eq", record.userId), [{ $literal: record }]] }, -MAX_WARNINGS_PER_MEMBER] }
+                  ]
+                },
+                -MAX_WARN_HISTORY
               ]
-            },
-            -MAX_WARN_HISTORY
+            }
           ]
         },
         moderationWarnBanLimit: { $ifNull: ["$moderationWarnBanLimit", 0] }
       }
     }],
-    { upsert: true, returnDocument: "after" }
+    { upsert: true, returnDocument: "after", ...REPEATABLE_WRITE }
   ));
   const warnings = warningRecords(document?.moderationWarnings);
   const limit = typeof document?.moderationWarnBanLimit === "number" ? document.moderationWarnBanLimit : 0;

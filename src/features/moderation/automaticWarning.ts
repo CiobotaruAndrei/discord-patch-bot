@@ -1,11 +1,12 @@
 import { dateNow } from "../../shared/clock.js";
+import { createFailureLog } from "../../shared/failureLog.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { randomUUID } from "node:crypto";
-import { applyWarnLimitBan, type WarnLimitBanOutcome } from "./warnLimitBan.js";
+import { announceWarningOrBan, type WarnLimitBanOutcome } from "./warnLimitBan.js";
 import { errorDetail } from "../../shared/errors.js";
 import { fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
-import { asyncMethodOf } from "../../shared/objectMethods.js";
-import { textOf } from "../../shared/unknownValues.js";
+import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
+import { recordOf, textOf } from "../../shared/unknownValues.js";
 import { createModerationCaseRepository, type ModerationCaseModelLike } from "./moderationCaseRepository.js";
 import type { ModerationGuildModel } from "./moderationModel.js";
 import { createSanctionNotice } from "./sanctionNotice.js";
@@ -26,7 +27,15 @@ export interface AutomaticWarning {
   autoBan: WarnLimitBanOutcome;
 }
 
+async function canBanMember(guild: unknown, userId: string, unreadable: (error: unknown) => null): Promise<boolean> {
+  const members = fieldAt(guild, "members");
+  if (callMethod(fieldAt(fieldAt(members, "me"), "permissions"), "has", "BanMembers") === false) return false;
+  const member = await asyncMethodOf(members, "fetch")?.(userId).catch(unreadable);
+  return recordOf(member).bannable !== false;
+}
+
 export function createAutomaticWarning(deps: AutomaticWarningDeps) {
+  const failures = createFailureLog(deps.logger, "MODERATION");
   const cases = createModerationCaseRepository(deps.ModerationCaseModel);
 
   function noticeFor(guild: unknown, guildId: string, userId: string) {
@@ -58,13 +67,16 @@ export function createAutomaticWarning(deps: AutomaticWarningDeps) {
     if (!result) return null;
     const guild = deps.readGuild(guildId);
     const notice = noticeFor(guild, guildId, userId);
-    const autoBan = await applyWarnLimitBan(
-      fieldAt(guild, "members"), userId, result.limit, result.count,
-      (banReason, ban) => notice.removeAnnounced({ sanction: "ban", reason: banReason, appliedAt: warnedAt, expiresAt: null }, ban)
-    );
-    if (autoBan !== "applied") {
-      await notice.announceApplied({ sanction: "warn", reason, appliedAt: warnedAt, expiresAt: null, warningId, warningCount: result.count });
-    }
+    const { autoBan } = await announceWarningOrBan({ ...result, warningId, reason, appliedAt: warnedAt }, {
+      ...notice,
+      canBan: () => canBanMember(guild, userId, failures.instead("members.fetch", null, guildId)),
+      ban: async banReason => {
+        const ban = asyncMethodOf(fieldAt(guild, "members"), "ban");
+        if (!ban) throw new Error("Serverul nu poate fi citit, deci banul nu poate fi aplicat.");
+        return ban(userId, { reason: banReason });
+      },
+      reportFailedAutoBan: error => deps.logger("ERROR", "MODERATION", "Auto-ban-ul dupa warn a esuat; avertismentul ramane valid pentru reconciliere", { guildId, userId, error: errorDetail(error) })
+    });
     return { ...result, autoBan };
   };
 }

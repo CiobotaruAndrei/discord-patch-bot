@@ -56,7 +56,7 @@ test("timeout si mute se scriu atomic si se exclud reciproc", async () => {
 
   assert.equal(calls.length, 2);
   assert.equal(Array.isArray(calls[0].update), true);
-  assert.deepEqual(calls[0].options, { upsert: true });
+  assert.deepEqual(calls[0].options, { upsert: true, comment: "repeatable" });
   assert.match(JSON.stringify(calls[0].update), /moderationTimeouts/);
   assert.match(JSON.stringify(calls[0].update), /moderationMutes/);
   assert.match(JSON.stringify(calls[1].update), /moderationMutes/);

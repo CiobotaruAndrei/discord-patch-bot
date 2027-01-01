@@ -1,5 +1,8 @@
 # Changelog
 
+- **Un raspuns pierdut de la baza de date nu mai strica un timeout, mute, avertisment sau canal blocat deja salvat.** Scrierile care isi calculeaza valoarea in baza de date nu erau repetate, deci comanda raspundea cu eroare desi salvarea reusise. Acum sunt declarate repetabile; un avertisment cu acelasi ID nu se adauga de doua ori. La fel pentru pornirea lansarilor viitoare si rutele YouTube.
+- **Banul de la limita de avertismente urmeaza aceeasi regula la `/warn add` si la avertismentele automate.** La reclame, lipsa permisiunii Ban Members era anuntata drept ban esuat, iar jurnalul nu spunea de ce a refuzat Discord banul.
+- **27 de dependinte cerute, dar nefolosite de nimeni, au fost scoase.** Garda pentru cod mort le gaseste de acum singura, urmarind si dependintele date mai departe altei functii.
 - **Un atacator nu mai scapa de anti-raid cand Discord intarzie sa spuna cine a facut schimbarea.** Trei canale sau roluri schimbate in 20 de secunde erau numarate dupa momentul in care botul afla autorul, care putea veni si dupa 8 secunde, deci pareau mai rare si raidul nu pornea pentru el. Acum conteaza ora schimbarii, in orice ordine s-ar afla autorii; fereastra de 20 de secunde ramane aceeasi.
 - **Limita de ban-uri si kick-uri in masa si alerta pentru un bot monitorizat numara si ele dupa ora actiunii.** Trei ban-uri date in aproape 5 minute puteau trece nesanctionate daca Discord spunea tarziu cine l-a dat pe ultimul.
 - **`ws` 8.23.4 si `js-yaml` 4.3.3** inchid doua probleme publicate in `ws`, prin care conexiunea cu Discord putea fi blocata, si una in `js-yaml`, folosit doar la dezvoltare.

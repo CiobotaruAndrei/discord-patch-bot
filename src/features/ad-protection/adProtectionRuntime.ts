@@ -34,7 +34,7 @@ interface AdProtectionRuntimeDeps {
   readGuildSettings: (guildId: string) => Promise<{ adAlertChannelId?: string | null; adProtectionEnabled?: boolean } | null>;
   readOwnerId: (guildId: string) => string | null;
   isRaidConfirmed: (guildId: string) => Promise<boolean>;
-  issueWarn: (guildId: string, userId: string, username: string, reason: string) => Promise<{ count: number; limit: number; autoBan: "applied" | "failed" | "not-reached" } | null>;
+  issueWarn: (guildId: string, userId: string, username: string, reason: string) => Promise<{ count: number; limit: number; autoBan: "applied" | "failed" | "skipped" | "not-reached" } | null>;
   publish: (guildId: string, body: string) => Promise<unknown>;
   logger: LoggerFunction;
   now?: () => number;
@@ -146,15 +146,9 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
         .issueWarn(message.guildId, message.authorId, message.authorTag, tr`Reclame neautorizate: 3 tentative`)
         .catch(failures.instead("issueWarn", null, message.guildId));
       warned = result !== null;
-      if (result?.autoBan === "failed") {
-        deps.logger("ERROR", "AD_PROTECTION", "Banul automat la limita de warn-uri a esuat", {
-          guildId: message.guildId,
-          authorId: message.authorId,
-          limit: result.limit
-        });
-      }
       if (result?.autoBan === "applied") banNote = tr` Limita de ${result.limit} warn-uri a fost atinsa: ban automat aplicat.`;
       if (result?.autoBan === "failed") banNote = tr` Limita de ${result.limit} warn-uri a fost atinsa, dar banul automat NU a putut fi aplicat; verificare manuala necesara.`;
+      if (result?.autoBan === "skipped") banNote = tr` Limita de ${result.limit} warn-uri a fost atinsa, dar banul nu a putut fi aplicat (lipseste permisiunea Ban Members sau ierarhia Discord nu permite).`;
       if (!warned) {
         await repository.markWarnFailed(message.guildId, message.authorId, attemptedAt).catch(failures.instead("repository.markWarnFailed", false, message.guildId));
         deps.logger("ERROR", "AD_PROTECTION", "Warn-ul automat nu a putut fi emis", {

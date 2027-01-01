@@ -22,7 +22,7 @@ function harness(options: {
   ownerId?: string;
   deleteFails?: boolean;
   warnFails?: boolean;
-  autoBan?: "applied" | "failed" | "not-reached";
+  autoBan?: "applied" | "failed" | "skipped" | "not-reached";
   attachmentBytes?: (url: string, timeoutMs: number) => Promise<Uint8Array | null>;
 } = {}) {
   const requests = adStore();
@@ -294,6 +294,10 @@ test("banul automat la limita de warn-uri e raportat in incident", async () => {
   const failed = harness({ autoBan: "failed" });
   for (let index = 0; index < 3; index += 1) await failed.runtime.handleMessage(message(failed));
   assert.match(failed.published[2], /banul automat NU a putut fi aplicat/);
+
+  const skipped = harness({ autoBan: "skipped" });
+  for (let index = 0; index < 3; index += 1) await skipped.runtime.handleMessage(message(skipped));
+  assert.match(skipped.published[2], /lipseste permisiunea Ban Members/);
 });
 
 test("un fisier DIFERIT cu acelasi nume si aceeasi dimensiune NU reutilizeaza aprobarea (F-39)", async () => {

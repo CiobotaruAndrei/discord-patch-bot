@@ -25,7 +25,6 @@ const EXPLAINED: Readonly<Record<string, { count: number; reason: string }>> = {
   "features/game-info/commands/gameInfoInteractionHandler.ts": { count: 1, reason: "raspunsul spune ca marimea update-ului nu este cunoscuta" },
   "features/game-info/gameInfoDataAssembly.ts": { count: 4, reason: "raspunsul spune ca istoricul nu este disponibil" },
   "features/moderation/moderationSanctionUseCase.ts": { count: 5, reason: "moderatorul vede in raspuns ce pas nu a reusit" },
-  "features/moderation/warnLimitBan.ts": { count: 2, reason: "moderatorul vede in raspuns ca banul automat nu a reusit" },
   "features/notification-delivery/channelLoss.ts": { count: 1, reason: "alertele isi scriu singure esecul in jurnal" },
   "features/notification-delivery/outboundChannel.ts": { count: 1, reason: "oprirea se reia la ciclul urmator, cu motivul scris in jurnal" },
   "features/notification-outbox/discordRateLimiter.ts": { count: 1, reason: "cel care a cerut trimiterea primeste aceeasi eroare" },

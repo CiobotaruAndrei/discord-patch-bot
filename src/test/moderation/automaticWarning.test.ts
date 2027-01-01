@@ -8,10 +8,11 @@ import { moderationCaseStore } from "../moderationCaseStore.js";
 
 const REASON = "Reclame neautorizate: 3 tentative";
 
-function harness(options: { warnings: number; limit: number; banFails?: boolean; saveFails?: boolean; dmClosed?: boolean }) {
+function harness(options: { warnings: number; limit: number; banFails?: boolean; saveFails?: boolean; dmClosed?: boolean; me?: unknown; member?: () => Promise<unknown> }) {
   const store = moderationCaseStore();
   const steps: string[] = [];
   const messages: string[] = [];
+  const logs: string[] = [];
   const GuildModel: ModerationGuildModel = {
     findOne: async () => null,
     updateOne: async () => ({ matchedCount: 1 }),
@@ -29,7 +30,8 @@ function harness(options: { warnings: number; limit: number; banFails?: boolean;
   const guild = {
     name: "Serverul meu",
     members: {
-      fetch: async () => ({ bannable: true }),
+      me: options.me,
+      fetch: options.member ?? (async () => ({ bannable: true })),
       ban: async (_userId: string, details: { reason: string }) => {
         if (options.banFails) throw new Error("Missing Permissions");
         discordReason = details.reason;
@@ -39,7 +41,7 @@ function harness(options: { warnings: number; limit: number; banFails?: boolean;
     bans: { fetch: async () => ({ reason: discordReason }) }
   };
   const warn = createAutomaticWarning({
-    logger: () => undefined,
+    logger: (level, _context, message, meta) => { logs.push(`${level} ${message} ${JSON.stringify(meta)}`); },
     GuildModel,
     ModerationCaseModel: store,
     readGuild: () => guild,
@@ -53,7 +55,7 @@ function harness(options: { warnings: number; limit: number; banFails?: boolean;
     }),
     botUserId: () => "bot"
   });
-  return { store, steps, messages, warn };
+  return { store, steps, messages, logs, warn };
 }
 
 test("warn-ul automat pentru reclame poate fi contestat, iar membrul afla motivul", async () => {
@@ -75,11 +77,22 @@ test("banul automat de la limita de warn-uri este anuntat inainte si ramane cont
 });
 
 test("daca banul automat esueaza, membrul ramane doar cu avertismentul contestabil", async () => {
-  const { store, steps, messages, warn } = harness({ warnings: 3, limit: 3, banFails: true });
+  const { store, steps, messages, logs, warn } = harness({ warnings: 3, limit: 3, banFails: true });
   assert.equal((await warn("g1", "u1", "User", REASON))?.autoBan, "failed");
   assert.deepEqual(steps, ["dm:u1", "dm-retras", "dm:u1"]);
   assert.match(messages[1], /avertisment/);
+  assert.match(logs.join("\n"), /ERROR Auto-ban-ul dupa warn a esuat.*Missing Permissions/, "jurnalul spune de ce a esuat banul");
   assert.deepEqual(store.records.map(record => record.sanction), ["warn"]);
+});
+
+test("banul automat este sarit, nu incercat, cand botul nu are voie; un membru plecat este banat", async () => {
+  const withoutPermission = harness({ warnings: 3, limit: 3, me: { permissions: { has: () => false } } });
+  assert.equal((await withoutPermission.warn("g1", "u1", "User", REASON))?.autoBan, "skipped");
+  const aboveBot = harness({ warnings: 3, limit: 3, member: async () => ({ bannable: false }) });
+  assert.equal((await aboveBot.warn("g1", "u1", "User", REASON))?.autoBan, "skipped");
+  assert.deepEqual([...withoutPermission.steps, ...aboveBot.steps], ["dm:u1", "dm:u1"], "membrul primeste doar mesajul despre avertisment");
+  const gone = harness({ warnings: 3, limit: 3, member: async () => { throw new Error("Unknown Member"); } });
+  assert.equal((await gone.warn("g1", "u1", "User", REASON))?.autoBan, "applied");
 });
 
 test("mesajele private inchise nu opresc avertismentul, iar baza de date cazuta il raporteaza ca neemis", async () => {

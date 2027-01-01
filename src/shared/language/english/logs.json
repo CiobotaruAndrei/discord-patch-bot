@@ -37,7 +37,6 @@
   "Audit-ul dead-letter ({0}) pentru jobul {1} a esuat; NU sterg jobul (ramane in coada, reluat la urmatorul ciclu) ca sa nu pierd urma mesajului nelivrat": "The dead-letter audit ({0}) for job {1} failed; NOT deleting the job (it stays queued, retried next cycle) so the trace of the undelivered message is not lost",
   "Audit-ul dead-letter ({0}) pentru jobul {1} a esuat; jobul a fost totusi sters fiindca mesajul era deja livrat (risc de dedupe degradat fara audit) - verifica disponibilitatea Mongo": "The dead-letter audit ({0}) for job {1} failed; the job was deleted anyway because the message had already been delivered (risk of degraded dedupe without an audit) - check that Mongo is available",
   "Auto-ban-ul dupa warn a esuat; avertismentul ramane valid pentru reconciliere": "The auto-ban after the warn failed; the warning stays valid for reconciliation",
-  "Banul automat la limita de warn-uri a esuat": "The automatic ban at the warn limit failed",
   "Baseline-ul anti-raid nu a putut fi capturat la pornire": "The anti-raid baseline could not be captured at startup",
   "Baseline-ul player-count a esuat": "The player-count baseline failed",
   "Baseline-ul webhook al serverului nu a putut fi salvat": "The server's webhook baseline could not be saved",

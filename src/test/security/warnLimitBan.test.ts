@@ -1,38 +1,50 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { applyWarnLimitBan } from "../../features/moderation/warnLimitBan.js";
+import { announceWarningOrBan } from "../../features/moderation/warnLimitBan.js";
 
-const announced = (_reason: string, ban: () => Promise<unknown>) => ban();
+const AT = new Date("2027-01-01T12:00:00Z");
 
-function membersWith(member: unknown, options: { banFails?: boolean } = {}) {
-  const banned: string[] = [];
-  return {
-    banned,
-    members: {
-      fetch: async () => { if (member === null) throw new Error("Unknown Member"); return member; },
-      ban: async (userId: string) => { if (options.banFails) throw new Error("Missing Permissions"); banned.push(userId); }
+async function reach(count: number, limit: number, options: { canBan?: boolean; banFails?: boolean } = {}) {
+  const steps: string[] = [];
+  const outcome = await announceWarningOrBan({ warningId: "w1", reason: "spam", appliedAt: AT, count, limit }, {
+    canBan: async () => options.canBan ?? true,
+    ban: async reason => {
+      if (options.banFails) throw new Error("Missing Permissions");
+      steps.push(`ban:${reason}`);
+    },
+    reportFailedAutoBan: error => { steps.push(`raportat:${String(error)}`); },
+    removeAnnounced: async (sanction, act) => {
+      steps.push(`anunt:${sanction.sanction}:${sanction.appliedAt.getTime()}`);
+      await act();
+      return { told: true, canAppeal: true };
+    },
+    announceApplied: async sanction => {
+      steps.push(`anunt:${sanction.sanction}:${sanction.reason}:${sanction.warningId}:${sanction.warningCount}`);
+      return { told: false, canAppeal: true };
     }
-  };
+  });
+  return { ...outcome, steps };
 }
 
-test("limita de warn-uri il baneaza si pe cel care a iesit deja de pe server", async () => {
-  const setup = membersWith(null);
-  assert.equal(await applyWarnLimitBan(setup.members, "u1", 3, 3, announced), "applied");
-  assert.deepEqual(setup.banned, ["u1"]);
+test("la limita, membrul afla despre ban in locul avertismentului", async () => {
+  assert.deepEqual(await reach(3, 3), {
+    autoBan: "applied", memberNotice: { told: true, canAppeal: true },
+    steps: [`anunt:ban:${AT.getTime()}`, "ban:Limita de warn-uri atinsa (3)"]
+  });
 });
 
 test("sub limita sau cu limita oprita nu se baneaza nimeni", async () => {
-  const setup = membersWith({ bannable: true });
-  assert.equal(await applyWarnLimitBan(setup.members, "u1", 3, 2, announced), "not-reached");
-  assert.equal(await applyWarnLimitBan(setup.members, "u1", 0, 9, announced), "not-reached");
-  assert.deepEqual(setup.banned, []);
+  for (const [count, limit] of [[2, 3], [9, 0]] as const) {
+    assert.deepEqual(await reach(count, limit), {
+      autoBan: "not-reached", memberNotice: { told: false, canAppeal: true }, steps: [`anunt:warn:spam:w1:${count}`]
+    });
+  }
 });
 
-test("un membru peste rolul botului sau un refuz Discord este raportat ca esec", async () => {
-  const above = membersWith({ bannable: false });
-  assert.equal(await applyWarnLimitBan(above.members, "u1", 3, 3, announced), "failed");
-  assert.deepEqual(above.banned, []);
-  assert.equal(await applyWarnLimitBan(membersWith({ bannable: true }, { banFails: true }).members, "u1", 3, 3, announced), "failed");
-  assert.equal(await applyWarnLimitBan(undefined, "u1", 3, 3, announced), "failed");
+test("un ban imposibil este sarit, iar unul refuzat de Discord ajunge in jurnal cu cauza", async () => {
+  const skipped = await reach(3, 3, { canBan: false });
+  assert.deepEqual([skipped.autoBan, ...skipped.steps], ["skipped", "anunt:warn:spam:w1:3"]);
+  const failed = await reach(3, 3, { banFails: true });
+  assert.deepEqual([failed.autoBan, ...failed.steps.slice(1)], ["failed", "raportat:Error: Missing Permissions", "anunt:warn:spam:w1:3"]);
 });

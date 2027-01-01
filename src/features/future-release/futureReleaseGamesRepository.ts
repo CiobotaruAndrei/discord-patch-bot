@@ -1,5 +1,6 @@
 "use strict";
 
+import { REPEATABLE_WRITE } from "../../shared/repeatableWrite.js";
 import type { GuildExistsModel, GuildReadWriteModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { dateNow } from "../../shared/clock.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
@@ -121,7 +122,7 @@ export async function startFutureReleaseNotifications(
         }
       }
     }
-  }], { upsert: true });
+  }], { upsert: true, ...REPEATABLE_WRITE });
 }
 
 export async function stopFutureReleaseNotifications(GuildModel: GuildWriteModel, guildId: string): Promise<void> {

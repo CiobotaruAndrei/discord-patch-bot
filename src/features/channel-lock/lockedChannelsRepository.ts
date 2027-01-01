@@ -1,5 +1,6 @@
 "use strict";
 
+import { REPEATABLE_WRITE } from "../../shared/repeatableWrite.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 
@@ -48,7 +49,7 @@ export async function setLockedChannelPermissionState(
         }
       }
     }];
-  return GuildModel.updateOne({ _id: guildId }, update, { upsert: true });
+  return GuildModel.updateOne({ _id: guildId }, update, { upsert: true, ...REPEATABLE_WRITE });
 }
 
 export async function forgetLockedChannel(GuildModel: GuildWriteModel, guildId: string, channelId: string): Promise<void> {

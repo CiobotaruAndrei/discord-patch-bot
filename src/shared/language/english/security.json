@@ -146,6 +146,7 @@
   "<@{0}> — Mesajul {1} pentru reclama neautorizata, dar baza de date nu a confirmat numararea tentativei. Motiv: {2}.{3}": "<@{0}> — The message {1} for an unauthorized ad, but the database did not confirm counting the attempt. Reason: {2}.{3}",
   "Reclame neautorizate: 3 tentative": "Unauthorized ads: 3 attempts",
   " Limita de {0} warn-uri a fost atinsa: ban automat aplicat.": " The limit of {0} warns was reached: automatic ban applied.",
+  " Limita de {0} warn-uri a fost atinsa, dar banul nu a putut fi aplicat (lipseste permisiunea Ban Members sau ierarhia Discord nu permite).": " The limit of {0} warns was reached, but the ban could not be applied (Ban Members permission is missing or the Discord hierarchy does not allow it).",
   " Limita de {0} warn-uri a fost atinsa, dar banul automat NU a putut fi aplicat; verificare manuala necesara.": " The limit of {0} warns was reached, but the automatic ban could NOT be applied; manual check needed.",
   " Warn-ul automat NU a putut fi emis; verificare manuala necesara.": " The automatic warn could NOT be issued; manual check needed.",
   "<@{0}> — {1} Motiv: {2}.{3}{4}": "<@{0}> — {1} Reason: {2}.{3}{4}",
