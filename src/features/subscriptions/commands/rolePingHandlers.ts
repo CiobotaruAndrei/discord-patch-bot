@@ -30,7 +30,6 @@ type DiscordInteraction = ChatInputInteraction<SubcommandOption & OptionalSubcom
 type RolePingInteractionDeps = CommandReplies<InteractionPayload> & {
   GuildModel: GuildWriteModel;
   logger: LoggerFunction;
-  MessageFlags: { Ephemeral: number };
 };
 
 type RolePingContext = RolePingInteractionDeps;

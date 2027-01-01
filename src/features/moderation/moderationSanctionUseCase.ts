@@ -5,6 +5,7 @@ import { attributeReason } from "./moderationAttribution.js";
 import type { ModerationRecord } from "./moderationRecords.js";
 import type { AnnouncedSanction, MemberNotice } from "./sanctionNotice.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { announceWarningOrBan, type WarnLimitBanOutcome } from "./warnLimitBan.js";
 
 export type ModerationBotPermission = "ModerateMembers" | "KickMembers" | "BanMembers";
 
@@ -22,7 +23,6 @@ export type ModerationCommand =
 
 type SanctionField = "moderationTimeouts" | "moderationMutes";
 
-type AutoBanResult = "not-reached" | "applied" | "failed" | "skipped";
 type TimeoutRestoreState = "restored" | "expired" | "failed";
 
 export type ModerationOutcome =
@@ -52,7 +52,7 @@ export type ModerationOutcome =
   | { kind: "warn-channel-without-id" }
   | { kind: "warn-channel-unavailable" }
   | { kind: "warn-orphaned" }
-  | { kind: "warned"; count: number; autoBan: AutoBanResult; memberNotice: MemberNotice }
+  | { kind: "warned"; count: number; autoBan: WarnLimitBanOutcome; memberNotice: MemberNotice }
   | { kind: "unknown-command" };
 
 export type ModerationInput = {
@@ -282,29 +282,11 @@ async function recordWarning(
     throw error;
   }
 
-  const appliedAt = new Date(deps.now());
-  let autoBan: AutoBanResult = "not-reached";
-  if (result.limit > 0 && result.count >= result.limit) {
-    if (!target.canBan || !deps.botHasPermission("BanMembers")) {
-      autoBan = "skipped";
-    } else {
-      try {
-        const limitReason = tr`Limita de warn-uri atinsa (${result.limit})`;
-        const memberNotice = await deps.removeAnnounced(
-          { sanction: "ban", reason: limitReason, appliedAt, expiresAt: null },
-          () => target.ban(limitReason)
-        );
-        return { kind: "warned", count: result.count, autoBan: "applied", memberNotice };
-      } catch (error: unknown) {
-        deps.reportFailedAutoBan(error);
-        autoBan = "failed";
-      }
-    }
-  }
-  const memberNotice = await deps.announceApplied({
-    sanction: "warn", reason: discordReason, appliedAt, expiresAt: null, warningId, warningCount: result.count
-  });
-  return { kind: "warned", count: result.count, autoBan, memberNotice };
+  const outcome = await announceWarningOrBan(
+    { ...result, warningId, reason: discordReason, appliedAt: new Date(deps.now()) },
+    { ...deps, canBan: () => target.canBan && deps.botHasPermission("BanMembers"), ban: target.ban }
+  );
+  return { kind: "warned", count: result.count, ...outcome };
 }
 
 export async function applyModerationCommand(input: ModerationInput, deps: ModerationDeps): Promise<ModerationOutcome> {

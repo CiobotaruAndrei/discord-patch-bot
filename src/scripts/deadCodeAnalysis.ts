@@ -17,6 +17,7 @@ export interface DeadCodeReport {
   needlessExports: DeadCodeFinding[];
   unloadedFiles: string[];
   unusedCatchBindings: DeadCodeFinding[];
+  unusedDependencies: DeadCodeFinding[];
 }
 
 interface DeadCodeOptions {
@@ -25,6 +26,8 @@ interface DeadCodeOptions {
   isTest: (file: string) => boolean;
   isTestEntry: (file: string) => boolean;
 }
+
+const DEPENDENCY_TYPE = /(Deps|Dependencies|Context|Ports|Services)$/;
 
 interface MemberAccess {
   type: ts.Type | null;
@@ -37,6 +40,13 @@ function declaredNames(statement: ts.Statement): ts.Node[] {
   if (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement) || ts.isInterfaceDeclaration(statement)
     || ts.isTypeAliasDeclaration(statement) || ts.isEnumDeclaration(statement)) return [statement];
   return [];
+}
+
+function dependencyMembers(node: ts.Node): ts.TypeElement[] {
+  if (ts.isInterfaceDeclaration(node)) return DEPENDENCY_TYPE.test(node.name.text) ? [...node.members] : [];
+  if (ts.isTypeAliasDeclaration(node)) return DEPENDENCY_TYPE.test(node.name.text) ? dependencyMembers(node.type) : [];
+  if (ts.isTypeLiteralNode(node)) return [...node.members];
+  return ts.isIntersectionTypeNode(node) ? node.types.flatMap(dependencyMembers) : [];
 }
 
 function requiresTrue(node: ts.Node): boolean {
@@ -132,6 +142,19 @@ export function analyzeDeadCode(root: string, options: DeadCodeOptions): DeadCod
   const faces = new Map<ts.ObjectLiteralElementLike, { owner: ts.Node; targets: Set<ts.Node> }>();
   const references = new Map<ts.Node, ts.Node[]>();
   const catchBindings: DeadCodeFinding[] = [];
+  const passedOn = new Map<ts.Node, Set<ts.Node>>();
+  const passAs = (given: ts.Expression, wanted: ts.Type | undefined): void => {
+    if (!wanted) return;
+    for (const property of checker.getTypeAtLocation(given).getProperties()) {
+      const receivers = checker.getNonNullableType(wanted).getProperty(property.name)?.declarations ?? [];
+      for (const declaration of property.declarations ?? []) {
+        if (!ts.isTypeElement(declaration)) continue;
+        const known = passedOn.get(declaration) ?? new Set<ts.Node>();
+        for (const receiver of receivers) if (receiver !== declaration) known.add(receiver);
+        passedOn.set(declaration, known);
+      }
+    }
+  };
   const finding = (node: ts.Node, name = nameOf(node)): DeadCodeFinding => {
     const source = node.getSourceFile();
     return { file: relative(source.fileName), line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1, name };
@@ -207,6 +230,13 @@ export function analyzeDeadCode(root: string, options: DeadCodeOptions): DeadCod
       if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && node.arguments[0]) {
         const target = fileOfSpecifier(node.arguments[0]);
         if (target) files.add(target);
+      }
+      if (!fromTest && ts.isSpreadAssignment(node)) passAs(node.expression, checker.getContextualType(node.parent));
+      if (!fromTest && ts.isExpression(node) && (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node))) {
+        const holder = node.parent;
+        if ((ts.isCallExpression(holder) && holder.arguments.includes(node)) || ts.isReturnStatement(holder) || ts.isPropertyAssignment(holder)) {
+          passAs(node, checker.getContextualType(node));
+        }
       }
       if (ts.isCatchClause(node) && node.variableDeclaration && ts.isIdentifier(node.variableDeclaration.name)) {
         const name = node.variableDeclaration.name.text;
@@ -284,6 +314,17 @@ export function analyzeDeadCode(root: string, options: DeadCodeOptions): DeadCod
     const kept = viaProduction ? edges : testEdges;
     kept.set(owner, new Set([...kept.get(owner) ?? [], ...targets]));
   }
+  const dependencyIsRead = (member: ts.Node): boolean => {
+    const seen = new Set<ts.Node>();
+    const pending = [member];
+    for (let node = pending.pop(); node; node = pending.pop()) {
+      if (seen.has(node)) continue;
+      seen.add(node);
+      if (usedDeclarations.get(node) === false) return true;
+      pending.push(...passedOn.get(node) ?? []);
+    }
+    return false;
+  };
   const livesInside = (member: ts.ObjectLiteralElementLike): boolean => {
     const value = ts.isPropertyAssignment(member) ? member.initializer : ts.isShorthandPropertyAssignment(member) ? member.name : null;
     if (!value || !ts.isIdentifier(value)) return false;
@@ -351,6 +392,8 @@ export function analyzeDeadCode(root: string, options: DeadCodeOptions): DeadCod
     testOnlyMembers: members.filter(member => memberIsUsed(member, () => true) && !memberIsUsed(member, fromTest => !fromTest) && !livesInside(member)).map(member => finding(member)),
     needlessExports,
     unloadedFiles: sources.filter(source => !everything.files.has(source)).map(source => relative(source.fileName)),
-    unusedCatchBindings: catchBindings
+    unusedCatchBindings: catchBindings,
+    unusedDependencies: [...owners.keys()].filter(node => !options.isTest(relative(node.getSourceFile().fileName)))
+      .flatMap(node => dependencyMembers(node).filter(member => !dependencyIsRead(member)).map(member => finding(member, `${nameOf(node)}.${nameOf(member)}`)))
   };
 }

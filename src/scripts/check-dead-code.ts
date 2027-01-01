@@ -17,7 +17,8 @@ const FORBIDDEN = {
   unreachable: "nu e folosit nicaieri",
   unusedMembers: "metoda intoarsa, dar neapelata de nimeni",
   needlessExports: "export pe care nu il importa niciun fisier",
-  unusedCatchBindings: "eroare prinsa si necitita"
+  unusedCatchBindings: "eroare prinsa si necitita",
+  unusedDependencies: "dependinta ceruta, dar necitita de nimeni"
 } as const satisfies Partial<Record<keyof DeadCodeReport, string>>;
 
 type TestApi = ReadonlyMap<string, string>;
@@ -58,6 +59,7 @@ export function deadCodeProblems(report: DeadCodeReport, testApi: TestApi): stri
     ...report.unusedMembers.map(finding => describe(finding, FORBIDDEN.unusedMembers)),
     ...report.needlessExports.map(finding => describe(finding, FORBIDDEN.needlessExports)),
     ...report.unusedCatchBindings.map(finding => describe(finding, FORBIDDEN.unusedCatchBindings)),
+    ...report.unusedDependencies.map(finding => describe(finding, FORBIDDEN.unusedDependencies)),
     ...testOnly.filter(finding => !testApi.has(`${finding.file} ${finding.name}`)).map(finding => describe(finding, "folosit doar de teste")),
     ...[...testApi.keys()].filter(key => !live.has(key)).map(key => `${key}  [declarat in ${TEST_API_FILE.replaceAll("\\", "/")}, dar nu mai e folosit doar de teste]`)
   ];

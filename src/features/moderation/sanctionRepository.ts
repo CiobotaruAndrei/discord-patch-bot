@@ -1,4 +1,5 @@
 import { guildEntry, guildPath } from "../guild-config/guildDocumentWrites.js";
+import { REPEATABLE_WRITE } from "../../shared/repeatableWrite.js";
 import { dateNow } from "../../shared/clock.js";
 import { resolveDocument, type ModerationGuildModel } from "./moderationModel.js";
 import type { ModerationRecord, SanctionField } from "./moderationRecords.js";
@@ -55,7 +56,7 @@ export async function saveTimeout(model: ModerationGuildModel, guildId: string, 
         moderationMutes: withoutMember("moderationMutes", record.userId)
       }
     }],
-    { upsert: true }
+    { upsert: true, ...REPEATABLE_WRITE }
   );
 }
 
@@ -68,7 +69,7 @@ export async function saveMute(model: ModerationGuildModel, guildId: string, rec
         moderationTimeouts: withoutMember("moderationTimeouts", record.userId)
       }
     }],
-    { upsert: true }
+    { upsert: true, ...REPEATABLE_WRITE }
   );
 }
 

@@ -43,7 +43,6 @@ interface DealScoreDeps extends CommandReplies<unknown>, CommandCooldown, Comman
   readDealPriceHistory(deal: DealInfo, fallbackCurrency: string, since: Date): Promise<DealPricePoint[]>;
   formatPrice(value: PriceValue, currencyCode?: string | null): string;
   DEFAULT_CURRENCY: string;
-  MessageFlags: { Ephemeral: number };
 }
 
 type DealScoreContext = DealScoreDeps;

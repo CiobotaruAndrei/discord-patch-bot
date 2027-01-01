@@ -39,7 +39,6 @@ interface SuggestCommandDeps extends CommandReplies<InteractionPayload>, Command
   GuildAuditLogModel: Parameters<typeof recordBotAuditEntry>[0];
   requireGuildAdmin: RequireGuildAdmin;
   logger: LoggerFunction;
-  MessageFlags: { Ephemeral: number };
 }
 
 type SuggestCommandContext = Omit<SuggestCommandDeps, "requireGuildAdmin"> & {

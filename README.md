@@ -399,7 +399,7 @@ de zero daca oricare a picat.
 **Garda pentru cod mort** (`npm run check:dead-code`, `scripts/check-dead-code.ts`) porneste de la intrarile reale
 (`app/main.ts`, `app/worker.ts`, `app/web.ts` si scripturile pornite din `package.json`, workflow-uri sau alte scripturi) si
 urmareste cu verificatorul TypeScript ce se foloseste de fapt. Pica pe: functii, tipuri si constante neatinse, inclusiv lanturi
-care se cheama doar intre ele; metode intoarse de o factory, dar neapelate; exporturi neimportate; fisiere neincarcate; erori
+care se cheama doar intre ele; metode intoarse de o factory, dar neapelate; exporturi neimportate; fisiere neincarcate; dependinte cerute, dar necitite; erori
 prinse si necitite; cod de productie folosit doar de teste. O portita ceruta chiar de teste se declara cu motiv in
 `scripts/dead-code-test-api.json`; declaratia pica si ea cand nu mai e nevoie de ea. Functiile Rust expuse catre TypeScript
 sunt verificate la fel in `napiFacadeSplitByDomain.test.ts`.

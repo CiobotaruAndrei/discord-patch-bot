@@ -121,7 +121,6 @@ test("status watchlist izoleaza esecul unui joc si pastreaza lista publica", asy
   const replies: unknown[] = [];
   const handlers = statusHandler.createStatusInteractionHandler({
     handlePagination: async () => undefined,
-    logger: () => undefined,
     enforceCooldown: async () => true,
     startCommandLog: () => () => undefined,
     safeDefer: async () => undefined,

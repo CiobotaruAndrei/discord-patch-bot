@@ -2,7 +2,6 @@
 
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { dateNow } from "../../../shared/clock.js";
-import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
 import type {
   AlwaysReplies,
@@ -26,7 +25,6 @@ import { discordTime } from "../../../shared/discordMoment.js";
 type DiscordInteraction = ChatInputInteraction<Partial<SubcommandOption> & StringOption> & AlwaysReplies & { user?: InteractionUserRef | null };
 
 type StatusDeclaredKeysDeps = CommandReplies<unknown, InteractionMessage | null> & CommandCooldown & CommandLog & {
-  logger: LoggerFunction;
   findGameAndSuggestion(text: unknown, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
   fetchGameStatus(game: GameConfig): Promise<unknown>;
   fetchGameStatusSummary(game: GameConfig): Promise<GameServerStatus>;

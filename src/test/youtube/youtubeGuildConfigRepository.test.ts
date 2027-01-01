@@ -78,7 +78,7 @@ test("addYouTubeChannelSubscription interpreteaza starea de DINAINTE: deja abona
 test("addYouTubeRouteDestination si addYouTubeTitleWord confirma din documentul actualizat (returnDocument:after)", async () => {
   const savedRoute = makeModel({ youtubeChannelRoutes: [{ channelId: "yt-1", discordChannelIds: ["disc-1"] }] });
   assert.deepEqual(await addYouTubeRouteDestination(savedRoute, "guild-1", "yt-1", "disc-1"), { saved: true });
-  assert.deepEqual(savedRoute.finds[0].options, { upsert: true, returnDocument: "after" });
+  assert.deepEqual(savedRoute.finds[0].options, { upsert: true, returnDocument: "after", comment: "repeatable" });
 
   const refusedRoute = makeModel({ youtubeChannelRoutes: [{ channelId: "yt-1", discordChannelIds: ["alta"] }] });
   assert.deepEqual(await addYouTubeRouteDestination(refusedRoute, "guild-1", "yt-1", "disc-1"), { saved: false });

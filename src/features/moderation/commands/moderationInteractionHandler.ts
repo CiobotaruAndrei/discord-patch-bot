@@ -26,7 +26,6 @@ import { saveSecurityChannel } from "../../protection-settings/protectionSetting
 import { addWarning, removeWarning, removeWarningById, setWarnBanLimit } from "../warningRepository.js";
 import { createModerationStore } from "../moderationStore.js";
 
-import type { OperationJournalModelLike } from "../../../shared/operationJournalEngine.js";
 import { createModerationCaseRepository, type ModerationCaseModelLike } from "../moderationCaseRepository.js";
 import { createSanctionNotice } from "../sanctionNotice.js";
 import { attachmentLabel, validateModerationText, type DirectAttachment } from "../moderationInputPolicy.js";
@@ -69,8 +68,6 @@ type Deps = CommandReplies<unknown> & {
   GuildModel: ModerationGuildModel;
   GuildModerationModel: ModerationGuildModel;
   ModerationCaseModel: ModerationCaseModelLike;
-  OperationJournalModel: OperationJournalModelLike;
-  MessageFlags: { Ephemeral: number };
   getGuildSettings(guildId: string): Promise<{ warningChannelId?: string | null } | null>;
   logger: LoggerFunction;
 };

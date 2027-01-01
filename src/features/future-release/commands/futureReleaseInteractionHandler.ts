@@ -33,11 +33,6 @@ interface DiscordChannel {
   id: string;
 }
 
-interface ChannelPermissions {
-  sendMessages: boolean;
-  embedLinks: boolean;
-  readMessageHistory: boolean;
-}
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption> & {
   channel?: DiscordChannel | null;
@@ -54,7 +49,6 @@ interface FutureReleaseDeps extends CommandReplies<InteractionPayload>, GuildSet
   canSendEmbeds(channel: DiscordChannel | null | undefined, botId: string): boolean;
   listMissingChannelPerms(channel: DiscordChannel | null | undefined, botId: string): string[] | null;
   missingChannelPermsMessage(missing?: string[] | null): string;
-  checkChannelPermissions(interaction: DiscordInteraction, channelId: string): Promise<ChannelPermissions | null>;
   makeActivationId(): string;
 }
 

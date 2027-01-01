@@ -1,5 +1,8 @@
 # Changelog
 
+- **Un raspuns pierdut de la baza de date nu mai strica un timeout, mute, avertisment sau canal blocat deja salvat.** Scrierile care isi calculeaza valoarea in baza de date nu erau repetate, deci comanda raspundea cu eroare desi salvarea reusise. Acum sunt declarate repetabile; un avertisment cu acelasi ID nu se adauga de doua ori. La fel pentru pornirea lansarilor viitoare si rutele YouTube.
+- **Banul de la limita de avertismente urmeaza aceeasi regula la `/warn add` si la avertismentele automate.** La reclame, lipsa permisiunii Ban Members era anuntata drept ban esuat, iar jurnalul nu spunea de ce a refuzat Discord banul.
+- **27 de dependinte cerute, dar nefolosite de nimeni, au fost scoase.** Garda pentru cod mort le gaseste de acum singura, urmarind si dependintele date mai departe altei functii.
 - **Un ban temporar se ridica la termen si dupa un al doilea `/ban` care a esuat.** Cand baza de date cadea in timpul celei de-a doua comenzi, ramanea o inregistrare fara ban in spate; botul o lua drept cel mai nou ban si nu il mai ridica niciodata pe primul. Acum stergerea ei se reia in fundal pana cand baza de date raspunde.
 - **Un membru revenit pe server nu mai scapa de o sanctiune noua.** Daca i se accepta contestatia unui timeout si primea in acelasi minut altul cu aceeasi durata, iesirea si revenirea pe server il ridicau si pe cel nou.
 - **`Accepta` la o contestatie poate fi apasat din nou daca botul s-a oprit la mijloc.** Contestatia aparea acceptata, dar sanctiunea ramanea, iar a doua apasare raspundea doar ca este deja decisa.

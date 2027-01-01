@@ -1,7 +1,6 @@
 "use strict";
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { GuildSettingsReader } from "../guildSettingsTypes.js";
-import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
 
 import type {
@@ -21,9 +20,7 @@ type DiscordInteraction = BaseChatInputInteraction<PartialInteractionGuildRef, I
 type InteractionPayload = string | { content?: string; embeds?: ConfigEmbed[]; flags?: number };
 
 interface ConfigHandlerDeps extends CommandReplies<InteractionPayload>, CommandCooldown, CommandLog, GuildSettingsReader {
-  logger: LoggerFunction;
   DEFAULT_CURRENCY: CurrencyCode;
-  MessageFlags: { Ephemeral: number };
 }
 
 type ConfigContext = ConfigHandlerDeps;

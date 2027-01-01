@@ -1,6 +1,5 @@
 "use strict";
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
-import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesCommandAnywhere } from "../../command-routing/commandMatch.js";
 
 import type {
@@ -30,11 +29,9 @@ interface HealthSnapshot {
 }
 
 interface HealthDeclaredKeysDeps extends CommandReplies<unknown>, CommandCooldown, CommandLog {
-  logger: LoggerFunction;
   getCacheSizes: () => CacheSizesLike;
   getMongoReadyState: () => number;
   getRedisStatus: () => RedisStatus;
-  MessageFlags: { Ephemeral: number };
 }
 
 type HealthContext = Omit<HealthDeclaredKeysDeps, "getMongoReadyState" | "getRedisStatus">;

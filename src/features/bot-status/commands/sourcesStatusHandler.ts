@@ -1,6 +1,5 @@
 "use strict";
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
-import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
 
 import type {
@@ -28,12 +27,10 @@ type DiscordInteraction = ChatInputInteraction<SubcommandOption, PartialInteract
 type InteractionPayload = string | { content?: string; embeds?: SourcesStatusEmbed[]; flags?: number };
 
 interface SourcesStatusDeps extends CommandReplies<InteractionPayload>, CommandCooldown, CommandLog {
-  logger: LoggerFunction;
   loadFetchSnapshot: (id: string) => Promise<LoadedFetchSnapshot | null>;
   loadDealsFetchSnapshots: () => Promise<LoadedDealsFetchSnapshot[]>;
   loadSourceHealth: () => Promise<SourceHealthDoc[]>;
   loadSourceActivity: () => Promise<SourceActivities>;
-  MessageFlags: { Ephemeral: number };
 }
 
 type SourcesStatusContext = SourcesStatusDeps;

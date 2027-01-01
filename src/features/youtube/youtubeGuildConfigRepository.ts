@@ -1,5 +1,6 @@
 "use strict";
 
+import { REPEATABLE_WRITE } from "../../shared/repeatableWrite.js";
 import { isRecord } from "../../shared/unknownValues.js";
 import { guildPath, type GuildReadWriteModel, type GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { dateNow } from "../../shared/clock.js";
@@ -174,7 +175,7 @@ export async function addYouTubeRouteDestination(
   const updated = await GuildModel.findOneAndUpdate(
     { _id: guildId },
     buildYouTubeRouteAddPipeline(youtubeChannelId, discordChannelId, MAX_YOUTUBE_ROUTE_DESTINATIONS),
-    { upsert: true, returnDocument: "after" }
+    { upsert: true, returnDocument: "after", ...REPEATABLE_WRITE }
   );
   const savedRoute = (updated?.youtubeChannelRoutes || []).find(route => route.channelId === youtubeChannelId);
   return { saved: (savedRoute?.discordChannelIds || []).includes(discordChannelId) };

@@ -51,8 +51,7 @@ test("/price-check compara Steam cu sursele externe si ignora Steam/entry-uri fa
     fetchDeals: async () => [],
     getGuildSettings: async () => ({ _id: "guild-1", currency: "EUR" }),
     formatPrice: (value, currency) => `${value} ${currency || "EUR"}`,
-    DEFAULT_CURRENCY: "EUR",
-    MessageFlags: { Ephemeral: 64 }
+    DEFAULT_CURRENCY: "EUR"
   });
 
   await handler.handlePriceCheck(makeInteraction("elden ring"));

@@ -23,7 +23,10 @@ import face from "./face.js";
 import { runGeneric } from "./generic.js";
 import { createIndexed } from "./indexed.js";
 import { buildAll, describe } from "./domains.js";
+import { startAlerts } from "./alerts.js";
 import "./startup.js";
+import "./forwarding.js";
+startAlerts({ logger: console.log, send: console.log, clock: Date.now, retry: () => 1, journal: 1 });
 buildAll([describe("a", () => 1), describe("b", () => 2)], { x: 1, y: 2 });
 createIndexed()["byText"]();
 for (const name of ["first", "second"] as const) createIndexed()[name]();
@@ -81,6 +84,18 @@ export function describe<D extends keyof Domains>(domain: D, count: (context: Do
   return { domain, build: (context: Domains[D]) => count(context) };
 }
 export function buildAll(items: readonly AnyDescribed[], context: Domains["a"] & Domains["b"]): number[] { return items.map(item => item.build(context)); }
+`,
+  "alerts.ts": `interface SenderDeps { send(text: string): void; clock(): number }
+interface AlertDeps extends SenderDeps { logger(text: string): void; retry(): number; journal: number }
+function deliver(deps: SenderDeps): void { deps.send(String(deps.clock())); }
+function again({ attempt }: { attempt(): number }): number { return attempt(); }
+export function startAlerts(deps: AlertDeps): void { deps.logger("pornit"); deliver(deps); again({ attempt: deps.retry }); }
+`,
+  "forwarding.ts": `interface FactoryDeps { read(): number; lost: number }
+interface OuterDeps { read(): number; lost: number; kept: number }
+function build(deps: FactoryDeps): number { return deps.read(); }
+export function outer(deps: OuterDeps): number { return build({ ...deps, lost: 2 }) + build(deps) + deps.kept; }
+console.log(outer({ read: () => 1, lost: 1, kept: 1 }));
 `,
   "startup.ts": `function setup(): number { console.log("pornit"); return 1; }
 function later(): number { return 2; }
@@ -150,6 +165,10 @@ test("exportul de prisos, fisierul orfan si eroarea necitita sunt gasite", () =>
   assert.deepEqual(names(report.unusedCatchBindings), ["error"]);
 });
 
+test("o dependinta ceruta degeaba e gasita, iar una folosita sau data mai departe nu", () => {
+  assert.deepEqual(names(report.unusedDependencies), ["AlertDeps.journal", "FactoryDeps.lost", "OuterDeps.lost"]);
+});
+
 test("o dovada de tip nu e cod mort, desi nu o foloseste nimeni", () => {
   assert.equal(names(report.unreachable).includes("PortHasRead"), false);
   assert.equal(names(report.needlessExports).includes("PortHasRead"), false);
@@ -157,7 +176,7 @@ test("o dovada de tip nu e cod mort, desi nu o foloseste nimeni", () => {
 
 const CLEAN: DeadCodeReport = {
   files: 1, declarations: 1, unreachable: [], testOnly: [], unusedMembers: [], testOnlyMembers: [],
-  needlessExports: [], unloadedFiles: [], unusedCatchBindings: []
+  needlessExports: [], unloadedFiles: [], unusedCatchBindings: [], unusedDependencies: []
 };
 const hook = { file: "a.ts", line: 2, name: "reset" };
 
@@ -169,7 +188,7 @@ test("o portita de test trece doar declarata, iar declaratia ramasa fara rost pi
 });
 
 test("fiecare fel de cod mort face gate-ul sa pice", () => {
-  for (const kind of ["unreachable", "unusedMembers", "needlessExports", "unusedCatchBindings"] as const) {
+  for (const kind of ["unreachable", "unusedMembers", "needlessExports", "unusedCatchBindings", "unusedDependencies"] as const) {
     assert.equal(deadCodeProblems({ ...CLEAN, [kind]: [hook] }, new Map()).length, 1, kind);
   }
   assert.equal(deadCodeProblems({ ...CLEAN, unloadedFiles: ["b.ts"] }, new Map()).length, 1);

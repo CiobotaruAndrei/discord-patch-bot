@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 
+import { REPEATABLE_WRITE } from "../../shared/repeatableWrite.js";
 import { fieldOf } from "../../shared/unknownValues.js";
 import type { RepeatOperation } from "./mongoRetry.js";
 
@@ -47,6 +48,10 @@ function operatorsOf(update: unknown): string[] | null {
 
 function repeatableUpdate(update: unknown): boolean {
   return operatorsOf(update)?.every(operator => REPEATABLE_OPERATORS.has(operator)) ?? false;
+}
+
+function declaredRepeatable([, , options]: Arguments): boolean {
+  return fieldOf(options, "comment") === REPEATABLE_WRITE.comment;
 }
 
 function namesOneDocument(filter: unknown): boolean {
@@ -110,7 +115,7 @@ export function repeatCollectionCalls(collection: RepeatableCollection, repeatOp
   }
 
   const isUpsert = ([, , options]: Arguments): boolean => fieldOf(options, "upsert") === true;
-  const confirmUpdate = (result: unknown, args: Arguments): unknown => confirmedUpdate(result, args[1], isUpsert(args));
+  const confirmUpdate = (result: unknown, args: Arguments): unknown => declaredRepeatable(args) ? result : confirmedUpdate(result, args[1], isUpsert(args));
   const confirmDelete = (result: unknown): unknown => positive(result, "deletedCount") ? result : undefined;
   const findInserted = async ([document]: Arguments): Promise<unknown> => {
     const insertedId = fieldOf(document, "_id");
@@ -120,8 +125,8 @@ export function repeatCollectionCalls(collection: RepeatableCollection, repeatOp
 
   for (const method of SINGLE_READS) repeat(method, () => true);
   for (const method of CURSOR_READS) repeatRead(method);
-  for (const method of ATOMIC_WRITES) repeat(method, () => false);
-  repeat("updateOne", args => repeatableUpdate(args[1]) && (isUpsert(args) || namesOneDocument(args[0])), { confirm: confirmUpdate });
+  for (const method of ATOMIC_WRITES) repeat(method, declaredRepeatable);
+  repeat("updateOne", args => declaredRepeatable(args) || repeatableUpdate(args[1]) && (isUpsert(args) || namesOneDocument(args[0])), { confirm: confirmUpdate });
   repeat("updateMany", args => repeatableUpdate(args[1]), { confirm: confirmUpdate });
   repeat("deleteOne", args => namesOneDocument(args[0]), { confirm: confirmDelete });
   repeat("deleteMany", () => true, { confirm: confirmDelete });
