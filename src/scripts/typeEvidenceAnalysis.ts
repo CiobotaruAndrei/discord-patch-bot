@@ -30,6 +30,7 @@ import {
   isBindingElement,
   isCallExpression,
   isCatchClause,
+  isComputedPropertyName,
   isConditionalExpression,
   isElementAccessExpression,
   isExpressionStatement,
@@ -399,8 +400,9 @@ function createEvidenceReader(project: Project, checker: Checker) {
     stringIndexCache.set(source, result);
     return result;
   };
+  const isShapeless = (source: Type): boolean => (source.flags & TypeFlags.NonPrimitive) !== 0;
   const losesIndex = (source: Type, target: Type): boolean => {
-    if (!hasStringIndexAnyOrUnknown(source)) return false;
+    if (!hasStringIndexAnyOrUnknown(source) && !isShapeless(source)) return false;
     const candidates = target.isUnionType() ? target.getTypes() : [target];
     if (candidates.some(part => stringIndexOf(part) !== undefined || (part.flags & (TypeFlags.Unknown | TypeFlags.TypeParameter | TypeFlags.NonPrimitive)) !== 0)) return false;
     return candidates.some(part => checker.getPropertiesOfType(part).some(property => {
@@ -422,11 +424,24 @@ function createEvidenceReader(project: Project, checker: Checker) {
       const type = typeOf(source);
       if (!type || containsAny(type) || (type.flags & TypeFlags.TypeParameter) !== 0) return false;
       if (isFresh) return sources.length === 1;
+      if (stringIndexOf(type) && !stringIndexOf(targetType)) return false;
       return checker.getPropertiesOfType(type).every(property => {
         const slot = checker.getPropertyOfType(targetType, property.name);
         return !slot || checker.isTypeAssignableTo(checker.getTypeOfSymbolAtLocation(property, source), checker.getTypeOfSymbolAtLocation(slot, target));
       });
     });
+  };
+
+  const writesUnknownKey = (node: Node): boolean => {
+    if (!isObjectLiteralExpression(node) || !node.properties.some(property => isPropertyAssignment(property) && isComputedPropertyName(property.name) && !isLiteralKey(property.name.expression))) return false;
+    const slot = isReturned(node) ? returnTypeOf(node) : checker.getContextualType(node);
+    if (!slot || (slot.flags & (TypeFlags.Unknown | TypeFlags.Any | TypeFlags.NonPrimitive | TypeFlags.TypeParameter)) !== 0) return false;
+    const candidates = (slot.isUnionType() ? slot.getTypes() : [slot]).filter(part => (part.flags & TypeFlags.Object) !== 0);
+    return candidates.length > 0 && candidates.every(part => stringIndexOf(part) === undefined && checker.getPropertiesOfType(part).length > 0);
+  };
+  const isLiteralKey = (key: Expression): boolean => {
+    const type = checker.getTypeAtLocation(key);
+    return Boolean(type && !type.isUnionType() && (type.flags & (TypeFlags.StringLiteral | TypeFlags.NumberLiteral | TypeFlags.UniqueESSymbol)) !== 0);
   };
 
   return {
@@ -454,7 +469,7 @@ function createEvidenceReader(project: Project, checker: Checker) {
       const value = usedValue(node);
       if (!value) return null;
       const type = typeOf(value);
-      if (!type || !hasStringIndexAnyOrUnknown(type)) return null;
+      if (!type) return null;
       const slot = isReturned(value) ? returnTypeOf(value) : checker.getContextualType(value);
       return slot && losesIndex(type, slot) ? `${checker.typeToString(type)} -> ${checker.typeToString(slot)}` : null;
     },
@@ -464,10 +479,11 @@ function createEvidenceReader(project: Project, checker: Checker) {
       if (!target || (target.flags & TypeFlags.Unknown) !== 0) return null;
       const source = typeOf(node.expression);
       if (!source) return null;
-      const isProven = (source.flags & TypeFlags.Any) === 0 && !containsAny(source) && checker.isTypeAssignableTo(source, target);
+      const isProven = (source.flags & TypeFlags.Any) === 0 && !containsAny(source) && checker.isTypeAssignableTo(source, target) && !losesIndex(source, target);
       return isProven ? null : `${checker.typeToString(source)} -> ${nodeText(sourceText, node.type)}`;
     },
     write(node: Node): string | null {
+      if (writesUnknownKey(node)) return "camp cu nume calculat";
       if (isNewExpression(node)) return calleeName(node.expression) === "Proxy" ? "Proxy" : null;
       if (!isCallExpression(node)) return null;
       const name = calleeName(node.expression);

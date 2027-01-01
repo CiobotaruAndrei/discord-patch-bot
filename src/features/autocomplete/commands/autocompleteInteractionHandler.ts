@@ -126,10 +126,10 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
       }
 
       const choices: AutocompleteChoice[] = buildGameChoices(pool, input, useNameAsValue);
-      await interaction.respond(choices).catch(() => null);
+      return interaction.respond(choices).catch(() => null);
     } catch (err: unknown) {
       logger("WARN", "AUTOCOMPLETE", "Eroare in handler", errorMessage(err));
-      interaction.respond([]).catch(() => null);
+      return interaction.respond([]).catch(() => null);
     }
   }
 

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { isTemporaryDiscordError, unlessTemporary } from "../../shared/errors.js";
 
-const failure = (fields: Record<string, unknown>): Error => Object.assign(new Error("eroare"), fields);
+const failure = (fields: { status?: number; name?: string; code?: string | number; cause?: Error }): Error => Object.assign(new Error("eroare"), fields);
 
 test("doar caderile, limitarile si retelele intrerupte sunt erori trecatoare", () => {
   for (const passing of [{ status: 503 }, { status: 429 }, { name: "AbortError" }, { code: "ECONNRESET" }, { cause: failure({ code: "UND_ERR_SOCKET" }) }]) {

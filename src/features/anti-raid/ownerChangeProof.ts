@@ -44,13 +44,19 @@ function newValue(entry: AuditEntry, key: string): { value: unknown } | null {
   return newValueOf(entry, key) ?? (colors ? { value: recordOf(colors.value).primary_color } : null);
 }
 
+function withField<Field extends ScalarField>(state: ProtectedResourceSnapshot, field: Field, value: ProtectedResourceSnapshot[Field]): ProtectedResourceSnapshot {
+  const next = { ...state };
+  next[field] = value;
+  return next;
+}
+
 function scalarPart(field: ScalarField, after: ProtectedResourceSnapshot): ChangePart {
   return {
     provenBy(entry) {
       const set = newValue(entry, AUDIT_KEYS[field]);
       return set !== null && sameAuditValue(set.value, after[field]);
     },
-    keep: state => ({ ...state, [field]: after[field] })
+    keep: state => withField(state, field, after[field])
   };
 }
 

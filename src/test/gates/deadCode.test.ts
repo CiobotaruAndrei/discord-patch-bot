@@ -189,7 +189,9 @@ test("o portita de test trece doar declarata, iar declaratia ramasa fara rost pi
 
 test("fiecare fel de cod mort face gate-ul sa pice", () => {
   for (const kind of ["unreachable", "unusedMembers", "needlessExports", "unusedCatchBindings", "unusedDependencies"] as const) {
-    assert.equal(deadCodeProblems({ ...CLEAN, [kind]: [hook] }, new Map()).length, 1, kind);
+    const report = { ...CLEAN };
+    report[kind] = [hook];
+    assert.equal(deadCodeProblems(report, new Map()).length, 1, kind);
   }
   assert.equal(deadCodeProblems({ ...CLEAN, unloadedFiles: ["b.ts"] }, new Map()).length, 1);
 });

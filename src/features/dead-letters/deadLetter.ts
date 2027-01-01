@@ -1,9 +1,10 @@
 "use strict";
 
-export const NOTIFICATION_DEAD_LETTER_LIMIT = 50;
-
+import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { dateNow } from "../../shared/clock.js";
 import type { DeadLetterKind } from "../../shared/notificationKinds.js";
+
+export const NOTIFICATION_DEAD_LETTER_LIMIT = 50;
 
 export interface DeadLetterEntry {
   kind: DeadLetterKind;
@@ -27,10 +28,8 @@ interface DeadLetterInput {
 }
 
 export function deadLetterTitleFromPayload(payload: unknown): string {
-  const p = payload && typeof payload === "object" ? payload as { embeds?: Array<{ title?: unknown }>; content?: unknown } : {};
-  const embedTitle = Array.isArray(p.embeds) && p.embeds[0] ? p.embeds[0].title : undefined;
-  const raw = embedTitle ?? p.content ?? "";
-  return String(raw ?? "").slice(0, 200);
+  const { embeds, content } = recordOf(payload);
+  return String(recordOf(listOf(embeds)[0]).title ?? content ?? "").slice(0, 200);
 }
 
 export function buildDeadLetterEntry(input: DeadLetterInput): DeadLetterEntry {

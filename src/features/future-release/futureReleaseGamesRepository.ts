@@ -24,7 +24,7 @@ const PENDING_BASELINE = {
   lastCheckedAt: null
 };
 
-export function restoredFutureReleaseActivation(snapshot: Record<string, unknown>, activationId: string): Record<string, unknown> | null {
+export function restoredFutureReleaseActivation(snapshot: Record<string, unknown>, activationId: string) {
   if (snapshot.futureReleaseSubscribed !== true || !snapshot.futureReleaseChannelId) return null;
   const games = Array.isArray(snapshot.futureReleaseGames) ? snapshot.futureReleaseGames.filter(isRecord) : [];
   return {

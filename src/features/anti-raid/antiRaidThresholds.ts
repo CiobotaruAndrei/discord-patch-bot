@@ -2,6 +2,7 @@
 
 import type { ExactKeys, Proven } from "../../shared/dependencyKeyContract.js";
 import { formatDuration, parseDuration } from "../../shared/durationText.js";
+import { memberOf } from "../../shared/unknownValues.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export interface AntiRaidThresholds {
@@ -53,7 +54,9 @@ export function longestDetectionWindowMs(thresholds: AntiRaidThresholds): number
   );
 }
 
-const COUNT_BOUNDS: Record<string, { min: number; max: number }> = {
+type ThresholdBounds = Partial<Record<keyof AntiRaidThresholds, { min: number; max: number }>>;
+
+const COUNT_BOUNDS: ThresholdBounds = {
   identicalMessages: { min: 2, max: 50 },
   mentionCount: { min: 2, max: 100 },
   inviteMessages: { min: 2, max: 50 },
@@ -62,7 +65,7 @@ const COUNT_BOUNDS: Record<string, { min: number; max: number }> = {
   structureChanges: { min: 2, max: 50 }
 };
 
-const DURATION_BOUNDS: Record<string, { min: number; max: number }> = {
+const DURATION_BOUNDS: ThresholdBounds = {
   identicalWindowMs: { min: 1_000, max: 300_000 },
   mentionWindowMs: { min: 1_000, max: 300_000 },
   inviteWindowMs: { min: 1_000, max: 300_000 },
@@ -92,23 +95,24 @@ export function applyThresholdOverrides(
   const thresholds: AntiRaidThresholds = { ...base };
   const rejected: ThresholdRejection[] = [];
 
-  for (const [key, value] of Object.entries(overrides)) {
+  for (const [name, value] of Object.entries(overrides)) {
     if (value === undefined || value === null) continue;
+    const key = memberOf(ANTI_RAID_THRESHOLD_KEYS, name);
 
-    const countBound = COUNT_BOUNDS[key];
-    if (countBound) {
+    const countBound = key ? COUNT_BOUNDS[key] : undefined;
+    if (key && countBound) {
       const parsed = typeof value === "number" ? value : Number(value);
       if (!Number.isInteger(parsed) || parsed < countBound.min || parsed > countBound.max) {
         rejected.push({ key, reason: tr`trebuie sa fie un numar intreg intre ${countBound.min} si ${countBound.max}` });
         continue;
       }
-      Object.assign(thresholds, { [key]: parsed });
+      thresholds[key] = parsed;
       continue;
     }
 
-    const durationBound = DURATION_BOUNDS[key];
-    if (!durationBound) {
-      rejected.push({ key, reason: tr`nu este un prag anti-raid cunoscut` });
+    const durationBound = key ? DURATION_BOUNDS[key] : undefined;
+    if (!key || !durationBound) {
+      rejected.push({ key: name, reason: tr`nu este un prag anti-raid cunoscut` });
       continue;
     }
     const parsed = typeof value === "number" ? value : parseDuration(String(value));
@@ -119,7 +123,7 @@ export function applyThresholdOverrides(
       });
       continue;
     }
-    Object.assign(thresholds, { [key]: parsed });
+    thresholds[key] = parsed;
   }
 
   return { thresholds, rejected };

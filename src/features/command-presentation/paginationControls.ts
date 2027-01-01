@@ -82,7 +82,8 @@ export function createPaginationControls({ crypto, ActionRowBuilder, ButtonBuild
     });
     collector.on("collect", async (btn) => {
       if (btn.user.id !== authorId) {
-        return btn.reply({ content: tr`Doar autorul comenzii poate naviga!`, flags: MessageFlags.Ephemeral }).catch(() => null);
+        await btn.reply({ content: tr`Doar autorul comenzii poate naviga!`, flags: MessageFlags.Ephemeral }).catch(() => null);
+        return;
       }
       const forward = btn.customId === pageButtonId(prefix, "next", sessionId);
       if (!forward && btn.customId !== pageButtonId(prefix, "prev", sessionId)) return;

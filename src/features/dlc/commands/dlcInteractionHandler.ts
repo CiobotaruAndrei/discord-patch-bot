@@ -80,7 +80,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
     DLC_ITEMS_PER_PAGE, truncate, EmbedBuilder, COLORS, handlePagination,
   } = deps;
 
-  async function handleDlcInteraction(interaction: DiscordInteraction, games: readonly GameConfig[] = []): Promise<unknown> {
+  async function handleDlcInteraction(interaction: DiscordInteraction, games: readonly GameConfig[] = []): Promise<void> {
     const gameName = optionsOf(interaction, "dlc").text("joc");
     if (!(await enforceCooldown(interaction, "dlc"))) return;
     const endLog = startCommandLog(interaction, "dlc", { query: gameName });

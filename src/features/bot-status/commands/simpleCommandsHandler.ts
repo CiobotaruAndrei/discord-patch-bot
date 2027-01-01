@@ -51,9 +51,10 @@ function createSimpleCommandsHandler(deps: SimpleCommandsDeps) {
       currentMsg += line + "\n";
     }
     if (currentMsg.trim()) messages.push(currentMsg);
-    if (!messages.length) return interaction.reply(tr`Nu sunt jocuri configurate.`);
-    await interaction.reply(messages[0]);
-    for (let i = 1; i < messages.length; i++) await interaction.followUp(messages[i]).catch(() => null);
+    const [first, ...rest] = messages;
+    const answered = await interaction.reply(first ?? tr`Nu sunt jocuri configurate.`);
+    for (const message of rest) await interaction.followUp(message).catch(() => null);
+    return answered;
   }
 
   return { handlePingInteraction, handleGamesInteraction };

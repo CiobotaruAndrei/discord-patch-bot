@@ -1,37 +1,26 @@
+import { callMethod } from "./objectMethods.js";
+import { isRecord, recordOf, recordsIn } from "./unknownValues.js";
+
 export const DISCORD_MAX_EMBEDS_PER_MESSAGE = 10;
 export const DEFAULT_EMBED_CHAR_BUDGET = 5800;
-
-interface EmbedJsonLike {
-  title?: unknown;
-  description?: unknown;
-  footer?: { text?: unknown } | null;
-  author?: { name?: unknown } | null;
-  fields?: Array<{ name?: unknown; value?: unknown }> | null;
-}
 
 function strLen(value: unknown): number {
   return typeof value === "string" ? value.length : 0;
 }
 
-function readEmbedJson(embed: unknown): EmbedJsonLike {
-  if (!embed || typeof embed !== "object") return {};
-  const builder = embed as { toJSON?: () => unknown; data?: unknown };
-  if (typeof builder.toJSON === "function") {
-    try {
-      const json = builder.toJSON();
-      if (json && typeof json === "object") return json as EmbedJsonLike;
-    } catch { void 0; }
-  }
-  if (builder.data && typeof builder.data === "object") return builder.data as EmbedJsonLike;
-  return embed as EmbedJsonLike;
+function readEmbedJson(embed: unknown): Record<string, unknown> {
+  try {
+    const json = callMethod(embed, "toJSON");
+    if (isRecord(json)) return json;
+  } catch { void 0; }
+  const { data } = recordOf(embed);
+  return isRecord(data) ? data : recordOf(embed);
 }
 
 export function embedCharCost(embed: unknown): number {
   const json = readEmbedJson(embed);
-  let total = strLen(json.title) + strLen(json.description) + strLen(json.footer?.text) + strLen(json.author?.name);
-  if (Array.isArray(json.fields)) {
-    for (const field of json.fields) total += strLen(field?.name) + strLen(field?.value);
-  }
+  let total = strLen(json.title) + strLen(json.description) + strLen(recordOf(json.footer).text) + strLen(recordOf(json.author).name);
+  for (const { name, value } of recordsIn(json.fields)) total += strLen(name) + strLen(value);
   return total;
 }
 
