@@ -1,7 +1,7 @@
 "use strict";
 
 import { recordsIn } from "../../shared/unknownValues.js";
-import { MASS_MODERATION_WINDOW_MS, withinWindow } from "./massModerationTypes.js";
+import { MASS_MODERATION_WINDOW_MS, stillCounted } from "./massModerationTypes.js";
 import { updatedDocument } from "../../shared/persistenceOutcome.js";
 
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
@@ -51,7 +51,7 @@ export function createMassModerationRepository(model: MassModerationModelLike) {
     now: Date
   ): Promise<MassModerationWindow> {
     const existing = await read(guildId, actorId);
-    const previous = withinWindow(existing?.events ?? [], now);
+    const previous = stillCounted(existing?.events ?? [], now);
     const alreadySeen = event.auditId.length > 0 && previous.some(entry => entry.auditId === event.auditId);
     const events = alreadySeen ? previous : [...previous, { ...event, at: now }];
     const sanctionedAt = existing?.sanctionedAt && existing.sanctionedAt.getTime() > now.getTime() - MASS_MODERATION_WINDOW_MS

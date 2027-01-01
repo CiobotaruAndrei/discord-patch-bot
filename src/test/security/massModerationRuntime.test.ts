@@ -6,7 +6,7 @@ import { recordOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 
 import { createMassModerationRuntime } from "../../features/mass-moderation/massModerationRuntime.js";
-import { breachesThreshold, distinctTargets, withinWindow } from "../../features/mass-moderation/massModerationTypes.js";
+import { breachesThreshold, distinctTargets, eventsAround } from "../../features/mass-moderation/massModerationTypes.js";
 import { createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
 import { approvalSlices } from "../../features/mass-moderation/massModerationTypes.js";
@@ -93,9 +93,7 @@ function harness(options: {
         )
     },
     publish: async (_guildId, message) => { published.push(message); },
-    recordAudit: async (_guildId, entry) => { audits.push({ action: entry.action, details: entry.details }); },
-    now: () => NOW
-  };
+    recordAudit: async (_guildId, entry) => { audits.push({ action: entry.action, details: entry.details }); },  };
 
   const guild = moduleContext<MassModerationGuild>({
     id: "g1",
@@ -123,11 +121,27 @@ function event(targetId: string, action: "kick" | "ban", offsetMs = 0): MassMode
 test("fereastra pastreaza doar evenimentele din ultimele 5 minute", () => {
   const events = [event("u1", "kick", -6 * 60_000), event("u2", "kick", -60_000), event("u3", "ban", 0)];
 
-  const recent = withinWindow(events, new Date(NOW));
+  const recent = eventsAround(events, new Date(NOW));
 
   assert.deepEqual(recent.map(entry => entry.targetId), ["u2", "u3"]);
   assert.equal(breachesThreshold(recent), false, "doua persoane distincte nu ating pragul");
   assert.equal(breachesThreshold([...recent, event("u4", "ban")]), true);
+});
+
+test("ban-urile sunt numarate dupa ora lor, in orice ordine s-ar afla autorii, fara sa largeasca cele 5 minute", async () => {
+  const order = async (...minutes: number[]) => {
+    const setup = harness();
+    const kinds: string[] = [];
+    for (const minute of minutes) {
+      const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: `a${minute}`, targetId: `u${minute}`, action: "ban", at: NOW + minute * 60_000 });
+      kinds.push(outcome.kind);
+    }
+    return kinds;
+  };
+
+  assert.deepEqual(await order(4.9, 0, 2), ["below-threshold", "below-threshold", "sanctioned"]);
+  assert.deepEqual(await order(5.5, 4, 1), ["below-threshold", "below-threshold", "sanctioned"]);
+  assert.deepEqual(await order(8, 4, 0), ["below-threshold", "below-threshold", "below-threshold"]);
 });
 
 test("aceeasi tinta lovita de mai multe ori nu atinge pragul de persoane distincte", () => {
@@ -140,8 +154,8 @@ test("aceeasi tinta lovita de mai multe ori nu atinge pragul de persoane distinc
 test("sub prag nu se intampla nimic", async () => {
   const setup = harness();
 
-  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "kick" });
-  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a2", targetId: "u2", action: "kick" });
+  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "kick", at: NOW });
+  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a2", targetId: "u2", action: "kick", at: NOW });
 
   assert.deepEqual(outcome, { kind: "below-threshold", distinct: 2 });
   assert.deepEqual(setup.removedRoles, []);
@@ -150,9 +164,9 @@ test("sub prag nu se intampla nimic", async () => {
 test("trei persoane distincte in 5 minute fara aprobare => sanctiune, ban-uri ridicate si incident", async () => {
   const setup = harness();
 
-  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "ban" });
-  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a2", targetId: "u2", action: "ban" });
-  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a3", targetId: "u3", action: "kick" });
+  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "ban", at: NOW });
+  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a2", targetId: "u2", action: "ban", at: NOW });
+  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a3", targetId: "u3", action: "kick", at: NOW });
 
   assert.equal(outcome.kind, "sanctioned");
   assert.deepEqual(setup.removedRoles, ["role-mod"]);
@@ -165,9 +179,9 @@ test("trei persoane distincte in 5 minute fara aprobare => sanctiune, ban-uri ri
 test("acelasi eveniment din Audit Log raportat de doua ori nu umfla contorul", async () => {
   const setup = harness();
 
-  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "kick" });
-  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "kick" });
-  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a2", targetId: "u2", action: "kick" });
+  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "kick", at: NOW });
+  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "kick", at: NOW });
+  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a2", targetId: "u2", action: "kick", at: NOW });
 
   assert.deepEqual(outcome, { kind: "below-threshold", distinct: 2 });
 });
@@ -175,9 +189,9 @@ test("acelasi eveniment din Audit Log raportat de doua ori nu umfla contorul", a
 test("doi moderatori diferiti au ferestre separate", async () => {
   const setup = harness();
 
-  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "kick" });
-  await setup.runtime.handleModerationAction(setup.guild, "mod-2", { auditId: "a2", targetId: "u2", action: "kick" });
-  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a3", targetId: "u3", action: "kick" });
+  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "kick", at: NOW });
+  await setup.runtime.handleModerationAction(setup.guild, "mod-2", { auditId: "a2", targetId: "u2", action: "kick", at: NOW });
+  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a3", targetId: "u3", action: "kick", at: NOW });
 
   assert.deepEqual(outcome, { kind: "below-threshold", distinct: 2 }, "actiunile altui moderator nu se aduna la contorul primului");
 });
@@ -186,7 +200,7 @@ test("ownerul serverului poate modera in masa fara aprobare", async () => {
   const setup = harness();
 
   for (const target of ["u1", "u2", "u3"]) {
-    const outcome = await setup.runtime.handleModerationAction(setup.guild, "owner-1", { auditId: `a-${target}`, targetId: target, action: "ban" });
+    const outcome = await setup.runtime.handleModerationAction(setup.guild, "owner-1", { auditId: `a-${target}`, targetId: target, action: "ban", at: NOW });
     assert.equal(outcome.kind, "allowed-owner");
   }
   assert.deepEqual(setup.removedRoles, []);
@@ -202,9 +216,9 @@ test("o aprobare moderation-mass acopera actiunea si reseteaza fereastra", async
   await repository.resolve("g1", "req-1", "approved", "owner-1", { target: "mod-1", action: "ban", amount: 5 }, new Date(NOW - 60_000));
 
   const setup = harness({ approvals });
-  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "ban" });
-  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a2", targetId: "u2", action: "ban" });
-  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a3", targetId: "u3", action: "ban" });
+  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "ban", at: NOW });
+  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a2", targetId: "u2", action: "ban", at: NOW });
+  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a3", targetId: "u3", action: "ban", at: NOW });
 
   assert.equal(outcome.kind, "allowed-approval");
   assert.deepEqual(setup.removedRoles, []);
@@ -223,7 +237,7 @@ test("o aprobare pentru mai putine persoane decat au fost lovite nu acopera acti
 
   const setup = harness({ approvals });
   for (const target of ["u1", "u2", "u3"]) {
-    await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: `a-${target}`, targetId: target, action: "ban" });
+    await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: `a-${target}`, targetId: target, action: "ban", at: NOW });
   }
 
   assert.deepEqual(setup.removedRoles, ["role-mod"], "aprobarea pentru 2 nu acopera 3 persoane");
@@ -233,7 +247,7 @@ test("cu moderation-guard oprit, moderarea in masa nu produce sanctiune", async 
   const setup = harness({ guardEnabled: false });
 
   for (const target of ["u1", "u2", "u3"]) {
-    const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: `a-${target}`, targetId: target, action: "ban" });
+    const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: `a-${target}`, targetId: target, action: "ban", at: NOW });
     assert.equal(outcome.kind, "guard-disabled");
   }
   assert.deepEqual(setup.removedRoles, []);
@@ -242,7 +256,7 @@ test("cu moderation-guard oprit, moderarea in masa nu produce sanctiune", async 
 test("in timpul unui raid confirmat, moderarea in masa e treaba anti-raid", async () => {
   const setup = harness({ raidConfirmed: true });
 
-  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "ban" });
+  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "ban", at: NOW });
 
   assert.equal(outcome.kind, "raid-active");
 });
@@ -251,9 +265,9 @@ test("acelasi autor nu este sanctionat de doua ori pentru aceeasi fereastra", as
   const setup = harness();
 
   for (const target of ["u1", "u2", "u3"]) {
-    await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: `a-${target}`, targetId: target, action: "ban" });
+    await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: `a-${target}`, targetId: target, action: "ban", at: NOW });
   }
-  const again = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a-u4", targetId: "u4", action: "ban" });
+  const again = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a-u4", targetId: "u4", action: "ban", at: NOW });
 
   assert.equal(again.kind, "already-sanctioned");
   assert.deepEqual(setup.removedRoles, ["role-mod"], "rolurile se elimina o singura data");
@@ -265,7 +279,7 @@ test("un ban care nu poate fi ridicat este raportat explicit", async () => {
   const setup = harness({ liftBan: async targetId => targetId !== "u2" });
 
   for (const target of ["u1", "u2", "u3"]) {
-    await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: `a-${target}`, targetId: target, action: "ban" });
+    await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: `a-${target}`, targetId: target, action: "ban", at: NOW });
   }
 
   assert.match(setup.published[0] ?? "", /2 ban-uri ridicate, 1 NU au putut fi ridicate/);
@@ -286,9 +300,9 @@ async function seedApprovals(entries: readonly { id: string; action: string; amo
 }
 
 async function mixedWindow(setup: ReturnType<typeof harness>) {
-  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "ban" });
-  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a2", targetId: "u2", action: "ban" });
-  return setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a3", targetId: "u3", action: "kick" });
+  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "ban", at: NOW });
+  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a2", targetId: "u2", action: "ban", at: NOW });
+  return setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a3", targetId: "u3", action: "kick", at: NOW });
 }
 
 test("o aprobare de ban nu acopera si kick-urile din acelasi lot (F-46)", async () => {
@@ -357,9 +371,9 @@ test("aprobarea neconsumata ramane folosibila la o incercare corecta ulterioara 
   await mixedWindow(primul);
 
   const alDoilea = harness({ approvals });
-  await alDoilea.runtime.handleModerationAction(alDoilea.guild, "mod-1", { auditId: "b1", targetId: "v1", action: "ban" });
-  await alDoilea.runtime.handleModerationAction(alDoilea.guild, "mod-1", { auditId: "b2", targetId: "v2", action: "ban" });
-  const outcome = await alDoilea.runtime.handleModerationAction(alDoilea.guild, "mod-1", { auditId: "b3", targetId: "v3", action: "ban" });
+  await alDoilea.runtime.handleModerationAction(alDoilea.guild, "mod-1", { auditId: "b1", targetId: "v1", action: "ban", at: NOW });
+  await alDoilea.runtime.handleModerationAction(alDoilea.guild, "mod-1", { auditId: "b2", targetId: "v2", action: "ban", at: NOW });
+  const outcome = await alDoilea.runtime.handleModerationAction(alDoilea.guild, "mod-1", { auditId: "b3", targetId: "v3", action: "ban", at: NOW });
 
   assert.equal(outcome.kind, "allowed-approval", "o revendicare esuata nu are voie sa arda aprobarea");
   assert.equal(approvals.records[0].status, "used");
@@ -387,7 +401,7 @@ async function runThreeBans(setup: ReturnType<typeof harness>, reason: (target: 
   const guild = moduleContext<MassModerationGuild>({ ...setup.guild, selfBotId: BOT });
   let last = "";
   for (const targetId of ["u1", "u2", "u3"]) {
-    const outcome = await setup.runtime.handleModerationAction(guild, BOT, { auditId: `a-${targetId}`, targetId, action: "ban", reason: reason(targetId) });
+    const outcome = await setup.runtime.handleModerationAction(guild, BOT, { auditId: `a-${targetId}`, targetId, action: "ban", at: NOW, reason: reason(targetId) });
     last = outcome.kind;
   }
   return last;
@@ -429,7 +443,7 @@ test("cand aprobarile nu pot fi citite, lotul nu este sanctionat si ownerul este
   const targets = ["u1", "u2", "u3"];
   const outcomes: string[] = [];
   for (const targetId of targets) {
-    outcomes.push((await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: `a-${targetId}`, targetId, action: "ban" })).kind);
+    outcomes.push((await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: `a-${targetId}`, targetId, action: "ban", at: NOW })).kind);
   }
 
   assert.equal(outcomes.at(-1), "approval-unreadable");
@@ -451,7 +465,7 @@ test("banurile date in acelasi moment se numara toate si sunt toate ridicate", a
   };
 
   const outcomes = await Promise.all(["u1", "u2", "u3", "u4"].map(target =>
-    setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: `a-${target}`, targetId: target, action: "ban" })));
+    setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: `a-${target}`, targetId: target, action: "ban", at: NOW })));
 
   assert.deepEqual(outcomes.map(outcome => outcome.kind), ["below-threshold", "below-threshold", "sanctioned", "already-sanctioned"]);
   assert.deepEqual(setup.removedRoles, ["role-mod"]);
@@ -462,7 +476,7 @@ test("banurile date in acelasi moment se numara toate si sunt toate ridicate", a
 test("setarile care nu pot fi citite nu trec drept protectie oprita", async () => {
   const setup = harness({ guardEnabled: false, guardUnavailable: true });
 
-  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "ban" });
+  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "ban", at: NOW });
 
   assert.deepEqual(outcome, { kind: "guard-unavailable" });
   assert.match(setup.logged.join("\n"), /ERROR: Setarile guard-ului nu au putut fi citite/);
@@ -471,9 +485,9 @@ test("setarile care nu pot fi citite nu trec drept protectie oprita", async () =
 test("daca marcarea sanctiunii esueaza, autorul e sanctionat si toate ban-urile sunt ridicate", async () => {
   const setup = harness({ claimFails: true });
 
-  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "ban" });
-  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a2", targetId: "u2", action: "ban" });
-  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a3", targetId: "u3", action: "ban" });
+  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "ban", at: NOW });
+  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a2", targetId: "u2", action: "ban", at: NOW });
+  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a3", targetId: "u3", action: "ban", at: NOW });
 
   assert.equal(outcome.kind, "sanctioned");
   assert.deepEqual(setup.removedRoles, ["role-mod"]);

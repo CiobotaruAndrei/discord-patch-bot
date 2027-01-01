@@ -1,5 +1,6 @@
 "use strict";
 
+import { busiestWindow } from "../../shared/busiestWindow.js";
 import { isDuplicateKeyError } from "../../shared/errors.js";
 import { guildPaths } from "../guild-config/guildDocumentWrites.js";
 import type { ModerationGuildModel } from "../moderation/moderationModel.js";
@@ -132,7 +133,7 @@ export async function recordBotObservationEvent(
       }
     },
     {
-      $set: { "botObservations.$[entry].lastActivityAt": event.at },
+      $max: { "botObservations.$[entry].lastActivityAt": event.at },
       $push: {
         "botObservations.$[entry].eventKeys": { $each: [event.key], $slice: -MAX_EVENTS },
         "botObservations.$[entry].recentEvents": { $each: [event], $slice: -MAX_EVENTS }
@@ -149,7 +150,7 @@ export async function recordBotObservationEvent(
     return { observed: true, duplicate: true, recentCount: 0, burstStarted: false };
   }
   const cutoff = event.at.getTime() - BURST_WINDOW_MS;
-  const recentCount = observation.recentEvents.filter(item => item.at.getTime() >= cutoff).length;
+  const recentCount = busiestWindow(observation.recentEvents, event.at, BURST_WINDOW_MS, events => events.length).length;
   if (recentCount < BURST_THRESHOLD) {
     return { observed: true, duplicate: false, recentCount, burstStarted: false };
   }

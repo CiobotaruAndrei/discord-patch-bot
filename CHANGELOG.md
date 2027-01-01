@@ -1,6 +1,7 @@
 # Changelog
 
 - **Un atacator nu mai scapa de anti-raid cand Discord intarzie sa spuna cine a facut schimbarea.** Trei canale sau roluri schimbate in 20 de secunde erau numarate dupa momentul in care botul afla autorul, care putea veni si dupa 8 secunde, deci pareau mai rare si raidul nu pornea pentru el. Acum conteaza ora schimbarii, in orice ordine s-ar afla autorii; fereastra de 20 de secunde ramane aceeasi.
+- **Limita de ban-uri si kick-uri in masa si alerta pentru un bot monitorizat numara si ele dupa ora actiunii.** Trei ban-uri date in aproape 5 minute puteau trece nesanctionate daca Discord spunea tarziu cine l-a dat pe ultimul.
 - **`ws` 8.23.4 si `js-yaml` 4.3.3** inchid doua probleme publicate in `ws`, prin care conexiunea cu Discord putea fi blocata, si una in `js-yaml`, folosit doar la dezvoltare.
 - **Pauza livrarii notificarilor a fost scoasa.** Nicio comanda nu o mai putea porni sau opri, dar botul o citea din baza de date la fiecare livrare si putea sari peste ea daca citirea esua. Au plecat si linia „drenare outbox” din `/maintenance`, metrica `bot_outbox_pause_check_failures` cu alerta ei si `NOTIFICATION_OUTBOX_GLOBAL_ADMIN_IDS`. Opriri partiale: `/stop` pe fiecare modul.
 - **Dependintele date mereu nu mai sunt optionale.** In jur de 165 erau scrise cu `?`, deci una uitata la legare oprea in tacere o functie; acum opreste compilarea. Au disparut si circa 140 de verificari care nu puteau fi niciodata adevarate. Un test nou (`optionalDependencies.test.ts`) cere un motiv scris pentru fiecare dependinta optionala ramasa.

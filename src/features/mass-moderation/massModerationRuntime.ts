@@ -2,11 +2,10 @@
 
 import { createFailureLog } from "../../shared/failureLog.js";
 import type { RememberUnfinishedSanction } from "../moderation-guard/unfinishedSanctions.js";
-import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { decideChange, isTrustedAuthor, readGuardState, sanctionRefusedChange, type GuardSituationReader, type RefusedChange } from "../moderation-guard/guardedChangeReview.js";
 import { createMassModerationRepository } from "./massModerationRepository.js";
-import { approvalSlices, breachesThreshold, describeSlices, describeWindow, distinctTargets, withinWindow } from "./massModerationTypes.js";
+import { approvalSlices, breachesThreshold, describeSlices, describeWindow, distinctTargets, eventsAround } from "./massModerationTypes.js";
 import { describeSanctionOutcome, type SanctionServer } from "../moderation-guard/elevatedRoleSanction.js";
 
 import { attributedModerator } from "../moderation/moderationAttribution.js";
@@ -39,7 +38,6 @@ export interface MassModerationDeps {
   recordAudit: (guildId: string, entry: { userId: string; action: string; details: string }) => Promise<void>;
   logger: LoggerFunction;
   retrySanctionLater: RememberUnfinishedSanction;
-  now?: () => number;
 }
 
 export type MassModerationOutcome =
@@ -59,7 +57,6 @@ const REASON = msg("Protectie moderation-guard: moderare in masa fara aprobare d
 export function createMassModerationRuntime(deps: MassModerationDeps) {
   const failures = createFailureLog(deps.logger, "MASS_MODERATION");
   const windows = createMassModerationRepository(deps.MassModerationModel);
-  const now = deps.now ?? timeNow;
   const inOrder = createKeyedSerial();
 
   async function rollbackBans(
@@ -137,9 +134,8 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
   async function handleModerationAction(
     guild: MassModerationGuild,
     executorId: string,
-    input: { auditId: string; targetId: string; action: MassModerationAction; reason?: string | null }
+    input: { auditId: string; targetId: string; action: MassModerationAction; at: number; reason?: string | null }
   ): Promise<MassModerationOutcome> {
-    const current = new Date(now());
     const { mode } = await readGuardState(deps.gate, guild.id, failures);
     if (mode === "unreadable") {
       deps.logger("ERROR", "MASS_MODERATION", "Setarile guard-ului nu au putut fi citite; sanctiunea de moderare nu a fost numarata", {
@@ -155,7 +151,7 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
     if (!actorId) return { kind: "own-automatic-action" };
     if (isTrustedAuthor({ ownerId: guild.ownerId }, actorId)) return { kind: "allowed-owner" };
 
-    return inOrder(`${guild.id}:${actorId}`, () => judge(guild, actorId, input, current));
+    return inOrder(`${guild.id}:${actorId}`, () => judge(guild, actorId, input, new Date(input.at)));
   }
 
   async function judge(
@@ -170,7 +166,7 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
       { auditId: input.auditId, targetId: input.targetId, action: input.action },
       current
     );
-    const events = withinWindow(window.events, current);
+    const events = eventsAround(window.events, current);
     if (!breachesThreshold(events)) return { kind: "below-threshold", distinct: distinctTargets(events).length };
 
     const slices = approvalSlices(events);
