@@ -15,14 +15,15 @@ export interface SanctionIntent {
   expiresAt: Date | null;
   warningId: string | null;
   previous: { kind: Silence; record: ModerationRecord } | null;
+  banReasonBefore: string | null;
 }
 
-export type SanctionStep = Pick<SanctionIntent, "sanction" | "appliedAt"> & Partial<Pick<SanctionIntent, "expiresAt" | "warningId" | "previous">> & { reason: string | undefined };
+export type SanctionStep = Pick<SanctionIntent, "sanction" | "appliedAt"> & Partial<Pick<SanctionIntent, "expiresAt" | "warningId" | "previous" | "banReasonBefore">> & { reason: string | undefined };
 
 export type RecordSanctionIntent = <Result>(step: SanctionStep, work: () => Promise<Result>) => Promise<Result>;
 
 export function sanctionIntentOf(subject: Pick<SanctionIntent, "guildId" | "userId" | "username" | "moderatorId">, step: SanctionStep): SanctionIntent {
-  return { ...subject, expiresAt: null, warningId: null, previous: null, ...step, reason: step.reason ?? null };
+  return { ...subject, expiresAt: null, warningId: null, previous: null, banReasonBefore: null, ...step, reason: step.reason ?? null };
 }
 
 function previousSilence(value: unknown): SanctionIntent["previous"] {
@@ -46,6 +47,7 @@ export function decodeSanctionIntent(value: unknown): SanctionIntent | null {
     reason: textOrNull(value.reason),
     expiresAt: dateOrNull(value.expiresAt),
     warningId: textOrNull(value.warningId),
-    previous: previousSilence(value.previous)
+    previous: previousSilence(value.previous),
+    banReasonBefore: textOrNull(value.banReasonBefore)
   };
 }

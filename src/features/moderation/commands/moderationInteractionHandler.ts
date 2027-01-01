@@ -38,6 +38,7 @@ import {
   type ModerationDeps,
   type WarningChannel
 } from "../moderationSanctionUseCase.js";
+import { banReasonInForce } from "../guildSanctionNotice.js";
 import { sanctionIntentOf } from "../sanctionIntent.js";
 import { createCommandIntents } from "../../../shared/unfinishedCommands.js";
 import type { OperationJournalModelLike } from "../../../shared/operationJournalContracts.js";
@@ -199,7 +200,10 @@ function createModerationInteractionHandler(deps: Deps) {
       reportFailedAutoBan: error =>
         deps.logger("ERROR", "MODERATION", "Auto-ban-ul dupa warn a esuat; avertismentul ramane valid pentru reconciliere", errorDetail(error)),
       now: timeNow,
-      recorded: (step, work) => recorded("sanction", sanctionIntentOf({ guildId: guild.id, userId, username: user?.username || userId, moderatorId }, step), work)
+      recorded: async (step, work) => {
+        const banReasonBefore = step.sanction === "ban" ? await banReasonInForce(guild, userId) : null;
+        return recorded("sanction", sanctionIntentOf({ guildId: guild.id, userId, username: user?.username || userId, moderatorId }, { ...step, banReasonBefore }), work);
+      }
     };
   }
 

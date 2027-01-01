@@ -1,17 +1,16 @@
 import { timeNow } from "../../shared/clock.js";
 import { fieldAt } from "../../shared/discordGuildReading.js";
-import { isBanMissingError, isMemberMissingError } from "../../shared/errors.js";
+import { isMemberMissingError } from "../../shared/errors.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { numberOrNull } from "../../shared/unknownValues.js";
-import { createGuildSanctionNotice, readBanReason } from "./guildSanctionNotice.js";
+import { banReasonInForce, createGuildSanctionNotice } from "./guildSanctionNotice.js";
 import type { ModerationCase, ModerationCaseRepository } from "./moderationCaseRepository.js";
 import type { ModerationGuildModel } from "./moderationModel.js";
 import type { ModerationRecord } from "./moderationRecords.js";
-import { findModerationRecordsForUser } from "./moderationStateReader.js";
+import { findModerationRecordsForUser, getModerationState } from "./moderationStateReader.js";
 import type { SanctionIntent, Silence } from "./sanctionIntent.js";
 import { saveMute, saveTimeout } from "./sanctionRepository.js";
-import { removeWarningById } from "./warningRepository.js";
 
 const SAME_END_TOLERANCE_MS = 60_000;
 
@@ -54,34 +53,38 @@ export function createUnfinishedSanctionSettlement(deps: UnfinishedSanctionDeps)
     return true;
   }
 
-  async function tookEffect(guild: unknown, record: ModerationCase): Promise<boolean> {
+  async function tookEffect(guild: unknown, record: ModerationCase, banReasonBefore: string | null): Promise<boolean> {
     if (record.sanction === "ban") {
-      try {
-        const reason = await readBanReason(guild, record.userId);
-        if (reason !== null && record.banReason === null) await deps.cases.rememberBanReason(record._id, reason);
-        return true;
-      } catch (error: unknown) {
-        if (isBanMissingError(error)) return false;
-        throw error;
-      }
+      const reason = await banReasonInForce(guild, record.userId);
+      if (reason === null || reason === banReasonBefore) return false;
+      if (record.banReason === null) await deps.cases.rememberBanReason(record._id, reason);
+      return true;
     }
     if (record.sanction !== "kick") return true;
     const member = await memberOf(guild, record.userId);
     return member === null || (numberOrNull(fieldAt(member, "joinedTimestamp")) ?? 0) > record.appliedAt.getTime();
   }
 
-  async function settleRecorded(guild: unknown, { guildId, userId, appliedAt, warningId }: SanctionIntent): Promise<boolean> {
+  async function announceWarning(guild: unknown, { guildId, userId, appliedAt, warningId, reason }: SanctionIntent): Promise<boolean> {
+    if (!warningId) return false;
+    const warnings = (await getModerationState(deps.GuildModel, guildId)).moderationWarnings.filter(warning => warning.userId === userId);
+    if (!warnings.some(warning => warning.warningId === warningId)) return false;
+    await noticeFor(guild, guildId, userId).announceApplied({ sanction: "warn", reason: reason ?? undefined, appliedAt, expiresAt: null, warningId, warningCount: warnings.length });
+    return true;
+  }
+
+  async function settleRecorded(guild: unknown, intent: SanctionIntent): Promise<boolean> {
+    const { guildId, userId, appliedAt } = intent;
     let kept = 0;
     let changed = false;
     for (const record of await deps.cases.openedAt(guildId, userId, appliedAt)) {
-      if (record.appealStatus !== "none" || await tookEffect(guild, record)) kept += 1;
+      if (record.appealStatus !== "none" || await tookEffect(guild, record, intent.banReasonBefore)) kept += 1;
       else {
         await deps.cases.discard(record._id);
         changed = true;
       }
     }
-    if (kept > 0 || !warningId) return changed;
-    return await removeWarningById(deps.GuildModel, guildId, warningId) || changed;
+    return kept === 0 && await announceWarning(guild, intent) || changed;
   }
 
   return async function settleSanction(intent: SanctionIntent): Promise<void> {

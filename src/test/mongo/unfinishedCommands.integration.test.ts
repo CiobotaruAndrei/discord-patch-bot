@@ -86,8 +86,8 @@ real("timeout-ul care nu a ajuns pe Discord nu intra in lista, iar cel vechi ram
   assert.deepEqual(messages, []);
 });
 
-real("avertismentul neanuntat este scos, cel anuntat ramane", async guildId => {
-  const { settle } = discord(guildId, {});
+real("avertismentul salvat ramane, iar membrul afla de el o singura data", async guildId => {
+  const { messages, settle } = discord(guildId, {});
   for (const [warningId, announced] of [["w1", false], ["w2", true]] as const) {
     const appliedAt = new Date();
     await addWarning(store, guildId, { warningId, userId: "u1", username: "ana", moderatorId: "m1", warnedAt: appliedAt });
@@ -95,7 +95,9 @@ real("avertismentul neanuntat este scos, cel anuntat ramane", async guildId => {
     await interrupted(guildId, { sanction: "warn", reason: undefined, appliedAt, warningId });
     await settle();
   }
-  assert.deepEqual((await getModerationState(store, guildId)).moderationWarnings.map(record => record.warningId), ["w2"]);
+  assert.deepEqual((await getModerationState(store, guildId)).moderationWarnings.map(record => record.warningId), ["w1", "w2"]);
+  assert.equal(messages.length, 1);
+  assert.equal((await cases.sanctionsOf("u1", 100)).filter(record => record.guildId === guildId && record.warningId === "w1").length, 1);
 });
 
 real("banul si kick-ul neaplicate nu raman inregistrate, cele aplicate raman", async guildId => {
@@ -105,6 +107,16 @@ real("banul si kick-ul neaplicate nu raman inregistrate, cele aplicate raman", a
     await interrupted(guildId, { sanction, reason: "spam", appliedAt });
     await discord(guildId, { joinedTimestamp }, banned).settle();
     assert.equal((await cases.sanctionsOf("u1", 100)).filter(record => record.guildId === guildId).length, kept, `${sanction} ${kept}`);
+  }
+});
+
+real("banul neaplicat peste unul vechi nu scurteaza banul vechi", async guildId => {
+  for (const [banReasonBefore, kept] of [["spam", 0], ["alt motiv", 1]] as const) {
+    const appliedAt = new Date();
+    await cases.open({ _id: `${guildId}-${kept}`, guildId, guildName: "Serverul meu", userId: "u1", sanction: "ban", reason: "", appliedAt, expiresAt: new Date(appliedAt.getTime() + MINUTE_MS), warningId: null });
+    await interrupted(guildId, { sanction: "ban", reason: "spam", appliedAt, banReasonBefore });
+    await discord(guildId, {}, true).settle();
+    assert.equal((await cases.sanctionsOf("u1", 100)).filter(record => record.guildId === guildId).length, kept);
   }
 });
 

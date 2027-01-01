@@ -1,4 +1,5 @@
 import { fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
+import { isBanMissingError } from "../../shared/errors.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { textOf } from "../../shared/unknownValues.js";
@@ -14,6 +15,13 @@ interface GuildSanctionNoticeDeps {
 export async function readBanReason(guild: unknown, userId: string): Promise<string | null> {
   const fetchBan = asyncMethodOf(fieldAt(guild, "bans"), "fetch");
   return fetchBan ? textOf(fieldAt(await fetchBan({ user: userId, force: true }), "reason")) : null;
+}
+
+export async function banReasonInForce(guild: unknown, userId: string): Promise<string | null> {
+  return readBanReason(guild, userId).catch((error: unknown) => {
+    if (isBanMissingError(error)) return null;
+    throw error;
+  });
 }
 
 export function createGuildSanctionNotice(deps: GuildSanctionNoticeDeps) {
