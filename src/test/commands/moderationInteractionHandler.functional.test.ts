@@ -1,4 +1,5 @@
 import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
+import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -94,7 +95,7 @@ test("remove-timeout restaureaza sanctiunea Discord daca eliminarea din persiste
       findOneAndUpdate: async () => { throw new Error("Mongo picat"); },
       updateOne: async () => ({ modifiedCount: 1 })
     },
-    ModerationCaseModel: moderationCaseStore(),
+    OperationJournalModel: createOperationJournalTestModel(), ModerationCaseModel: moderationCaseStore(),
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
     safeEdit: async (_value, payload) => payload
@@ -128,7 +129,7 @@ test("/warn list grupeaza dupa utilizator: total activ per user, sortat descresc
       findOneAndUpdate: async () => null,
       updateOne: async () => ({ modifiedCount: 1 })
     },
-    ModerationCaseModel: moderationCaseStore(),
+    OperationJournalModel: createOperationJournalTestModel(), ModerationCaseModel: moderationCaseStore(),
     getGuildSettings: async () => ({}),
     safeDefer: async () => undefined,
     safeEdit: async (_value, payload) => { replies.push({ content: String(valueAt(payload, "content")) }); return payload; }
@@ -179,7 +180,7 @@ test("warn-ul compenseaza exact inregistrarea curenta daca livrarea pe canal esu
       },
       updateOne: async () => ({ modifiedCount: 1 })
     },
-    ModerationCaseModel: moderationCaseStore(),
+    OperationJournalModel: createOperationJournalTestModel(), ModerationCaseModel: moderationCaseStore(),
     getGuildSettings: async () => ({ warningChannelId: "warn-channel" }),
     safeDefer: async () => undefined,
     safeEdit: async (_value, payload) => payload
@@ -232,7 +233,7 @@ test("warn livreaza mesajul cu this legat de canal, nu printr-un send detasat (a
       }),
       updateOne: async () => ({ modifiedCount: 1 })
     },
-    ModerationCaseModel: moderationCaseStore(),
+    OperationJournalModel: createOperationJournalTestModel(), ModerationCaseModel: moderationCaseStore(),
     getGuildSettings: async () => ({ warningChannelId: "warn-channel" }),
     safeDefer: async () => undefined,
     safeEdit: async (_value, payload) => payload
@@ -263,7 +264,7 @@ test("warn: daca livrarea SI compensarea esueaza, userul afla ca warn-ul ramane 
       },
       updateOne: async () => ({ modifiedCount: 1 })
     },
-    ModerationCaseModel: moderationCaseStore(),
+    OperationJournalModel: createOperationJournalTestModel(), ModerationCaseModel: moderationCaseStore(),
     getGuildSettings: async () => ({ warningChannelId: "warn-channel" }),
     safeDefer: async () => undefined,
     safeEdit: async (_value, payload) => payload,
@@ -288,7 +289,7 @@ test("unban foloseste API-ul de bans al guild-ului fara a cere membrul prezent",
       findOneAndUpdate: async () => null,
       updateOne: async () => ({ modifiedCount: 1 })
     },
-    ModerationCaseModel: moderationCaseStore(),
+    OperationJournalModel: createOperationJournalTestModel(), ModerationCaseModel: moderationCaseStore(),
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
     safeEdit: async (_value, payload) => {
@@ -321,7 +322,7 @@ test("remove-timeout refuza un mute si indica exact comanda opusa fara sa modifi
       findOneAndUpdate: async () => null,
       updateOne: async () => ({ modifiedCount: 1 })
     },
-    ModerationCaseModel: moderationCaseStore(),
+    OperationJournalModel: createOperationJournalTestModel(), ModerationCaseModel: moderationCaseStore(),
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
     safeEdit: async (_value, payload) => { replies.push(String(payload)); return payload; }
@@ -346,7 +347,7 @@ test("eliminarea sanctiunii refuza starea corupta cu timeout si mute simultan", 
       findOneAndUpdate: async () => null,
       updateOne: async () => ({ modifiedCount: 1 })
     },
-    ModerationCaseModel: moderationCaseStore(),
+    OperationJournalModel: createOperationJournalTestModel(), ModerationCaseModel: moderationCaseStore(),
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
     safeEdit: async (_value, payload) => { replies.push(String(payload)); return payload; }
@@ -375,7 +376,7 @@ test("warn configureaza atomic canalul selectat numai dupa verificarea permisiun
       findOneAndUpdate: async () => ({ moderationWarnings: [{ userId: "user-1" }], moderationWarnBanLimit: 0 }),
       updateOne: async (_filter, update) => { updates.push(update); return { modifiedCount: 1 }; }
     },
-    ModerationCaseModel: moderationCaseStore(),
+    OperationJournalModel: createOperationJournalTestModel(), ModerationCaseModel: moderationCaseStore(),
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
     safeEdit: async (_value, payload) => payload
@@ -401,7 +402,7 @@ test("warn nu salveaza canalul si avertismentul cand permisiunile nu pot fi veri
       findOneAndUpdate: async () => null,
       updateOne: async () => { writes++; return { modifiedCount: 1 }; }
     },
-    ModerationCaseModel: moderationCaseStore(),
+    OperationJournalModel: createOperationJournalTestModel(), ModerationCaseModel: moderationCaseStore(),
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
     safeEdit: async (_value, payload) => { replies.push(String(payload)); return payload; }
@@ -424,7 +425,7 @@ test("warn-ban-limit afiseaza valoarea anterioara si valoarea noua", async () =>
       findOneAndUpdate: async () => ({ moderationWarnBanLimit: 3 }),
       updateOne: async () => ({ modifiedCount: 1 })
     },
-    ModerationCaseModel: moderationCaseStore(),
+    OperationJournalModel: createOperationJournalTestModel(), ModerationCaseModel: moderationCaseStore(),
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
     safeEdit: async (_value, payload) => { replies.push(String(payload)); return payload; }
@@ -452,7 +453,7 @@ test("/warn add nu schimba canalul de avertismente cand Discord nu raspunde, ci 
           return { modifiedCount: 1 };
         }
       },
-      ModerationCaseModel: moderationCaseStore(),
+      OperationJournalModel: createOperationJournalTestModel(), ModerationCaseModel: moderationCaseStore(),
       getGuildSettings: async () => ({ warningChannelId: "canal-vechi" }),
       safeDefer: async () => undefined,
       safeEdit: async (_value, payload) => payload

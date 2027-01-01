@@ -9,6 +9,7 @@ import type { PermissionRequestModelLike } from "../moderation-guard/permissionR
 import type { RaidIncidentModelLike } from "../anti-raid/antiRaidIncidentRepository.js";
 import type { AdRequestModelLike, AdAttemptModelLike } from "../ad-protection/adProtectionRepository.js";
 import type { ChannelLockRecoveryModelLike } from "../channel-lock/channelLockRecoveryRepository.js";
+import type { OperationJournalModelLike } from "../../shared/operationJournalContracts.js";
 import type { GuildSettingsLike } from "./securitySettingsContracts.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 
@@ -76,6 +77,7 @@ export type SecurityDeps = CommandReplies<unknown> & {
   logger: LoggerFunction;
   NewAccountAlertDeliveryModel: NewAccountAlertDeliveryModelLike;
   ChannelLockRecoveryModel: Pick<ChannelLockRecoveryModelLike, "updateOne" | "find" | "deleteOne">;
+  OperationJournalModel: OperationJournalModelLike;
   PermissionRequestModel: PermissionRequestModelLike;
   RaidIncidentModel: RaidIncidentModelLike;
   AdRequestModel: AdRequestModelLike;

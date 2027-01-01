@@ -18,6 +18,7 @@ export function startAdProtection(context: ProtectionContext): GatewayEventModul
     issueWarn: createAutomaticWarning({
       GuildModel: mongo.GuildModel,
       ModerationCaseModel: mongo.ModerationCaseModel,
+      OperationJournalModel: mongo.OperationJournalModel,
       readGuild: guildOf,
       readUsers: () => fieldAt(client, "users"),
       botUserId: () => client.user?.id ?? "",

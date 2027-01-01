@@ -1,4 +1,10 @@
 {
+  "Canalul nu poate fi citit acum.": "The channel cannot be read now.",
+  "O comanda de blocare sau deblocare intrerupta a fost inregistrata dupa starea reala a canalului": "An interrupted lock or unlock command was recorded according to the real state of the channel",
+  "Serverul nu poate fi citit acum.": "The server cannot be read now.",
+  "Ridicarea unei sanctiuni contestate, intrerupta, a fost terminata": "The interrupted lifting of an appealed sanction was completed",
+  "Membrii serverului nu pot fi cititi.": "The server members cannot be read.",
+  "O sanctiune intrerupta a fost adusa la starea reala de pe Discord": "An interrupted sanction was brought to its real state on Discord",
   "Nu am putut nota ultimul raspuns al sursei {0}": "Could not record the last answer of source {0}",
   "pagina de magazin nu a putut fi citita": "the store page could not be read",
   "pagina de magazin nu a raspuns": "the store page did not answer",

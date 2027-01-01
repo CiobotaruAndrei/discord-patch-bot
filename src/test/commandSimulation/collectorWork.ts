@@ -1,8 +1,11 @@
 import { mock } from "node:test";
 import { InteractionCollector } from "discord.js";
 
+import { processStopped } from "./simulatedProcess.js";
+
 export interface CollectorWork {
   settled(): Promise<void>;
+  forget(): void;
 }
 
 export function trackCollectorWork(): CollectorWork {
@@ -12,6 +15,7 @@ export function trackCollectorWork(): CollectorWork {
   function tracked(listener: (...args: unknown[]) => unknown): (...args: unknown[]) => unknown {
     return (...args) => {
       const result = listener(...args);
+      if (processStopped()) return result;
       const work = Promise.resolve(result).finally(() => running.delete(work));
       running.add(work);
       return result;
@@ -22,6 +26,7 @@ export function trackCollectorWork(): CollectorWork {
     return Reflect.apply(listen, this, [event, tracked(listener)]);
   });
   return {
+    forget: () => { running.clear(); },
     async settled() {
       while (running.size > 0) await Promise.allSettled(running);
     }

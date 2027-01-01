@@ -27,6 +27,7 @@ const PROCESS_WIDE_COLLECTIONS: Readonly<Record<string, string>> = {
   "native/nativeFallbackMetrics.ts:nativeFallbackTotals": "contoarele aceluiasi addon nativ",
   "native/nativeAddon.ts:NATIVE_LOAD_FAILURES": "motivele pentru care acelasi addon nu s-a incarcat",
   "shared/auditLogReading.ts:deliveredByGuild": "tinut pe obiectul serverului din discord.js, deci fiecare client il are pe al lui si dispare odata cu el",
+  "shared/unfinishedCommands.ts:finishedButNotMarked": "tinut pe modelul jurnalului, ca reluarea sa stie ce comenzi a terminat chiar procesul acesta",
   "shared/language/botLanguage.ts:templateKeys": "cheia calculata din textul sursa, aceeasi pentru oricine",
   "sources/updates/updateHelpers.ts:articleHrefRegexCache": "expresii regulate calculate din configuratie, aceleasi pentru oricine"
 };

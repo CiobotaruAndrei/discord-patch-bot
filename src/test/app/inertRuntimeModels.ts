@@ -29,6 +29,8 @@ export const inertModel = {
   exists: async () => null
 };
 
+const inertJournal = { ...inertModel, findOneAndUpdate: () => ({ lean: async () => null }) };
+
 type ModelKey = Extract<keyof GatewayMongoContext | keyof SchedulerMongoContext, `${string}Model`>;
 type InertModels = Pick<GatewayMongoContext & SchedulerMongoContext, ModelKey | "departedGuildStore" | "operatorActivity" | "loadSourceHealth" | "loadSourceActivity" | "sendOperatorReport" | "getGuildSettings">;
 
@@ -54,6 +56,7 @@ export function inertRuntimeModels(): InertModels {
     loadSourceActivity: async () => ({}),
     sendOperatorReport: async () => undefined,
     GuildModel: inertModel,
+    OperationJournalModel: inertJournal,
     GuildModerationModel: inertModel,
     GuildAuditLogModel: inertModel,
     PermissionRequestModel: inertModel,

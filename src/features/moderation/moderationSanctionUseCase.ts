@@ -3,6 +3,7 @@
 import { attributeReason } from "./moderationAttribution.js";
 
 import type { ModerationRecord } from "./moderationRecords.js";
+import type { RecordSanctionIntent, SanctionIntent } from "./sanctionIntent.js";
 import type { AnnouncedSanction, MemberNotice } from "./sanctionNotice.js";
 import { tr } from "../../shared/language/botLanguage.js";
 import { announceWarningOrBan, type WarnLimitBanOutcome } from "./warnLimitBan.js";
@@ -104,6 +105,7 @@ export type ModerationDeps = {
   reportOrphanedWarning: (error: unknown) => void;
   reportFailedAutoBan: (error: unknown) => void;
   now: () => number;
+  recorded: RecordSanctionIntent;
   removeAnnounced: (sanction: AnnouncedSanction, act: () => Promise<unknown>) => Promise<MemberNotice>;
   announceApplied: (sanction: AnnouncedSanction) => Promise<MemberNotice>;
   forgetPlannedUnbans: () => Promise<void>;
@@ -127,6 +129,11 @@ async function restoreTimeout(target: ModerationTarget, record: ModerationRecord
   if (remaining <= 0) return "expired";
   await target.timeout(remaining, record.reason);
   return "restored";
+}
+
+function silenceBefore({ timeout, mute }: { timeout: ModerationRecord | null; mute: ModerationRecord | null }): SanctionIntent["previous"] {
+  if (timeout) return { kind: "timeout", record: timeout };
+  return mute ? { kind: "mute", record: mute } : null;
 }
 
 async function undoUnsavedTimeout(
@@ -163,15 +170,19 @@ async function applySanction(
     reason: discordReason
   };
 
+  const duration = input.duration;
   const previous = await deps.findSanctionsForUser();
-  await target.timeout(input.duration, attributeReason(discordReason, input.moderatorId));
-  try {
-    await deps.saveSanction(command, record);
-  } catch (error: unknown) {
-    await undoUnsavedTimeout(deps, target, command, previous).catch(() => undefined);
-    throw error;
-  }
-  const memberNotice = await deps.announceApplied({ sanction: command, reason: discordReason, appliedAt: record.appliedAt, expiresAt });
+  const sanction = { sanction: command, reason: discordReason, appliedAt: record.appliedAt, expiresAt };
+  const memberNotice = await deps.recorded({ ...sanction, previous: silenceBefore(previous) }, async () => {
+    await target.timeout(duration, attributeReason(discordReason, input.moderatorId));
+    try {
+      await deps.saveSanction(command, record);
+    } catch (error: unknown) {
+      await undoUnsavedTimeout(deps, target, command, previous).catch(() => undefined);
+      throw error;
+    }
+    return deps.announceApplied(sanction);
+  });
   return { kind: "sanctioned", command, expiresAt, memberNotice };
 }
 
@@ -194,18 +205,26 @@ async function liftSanction(
   if (!active && !unrecordedTimeout) return { kind: "no-active-sanction", asked };
   if (!target.canTimeout) return { kind: "discord-action-unavailable", action: "remove-timeout" };
 
-  await target.timeout(null, attributeReason(undefined, moderatorId));
-  if (!active) return { kind: "sanction-removed" };
+  const reason = attributeReason(undefined, moderatorId);
+  if (!active) {
+    await target.timeout(null, reason);
+    return { kind: "sanction-removed" };
+  }
+  const undone: { restoreState: TimeoutRestoreState | null } = { restoreState: null };
+  const lift = { sanction: asked, reason: undefined, appliedAt: new Date(deps.now()), previous: { kind: asked, record: active } };
   try {
-    await deps.removeSanction(SANCTION_FIELD[asked]);
-  } catch {
-    let restoreState: TimeoutRestoreState;
-    try {
-      restoreState = await restoreTimeout(target, active, deps.now());
-    } catch {
-      restoreState = "failed";
-    }
-    return { kind: "sanction-remove-partial", asked, restoreState };
+    await deps.recorded(lift, async () => {
+      await target.timeout(null, reason);
+      try {
+        await deps.removeSanction(SANCTION_FIELD[asked]);
+      } catch (error: unknown) {
+        undone.restoreState = await restoreTimeout(target, active, deps.now()).catch(() => "failed" as const);
+        throw error;
+      }
+    });
+  } catch (error: unknown) {
+    if (!undone.restoreState) throw error;
+    return { kind: "sanction-remove-partial", asked, restoreState: undone.restoreState };
   }
   return { kind: "sanction-removed" };
 }
@@ -236,7 +255,7 @@ async function removeMember(
   }
   const attributed = attributeReason(discordReason, input.moderatorId);
   const sanction = removalSanction(command, input, deps, discordReason);
-  const memberNotice = await deps.removeAnnounced(sanction, () => command === "kick" ? target.kick(attributed) : target.ban(attributed));
+  const memberNotice = await deps.recorded(sanction, () => deps.removeAnnounced(sanction, () => command === "kick" ? target.kick(attributed) : target.ban(attributed)));
   return { kind: "member-removed", command, expiresAt: sanction.expiresAt, memberNotice };
 }
 
@@ -245,7 +264,7 @@ async function banAbsentUser(input: ModerationInput, deps: ModerationDeps, disco
   const ban = deps.banAbsentUser;
   if (!ban) return { kind: "discord-action-unavailable", action: "ban" };
   const sanction = removalSanction("ban", input, deps, discordReason);
-  const memberNotice = await deps.removeAnnounced(sanction, () => ban(attributeReason(discordReason, input.moderatorId)));
+  const memberNotice = await deps.recorded(sanction, () => deps.removeAnnounced(sanction, () => ban(attributeReason(discordReason, input.moderatorId))));
   return { kind: "member-removed", command: "ban", expiresAt: sanction.expiresAt, memberNotice };
 }
 
@@ -269,7 +288,18 @@ async function recordWarning(
   if (channel.status === "without-id") return { kind: "warn-channel-without-id" };
   if (channel.status === "unavailable") return { kind: "warn-channel-unavailable" };
 
-  const warningId = deps.newWarningId();
+  const warning = { warningId: deps.newWarningId(), reason: discordReason, appliedAt: new Date(deps.now()) };
+  return deps.recorded({ sanction: "warn", ...warning }, () => saveAnnouncedWarning(deps, target, channel, reason, warning));
+}
+
+async function saveAnnouncedWarning(
+  deps: ModerationDeps,
+  target: ModerationTarget,
+  channel: Extract<WarningChannel, { status: "ready" }>,
+  reason: string | null,
+  warning: { warningId: string; reason: string | undefined; appliedAt: Date }
+): Promise<ModerationOutcome> {
+  const { warningId } = warning;
   const result = await deps.addWarning(warningId);
   try {
     await channel.send(reason, result.count);
@@ -283,7 +313,7 @@ async function recordWarning(
   }
 
   const outcome = await announceWarningOrBan(
-    { ...result, warningId, reason: discordReason, appliedAt: new Date(deps.now()) },
+    { ...result, ...warning },
     { ...deps, canBan: () => target.canBan && deps.botHasPermission("BanMembers"), ban: target.ban }
   );
   return { kind: "warned", count: result.count, ...outcome };

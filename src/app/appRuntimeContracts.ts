@@ -40,6 +40,7 @@ import type { RaidInterventionSeam } from "../features/anti-raid/antiRaidInterve
 import type { ModerationGuildModel } from "../features/moderation/moderationModel.js";
 import type { GuildWriteModel } from "../features/guild-config/guildDocumentWrites.js";
 import type { NewAccountAlertDeliveryModelLike } from "../features/account-security/newAccountAlertDedup.js";
+import type { OperationJournalModelLike } from "../shared/operationJournalContracts.js";
 import type { ChannelLockRecoveryModelLike } from "../features/channel-lock/channelLockRecoveryRepository.js";
 import type { WebhookSnapshotModelLike } from "../features/webhook-guard/webhookSnapshotRepository.js";
 import type { MassModerationModelLike } from "../features/mass-moderation/massModerationRepository.js";
@@ -112,6 +113,7 @@ export interface MongoContextLike {
 }
 
 export interface ModerationMongoModels {
+  OperationJournalModel: OperationJournalModelLike;
   GuildModel: ModerationGuildModel & GuildWriteModel;
   GuildModerationModel: ModerationGuildModel;
 }

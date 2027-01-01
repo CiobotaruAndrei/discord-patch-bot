@@ -4,17 +4,21 @@ import type { LoggerFunction } from "../../shared/logging.js";
 import { randomUUID } from "node:crypto";
 import { announceWarningOrBan, type WarnLimitBanOutcome } from "./warnLimitBan.js";
 import { errorDetail } from "../../shared/errors.js";
-import { fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
+import { fieldAt } from "../../shared/discordGuildReading.js";
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
-import { recordOf, textOf } from "../../shared/unknownValues.js";
+import { recordOf } from "../../shared/unknownValues.js";
 import { createModerationCaseRepository, type ModerationCaseModelLike } from "./moderationCaseRepository.js";
 import type { ModerationGuildModel } from "./moderationModel.js";
-import { createSanctionNotice } from "./sanctionNotice.js";
+import { createGuildSanctionNotice } from "./guildSanctionNotice.js";
+import { sanctionIntentOf } from "./sanctionIntent.js";
+import { createCommandIntents } from "../../shared/unfinishedCommands.js";
+import type { OperationJournalModelLike } from "../../shared/operationJournalContracts.js";
 import { addWarning } from "./warningRepository.js";
 
 interface AutomaticWarningDeps {
   GuildModel: ModerationGuildModel;
   ModerationCaseModel: ModerationCaseModelLike;
+  OperationJournalModel: OperationJournalModelLike;
   readGuild(guildId: string): unknown;
   readUsers(): unknown;
   botUserId(): string;
@@ -37,28 +41,10 @@ async function canBanMember(guild: unknown, userId: string, unreadable: (error: 
 export function createAutomaticWarning(deps: AutomaticWarningDeps) {
   const failures = createFailureLog(deps.logger, "MODERATION");
   const cases = createModerationCaseRepository(deps.ModerationCaseModel);
+  const noticeFor = createGuildSanctionNotice({ ...deps, cases });
+  const recorded = createCommandIntents(deps);
 
-  function noticeFor(guild: unknown, guildId: string, userId: string) {
-    return createSanctionNotice({
-      cases,
-      guild: { id: guildId, name: identifierAt(guild, "name") ?? undefined },
-      userId,
-      sendPrivately: async payload => {
-        const send = asyncMethodOf(deps.readUsers(), "send");
-        if (!send) throw new Error("Utilizatorul nu poate primi mesaje private.");
-        return send(userId, payload);
-      },
-      currentBanReason: async () => {
-        const fetchBan = asyncMethodOf(fieldAt(guild, "bans"), "fetch");
-        return fetchBan ? textOf(fieldAt(await fetchBan({ user: userId, force: true }), "reason")) : null;
-      },
-      logger: deps.logger
-    });
-  }
-
-  return async function warnAutomatically(guildId: string, userId: string, username: string, reason: string): Promise<AutomaticWarning | null> {
-    const warningId = randomUUID();
-    const warnedAt = dateNow();
+  async function saveAndAnnounce(guildId: string, userId: string, username: string, reason: string, warningId: string, warnedAt: Date): Promise<AutomaticWarning | null> {
     const result = await addWarning(deps.GuildModel, guildId, { warningId, userId, username, moderatorId: deps.botUserId(), warnedAt })
       .catch((error: unknown) => {
         deps.logger("ERROR", "MODERATION", "Avertismentul automat nu a putut fi salvat", errorDetail(error));
@@ -78,5 +64,12 @@ export function createAutomaticWarning(deps: AutomaticWarningDeps) {
       reportFailedAutoBan: error => deps.logger("ERROR", "MODERATION", "Auto-ban-ul dupa warn a esuat; avertismentul ramane valid pentru reconciliere", { guildId, userId, error: errorDetail(error) })
     });
     return { ...result, autoBan };
+  }
+
+  return async function warnAutomatically(guildId: string, userId: string, username: string, reason: string): Promise<AutomaticWarning | null> {
+    const warningId = randomUUID();
+    const warnedAt = dateNow();
+    const intent = sanctionIntentOf({ guildId, userId, username, moderatorId: deps.botUserId() }, { sanction: "warn", reason, appliedAt: warnedAt, warningId });
+    return recorded("sanction", intent, () => saveAndAnnounce(guildId, userId, username, reason, warningId, warnedAt));
   };
 }

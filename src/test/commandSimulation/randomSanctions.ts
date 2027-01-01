@@ -3,6 +3,7 @@ import { dateOrNull, textOf } from "../../shared/unknownValues.js";
 import { createSimulatedOutages, type OutageKind } from "./simulatedOutages.js";
 import type { CommandSimulation, SimulatedRun } from "./commandSimulation.js";
 import { pressableComponents, type RecordedMessage } from "./simulatedDiscordApi.js";
+import type { ModerationCase } from "../../features/moderation/moderationCaseRepository.js";
 import { resolveChannel, resolveUser } from "./optionValues.js";
 import { seededRandom } from "./randomCommandsRun.js";
 import { SIMULATED_IDS, simulatedMember, type SimulatedMember } from "./simulatedGuild.js";
@@ -31,8 +32,9 @@ type SanctionState = Pick<ExpectedMember, "silenced" | "banned" | "warnings">;
 interface RandomSanctionsPlan {
   seed: number;
   actions: number;
-  withOutages: boolean;
+  trouble: "none" | "outages" | "stops";
   plannedUnbans(userId: string): Promise<number>;
+  casesOf(userId: string): Promise<readonly ModerationCase[]>;
 }
 
 const MINUTE_MS = 60_000;
@@ -46,22 +48,27 @@ const LATE_OUTAGE_REPORT = "baza de date simulata nu raspunde";
 const HISTORY_SHOWN = 25;
 const RECENT = 2;
 const OLD_SHARE = 0.25;
-const CALM_MEMBERS = { "900000000000000050": "ana", "900000000000000060": "barbu" } as const;
-const OUTAGE_MEMBERS = { "900000000000000070": "carmen", "900000000000000080": "dan" } as const;
+const STOP_SHARE = 0.5;
+const CHANGES_BEFORE_STOP = 14;
+const MEMBERS = {
+  none: { "900000000000000050": "ana", "900000000000000060": "barbu" },
+  outages: { "900000000000000070": "carmen", "900000000000000080": "dan" },
+  stops: { "900000000000000110": "elena", "900000000000000120": "florin" }
+} as const;
 
-export async function runRandomSanctions(simulation: CommandSimulation, { seed, actions, withOutages, plannedUnbans }: RandomSanctionsPlan): Promise<string[]> {
+export async function runRandomSanctions(simulation: CommandSimulation, { seed, actions, trouble, plannedUnbans, casesOf }: RandomSanctionsPlan): Promise<string[]> {
   const random = seededRandom(seed);
   const pick = <Item>(items: readonly Item[]): Item => items[Math.floor(random() * items.length)];
   const recent = <Item>(items: readonly Item[]): readonly Item[] => random() < OLD_SHARE ? items : items.slice(-RECENT);
   const { guild, structure } = simulation;
   const history: string[] = [];
   const problems: string[] = [];
-  const outages = withOutages ? createSimulatedOutages(random, simulation.failRequests) : null;
+  const outages = trouble === "none" ? null : createSimulatedOutages(random, simulation.failRequests);
   let outage: OutageKind | null = null;
   let failed = false;
   let unfinished: { expected: ExpectedMember; attempted: Partial<SanctionState> } | null = null;
   let banLimit = 0;
-  const members = Object.entries(withOutages ? OUTAGE_MEMBERS : CALM_MEMBERS).map(([id, name]): ExpectedMember => {
+  const members = Object.entries(MEMBERS[trouble]).map(([id, name]): ExpectedMember => {
     const member = simulatedMember(id, name, "0");
     guild.members.push(member);
     structure.announceMember(member);
@@ -161,6 +168,36 @@ export async function runRandomSanctions(simulation: CommandSimulation, { seed, 
       if (attempted.banned?.until != null && await plannedUnbans(expected.member.user.id) === 0) complain("banul temporar a ramas fara ridicare programata");
     }
     if (attempted.warnings && warningsListed(await run("warn list", null), expected) === attempted.warnings.length) expected.warnings = attempted.warnings;
+  }
+
+  async function adoptState(expected: ExpectedMember, startedAt: number): Promise<void> {
+    const id = expected.member.user.id;
+    const cases = await casesOf(id);
+    const started = cases.filter(({ appliedAt }) => appliedAt.getTime() >= startedAt);
+    const adopted = (sanction: Sanction, until: number | null): ExpectedCase => ({ sanction, until, contest: null, decide: [], status: "none" });
+    const until = silencedUntil(expected);
+    const kind = await silencedKind(expected);
+    const endsSoon = Math.abs(until - timeNow()) < UNCERTAIN_MS;
+    if (isPresent(expected) && !endsSoon && (until > 0) !== (kind !== null)) complain(`${id}: dupa oprire Discord tacut pana ${until}, in lista ${kind ?? "nicaieri"}`);
+    if (isPresent(expected) && !endsSoon && until > 0) {
+      const own = cases.filter(({ sanction, expiresAt }) => sanction === kind && Math.abs((expiresAt?.getTime() ?? 0) - until) < UNCERTAIN_MS);
+      if (own.length === 0) complain(`${id}: ${kind ?? "timeout"} fara anunt si fara contestatie dupa oprire`);
+      if (own.length > 0 && own.every(({ appealStatus }) => appealStatus === "accepted")) complain(`${id}: contestatia acceptata nu a ridicat ${kind ?? "timeout"}`);
+    }
+    expected.silenced = kind ? adopted(kind, until || (expected.silenced?.until ?? null)) : null;
+
+    const banned = isBanned(expected);
+    const newestBan = cases.find(({ sanction }) => sanction === "ban");
+    if (banned && newestBan?.appealStatus === "accepted") complain(`${id}: contestatia acceptata nu a ridicat banul`);
+    if (!banned && started.some(({ sanction }) => sanction === "ban")) complain(`${id}: ban inregistrat, dar neaplicat`);
+    if (isPresent(expected) && started.some(({ sanction }) => sanction === "kick")) complain(`${id}: kick inregistrat, dar neaplicat`);
+    expected.banned = banned ? adopted("ban", newestBan?.liftAt?.getTime() ?? null) : null;
+
+    const warnings = warningsListed(await run("warn list", null), expected);
+    if (Math.abs(warnings - expected.warnings.length) > 1) complain(`${id}: ${warnings} avertismente dupa oprire, inainte ${expected.warnings.length}`);
+    if (warnings > expected.warnings.length && !started.some(({ sanction }) => sanction === "warn" || sanction === "ban")) complain(`${id}: avertisment pastrat fara ca membrul sa fie anuntat`);
+    expected.warnings = Array.from({ length: warnings }, () => null);
+    expected.cases = [];
   }
 
   async function silence(expected: ExpectedMember): Promise<void> {
@@ -324,7 +361,18 @@ export async function runRandomSanctions(simulation: CommandSimulation, { seed, 
     history.push(chosen === "time" || chosen === "limit" ? chosen : `${chosen} ${index}`);
     const work = (): Promise<void> => chosen === "time" ? passTime() : chosen === "limit" ? changeLimit() : perMember[chosen](members[index]);
     failed = false;
-    if (outages && chosen !== "comeBack" && chosen !== "time" && random() < OUTAGE_SHARE) {
+    if (trouble === "stops" && chosen !== "comeBack" && random() < STOP_SHARE) {
+      const changes = 1 + Math.floor(random() * CHANGES_BEFORE_STOP);
+      history[history.length - 1] += ` (oprit dupa ${changes} schimbari)`;
+      const startedAt = timeNow();
+      if (await simulation.stopDuring(changes, work)) {
+        simulation.startRecording();
+        await simulation.sweepModeration();
+        for (const line of simulation.logged) complain(`dupa oprire: ${line}`);
+        for (const expected of members) await adoptState(expected, startedAt);
+        if (chosen === "limit") await changeLimit();
+      }
+    } else if (trouble === "outages" && outages && chosen !== "comeBack" && chosen !== "time" && random() < OUTAGE_SHARE) {
       outage = pick(OUTAGES);
       history[history.length - 1] += ` (${outage})`;
       await outages.during(outage, work);

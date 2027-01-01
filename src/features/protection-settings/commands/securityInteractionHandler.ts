@@ -44,6 +44,8 @@ import type {
 import { hasActiveThreads, rolesWithExplicitWriting } from "../../channel-lock/channelOpenAccess.js";
 import { readRaidChannelLock } from "../../channel-lock/channelLockRaidState.js";
 import { applyChannelLock, type ChannelLockOutcome } from "../../channel-lock/channelLockUseCase.js";
+import type { ChannelLockIntent } from "../../channel-lock/unfinishedChannelLock.js";
+import { createCommandIntents } from "../../../shared/unfinishedCommands.js";
 import { purgeMessages } from "../../moderation/purgeMessagesUseCase.js";
 import { toggleProtection } from "../toggleProtectionUseCase.js";
 import {
@@ -59,6 +61,7 @@ import { acceptedReply, type CommandReply } from "../../../shared/commandReply.j
 function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<SecurityInteraction> {
   const { adRequests, guardRequests, raidIncidents } = securityRepositories(target);
   const accountAlertClaim = createNewAccountAlertDelivery(target.NewAccountAlertDeliveryModel, () => randomUUID()).claim;
+  const recorded = createCommandIntents(target);
   const channelLocksInOrder = createKeyedSerial();
 
   async function respond(interaction: SecurityInteraction, reply: CommandReply | null): Promise<unknown> {
@@ -135,6 +138,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
           }),
         reportUnsavedRevert: createFailureLog(target.logger, "LOCK_CHANNEL").instead("setLockedChannelPermissionState", false, guildId),
         forgetDivergence: async () => unfinished && closeChannelLockRecovery(target.ChannelLockRecoveryModel, createFailureLog(target.logger, "LOCK_CHANNEL"), guildId, channelId),
+        recorded: (previousState, work) => recorded("channel-lock", { guildId, channelId, command, previousState, stateBefore: discordState } satisfies ChannelLockIntent, work),
         sendNotice: async reason => {
           const send = channel.send;
           if (typeof send !== "function") throw new Error(tr`Canalul nu mai poate primi mesajul de blocare.`);

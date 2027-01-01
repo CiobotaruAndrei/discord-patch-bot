@@ -38,6 +38,10 @@ import {
   type ModerationDeps,
   type WarningChannel
 } from "../moderationSanctionUseCase.js";
+import { banReasonInForce } from "../guildSanctionNotice.js";
+import { sanctionIntentOf } from "../sanctionIntent.js";
+import { createCommandIntents } from "../../../shared/unfinishedCommands.js";
+import type { OperationJournalModelLike } from "../../../shared/operationJournalContracts.js";
 import { moderationOutcomeMessage } from "../moderationOutcomeMessages.js";
 import { formatModerationRecord, summarizeWarnings, mention } from "../moderationListView.js";
 import {
@@ -69,6 +73,7 @@ type Deps = CommandReplies<unknown> & {
   GuildModerationModel: ModerationGuildModel;
   ModerationCaseModel: ModerationCaseModelLike;
   getGuildSettings(guildId: string): Promise<{ warningChannelId?: string | null } | null>;
+  OperationJournalModel: OperationJournalModelLike;
   logger: LoggerFunction;
 };
 
@@ -102,6 +107,7 @@ function createModerationInteractionHandler(deps: Deps) {
   const { safeDefer, safeEdit } = deps;
   const GuildModel = createModerationStore(deps.GuildModel, deps.GuildModerationModel);
   const cases = createModerationCaseRepository(deps.ModerationCaseModel);
+  const recorded = createCommandIntents(deps);
 
   async function handleLists(interaction: Interaction, command: ModerationList, guildId: string): Promise<unknown> {
     await safeDefer(interaction, true);
@@ -193,7 +199,11 @@ function createModerationInteractionHandler(deps: Deps) {
         deps.logger("ERROR", "MODERATION", "Livrarea warn-ului a esuat, iar compensarea nu a putut sterge inregistrarea salvata", errorDetail(error)),
       reportFailedAutoBan: error =>
         deps.logger("ERROR", "MODERATION", "Auto-ban-ul dupa warn a esuat; avertismentul ramane valid pentru reconciliere", errorDetail(error)),
-      now: timeNow
+      now: timeNow,
+      recorded: async (step, work) => {
+        const banReasonBefore = step.sanction === "ban" ? await banReasonInForce(guild, userId) : null;
+        return recorded("sanction", sanctionIntentOf({ guildId: guild.id, userId, username: user?.username || userId, moderatorId }, { ...step, banReasonBefore }), work);
+      }
     };
   }
 
