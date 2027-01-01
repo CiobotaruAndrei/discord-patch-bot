@@ -17,6 +17,7 @@ import { visibleTexts } from "./discordPayloadLimits.js";
 import { createSimulatedMessages, type SimulatedMessages } from "./simulatedMessages.js";
 import { SIMULATED_IDS, createSimulatedGuild, simulatedUser, type SimulatedGuild } from "./simulatedGuild.js";
 import { accelerateTime, startSimulatedProtections, type SimulatedProtections } from "./simulatedProtections.js";
+import { neverAnswered, processStopped, runUntilStopped } from "./simulatedProcess.js";
 import type { SourceRegistryApi } from "../../sources/sourceRegistryFactory.js";
 import type { SourceCondition } from "./simulatedSources.js";
 import { noResolvedOptions, optionDefinition, type OptionDefinition, type ResolvedOptions } from "./optionValues.js";
@@ -62,6 +63,7 @@ export interface CommandSimulation {
   runPeriodicChecks(shouldAbort?: () => boolean): Promise<Pick<SimulatedRun, "activity" | "problems" | "logged">>;
   passTime(milliseconds: number): void;
   sweepModeration(): Promise<void>;
+  stopDuring(changes: number, work: () => Promise<unknown>): Promise<boolean>;
   bannedUsers(): readonly string[];
   delayAnswers(choose: () => number): void;
   failRequests(choose: ((path: string) => SimulatedFailure | null) | null): void;
@@ -73,6 +75,7 @@ const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-pa
 const DISCORD_EPOCH_MS = 1_420_070_400_000;
 const EPHEMERAL = 64;
 const TIMEOUT_MS = 15_000;
+const LEASE_ENDS_MS = 2 * 60_000;
 const BUTTON_TIMEOUT_MS = 2_000;
 const SETTLE_MS = 5;
 const SUBCOMMAND = 1;
@@ -172,14 +175,17 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   const protections = withProtections && passTime
     ? await startSimulatedProtections(client, runtimeMongo, raidIntervention, commandRuntimeInput.sources, structure, passTime, api) : null;
   const interventions = protections ? raidIntervention : { captureBaseline: async () => true, captureWebhookBaseline: async () => true, run: async () => true };
-  const registry = commandRegistry.createCommandRegistry({
+  const startCommands = () => commandRegistry.createCommandRegistry({
     ...commandRuntimeInput,
     sources: adaptSources(createSimulatedSources(commandRuntimeInput.sources, sources)),
     raidIntervention: interventions
   });
+  let registry = startCommands();
+  const { createUnfinishedCommandsRuntime } = await import("../../app/runtime/unfinishedCommandsRuntime.js");
   const { createExpiredBanRuntime } = await import("../../features/moderation/expiredBanRuntime.js");
   const { createModerationLifecycleRuntime } = await import("../../features/moderation/moderationLifecycleRuntime.js");
   const { createModerationStore } = await import("../../features/moderation/moderationStore.js");
+  const settleUnfinishedCommands = createUnfinishedCommandsRuntime({ mongo: runtimeMongo, client });
   const expiredBans = createExpiredBanRuntime(runtimeMongo);
   const moderationLifecycle = createModerationLifecycleRuntime(createModerationStore(runtimeMongo.GuildModel, runtimeMongo.GuildModerationModel), runtimeMongo.logger);
   const { games } = await loadConfig();
@@ -217,7 +223,10 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     handled = Promise.resolve();
     receive("INTERACTION_CREATE", interactionPayload(data, options));
     const work = handled;
-    const modalWatch = setInterval(() => { void submitOpenModals(activity, options); }, 5);
+    const modalWatch = setInterval(() => {
+      if (processStopped()) clearInterval(modalWatch);
+      else void submitOpenModals(activity, options);
+    }, 5);
     let deadline: NodeJS.Timeout | undefined;
     try {
       const tooLong = new Promise<never>((_resolve, reject) => {
@@ -229,6 +238,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
       for (const startedAt = performance.now(); activity.acknowledgements.length === 0 && performance.now() - startedAt < BUTTON_TIMEOUT_MS;) await delay(SETTLE_MS);
       await Promise.race([collectorWork.settled(), tooLong]);
     } catch (error: unknown) {
+      if (processStopped()) return neverAnswered();
       problems.push(`exceptie: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
     } finally {
       clearInterval(modalWatch);
@@ -278,9 +288,22 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     passTime: milliseconds => { passTime?.(milliseconds); },
     async sweepModeration() {
       logged.length = 0;
+      await settleUnfinishedCommands();
       await expiredBans.liftExpired(client);
       await moderationLifecycle.cleanupExpired();
       await moderationLifecycle.reconcileClient(client);
+    },
+    async stopDuring(changes, work) {
+      const stopped = await runUntilStopped(changes, work);
+      if (!stopped) return false;
+      handled = Promise.resolve();
+      client.rest.handlers.clear();
+      collectorWork.forget();
+      registry = startCommands();
+      await protections?.replaceStopped();
+      mongoContext.guildCache.invalidateGuildCache(SIMULATED_IDS.guild);
+      passTime?.(LEASE_ENDS_MS);
+      return true;
     },
     bannedUsers: api.bannedUsers,
     delayAnswers: api.delayAnswers,

@@ -14,6 +14,8 @@ import { displayAdminCommandAccessScope, resolveAdminCommandAccessForScope } fro
 import adminPermissionGuard from "../../admin-access/adminPermissionGuard.js";
 import type { AdminGuardInteraction, GuildModelLike } from "../../admin-access/adminGuardContracts.js";
 import { createAcceptedAppealLift, type AppealLift } from "../acceptedAppealLift.js";
+import { createCommandIntents } from "../../operation-journal/unfinishedCommands.js";
+import type { OperationJournalModelLike } from "../../../shared/operationJournalContracts.js";
 import { contestableSanction } from "../contestableSanctions.js";
 import { appealChannelId, type AppealChannelSettings } from "../appealChannel.js";
 import { SUBMITTED_APPEAL_STATUSES, createModerationCaseRepository, type AppealDecision, type ModerationCase, type ModerationCaseModelLike } from "../moderationCaseRepository.js";
@@ -63,6 +65,7 @@ interface AppealDeps {
   GuildModel: ModerationGuildModel & GuildModelLike;
   GuildModerationModel: ModerationGuildModel;
   ModerationCaseModel: ModerationCaseModelLike;
+  OperationJournalModel: OperationJournalModelLike;
   MessageFlags: { Ephemeral: number };
   getGuildSettings(guildId: string): Promise<AppealChannelSettings | null>;
   guildLanguages: Pick<GuildLanguageRunner, "runLoaded">;
@@ -101,6 +104,7 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
     cases,
     GuildModel: createModerationStore(deps.GuildModel, deps.GuildModerationModel)
   });
+  const recorded = createCommandIntents(deps);
   const ephemeral = (content: string): DiscordReplyPayload => ({ content, flags: deps.MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
   async function forwardAppeal(interaction: AppealInteraction, record: ModerationCase, appealText: string): Promise<boolean> {
@@ -190,9 +194,21 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
     return adminPermissionGuard.hasConfiguredAdminRole(interaction, resolveAdminCommandAccessForScope(access, SANCTION_COMMANDS[record.sanction]));
   }
 
-  async function wasAcceptedWithoutLift(record: ModerationCase, decision: AppealDecision): Promise<boolean> {
-    if (decision !== "accepted" || record.sanction === "kick") return false;
+  async function wasAcceptedWithoutLift(record: ModerationCase): Promise<boolean> {
+    if (record.sanction === "kick") return false;
     return (await cases.read(record._id))?.appealStatus === "accepted";
+  }
+
+  async function acceptAppeal(guild: ModerationGuild, record: ModerationCase, moderatorId: string): Promise<AppealLift | "already-decided"> {
+    const decidedNow = await cases.decideAppeal(guild.id, record._id, "accepted", moderatorId);
+    if (!decidedNow && !(await wasAcceptedWithoutLift(record))) return "already-decided";
+    try {
+      const lift = await liftAppealed(guild, record, moderatorId);
+      return !decidedNow && lift === "inactive" ? "already-decided" : lift;
+    } catch (error: unknown) {
+      await cases.reopenAppeal(record._id);
+      throw commandFailure(error, tr`Sanctiunea nu a putut fi ridicata, deci contestatia ramane deschisa. Verifica permisiunile botului si reincearca.`);
+    }
   }
 
   async function decideAppeal(interaction: AppealInteraction, guild: ModerationGuild, record: ModerationCase, decision: AppealDecision): Promise<unknown> {
@@ -200,19 +216,10 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
     if (!(await mayDecide(interaction, record))) return interaction.reply(ephemeral(tr`Doar un moderator care poate folosi \`${displayAdminCommandAccessScope(SANCTION_COMMANDS[record.sanction])}\` decide contestatiile.`));
     if (moderatorId === record.userId) return interaction.reply(ephemeral(tr`Nu poti decide propria contestatie.`));
     await interaction.deferUpdate?.();
-    const alreadyDecided = (): Promise<unknown> | undefined => interaction.followUp?.(ephemeral(tr`Contestatia a fost deja decisa.`));
-    const decidedNow = await cases.decideAppeal(guild.id, record._id, decision, moderatorId);
-    if (!decidedNow && !(await wasAcceptedWithoutLift(record, decision))) return alreadyDecided();
-    let lift: AppealLift | null = null;
-    if (decision === "accepted") {
-      try {
-        lift = await liftAppealed(guild, record, moderatorId);
-      } catch (error: unknown) {
-        await cases.reopenAppeal(record._id);
-        throw commandFailure(error, tr`Sanctiunea nu a putut fi ridicata, deci contestatia ramane deschisa. Verifica permisiunile botului si reincearca.`);
-      }
-      if (!decidedNow && lift === "inactive") return alreadyDecided();
-    }
+    const lift = decision === "accepted"
+      ? await recorded("appeal-lift", { guildId: guild.id, caseId: record._id, moderatorId }, () => acceptAppeal(guild, record, moderatorId))
+      : await cases.decideAppeal(guild.id, record._id, decision, moderatorId) ? null : "already-decided";
+    if (lift === "already-decided") return interaction.followUp?.(ephemeral(tr`Contestatia a fost deja decisa.`));
     const notified = await Promise.resolve(interaction.client?.users.send(record.userId, {
       content: appealDecisionNotice(record, decision, lift, guild.name ?? guild.id), allowedMentions: { parse: [] }
     })).then(message => message !== undefined, createFailureLog(deps.logger, "MODERATION_APPEAL").instead("users.send", false, guild.id));

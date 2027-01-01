@@ -1,4 +1,5 @@
 import { inertRuntimeModels } from "../app/inertRuntimeModels.js";
+import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -41,6 +42,7 @@ async function server() {
   const handler = securityInteractionHandler.buildCommandHandler({
     logger: () => undefined,
     NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    OperationJournalModel: createOperationJournalTestModel(),
     ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
     PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
     AdRequestModel: inertRuntimeModels().AdRequestModel,

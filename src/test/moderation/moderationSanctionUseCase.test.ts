@@ -49,6 +49,7 @@ function deps(recorder: Recorder, overrides: Partial<ModerationDeps> = {}): Mode
     reportOrphanedWarning: () => { recorder.steps.push("report-orphan"); },
     reportFailedAutoBan: () => { recorder.steps.push("report-autoban"); },
     now: () => NOW,
+    recorded: (step, work) => { recorder.steps.push(`intent:${step.sanction}`); return work(); },
     removeAnnounced: async (sanction, act) => { recorder.steps.push(`announce:${sanction.sanction}:${sanction.expiresAt?.getTime() ?? "permanent"}`); await act(); return { told: true, canAppeal: true }; },
     announceApplied: async sanction => { recorder.steps.push(`announce:${sanction.sanction}`); return { told: true, canAppeal: true }; },
     forgetPlannedUnbans: async () => { recorder.steps.push("forget-planned-unbans"); },

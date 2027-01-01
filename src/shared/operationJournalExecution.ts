@@ -65,7 +65,7 @@ function createOperationExecution(deps: OperationExecutionDeps) {
     }
   }
 
-  return { executeClaimed };
+  return { executeClaimed, startHeartbeat };
 }
 
 type OperationExecution = ReturnType<typeof createOperationExecution>;

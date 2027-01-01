@@ -1,4 +1,5 @@
 import test from "node:test";
+import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 import assert from "node:assert/strict";
 
 import { createAutomaticWarning } from "../../features/moderation/automaticWarning.js";
@@ -43,6 +44,7 @@ function harness(options: { warnings: number; limit: number; banFails?: boolean;
   const warn = createAutomaticWarning({
     logger: (level, _context, message, meta) => { logs.push(`${level} ${message} ${JSON.stringify(meta)}`); },
     GuildModel,
+    OperationJournalModel: createOperationJournalTestModel(),
     ModerationCaseModel: store,
     readGuild: () => guild,
     readUsers: () => ({

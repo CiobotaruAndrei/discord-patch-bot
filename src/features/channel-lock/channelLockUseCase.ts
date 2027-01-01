@@ -41,6 +41,7 @@ export type ChannelLockDeps = {
   recordDivergence: (previous: LockedChannelPermissionState) => Promise<boolean>;
   forgetDivergence: () => Promise<unknown>;
   reportUnsavedRevert: (error: unknown) => false;
+  recorded: <Result>(previous: LockedChannelPermissionState, work: () => Promise<Result>) => Promise<Result>;
   sendNotice: (reason: string | null) => Promise<() => Promise<void>>;
 };
 
@@ -81,6 +82,17 @@ export async function applyChannelLock(input: ChannelLockInput, deps: ChannelLoc
     }
   }
 
+  return deps.recorded(previous, () => changeChannelLock(input.command, reason, previous, retractNotice, deps));
+}
+
+async function changeChannelLock(
+  command: ChannelLockCommand,
+  reason: string | null,
+  previous: LockedChannelPermissionState,
+  retractNotice: (() => Promise<void>) | null,
+  deps: ChannelLockDeps
+): Promise<ChannelLockOutcome> {
+  const locking = command === "lock-channel";
   try {
     await deps.applyOverwrite(locking);
     try {
@@ -91,11 +103,11 @@ export async function applyChannelLock(input: ChannelLockInput, deps: ChannelLoc
       if (recordReverted) throw error;
       const recoveryScheduled = await deps.recordDivergence(previous);
       if (discordReverted) throw error;
-      return { kind: "diverged", command: input.command, previous, recoveryScheduled };
+      return { kind: "diverged", command, previous, recoveryScheduled };
     }
     await deps.forgetDivergence();
 
-    return { kind: "applied", command: input.command, reason };
+    return { kind: "applied", command, reason };
   } catch (error: unknown) {
     await retractNotice?.().catch(() => undefined);
     return { kind: "failed", error };

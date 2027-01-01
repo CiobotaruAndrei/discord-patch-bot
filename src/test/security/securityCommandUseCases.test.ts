@@ -17,6 +17,7 @@ function lockDeps(overrides: Partial<ChannelLockDeps> = {}): { deps: ChannelLock
   const log: string[] = [];
   const deps: ChannelLockDeps = {
     canEditOverwrites: () => true,
+    recorded: (_previous, work) => work(),
     readBotPermissions: () => ({ missing: [] }),
     canSendNotice: () => true,
     validateReason: raw => raw,

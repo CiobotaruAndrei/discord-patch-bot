@@ -7,6 +7,7 @@ import { applyChannelLock, type ChannelLockDeps } from "../../features/channel-l
 function unlockDeps(): ChannelLockDeps {
   return {
     canEditOverwrites: () => true,
+    recorded: (_previous, work) => work(),
     readBotPermissions: () => ({ missing: [] }),
     canSendNotice: () => true,
     validateReason: raw => raw ?? null,

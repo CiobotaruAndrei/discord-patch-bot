@@ -6,6 +6,7 @@ import { createWeeklyOperatorReport } from "../../features/operator-report/weekl
 import { createDailyDatabaseBackup, type BackupSource } from "../../infra/mongo/databaseBackup.js";
 import { createDepartedGuildCleanup } from "../../features/guild-config/departedGuildCleanup.js";
 import { createExpiredBanRuntime } from "../../features/moderation/expiredBanRuntime.js";
+import { createUnfinishedCommandsRuntime } from "./unfinishedCommandsRuntime.js";
 import { createChannelLockRecoveryTask } from "../scheduler/channelLockRecoveryTask.js";
 import { createChannelLockRecoveryRuntime } from "../../features/channel-lock/channelLockRecoveryRuntime.js";
 import { setLockedChannelPermissionState } from "../../features/channel-lock/lockedChannelsRepository.js";
@@ -35,8 +36,11 @@ export function createSchedulerFeatureTasks(input: SchedulerFeatureInput): Sched
 
   const expiredBans = createExpiredBanRuntime({ ModerationCaseModel: mongo.ModerationCaseModel, guildLanguages: mongo.guildLanguages, logger, adminAlert });
 
+  const settleUnfinishedCommands = createUnfinishedCommandsRuntime({ mongo, client });
+
   const moderationCleanup = createModerationCleanupTask({
     cleanupExpired: async () => {
+      await settleUnfinishedCommands();
       await expiredBans.liftExpired(client);
       await moderationLifecycleRuntime.cleanupExpired();
       await moderationLifecycleRuntime.reconcileClient(client);

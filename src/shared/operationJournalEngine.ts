@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 
 import { dateNow } from "./clock.js";
-import { OperationAlreadyRunningError, errorText } from "./operationJournalContracts.js";
+import { DISCORD_COMMAND_KINDS, OperationAlreadyRunningError, errorText } from "./operationJournalContracts.js";
 import { createOperationJournalStore } from "./operationJournalStore.js";
 import { createOperationExecution } from "./operationJournalExecution.js";
 import { createOperationRecovery } from "./operationJournalRecovery.js";
@@ -34,7 +34,7 @@ function createOperationJournal<KindMap extends Record<string, unknown> = Record
     return executor;
   }
 
-  const store = createOperationJournalStore({ JournalModel, ownerId, leaseMs, maxAttempts, schemaVersionFor });
+  const store = createOperationJournalStore({ JournalModel, ownerId, leaseMs, maxAttempts, schemaVersionFor, kinds: { $nin: DISCORD_COMMAND_KINDS } });
   const execution = createOperationExecution({ store, leaseMs, schemaVersionFor });
   const recovery = createOperationRecovery({
     store,

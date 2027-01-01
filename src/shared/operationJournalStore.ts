@@ -13,11 +13,12 @@ interface OperationJournalStoreDeps {
   ownerId: string;
   leaseMs: number;
   maxAttempts: number;
+  kinds: unknown;
   schemaVersionFor: (kind: string) => number;
 }
 
 function createOperationJournalStore(deps: OperationJournalStoreDeps) {
-  const { JournalModel, ownerId, leaseMs, maxAttempts } = deps;
+  const { JournalModel, ownerId, leaseMs, maxAttempts, kinds } = deps;
 
   function leaseGuard(entry: OperationJournalDoc): Record<string, unknown> {
     return {
@@ -121,6 +122,7 @@ function createOperationJournalStore(deps: OperationJournalStoreDeps) {
   async function listStale(at: Date, olderThanMs: number, limit: number): Promise<OperationJournalDoc[]> {
     const cutoff = new Date(at.getTime() - olderThanMs);
     const rows = await JournalModel.find({
+      kind: kinds,
       $or: [
         { status: "pending", updatedAt: { $lte: cutoff } },
         { status: "leased", lockedUntil: { $lte: at } }

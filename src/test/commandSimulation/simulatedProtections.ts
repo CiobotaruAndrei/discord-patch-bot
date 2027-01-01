@@ -18,6 +18,7 @@ export interface SimulatedProtections {
   finished(): Promise<void>;
   passTime(milliseconds: number): void;
   sweep(): Promise<void>;
+  replaceStopped(): Promise<void>;
   crashDuring(answeredRequests: number, work: () => Promise<unknown>): Promise<void>;
   reviewMissedChanges(): Promise<void>;
   restart(): Promise<void>;
@@ -37,9 +38,9 @@ export function accelerateTime(): (milliseconds: number) => void {
   const startedAt = realNow();
   let passed = 0;
   mock.method(systemTime, "read", () => startedAt + Math.floor((realNow() - startedAt) * TIME_SPEED) + passed);
-  mock.method(globalThis, "setTimeout", (callback: () => void, delay = 0) =>
+  mock.method(globalThis, "setTimeout", (callback: (...args: unknown[]) => void, delay = 0, ...args: unknown[]) =>
 {
-    const timer = realTimeout(callback, delay >= SHORTEST_WAIT_MS && delay <= LONGEST_WAIT_MS ? delay / TIME_SPEED : delay);
+    const timer = realTimeout(callback, delay >= SHORTEST_WAIT_MS && delay <= LONGEST_WAIT_MS ? delay / TIME_SPEED : delay, ...args);
     return delay > LONGEST_WAIT_MS ? timer.unref() : timer;
   });
   return milliseconds => { passed += milliseconds; };
@@ -125,7 +126,16 @@ export async function startSimulatedProtections(
     } while (running.size > 0);
   }
 
+  async function replaceStopped(): Promise<void> {
+    await new Promise<void>(resolve => setTimeout(resolve, STOPS_WITHIN_MS));
+    running.clear();
+    background.clear();
+    client.rest.handlers.clear();
+    replaceRuntime();
+  }
+
   return {
+    replaceStopped,
     settled,
     async finished() {
       await settled();
@@ -141,12 +151,8 @@ export async function startSimulatedProtections(
       const crashing = startSimulatedProcess(() => work().then(settled));
       await Promise.race([lost, crashing.result]);
       crashing.stop();
-      await new Promise<void>(resolve => setTimeout(resolve, STOPS_WITHIN_MS));
-      running.clear();
-      background.clear();
-      client.rest.handlers.clear();
       connection.reconnect();
-      replaceRuntime();
+      await replaceStopped();
     },
     async reviewMissedChanges() {
       await runtime.reviewMissedChanges();

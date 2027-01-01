@@ -19,7 +19,7 @@ const emptyDocument = { sort: () => emptyDocument, lean: async () => null };
 export const inertModel = {
   find: () => emptyQuery,
   findOne: () => emptyDocument,
-  findOneAndUpdate: async () => null,
+  findOneAndUpdate: () => Object.assign(Promise.resolve(null), { lean: async () => null }),
   updateOne: async () => ({ matchedCount: 0, modifiedCount: 0, upsertedCount: 0 }),
   updateMany: async () => ({ matchedCount: 0, modifiedCount: 0 }),
   deleteOne: async () => ({ deletedCount: 0 }),
@@ -54,6 +54,7 @@ export function inertRuntimeModels(): InertModels {
     loadSourceActivity: async () => ({}),
     sendOperatorReport: async () => undefined,
     GuildModel: inertModel,
+    OperationJournalModel: inertModel,
     GuildModerationModel: inertModel,
     GuildAuditLogModel: inertModel,
     PermissionRequestModel: inertModel,

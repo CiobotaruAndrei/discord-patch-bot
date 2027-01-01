@@ -1,4 +1,5 @@
 import { inertRuntimeModels } from "../app/inertRuntimeModels.js";
+import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -16,6 +17,7 @@ test("activarea alertelor de conturi noi revine la false daca scanarea initiala 
   const handler = securityInteractionHandler.buildCommandHandler({
     logger: () => undefined,
     NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    OperationJournalModel: createOperationJournalTestModel(),
     ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
     PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
     RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
@@ -93,6 +95,7 @@ test("/start new-account-alerts: un membru deja alertat (claim esueaza) NU e re-
   };
   const handler = securityInteractionHandler.buildCommandHandler({
     logger: () => undefined,
+    OperationJournalModel: createOperationJournalTestModel(),
     ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
     PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
     RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
@@ -138,6 +141,7 @@ test("purge explica limita Discord de 14 zile si cate mesaje au fost omise", asy
   const handler = securityInteractionHandler.buildCommandHandler({
     logger: () => undefined,
     NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    OperationJournalModel: createOperationJournalTestModel(),
     ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
     PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
     RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
@@ -197,6 +201,7 @@ test("lock-channel restaureaza permisiunea Discord daca persistenta esueaza", as
   const handler = securityInteractionHandler.buildCommandHandler({
     logger: () => undefined,
     NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    OperationJournalModel: createOperationJournalTestModel(),
     ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
     PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
     RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
@@ -260,6 +265,7 @@ test("doua /lock-channel pornite deodata blocheaza canalul o singura data si tin
   const handler = securityInteractionHandler.buildCommandHandler({
     logger: () => undefined,
     NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    OperationJournalModel: createOperationJournalTestModel(),
     ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
     PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
     RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
@@ -327,6 +333,7 @@ function lockRollbackScenario(options: {
   const handler = securityInteractionHandler.buildCommandHandler({
     logger: () => undefined,
     NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    OperationJournalModel: createOperationJournalTestModel(),
     ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
     PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
     RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
@@ -437,6 +444,7 @@ test("/lock-channel trimite anuntul de blocare cu send legat de canal, nu detasa
   const handler = securityInteractionHandler.buildCommandHandler({
     logger: () => undefined,
     NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    OperationJournalModel: createOperationJournalTestModel(),
     ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
     PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
     RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
@@ -483,6 +491,7 @@ test("setarea unui canal de alerta este refuzata daca lipseste o permisiune obli
   const handler = securityInteractionHandler.buildCommandHandler({
     logger: () => undefined,
     NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    OperationJournalModel: createOperationJournalTestModel(),
     ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
     PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
     RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
@@ -532,6 +541,7 @@ test("/start moderation-guard refuza activarea cand botului ii lipsesc View Audi
   const handler = securityInteractionHandler.buildCommandHandler({
     logger: () => undefined,
     NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    OperationJournalModel: createOperationJournalTestModel(),
     ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
     PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
     RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
@@ -569,6 +579,7 @@ test("/start moderation-guard porneste cand botul are toate permisiunile si pozi
   const handler = securityInteractionHandler.buildCommandHandler({
     logger: () => undefined,
     NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    OperationJournalModel: createOperationJournalTestModel(),
     ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
     PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
     RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
@@ -603,6 +614,7 @@ test("/stop moderation-guard pastreaza poarta activa daca anularea aprobarilor e
   const handler = securityInteractionHandler.buildCommandHandler({
     logger: () => undefined,
     NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    OperationJournalModel: createOperationJournalTestModel(),
     ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
     RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
     AdRequestModel: inertRuntimeModels().AdRequestModel,
@@ -643,6 +655,7 @@ test("/lock-channel refuza cand botului ii lipsesc permisiunile efective in cana
   const handler = securityInteractionHandler.buildCommandHandler({
     logger: () => undefined,
     NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    OperationJournalModel: createOperationJournalTestModel(),
     ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
     PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
     RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
@@ -687,6 +700,7 @@ test("/lock-channel nu atinge nici Mongo, nici permisiunile daca mesajul obligat
   const handler = securityInteractionHandler.buildCommandHandler({
     logger: () => undefined,
     NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    OperationJournalModel: createOperationJournalTestModel(),
     ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
     PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
     RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,
@@ -721,6 +735,7 @@ test("/purge refuza cand botului ii lipsesc permisiunile efective in canal (Mana
   const handler = securityInteractionHandler.buildCommandHandler({
     logger: () => undefined,
     NewAccountAlertDeliveryModel: inertRuntimeModels().NewAccountAlertDeliveryModel,
+    OperationJournalModel: createOperationJournalTestModel(),
     ChannelLockRecoveryModel: inertRuntimeModels().ChannelLockRecoveryModel,
     PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
     RaidIncidentModel: inertRuntimeModels().RaidIncidentModel,

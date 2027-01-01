@@ -1,5 +1,7 @@
 
 import type { LoggerFunction } from "./logging.js";
+const DISCORD_COMMAND_KINDS = ["sanction", "appeal-lift", "channel-lock"] as const;
+
 type OperationJournalStatus = "pending" | "leased" | "done" | "superseded" | "failed";
 
 interface OperationJournalDoc {
@@ -90,7 +92,7 @@ function fallbackVersion(at: Date, key: string): string {
   return `${String(at.getTime()).padStart(20, "0")}:${key}`;
 }
 
-export { OperationAlreadyRunningError, errorText, fallbackVersion };
+export { DISCORD_COMMAND_KINDS, OperationAlreadyRunningError, errorText, fallbackVersion };
 export type {
   OperationJournal,
   OperationJournalDoc,

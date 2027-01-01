@@ -1,7 +1,7 @@
 import { dateNow, timeNow } from "../../shared/clock.js";
 import { jsonRecord, listOf, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { componentsOf, payloadProblems } from "./discordPayloadLimits.js";
-import { neverAnswered, processStopped } from "./simulatedProcess.js";
+import { neverAnswered, processStopped, stopsAfterThisChange } from "./simulatedProcess.js";
 import { SIMULATED_IDS, simulatedUser, type SimulatedGuild } from "./simulatedGuild.js";
 import type { SimulatedMessages, StoredMessage } from "./simulatedMessages.js";
 import type { SimulatedStructure } from "./simulatedStructure.js";
@@ -264,7 +264,7 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
       const target = new URL(url);
       const path = decodeURIComponent(target.pathname.replace(/^\/api\/v\d+/, ""));
       const method = init.method ?? "GET";
-      if (processStopped()) throw new Error("Procesul simulat s-a oprit.");
+      if (processStopped()) return neverAnswered();
       if (answersLeft !== null) {
         answersLeft -= 1;
         if (answersLeft === 0) {
@@ -276,6 +276,7 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
       const failure = path.endsWith("/callback") ? null : chooseFailure?.(path);
       if (failure) return refused(failure);
       const answer = routeAnswer(method, path, target.searchParams, init);
+      if (method !== "GET" && stopsAfterThisChange()) return neverAnswered();
       await delayed();
       if (answer) return answer;
       activity.problems.push(`cerere Discord nesimulata: ${method} ${path}`);

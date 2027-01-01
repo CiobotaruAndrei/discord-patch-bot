@@ -1,4 +1,5 @@
 import test from "node:test";
+import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 import assert from "node:assert/strict";
 
 import { createGuildLanguages } from "../../shared/language/guildLanguage.js";
@@ -54,6 +55,7 @@ function harness(record: Record<string, unknown>, options: HarnessOptions = {}, 
       findOneAndUpdate: async (filter: Record<string, unknown>) => { pulls.push(filter); return {}; },
       updateOne: async () => ({ modifiedCount: 1 })
     },
+    OperationJournalModel: createOperationJournalTestModel(),
     ModerationCaseModel: store,
     MessageFlags: { Ephemeral: 64 },
     guildLanguages: createGuildLanguages(async () => null),

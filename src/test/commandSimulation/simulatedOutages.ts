@@ -1,7 +1,7 @@
 import { mock } from "node:test";
 import mongoose from "mongoose";
 
-import { neverAnswered, processStopped } from "./simulatedProcess.js";
+import { neverAnswered, processStopped, stopsAfterThisChange } from "./simulatedProcess.js";
 import type { SimulatedFailure } from "./simulatedDiscordApi.js";
 
 export type OutageKind = "baza de date" | "erori Discord" | "limitari Discord" | "oprire brusca";
@@ -22,6 +22,13 @@ const RETRY_AFTER_SECONDS = 0.02;
 
 const STOPPED = "botul simulat s-a oprit brusc";
 
+function unansweredCursor(cursor: unknown): unknown {
+  if (cursor instanceof mongoose.mongo.FindCursor) {
+    for (const name of ["toArray", "next"] as const) mock.method(cursor, name, neverAnswered);
+  }
+  return cursor;
+}
+
 export function createSimulatedOutages(
   random: () => number,
   failRequests: (choose: ((path: string) => SimulatedFailure | null) | null) => void
@@ -33,15 +40,17 @@ export function createSimulatedOutages(
     if (typeof original !== "function") throw new Error(`Operatia Mongo ${name} nu exista.`);
     mock.method(mongoose.mongo.Collection.prototype, name, function interrupted(this: unknown, ...args: unknown[]): unknown {
       if (processStopped()) {
-        if (name === "find") throw new Error("Procesul simulat s-a oprit.");
-        return neverAnswered();
+        return name === "find" ? unansweredCursor(Reflect.apply(original, this, args)) : neverAnswered();
       }
       if (operationsLeft !== null && operationsLeft-- <= 0) {
         if (name === "find") throw new Error(STOPPED);
         return Promise.reject(new Error(STOPPED));
       }
       const lost = databaseLost && random() < LOST_DATABASE_SHARE;
-      if (!lost) return Reflect.apply(original, this, args);
+      if (!lost) {
+        const answer: unknown = Reflect.apply(original, this, args);
+        return READS.has(name) ? answer : Promise.resolve(answer).then(result => stopsAfterThisChange() ? neverAnswered() : result);
+      }
       const failure = new mongoose.mongo.MongoServerError({ message: "baza de date simulata nu raspunde", code: 11600 });
       if (name === "find") {
         const cursor: unknown = Reflect.apply(original, this, args);
