@@ -5,6 +5,8 @@ import { createOutboxRepository, countGuildQueuedJobs } from "../../features/not
 import { createSeenRepository } from "../../features/seen-items/seenRepository.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { testMongoModels } from "../mongoModelsTestKit.js";
+import { textFrom } from "../../shared/plainValues.js";
+import { requiredNumber } from "../requiredValues.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 const FINISHED_JOBS = 2_000;
@@ -36,7 +38,7 @@ after(async () => {
 function stagesOf(plan: unknown): string[] {
   const node = recordOf(plan);
   if (Object.keys(node).length === 0) return [];
-  return [String(node.stage ?? ""), ...stagesOf(node.queryPlan), ...stagesOf(node.inputStage), ...listOf(node.inputStages).flatMap(stagesOf)];
+  return [textFrom(node.stage), ...stagesOf(node.queryPlan), ...stagesOf(node.inputStage), ...listOf(node.inputStages).flatMap(stagesOf)];
 }
 
 async function plansOf(run: () => PromiseLike<unknown>): Promise<Array<{ stages: string[]; examined: number }>> {
@@ -54,7 +56,7 @@ async function plansOf(run: () => PromiseLike<unknown>): Promise<Array<{ stages:
     const source = answer.stages ? recordOf(recordOf(listOf(answer.stages)[0]).$cursor) : answer;
     return {
       stages: stagesOf(recordOf(source.queryPlanner).winningPlan),
-      examined: Number(recordOf(source.executionStats).totalDocsExamined)
+      examined: requiredNumber(recordOf(source.executionStats).totalDocsExamined)
     };
   }));
 }

@@ -6,6 +6,7 @@ import { preparedFirst } from "./everyCommandRun.js";
 import { everydayValue } from "./optionValues.js";
 import { SIMULATED_IDS } from "./simulatedGuild.js";
 import { pressableComponents } from "./simulatedDiscordApi.js";
+import { requiredText } from "../requiredValues.js";
 
 const CURSOR_READS = ["find", "aggregate"] as const;
 const DATABASE_OPERATIONS = [
@@ -110,8 +111,8 @@ export async function findHiddenFailures(simulation: CommandSimulation): Promise
     run: () => simulation.run(command, (option, resolved) => NOT_FOR_THIS_REQUEST.has(`${command.path}.${option.name}`) ? undefined : everydayValue(command.path, option, simulation.guild, resolved), ASKED_BY_MEMBERS.has(command.path) ? { by: SIMULATED_IDS.target } : {})
   });
   const buttonActions = (command: string, run: SimulatedRun): Action[] => pressableComponents(run.activity).map(({ component, shownIn }) => ({
-    name: `${command} -> ${buttonName(String(component.custom_id))}`,
-    run: () => simulation.press(component, shownIn, String(component.custom_id).startsWith(APPEAL_BUTTON) ? { by: SIMULATED_IDS.target, privately: true } : {})
+    name: `${command} -> ${buttonName(requiredText(component.custom_id))}`,
+    run: () => simulation.press(component, shownIn, requiredText(component.custom_id).startsWith(APPEAL_BUTTON) ? { by: SIMULATED_IDS.target, privately: true } : {})
   }));
   const unfinished = (run: SimulatedRun): boolean => run.failure !== null || run.refusal !== null;
   const withoutData = simulation.commands.find(command => command.path === COMMAND_WITHOUT_DATA);

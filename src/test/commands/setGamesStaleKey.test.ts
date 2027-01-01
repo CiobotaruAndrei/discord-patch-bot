@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import installGameFilterHandlers from "../../features/guild-config/commands/gameFilterHandlers.js";
 import installStatusHandler from "../../features/bot-status/commands/statusInteractionHandler.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { requiredText } from "../requiredValues.js";
 
 function attachInteractions(deps: ReturnType<typeof makeContext>) {
   return {
@@ -70,7 +71,7 @@ test("/set games remove accepts a stale key not in the current config", async ()
     "the $pull must run even when the key is not in the current config");
   assert.deepEqual(valueAt(mongoCalls, 0, 0), { _id: "guild-1" });
   assert.deepEqual(valueAt(mongoCalls, 0, 1, "$pull"), { enabledGames: "old-removed-game" });
-  assert.match(String(replies[0]),
+  assert.match(requiredText(replies[0]),
     /scos din watchlist.*cheie nu mai exista in config/,
     "user should see a clear note that the key was stale-cleaned");
 });
@@ -89,7 +90,7 @@ test("/set games remove reports 'nothing to remove' when key was not in enabledG
   );
 
   assert.equal(mongoCalls.length, 1);
-  assert.match(String(replies[0]),
+  assert.match(requiredText(replies[0]),
     /nu era in watchlist, nimic de scos/,
     "user should see a clear info message when nothing was actually removed");
 });
@@ -108,7 +109,7 @@ test("/set games add still rejects keys not in the current config", async () => 
   ), text => replies.push(text));
 
   assert.equal(mongoCalls.length, 0, "add must NOT write a stale key to Mongo");
-  assert.match(String(replies[0]),
+  assert.match(requiredText(replies[0]),
     /Cheia `no-such-game` nu exista in config/,
     "add should still produce the strict 'not in config' error");
 });

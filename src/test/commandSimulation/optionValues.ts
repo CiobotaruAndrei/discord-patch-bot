@@ -2,6 +2,7 @@ import { ApplicationCommandOptionType } from "discord.js";
 import { listOf, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { SIMULATED_IDS, type SimulatedGuild } from "./simulatedGuild.js";
 import { itemAt } from "../itemAt.js";
+import { requiredNumber, requiredText } from "../requiredValues.js";
 
 type Payload = Record<string, unknown>;
 type OptionValue = string | number | boolean;
@@ -56,12 +57,12 @@ const VALUES_OF_COMMAND: Readonly<Record<string, OptionValue>> = {
 
 export function optionDefinition(raw: Payload): OptionDefinition {
   return {
-    name: textOf(raw.name), type: Number(raw.type), required: raw.required === true,
-    choices: recordsIn(raw.choices).map(choice => typeof choice.value === "number" ? choice.value : String(choice.value)),
+    name: textOf(raw.name), type: requiredNumber(raw.type), required: raw.required === true,
+    choices: recordsIn(raw.choices).map(choice => typeof choice.value === "number" ? choice.value : requiredText(choice.value)),
     channelTypes: listOf(raw.channel_types),
     minValue: typeof raw.min_value === "number" ? raw.min_value : null,
     maxValue: typeof raw.max_value === "number" ? raw.max_value : null,
-    minLength: Number(raw.min_length ?? 0), maxLength: Number(raw.max_length ?? 6000)
+    minLength: requiredNumber(raw.min_length ?? 0), maxLength: requiredNumber(raw.max_length ?? 6000)
   };
 }
 

@@ -1,6 +1,7 @@
 import { recordOf } from "../../shared/unknownValues.js";
 import dns from "dns";
 import net from "net";
+import { textFrom } from "../../shared/plainValues.js";
 
 type DnsLookup = net.LookupFunction;
 
@@ -186,7 +187,7 @@ async function assertSafeExternalDnsTarget(
         return;
       }
       const resolved = Array.isArray(result)
-        ? result.map(item => String(recordOf(item).address || "")).filter(Boolean)
+        ? result.map(item => textFrom(recordOf(item).address)).filter(Boolean)
         : [String(result || "")].filter(Boolean);
       resolve(resolved);
     });

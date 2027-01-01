@@ -15,6 +15,7 @@ import { deleteAdminAccessRule, saveAdminAccessRule } from "../admin-access/admi
 import type { AdminCommandAccessConfig } from "../guild-config/adminAccessSettingsTypes.js";
 import { isAdminScopeId, type AdminScopeId } from "../admin-access/adminScopeIds.js";
 import { executorsFrom, schemaVersionsFrom, type OperationCodecTable } from "./operationCodec.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 export const RESET_CONFIG_KIND = "reset-config";
 export const BACKUP_LOAD_KIND = "backup-load";
@@ -130,7 +131,7 @@ function backupRecord(value: unknown): ConfigBackupRecord | null {
   const candidate = record(value);
   const snapshot = candidate ? record(candidate.snapshot) : null;
   if (!candidate || typeof candidate.name !== "string" || typeof candidate.createdBy !== "string" || !snapshot) return null;
-  const createdAt = candidate.createdAt instanceof Date ? candidate.createdAt : new Date(String(candidate.createdAt));
+  const createdAt = candidate.createdAt instanceof Date ? candidate.createdAt : new Date(textFrom(candidate.createdAt));
   if (Number.isNaN(createdAt.getTime())) return null;
   return { name: candidate.name, createdBy: candidate.createdBy, createdAt, snapshot };
 }
@@ -153,7 +154,7 @@ function backupDeletePayload(value: unknown): BackupDeletePayload | null {
 function accessConfig(value: unknown): AdminAccessSavePayload["access"] | null {
   const candidate = record(value);
   if (!candidate || (candidate.mode !== "role" && candidate.mode !== "role-or-higher") || typeof candidate.roleId !== "string" || typeof candidate.updatedBy !== "string") return null;
-  const updatedAt = candidate.updatedAt instanceof Date ? candidate.updatedAt : new Date(String(candidate.updatedAt));
+  const updatedAt = candidate.updatedAt instanceof Date ? candidate.updatedAt : new Date(textFrom(candidate.updatedAt));
   if (Number.isNaN(updatedAt.getTime())) return null;
   return { mode: candidate.mode, roleId: candidate.roleId, updatedBy: candidate.updatedBy, updatedAt };
 }

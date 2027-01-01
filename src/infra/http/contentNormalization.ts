@@ -2,6 +2,7 @@
 
 import type { DealInfo, NormalizedUpdate, PatchUpdate } from "../../sources/sourceTypes.js";
 import { cleanText as rustCleanText, dealHash as rustDealHash, stableUpdateId as rustStableUpdateId } from "../../native/nativeCalls.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 type CheerioModule = typeof import("cheerio");
 
@@ -16,7 +17,7 @@ export function createContentNormalization({ cheerio, maxHtmlBytes }: ContentNor
   }
 
   function truncate(str: unknown, maxLen: number): string {
-    const t = String(str || "");
+    const t = textFrom(str);
     return t.length > maxLen ? t.substring(0, maxLen - 3) + "..." : t;
   }
 
@@ -41,7 +42,7 @@ export function createContentNormalization({ cheerio, maxHtmlBytes }: ContentNor
   }
 
   function safeCheerioLoad(html: unknown) {
-    const str = typeof html === "string" ? html : String(html || "");
+    const str = typeof html === "string" ? html : textFrom(html);
     if (str.length * 4 <= maxHtmlBytes) return cheerio.load(str);
     const byteLen = Buffer.byteLength(str, "utf8");
     if (byteLen <= maxHtmlBytes) return cheerio.load(str);

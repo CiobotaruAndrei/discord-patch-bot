@@ -12,6 +12,7 @@ import { brandImitations } from "./linkIdentityPolicy.js";
 import { scannerText } from "../../shared/language/scannerText.js";
 import { scanWithYara, yaraIndicators } from "./yaraRuleset.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { numberFrom } from "../../shared/plainValues.js";
 
 type ThreatVerdict = "safe" | "uncertain" | "policy-violation" | "risky-file" | "confirmed";
 
@@ -83,7 +84,7 @@ export function describeResponseCompleteness(
   if (contentRange) {
     const match = /(?:-\s*(\d+)\s*)?\/\s*(\d+)\s*$/.exec(contentRange.trim());
     if (match) {
-      total = Number(match[2]);
+      total = numberFrom(match[2]);
       if (match[1] !== undefined) lastByte = Number(match[1]);
     }
   }

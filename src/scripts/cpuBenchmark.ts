@@ -5,6 +5,7 @@ import { dealHashFallback, stableUpdateIdFallback, extractAndRankListingCandidat
 import type { NativeAddon } from "../native/nativeAddon.js";
 import type { DealInfo } from "../sources/sourceTypes.js";
 import { strictEnvInt } from "./benchmarkEnv.js";
+import { textFrom } from "../shared/plainValues.js";
 
 interface TimedResult {
   totalMs: number;
@@ -99,7 +100,7 @@ const SAMPLE_LISTING_ANCHORS: Array<{ href: string; rawText: string }> = SAMPLE_
 const SAMPLE_LISTING_MAX = 3;
 function dealHashNativeArgs(deal: DealInfo): [string, string, string, string, string, string, string] {
   return [
-    String(deal.store),
+    textFrom(deal.store),
     deal.steamAppID ? String(deal.steamAppID) : "",
     String(deal.id || ""),
     String(deal.title || ""),

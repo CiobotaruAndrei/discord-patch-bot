@@ -14,6 +14,7 @@ import type { AppRuntimeDeps } from "../../app/appRuntime.js";
 import type { CreateOutboxWorkerDeps } from "../../app/scheduler/outboxWorker.js";
 import type { RegisterDiscordEventsDeps } from "../../app/lifecycle/events.js";
 import { createMetrics } from "../../app/health/metrics.js";
+import { errorMessage } from "../../shared/errors.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
@@ -77,8 +78,8 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
       handleFatalProcessError: () => undefined,
       registerProcessHandlers: () => { registered.count++; }
     }),
-    errorMessage: (err: unknown) => String(err),
-    errorDetail: (err: unknown) => String(err),
+    errorMessage: (err: unknown) => errorMessage(err),
+    errorDetail: (err: unknown) => errorMessage(err),
     redis: {
       enabled: false,
       getClient: () => null,
@@ -192,7 +193,7 @@ test("connectMongoWithRetry: reincearca dupa un esec apoi reuseste", async () =>
   let attempts = 0;
   const deps: Parameters<typeof connectMongoWithRetry>[0] = {
     mongoose: { connect: async () => { attempts++; if (attempts < 2) throw new Error("ECONNREFUSED"); } },
-    errorMessage: (err: unknown) => String(err),
+    errorMessage: (err: unknown) => errorMessage(err),
     mongo: {
       logger: () => undefined,
       env: { MONGO_URI: "mongodb://x", MONGO_MAX_POOL_SIZE: 5 }

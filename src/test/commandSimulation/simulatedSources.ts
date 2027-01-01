@@ -8,6 +8,8 @@ import { chooseBestSteamMatch } from "../../sources/steam/steamGameChoice.js";
 import { readRecording, recordedGames, type RecordedGame } from "./recordedResponses.js";
 import { dateNow, timeNow } from "../../shared/clock.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const STORE_PAGE = "https://store.steampowered.com/app/381210";
 const DAY_MS = 86_400_000;
@@ -96,7 +98,7 @@ export function createSimulatedSources(real: SourceRegistryApi, condition: Sourc
       const known = catalogFor(tracked).byKeyOrAlias(query);
       if (known) return known.appId ? { id: known.appId, name: known.name } : null;
       const found = chooseBestSteamMatch(storeGames().map(({ id, name }) => ({ id, name, type: "app" })), query);
-      return found ? { id: String(found.id), name: String(found.name) } : null;
+      return found ? { id: requiredText(found.id), name: requiredText(found.name) } : null;
     },
     fetchSteamCurrentPlayers: async appId => ({ appId: String(appId), success: true, playerCount: 54_321 }),
     fetchSteamLatestUpdateSize: async () => ({ size: null, title: null, publishedAt: null, sourceUrl: null }),
@@ -104,7 +106,7 @@ export function createSimulatedSources(real: SourceRegistryApi, condition: Sourc
       const details = storeGame(appId)?.details;
       if (!details || !longTexts) return details ?? null;
       return {
-        ...details, name: `${details.name}${text}`,
+        ...details, name: `${describeValue(details.name)}${text}`,
         pc_requirements: { minimum: `<strong>Minimum:</strong><br><ul><li>OS: Windows 10${text}</li><li>Storage: 50 GB</li></ul>`, recommended: `<ul><li>Memory: 8 GB${text}</li></ul>` }
       };
     },

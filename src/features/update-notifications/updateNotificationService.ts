@@ -27,6 +27,7 @@ import { announcedUpdate } from "../notification-delivery/announcements.js";
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "../notification-cycle/notificationCycle.js";
 import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
+import { numberFrom } from "../../shared/plainValues.js";
 
 const NOTIFICATION_KIND: NotificationKind = "update";
 const CRON_CONTEXT = cronContextFor(NOTIFICATION_KIND);
@@ -126,7 +127,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
       PENDING_UPDATES_PER_GAME_LIMIT
     }, { guild, latestResults });
 
-    if (Number(guild.seenHashVersionUpdates) !== HASH_VERSION) {
+    if (numberFrom(guild.seenHashVersionUpdates) !== HASH_VERSION) {
       const entries = planRebaselineEntries(resultByGameKey);
       if (entries.length) await seedSeenUpdates(String(guild._id), entries);
       const baselinedGames = [...resultByGameKey].flatMap(([gameKey, result]) => result.latest ? [gameKey] : []);
@@ -248,7 +249,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
         const allNull = results.length > 0 && results.every(result => result.latest == null);
         const realErrors = results.filter(result => result.latest == null && result.error && result.error !== "abort");
         if (allNull && realErrors.length > 0) {
-          throw new Error(`Toate cele ${results.length} jocuri au intors latest: null (${realErrors.length} cu erori reale); fetch esuat complet, snapshot-ul nu se persista (prima eroare: ${realErrors[0]?.error})`);
+          throw new Error(`Toate cele ${results.length} jocuri au intors latest: null (${realErrors.length} cu erori reale); fetch esuat complet, snapshot-ul nu se persista (prima eroare: ${realErrors[0]?.error ?? ""})`);
         }
         return results;
       },

@@ -7,6 +7,7 @@ import { errorCode, isMemberMissingError } from "../../shared/errors.js";
 import type { DeliverResult, OutboxJob } from "../notification-delivery/outboxTypes.js";
 import type { OutboxDiscordClient } from "../notification-delivery/outboundChannel.js";
 import { sendTargetOf } from "../notification-delivery/outboundChannel.js";
+import { numberFrom } from "../../shared/plainValues.js";
 
 export type OutboxDeliveryClient = OutboxDiscordClient;
 
@@ -22,7 +23,7 @@ const UNREACHABLE_USER_CODES: ReadonlySet<number> = new Set([50007, 50278]);
 const TEMPORARY_REFUSALS: ReadonlySet<number> = new Set([401, 408, 429]);
 
 function refusedByDiscord(error: unknown): boolean {
-  const status = Number(recordOf(error).status);
+  const status = numberFrom(recordOf(error).status);
   return status >= 400 && status < 500 && !TEMPORARY_REFUSALS.has(status);
 }
 
@@ -69,7 +70,7 @@ export function createOutboxDelivery(deps: OutboxDeliveryDeps) {
       await client.users.send(job.channelId, recordOf(job.payload));
       return { ok: true };
     } catch (error: unknown) {
-      if (UNREACHABLE_USER_CODES.has(Number(errorCode(error)))) {
+      if (UNREACHABLE_USER_CODES.has(numberFrom(errorCode(error)))) {
         await personalAlerts.pause(job.channelId);
         return { ok: false, permanent: true };
       }

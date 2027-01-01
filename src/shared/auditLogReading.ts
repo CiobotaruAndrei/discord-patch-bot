@@ -4,6 +4,7 @@ import { timeNow } from "./clock.js";
 import { identifier, identifierAt } from "./discordGuildReading.js";
 import { asyncMethodOf, recordsInCollection } from "./objectMethods.js";
 import { numberOrNull, recordOf, recordsIn, textOf, textOrNull } from "./unknownValues.js";
+import { textFrom } from "./plainValues.js";
 
 const AUDIT_LOG_PAGE_SIZE = 100;
 const DELIVERED_ENTRY_LIMIT = 200;
@@ -32,7 +33,7 @@ export interface AuditEntry {
 }
 
 export function sameAuditValue(left: unknown, right: unknown): boolean {
-  const comparable = (value: unknown): string => value === null || value === undefined || value === false ? "" : String(value);
+  const comparable = (value: unknown): string => value === null || value === undefined || value === false ? "" : textFrom(value);
   return comparable(left) === comparable(right);
 }
 

@@ -3,6 +3,7 @@ import { readAuditEntries, readAuditEntriesSince, type AuditEntry } from "./audi
 import { fieldAt, identifier } from "./discordGuildReading.js";
 import { errorCode } from "./errors.js";
 import { waitFor } from "./wait.js";
+import { numberFrom } from "./plainValues.js";
 
 const AUTHOR_WINDOW_MS = 60_000;
 export const AUTHOR_RETRY_DELAYS_MS: readonly number[] = [0, 1_000, 2_000, 4_000];
@@ -91,7 +92,7 @@ export async function findChangeAuthor(search: ChangeAuthorSearch): Promise<Chan
       if (authors.length > 0) return onlyAuthor(exact.length > 0 ? exact : authors, eventTime, selfBotId);
     } catch (error: unknown) {
       search.reportFailure?.(error);
-      if (MISSING_ACCESS_CODES.has(Number(errorCode(error)))) return null;
+      if (MISSING_ACCESS_CODES.has(numberFrom(errorCode(error)))) return null;
     }
   }
   return null;

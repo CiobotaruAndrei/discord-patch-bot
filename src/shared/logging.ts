@@ -4,6 +4,7 @@ import type { ParseEnvNumberLimits } from "./envNumberTypes.js";
 import type { RequestContextStore } from "./requestContextTypes.js";
 import { recordOf } from "./unknownValues.js";
 import { operatorText } from "./language/operatorText.js";
+import { describeValue } from "./plainValues.js";
 
 export type LogLevel = "DEBUG" | "INFO" | "WARN" | "ERROR";
 export type LoggerFunction = (level: LogLevel, context: string, message: string, meta?: unknown) => void;
@@ -103,7 +104,7 @@ export function createLogging(context: LoggingContext) {
           entry.meta = operatorText(meta);
         } else {
           try { entry.meta = readableMeta(meta); }
-          catch { entry.meta = String(meta); }
+          catch { entry.meta = describeValue(meta); }
         }
       }
       let line: string;
@@ -118,7 +119,7 @@ export function createLogging(context: LoggingContext) {
     let metaStr = "";
     if (meta) {
       try { metaStr = typeof meta === "string" ? operatorText(meta) : meta instanceof Error ? readableStack(meta) ?? operatorText(meta.message) : JSON.stringify(readableMeta(meta)); }
-      catch { metaStr = String(meta); }
+      catch { metaStr = describeValue(meta); }
     }
     const reqStr = reqId ? ` [req=${reqId}]` : "";
     const line = `[${ts}] [${lvlKey}] [${context}]${reqStr} ${message} ${metaStr}`;

@@ -1,5 +1,6 @@
 import { errorCode, errorMessage } from "./errors.js";
 import type { LoggerFunction } from "./logging.js";
+import { numberFrom } from "./plainValues.js";
 
 export interface FailureLog {
   note(operation: string, error: unknown, guildId?: string | null): void;
@@ -18,7 +19,7 @@ const EVERYDAY_DISCORD_ANSWERS: ReadonlySet<number> = new Set([
 export function createFailureLog(logger: LoggerFunction, scope: string): FailureLog {
   function note(operation: string, error: unknown, guildId?: string | null): void {
     logger(
-      EVERYDAY_DISCORD_ANSWERS.has(Number(errorCode(error))) ? "DEBUG" : "WARN",
+      EVERYDAY_DISCORD_ANSWERS.has(numberFrom(errorCode(error))) ? "DEBUG" : "WARN",
       scope,
       "O operatie a esuat; se continua fara rezultatul ei",
       { operation, ...guildId ? { guildId } : {}, error: errorMessage(error) }

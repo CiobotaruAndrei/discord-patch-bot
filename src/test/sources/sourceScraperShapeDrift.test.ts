@@ -12,8 +12,7 @@ import attachDeals from "../../sources/deals/index.js";
 import attachSteam from "../../sources/steam/index.js";
 import { runConcurrent } from "../../shared/concurrentWork.js";
 import { itemAt } from "../itemAt.js";
-
-
+import { textFrom } from "../../shared/plainValues.js";
 
 class TestSchemaDriftError extends Error {
   source?: string;
@@ -54,7 +53,7 @@ test("updates source reports schema drift when listing HTML has no valid anchors
   const logs: Array<{ level: string; context: string; message: string }> = [];
   const context = {
     httpReq: async () => ({ data: "<html><body><main>No articles here</main></body></html>" }),
-    safeCheerioLoad: (html: unknown) => cheerio.load(String(html || "")),
+    safeCheerioLoad: (html: unknown) => cheerio.load(textFrom(html)),
     cleanText,
     normalizeUpdate,
     logger: (level: string, context: string, message: string) => logs.push({ level, context, message }),
@@ -151,7 +150,7 @@ test("steam source tolerates storesearch JSON without items array", async () => 
   const context = {
     logger() {},
     getCurrencyConfig: () => ({ cc: "US", symbol: "$", placement: "prefix" as const }),
-    safeCheerioLoad: (html: unknown) => cheerio.load(String(html || "")),
+    safeCheerioLoad: (html: unknown) => cheerio.load(textFrom(html)),
     httpReq: async () => ({ data: { unexpected: true } })
   };
   const runtime = attachSteam.createSteamSource(context);
@@ -168,7 +167,7 @@ test("sources/updates: fetchListingBasedUpdate arunca plain Error (nu SchemaDrif
       }
       throw new Error("transient network blip");
     },
-    safeCheerioLoad: (html: unknown) => cheerio.load(String(html || "")),
+    safeCheerioLoad: (html: unknown) => cheerio.load(textFrom(html)),
     cleanText,
     normalizeUpdate,
     logger: () => undefined,

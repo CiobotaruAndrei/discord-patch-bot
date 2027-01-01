@@ -7,6 +7,7 @@ import { recordOf, textOf } from "../../shared/unknownValues.js";
 
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import { guildField, type GuildFieldHolding, type GuildFindModel, type GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 export const INTERRUPTED_ACTIVATION_AFTER_MS = 20 * 60_000;
 
@@ -39,12 +40,12 @@ export async function resumeInterruptedActivations(deps: InterruptedActivationDe
       const fields = recordOf(guild);
       const activationId = textOf(fields[activationField]);
       if (fields[initializing] !== true || !interrupted(activationId, now)) continue;
-      await deps.forgetMeasurements?.(String(fields._id));
+      await deps.forgetMeasurements?.(textFrom(fields._id));
       const updateOne = GuildModel.updateOne?.bind(GuildModel);
       if (!updateOne) return;
-      const resumed = await resume({ updateOne }, String(fields._id), activationId || null);
+      const resumed = await resume({ updateOne }, textFrom(fields._id), activationId || null);
       if (matchedDocument(resumed)) {
-        logger("WARN", "ACTIVATION_RECOVERY", `Pornirea ${kind} a ramas neterminata pentru guild ${String(fields._id)}; notificarile pornesc acum, cu linie de start noua`);
+        logger("WARN", "ACTIVATION_RECOVERY", `Pornirea ${kind} a ramas neterminata pentru guild ${textFrom(fields._id)}; notificarile pornesc acum, cu linie de start noua`);
       }
     }
   } catch (error: unknown) {

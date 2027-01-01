@@ -21,6 +21,7 @@ import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { RegisterDiscordEventsDeps } from "../../app/lifecycle/events.js";
 import { createMetrics } from "../../app/health/metrics.js";
 import { itemAt } from "../itemAt.js";
+import { errorMessage } from "../../shared/errors.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
@@ -89,8 +90,8 @@ function makeGraphHarness<R extends BotRole>(role: R) {
         registerProcessHandlers: () => undefined
       };
     },
-    errorMessage: (err: unknown) => String(err),
-    errorDetail: (err: unknown) => String(err),
+    errorMessage: (err: unknown) => errorMessage(err),
+    errorDetail: (err: unknown) => errorMessage(err),
     redis: {
       enabled: false,
       getClient: () => null,
@@ -221,8 +222,8 @@ test("shutdown-ul real functioneaza fara subgraful de schedulere (graful web se 
     activeLocks: new Map(),
     releaseDbLock: async () => undefined,
     adminAlert: async () => undefined,
-    errorMessage: (err: unknown) => String(err),
-    errorDetail: (err: unknown) => String(err)
+    errorMessage: (err: unknown) => errorMessage(err),
+    errorDetail: (err: unknown) => errorMessage(err)
   });
   await assert.doesNotReject(async () => controller.shutdown("SIGTERM", 0), "shutdown fara cron/outbox/housekeeping nu arunca");
   assert.ok(logs.some(message => message.includes("SIGTERM")), "shutdown-ul a rulat efectiv");
@@ -337,7 +338,7 @@ test("createWebRuntime cu registerDiscordEvents real porneste housekeeping la re
     registerDiscordEvents
   });
   assert.equal(typeof readyHandler, "function", "ready handler inregistrat");
-  readyHandler?.();
+  await readyHandler?.();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(housekeepingStarted, 1, "housekeeping.start() a rulat efectiv la ready pe BOT_ROLE=web");
 });

@@ -1,10 +1,11 @@
 import { timeNow } from "../../shared/clock.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 const RETRY_ABLE_4XX = new Set([408, 425, 429]);
 
 function parseRetryAfter(raw: unknown, nowMs: number = timeNow()): number | null {
   if (raw === null || raw === undefined) return null;
-  const trimmed = String(raw).trim();
+  const trimmed = textFrom(raw).trim();
   if (!trimmed) return null;
 
   if (/^\d+$/.test(trimmed)) {

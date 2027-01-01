@@ -129,12 +129,12 @@ test("raportul are varianta engleza", () => {
 test("fiecare comanda ajunge si in metrici, si in raport", () => {
   const events: OperatorEvent[] = [];
   const metrics = createMetrics();
-  const recorder = createCommandActivityRecorder(createMetricRecorders(metrics).command, { record: async event => { events.push(event); } });
+  const recorder = createCommandActivityRecorder(createMetricRecorders(metrics).command, { record: async event => { events.push(event); } }, () => undefined);
   recorder.errored("latest");
   recorder.ran("latest", 20);
   assert.deepEqual([metrics.commandRuns.latest, metrics.commandErrors.latest], [1, 1]);
   assert.deepEqual(events, [
     { kind: "command", name: "latest", title: "/latest", counts: "failures" },
-    { kind: "command", name: "latest", title: "/latest" }
+    { kind: "command", name: "latest", title: "/latest", counts: "count" }
   ]);
 });

@@ -12,6 +12,7 @@ import { valueAt } from "../recordedValuePath.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { PlayerCountHistoryPoint } from "../../features/player-count/playerCountTypes.js";
 import { entryAt, itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 type AnalyticsDeps = Parameters<typeof analyticsModule.createPlayerCountAnalyticsHandler>[0];
 type StatusDeps = Parameters<typeof statusHandler.createStatusInteractionHandler>[0];
@@ -42,7 +43,7 @@ async function runAnalytics(subcommand: string, overrides: Partial<AnalyticsDeps
 }
 
 function fieldValues(embed: unknown): Record<string, string> {
-  return Object.fromEntries(listOf(valueAt(embed, "fields")).map(field => [String(valueAt(field, "name")), String(valueAt(field, "value"))]));
+  return Object.fromEntries(listOf(valueAt(embed, "fields")).map(field => [requiredText(valueAt(field, "name")), requiredText(valueAt(field, "value"))]));
 }
 
 test("/status watchlist pagineaza cand sunt mai mult de 10 jocuri compatibile", async () => {
@@ -57,7 +58,7 @@ test("/status watchlist pagineaza cand sunt mai mult de 10 jocuri compatibile", 
     fetchGameStatusSummary: async () => ({ state: "online", label: "Online", detail: "", checkedAt: new Date(), statusUrl: "" }),
     handlePagination: async (_message: unknown, _user: string, _prefix: string, items: unknown[], size: number, render: (page: number, total: number) => unknown[]) => {
       const total = Math.ceil(items.length / size);
-      for (let page = 0; page < total; page += 1) pages.push(String(valueAt(render(page, total), 0, "description")));
+      for (let page = 0; page < total; page += 1) pages.push(requiredText(valueAt(render(page, total), 0, "description")));
     }
   }));
   await handler.handleStatusInteraction({
@@ -111,7 +112,7 @@ test("/player-count trend arata minimul, varful, media, valoarea recenta si graf
     assert.match(entryAt(fields, `Varf (peak ${period})`), /^400 /);
     assert.equal(fields.Medie, "250");
     assert.equal(fields["Cea mai recenta"], "250");
-    assert.match(String(valueAt(embed, "description")), /▁█/);
+    assert.match(requiredText(valueAt(embed, "description")), /▁█/);
   }
 });
 
@@ -121,7 +122,7 @@ test("/player-count milestone arata recordul, data lui, valoarea curenta si dife
     readPlayerCountRecords: async () => new Map([["730", { appId: "730", gameKey: "cs2", playerCount: 5000, reachedAt }]]),
     readPlayerCountSnapshots: async () => new Map([["730", point(4200, new Date())]])
   });
-  const description = String(valueAt(embed, "description"));
+  const description = requiredText(valueAt(embed, "description"));
   assert.match(description, /Record istoric: \*\*5,000\*\*/);
   assert.match(description, new RegExp(`Atins la: <t:${reachedAt.getTime() / 1000}:F>`));
   assert.match(description, /Curent: \*\*4,200\*\*/);
@@ -132,9 +133,9 @@ test("/player-count milestone arata recordul, data lui, valoarea curenta si dife
     readPlayerCountSnapshots: async () => new Map([["730", point(4200, new Date(Date.now() - 24 * HOUR))]])
   };
   const live = await runAnalytics("milestone", { ...stale, fetchSteamCurrentPlayers: async () => ({ playerCount: 3100, success: true }) });
-  assert.match(String(valueAt(live, "description")), /Curent: \*\*3,100\*\*/, "o masuratoare veche nu este prezentata drept valoarea curenta");
+  assert.match(requiredText(valueAt(live, "description")), /Curent: \*\*3,100\*\*/, "o masuratoare veche nu este prezentata drept valoarea curenta");
   const offline = await runAnalytics("milestone", { ...stale, fetchSteamCurrentPlayers: async () => { throw new Error("timeout"); } });
-  assert.match(String(valueAt(offline, "description")), /Curent: \*\*4,200\*\*/, "fara Steam ramane ultima masuratoare");
+  assert.match(requiredText(valueAt(offline, "description")), /Curent: \*\*4,200\*\*/, "fara Steam ramane ultima masuratoare");
 });
 
 test("/player-count peak-time alege ziua si ora cu cea mai mare medie, in UTC", async () => {
@@ -145,9 +146,9 @@ test("/player-count peak-time alege ziua si ora cu cea mai mare medie, in UTC", 
     point(900, new Date(saturday + 20 * HOUR)), point(1100, new Date(saturday + 20.5 * HOUR)), point(100, new Date(monday + 20.5 * HOUR))
   ];
   const embed = await runAnalytics("peak-time", { readPlayerCountHistory: async () => points }, "7d");
-  const description = String(valueAt(embed, "description"));
+  const description = requiredText(valueAt(embed, "description"));
   assert.match(description, /Fus orar: \*\*UTC\*\*/);
   assert.match(description, /interval: \*\*s[aâ]mb[aă]t[aă], 20:00-21:00\*\*/i, "conteaza media intervalului, nu un varf izolat de luni");
   assert.match(description, /Media: \*\*1,000\*\*/);
-  assert.match(String(valueAt(embed, "fields", 0, "value")), /luni, 20:00-21:00: 800 medie/i);
+  assert.match(requiredText(valueAt(embed, "fields", 0, "value")), /luni, 20:00-21:00: 800 medie/i);
 });

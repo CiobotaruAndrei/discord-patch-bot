@@ -1,5 +1,6 @@
 
 import type { LoggerFunction } from "./logging.js";
+import { errorMessage } from "./errors.js";
 const DISCORD_COMMAND_KINDS = ["sanction", "appeal-lift", "channel-lock"] as const;
 
 type OperationJournalStatus = "pending" | "leased" | "done" | "superseded" | "failed";
@@ -85,7 +86,7 @@ class OperationAlreadyRunningError extends Error {
 }
 
 function errorText(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  return errorMessage(err);
 }
 
 function fallbackVersion(at: Date, key: string): string {

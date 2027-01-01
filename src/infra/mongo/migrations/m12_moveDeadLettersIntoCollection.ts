@@ -1,5 +1,6 @@
 import { recordsIn } from "../../../shared/unknownValues.js";
 import type { Migration } from "./migrationTypes.js";
+import { numberFrom, textFrom } from "../../../shared/plainValues.js";
 
 const m12_moveDeadLettersIntoCollection: Migration = {
   id: 12,
@@ -15,18 +16,18 @@ const m12_moveDeadLettersIntoCollection: Migration = {
       const guildId = String(guild._id);
       const ops: Array<{ updateOne: { filter: Record<string, unknown>; update: Record<string, unknown>; upsert: boolean } }> = [];
       for (const entry of recordsIn(guild.notificationDeadLetter)) {
-        const kind = String(entry.kind || "");
+        const kind = textFrom(entry.kind);
         if (kind !== "update" && kind !== "discount" && kind !== "youtube") continue;
         const doc = {
           guildId,
           kind,
-          itemId: String(entry.itemId || ""),
-          title: String(entry.title || ""),
-          channelId: String(entry.channelId || ""),
-          dedupeKey: String(entry.dedupeKey || ""),
-          reason: String(entry.reason || ""),
-          attempts: Number(entry.attempts) || 0,
-          failedAt: entry.failedAt instanceof Date ? entry.failedAt : new Date(String(entry.failedAt || 0))
+          itemId: textFrom(entry.itemId),
+          title: textFrom(entry.title),
+          channelId: textFrom(entry.channelId),
+          dedupeKey: textFrom(entry.dedupeKey),
+          reason: textFrom(entry.reason),
+          attempts: numberFrom(entry.attempts) || 0,
+          failedAt: entry.failedAt instanceof Date ? entry.failedAt : new Date(textFrom(entry.failedAt || 0))
         };
         ops.push({ updateOne: { filter: doc, update: { $setOnInsert: doc }, upsert: true } });
       }

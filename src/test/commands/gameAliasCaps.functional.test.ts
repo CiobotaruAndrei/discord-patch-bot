@@ -7,6 +7,7 @@ import mod from "../../features/guild-config/commands/watchlistCoverageAndAliasH
 import { MAX_ALIASES_PER_GAME, MAX_TOTAL_GAME_ALIASES } from "../../features/guild-config/gameAliasService.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { requiredText } from "../requiredValues.js";
 
 const game: GameConfig = { key: "cs2", name: "Counter-Strike 2", type: "steam" };
 
@@ -68,7 +69,7 @@ test("game-alias add refuza peste limita per joc, fara scriere in Mongo (audit #
   await showingRefusal(handler.handle(aliasInteraction("aliasnou"), [game]), text => replies.push(text));
 
   assert.equal(log.finds.length + log.updates.length, 0, "peste limita per joc nu se scrie in Mongo");
-  assert.match(String(replies.at(-1)), new RegExp(`limita de ${MAX_ALIASES_PER_GAME}`));
+  assert.match(requiredText(replies.at(-1)), new RegExp(`limita de ${MAX_ALIASES_PER_GAME}`));
 });
 
 test("game-alias add refuza peste limita totala pe server, fara scriere (audit #5, 154)", async () => {
@@ -88,7 +89,7 @@ test("game-alias add refuza peste limita totala pe server, fara scriere (audit #
   await showingRefusal(handler.handle(aliasInteraction("aliasnou"), [game]), text => replies.push(text));
 
   assert.equal(log.finds.length + log.updates.length, 0, "peste limita totala nu se scrie in Mongo");
-  assert.match(String(replies.at(-1)), new RegExp(`limita totala de ${MAX_TOTAL_GAME_ALIASES}`));
+  assert.match(requiredText(replies.at(-1)), new RegExp(`limita totala de ${MAX_TOTAL_GAME_ALIASES}`));
 });
 
 test("game-alias add sub limita foloseste pipeline atomic pe cheia jocului, nu tot obiectul (audit 154b #2)", async () => {
@@ -103,7 +104,7 @@ test("game-alias add sub limita foloseste pipeline atomic pe cheia jocului, nu t
   assert.ok(Array.isArray(pipeline), "update-ul e un pipeline de agregare (conditie de plafon atomica)");
   const setPart = recordOf(valueAt(pipeline, 0, "$set"));
   assert.ok("gameAliases.cs2" in setPart, "pipeline-ul tinteste cheia dedicata gameAliases.cs2, nu tot obiectul gameAliases");
-  assert.match(String(replies.at(-1)), /a fost adaugat/);
+  assert.match(requiredText(replies.at(-1)), /a fost adaugat/);
 });
 
 test("game-alias add raporteaza cursa cand plafonul atomic respinge scrierea (aliasul nu apare dupa update) (audit 154b #2)", async () => {
@@ -113,7 +114,7 @@ test("game-alias add raporteaza cursa cand plafonul atomic respinge scrierea (al
 
   await showingRefusal(handler.handle(aliasInteraction("counter"), [game]), text => replies.push(text));
 
-  assert.match(String(replies.at(-1)), /comanda concurenta/, "cand aliasul nu e prezent dupa update-ul atomic, se raporteaza cursa, nu succes");
+  assert.match(requiredText(replies.at(-1)), /comanda concurenta/, "cand aliasul nu e prezent dupa update-ul atomic, se raporteaza cursa, nu succes");
 });
 
 test("game-alias remove foloseste $pull pe cheia jocului (fara clobber) si raporteaza inexistenta (audit 154b #2)", async () => {
@@ -126,11 +127,11 @@ test("game-alias remove foloseste $pull pe cheia jocului (fara clobber) si rapor
   assert.equal(log.updates.length, 1, "stergerea foloseste updateOne atomic");
   const pulled = valueAt(log.updates, 0, "$pull");
   assert.ok(isRecord(pulled) && "gameAliases.cs2" in pulled, "stergerea foloseste $pull doar pe cheia jocului, nu $set pe tot obiectul");
-  assert.match(String(replies.at(-1)), /a fost sters/);
+  assert.match(requiredText(replies.at(-1)), /a fost sters/);
 
   const missingLog = emptyLog();
   const missingReplies: unknown[] = [];
   const missingHandler = makeHandler({ cs2: ["cs"] }, missingLog, missingReplies, { removeModified: 0 });
   await missingHandler.handle(aliasInteraction("counter", "remove"), [game]);
-  assert.match(String(missingReplies.at(-1)), /nu exista/, "modifiedCount 0 -> aliasul nu exista");
+  assert.match(requiredText(missingReplies.at(-1)), /nu exista/, "modifiedCount 0 -> aliasul nu exista");
 });

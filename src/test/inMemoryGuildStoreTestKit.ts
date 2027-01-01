@@ -1,6 +1,7 @@
 import { isRecord } from "../shared/unknownValues.js";
 import { valueAt } from "./recordedValuePath.js";
 import type { GuildSettings } from "../features/guild-config/guildSettingsTypes.js";
+import { requiredText } from "./requiredValues.js";
 
 export type StoredGuild = GuildSettings & Record<string, unknown>;
 type MongoFilter = Record<string, unknown>;
@@ -75,7 +76,7 @@ function pushPath(target: StoredGuild, path: string, spec: unknown): void {
 function matchesValue(actual: unknown, condition: unknown): boolean {
   if (isRecord(condition) && Object.prototype.hasOwnProperty.call(condition, "$ne")) {
     const expected = condition.$ne;
-    if (Array.isArray(actual)) return !actual.some(item => String(item) === String(expected));
+    if (Array.isArray(actual)) return !actual.some(item => requiredText(item) === requiredText(expected));
     return actual !== expected;
   }
   if (isRecord(condition) && typeof condition.$size === "number") return Array.isArray(actual) && actual.length === condition.$size;
@@ -139,7 +140,7 @@ export function createGuildModel(guild: StoredGuild) {
 export function createSeenCollection(keyFields: readonly string[]) {
   const documents = new Map<string, Record<string, unknown>>();
   const pick = (filter: Record<string, unknown>) => Object.fromEntries(keyFields.map(field => [field, filter[field]]));
-  const keyOf = (filter: Record<string, unknown>) => keyFields.map(field => String(filter[field])).join("|");
+  const keyOf = (filter: Record<string, unknown>) => keyFields.map(field => requiredText(filter[field])).join("|");
   const insert = (filter: Record<string, unknown>) => {
     const key = keyOf(filter);
     if (documents.has(key)) return false;

@@ -11,6 +11,7 @@ import {
   type PreparedVideo
 } from "../../features/youtube/youtubeDeliveryPlanner.js";
 import { YOUTUBE_BATCH_SIZE } from "../../features/youtube/youtubeDeliveryPolicy.js";
+import { requiredText } from "../requiredValues.js";
 
 function makeChannel(overrides: Partial<YouTubeChannelSubscription> = {}): YouTubeChannelSubscription {
   return {
@@ -98,7 +99,7 @@ test("buildYouTubeEmbed marcheaza durata necunoscuta si completeaza timestamp li
   const after = Date.now();
 
   assert.equal(valueAt(embed, "fields", 0, "value"), "necunoscuta");
-  const stamp = Date.parse(String(valueAt(embed, "timestamp")));
+  const stamp = Date.parse(requiredText(valueAt(embed, "timestamp")));
   assert.ok(stamp >= before && stamp <= after);
 });
 

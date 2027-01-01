@@ -7,6 +7,7 @@ import { refusal } from "../../shared/commandReply.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
 import { UserFacingError } from "../../shared/errors.js";
 import { moduleContext } from "../moduleContextStub.js";
+import { requiredText } from "../requiredValues.js";
 
 type Sent = { via: string; payload: unknown };
 
@@ -29,7 +30,7 @@ async function run(error: unknown, state: Parameters<typeof received>[0] = {}) {
   const logs: string[][] = [];
   const route = reportingFailures(
     { canHandle: () => true, handle: async () => { throw error; } },
-    { MessageFlags: { Ephemeral: 64 }, logger: (level, _context, message, detail) => { logs.push([level, message, String(detail)]); } }
+    { MessageFlags: { Ephemeral: 64 }, logger: (level, _context, message, detail) => { logs.push([level, message, requiredText(detail)]); } }
   );
   const outcome = await route.handle(moduleContext(interaction), []);
   const unfinished = handledCommandErrorOf(outcome);

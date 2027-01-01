@@ -14,11 +14,13 @@ import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { personalPriceAlertStore } from "../personalPriceAlertStore.js";
 import { valueAt } from "../recordedValuePath.js";
 import { itemAt } from "../itemAt.js";
+import { describeValue, textFrom } from "../../shared/plainValues.js";
+import { requiredText } from "../requiredValues.js";
 
 const PORTAL: DealInfo = { id: "d1", title: "Portal", store: "Steam", appId: "400", salePrice: "1.99", normalPrice: "9.99", currency: "EUR", link: "https://store.steampowered.com/app/400" };
 
 function watchIdOf(deal: DealInfo): string {
-  return String(valueAt(dealActionRow(deal, "EUR"), "components", 0, "custom_id") ?? "");
+  return textFrom(valueAt(dealActionRow(deal, "EUR"), "components", 0, "custom_id"));
 }
 
 async function runtimeWith(options: { feed?: DealInfo[]; steam?: DealInfo[]; feedFails?: boolean; finishFailures?: number; send?: (userId: string) => Promise<unknown> } = {}) {
@@ -52,7 +54,7 @@ async function runtimeWith(options: { feed?: DealInfo[]; steam?: DealInfo[]; fee
     fetchSteamAppPrices: async appIds => { steamRequests.push([...appIds]); return options.steam ?? []; },
     getDealsCacheData: () => null,
     setDealsCache: () => undefined,
-    formatPrice: (value, currency) => `${value} ${currency}`,
+    formatPrice: (value, currency) => `${value} ${describeValue(currency)}`,
     enqueueOutbox: outbox.enqueueOutbox,
     withMongoRetry,
     logger
@@ -80,7 +82,7 @@ test("alerta personala vine in privat o singura data, cand pretul ajunge la prag
 
   assert.deepEqual(sent.map(message => message.userId), ["u1"]);
   assert.equal(valueAt(itemAt(sent, 0).payload, "embeds", 0, "title"), "Portal a ajuns la pretul dorit");
-  assert.match(String(valueAt(itemAt(sent, 0).payload, "embeds", 0, "description")), /Acum costa \*\*1\.99 EUR\*\* pe \*\*Steam\*\*; ai cerut \*\*1\.99 EUR\*\*/);
+  assert.match(requiredText(valueAt(itemAt(sent, 0).payload, "embeds", 0, "description")), /Acum costa \*\*1\.99 EUR\*\* pe \*\*Steam\*\*; ai cerut \*\*1\.99 EUR\*\*/);
   assert.deepEqual(store.records.map(record => record.userId), ["u2"], "alerta cu prag mai mic asteapta in continuare");
 });
 

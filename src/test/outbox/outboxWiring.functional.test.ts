@@ -5,6 +5,7 @@ import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { registerDiscordEvents } from "../../app/lifecycle/events.js";
+import { errorMessage } from "../../shared/errors.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
@@ -40,8 +41,8 @@ function makeHarness(startOutboxWorker?: () => void) {
     requestContext: { run: <T>(_store: { requestId: string }, cb: () => T) => cb() },
     games: [],
     crypto: { randomBytes: () => Buffer.from("abcdef") },
-    errorMessage: (err: unknown) => String(err),
-    errorDetail: (err: unknown) => String(err),
+    errorMessage: (err: unknown) => errorMessage(err),
+    errorDetail: (err: unknown) => errorMessage(err),
     startHousekeeping: () => { calls.housekeeping++; },
     scheduleNextCron: () => { calls.cron++; },
     startOutboxWorker: startOutboxWorker

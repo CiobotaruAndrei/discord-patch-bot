@@ -12,6 +12,8 @@ import { moduleContext } from "../moduleContextStub.js";
 
 import type { AdRequestRecord } from "../../features/ad-protection/adRequestTypes.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const T0 = new Date("2026-08-01T12:00:00.000Z");
 
@@ -84,7 +86,7 @@ test("cu protectia oprita, cererea e refuzata cu explicatie in loc sa fie salvat
   const setup = harness({ adProtectionEnabled: false, adAlertChannelId: "c-ads" });
   const call = await run(setup, { strings: { reclama: "Intra pe serverul meu" } });
 
-  assert.match(String(call.replies[0]?.content), /nu este pornita/);
+  assert.match(requiredText(call.replies[0]?.content), /nu este pornita/);
   assert.equal(setup.requests.records.length, 0);
 });
 
@@ -92,7 +94,7 @@ test("fara canal configurat, cererea nu se salveaza degeaba", async () => {
   const setup = harness({ adProtectionEnabled: true, adAlertChannelId: null });
   const call = await run(setup, { strings: { reclama: "Intra pe serverul meu" } });
 
-  assert.match(String(call.replies[0]?.content), /nu este configurat/);
+  assert.match(requiredText(call.replies[0]?.content), /nu este configurat/);
   assert.equal(setup.requests.records.length, 0);
 });
 
@@ -104,51 +106,51 @@ test("cererea salveaza reclama exacta si ajunge in canal cu butoane", async () =
   assert.equal(itemAt(setup.requests.records, 0).requesterId, "u1");
   assert.equal(itemAt(setup.requests.records, 0).invite, "discord.gg/abcd");
   assert.ok(setup.sent[0]?.components, "ownerul primeste butoanele Aproba/Respinge");
-  assert.match(String(call.replies[0]?.content), /trimisa proprietarului/);
+  assert.match(requiredText(call.replies[0]?.content), /trimisa proprietarului/);
 });
 
 test("un text prea scurt e refuzat inainte de orice scriere", async () => {
   const setup = harness();
   const call = await run(setup, { strings: { reclama: "ab" } });
 
-  assert.match(String(call.replies[0]?.content), /prea scurt/);
+  assert.match(requiredText(call.replies[0]?.content), /prea scurt/);
   assert.equal(setup.requests.records.length, 0);
 });
 
 test("un non-owner nu poate decide o cerere si nu poate vedea lista", async () => {
   const setup = harness();
   await run(setup, { strings: { reclama: "Intra pe serverul meu" } });
-  const requestId = String(itemAt(setup.requests.records, 0)._id);
+  const requestId = requiredText(itemAt(setup.requests.records, 0)._id);
 
   const decision = await run(setup, { isButton: () => true, customId: `ad-request:approve:${requestId}`, user: { id: "alt" } });
-  assert.match(String(decision.replies[0]?.content), /Doar proprietarul/);
+  assert.match(requiredText(decision.replies[0]?.content), /Doar proprietarul/);
   assert.equal(itemAt(setup.requests.records, 0).status, "pending");
 
   const list = await run(setup, { subcommand: "permissions", user: { id: "alt" } });
-  assert.match(String(list.replies[0]?.content), /Doar proprietarul/);
+  assert.match(requiredText(list.replies[0]?.content), /Doar proprietarul/);
 });
 
 test("ownerul aproba, iar mesajul spune limitele aprobarii si scoate butoanele", async () => {
   const setup = harness();
   await run(setup, { strings: { reclama: "Intra pe serverul meu" } });
-  const requestId = String(itemAt(setup.requests.records, 0)._id);
+  const requestId = requiredText(itemAt(setup.requests.records, 0)._id);
 
   const call = await run(setup, { isButton: () => true, customId: `ad-request:approve:${requestId}`, user: { id: "owner-1" } });
 
   assert.equal(itemAt(setup.requests.records, 0).status, "approved");
-  assert.match(String(call.replies[0]?.content), /o singura data/);
+  assert.match(requiredText(call.replies[0]?.content), /o singura data/);
   assert.deepEqual(call.replies[0]?.components, []);
 });
 
 test("o cerere deja decisa nu mai poate fi decisa a doua oara", async () => {
   const setup = harness();
   await run(setup, { strings: { reclama: "Intra pe serverul meu" } });
-  const requestId = String(itemAt(setup.requests.records, 0)._id);
+  const requestId = requiredText(itemAt(setup.requests.records, 0)._id);
   await run(setup, { isButton: () => true, customId: `ad-request:reject:${requestId}`, user: { id: "owner-1" } });
 
   const second = await run(setup, { isButton: () => true, customId: `ad-request:approve:${requestId}`, user: { id: "owner-1" } });
 
-  assert.match(String(second.replies[0]?.content), /nu mai este in asteptare/);
+  assert.match(requiredText(second.replies[0]?.content), /nu mai este in asteptare/);
   assert.equal(itemAt(setup.requests.records, 0).status, "rejected");
 });
 
@@ -156,7 +158,7 @@ test("decizia pastreaza textul reclamei in canal si anunta solicitantul cat timp
   for (const decision of ["approve", "reject"]) {
     const setup = harness();
     await run(setup, { strings: { reclama: "Intra pe serverul meu" } });
-    const requestId = String(itemAt(setup.requests.records, 0)._id);
+    const requestId = requiredText(itemAt(setup.requests.records, 0)._id);
     const order: string[] = [];
     const edits: Record<string, unknown>[] = [];
     const notices: string[] = [];
@@ -168,12 +170,12 @@ test("decizia pastreaza textul reclamei in canal si anunta solicitantul cat timp
         id: "g1", ownerId: "owner-1", name: "Serverul_Meu",
         members: { fetch: async (id: string) => ({ send: async (payload: { content: string }) => { order.push(`privat ${id}`); notices.push(payload.content); } }) }
       },
-      deferUpdate: async () => { order.push(`confirmare ${itemAt(setup.requests.records, 0).status}`); },
+      deferUpdate: async () => { order.push(`confirmare ${describeValue(itemAt(setup.requests.records, 0).status)}`); },
       editReply: async (payload: Record<string, unknown>) => { edits.push(payload); }
     });
     assert.deepEqual(order, ["confirmare pending", "privat u1"]);
-    assert.match(String(edits[0]?.content), /> Intra pe serverul meu/);
-    assert.match(String(edits[0]?.content), /anuntat in privat/);
+    assert.match(requiredText(edits[0]?.content), /> Intra pe serverul meu/);
+    assert.match(requiredText(edits[0]?.content), /anuntat in privat/);
     assert.deepEqual(edits[0]?.components, []);
     assert.match(itemAt(notices, 0), decision === "approve" ? /Serverul\\_Meu a fost aprobata.*o singura data.*pana <t:\d+:t>/ : /respinsa de proprietar/);
   }
@@ -182,14 +184,14 @@ test("decizia pastreaza textul reclamei in canal si anunta solicitantul cat timp
 test("un buton vechi arata de ce cererea nu mai poate fi decisa, scoate butoanele si nu anunta pe nimeni", async () => {
   const setup = harness();
   await run(setup, { strings: { reclama: "Intra pe serverul meu" } });
-  const requestId = String(itemAt(setup.requests.records, 0)._id);
+  const requestId = requiredText(itemAt(setup.requests.records, 0)._id);
   itemAt(setup.requests.records, 0).status = "expired";
   const call = await run(setup, { isButton: () => true, customId: `ad-request:approve:${requestId}`, user: { id: "owner-1" } });
-  assert.match(String(call.replies[0]?.content), /nu mai este in asteptare: a expirat/);
+  assert.match(requiredText(call.replies[0]?.content), /nu mai este in asteptare: a expirat/);
   assert.deepEqual(call.replies[0]?.components, []);
 
   const missing = await run(setup, { isButton: () => true, customId: "ad-request:approve:lipsa", user: { id: "owner-1" } });
-  assert.match(String(missing.replies[0]?.content), /nu mai exista/);
+  assert.match(requiredText(missing.replies[0]?.content), /nu mai exista/);
 });
 
 test("/ad attempts arata contorul si istoricul, iar un membru curat primeste 0/3", async () => {
@@ -198,10 +200,10 @@ test("/ad attempts arata contorul si istoricul, iar un membru curat primeste 0/3
   await setup.repo.recordAttempt("g1", "u9", "c1", "invitatie", T0);
 
   const call = await run(setup, { subcommand: "attempts", target: { id: "u9" } });
-  assert.match(String(call.replies[0]?.content), /2\/3/);
+  assert.match(requiredText(call.replies[0]?.content), /2\/3/);
 
   const clean = await run(setup, { subcommand: "attempts", target: { id: "u-curat" } });
-  assert.match(String(clean.replies[0]?.content), /0\/3/);
+  assert.match(requiredText(clean.replies[0]?.content), /0\/3/);
 });
 
 test("lista de cereri pune activele inaintea istoricului", () => {
@@ -251,7 +253,7 @@ test("mesajul catre owner arata solicitantul si atasamentul, nu doar textul", as
     attachment: { url: "https://cdn.discordapp.com/x.png" }
   });
 
-  const content = String(valueAt(setup.sent[0], "content"));
+  const content = requiredText(valueAt(setup.sent[0], "content"));
   assert.match(content, /<@u1>/, "ownerul trebuie sa vada pe cine acopera aprobarea de unica folosinta");
   assert.match(content, /x\.png/, "si ce fisier aproba");
   assert.match(content, /> Intra pe serverul meu/, "textul netrusted e citat, nu interpretat");
@@ -260,7 +262,7 @@ test("mesajul catre owner arata solicitantul si atasamentul, nu doar textul", as
 test("cand livrarea esueaza, doar cererea nelivrata e anulata, nu si a altora", async () => {
   const setup = harness();
   await run(setup, { strings: { reclama: "prima reclama de test" }, user: { id: "alt-user" } });
-  const otherId = String(itemAt(setup.requests.records, 0)._id);
+  const otherId = requiredText(itemAt(setup.requests.records, 0)._id);
 
   const failing = interaction({
     strings: { reclama: "Intra pe serverul meu" },
@@ -274,7 +276,7 @@ test("cand livrarea esueaza, doar cererea nelivrata e anulata, nu si a altora", 
     moduleContext<Parameters<typeof setup.handler.handle>[1]>({})
   );
 
-  assert.match(String(failing.replies[0]?.content), /a fost anulata/);
+  assert.match(requiredText(failing.replies[0]?.content), /a fost anulata/);
   const mine = setup.requests.records.find(record => record.requesterId === "u1");
   const other = setup.requests.records.find(record => record._id === otherId);
   assert.equal(mine?.status, "cancelled", "un esec de livrare e o anulare, nu o respingere a ownerului");

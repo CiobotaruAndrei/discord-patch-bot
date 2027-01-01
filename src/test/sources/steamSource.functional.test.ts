@@ -2,6 +2,7 @@ import attachSteam from "../../sources/steam/index.js";
 import { moduleContext } from "../moduleContextStub.js";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { requiredText } from "../requiredValues.js";
 
 interface FakeCurrencyConfig { cc: string; symbol: string; placement: "prefix" | "suffix" }
 interface FakeHttpResponse { data: unknown }
@@ -80,6 +81,13 @@ test("createSteamSource.findSteamGame spune ca nu exista jocul cand Steam raspun
   assert.equal(await attachSteam.createSteamSource(deps).findSteamGame([], "x"), null);
 });
 
+test("createSteamSource.fetchSteamCurrentPlayers: un numar de jucatori care lipseste nu devine zero jucatori", async () => {
+  for (const player_count of [null, undefined, ""]) {
+    const { deps } = makeDeps({ httpReq: async () => ({ data: { response: { player_count, result: 1 } } }) });
+    assert.equal((await attachSteam.createSteamSource(deps).fetchSteamCurrentPlayers("730")).success, false);
+  }
+});
+
 test("createSteamSource.fetchSteamCurrentPlayers citeste player_count din Steam", async () => {
   const { deps, calls } = makeDeps({
     httpReq: async (_m, url) => { calls.push(url); return { data: { response: { player_count: 12345, result: 1 } } }; }
@@ -99,6 +107,6 @@ test("createSteamSource.extractSteamOfferEndDate citeste pagina prin httpReq si 
   });
   const api = attachSteam.createSteamSource(deps);
   const end = await api.extractSteamOfferEndDate(730, "EUR");
-  assert.match(String(end), /30 Dec/, "extrage data din fallback-ul raw");
+  assert.match(requiredText(end), /30 Dec/, "extrage data din fallback-ul raw");
   assert.ok(calls.some(u => u.includes("/app/730")), "a cerut pagina app-ului prin deps.httpReq");
 });

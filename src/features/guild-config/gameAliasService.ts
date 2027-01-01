@@ -3,12 +3,13 @@
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "./guildSettingsTypes.js";
 import { normalizeGameTitle } from "../../shared/gameTitleMatching.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 export const MAX_ALIASES_PER_GAME = 25;
 export const MAX_TOTAL_GAME_ALIASES = 200;
 
 export function normalizeGameAlias(value: unknown): string {
-  return String(value ?? "").replace(/\s+/g, " ").trim().toLocaleLowerCase("ro-RO").slice(0, 100);
+  return textFrom(value).replace(/\s+/g, " ").trim().toLocaleLowerCase("ro-RO").slice(0, 100);
 }
 
 export function countTotalGameAliases(record: Record<string, string[]>): number {

@@ -10,6 +10,7 @@ import type { DealInfo } from "../../sources/sourceTypes.js";
 import subscriptionInteractionsModule from "../../features/subscriptions/commands/subscriptionNotificationHandlers.js";
 import { showingRefusal } from "../shownReplyText.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 const subscriptionInteractions = subscriptionInteractionsModule;
 
 type MongoCall = unknown[];
@@ -99,7 +100,7 @@ test("subscription /start rejects unknown sub-commands instead of leaving the de
   assert.equal(operations.length, 0,
     "no DB write must happen for an unknown sub — defer-then-return left the spinner hanging");
   assert.equal(replies.length, 1, "must reply explicitly");
-  assert.match(String(replies[0]), /totally-unknown.*nu este recunoscuta/);
+  assert.match(requiredText(replies[0]), /totally-unknown.*nu este recunoscuta/);
   assert.ok(logs.some(([level, context]) => level === "WARN" && context === "START_COMMAND"),
     "must emit a WARN log so operators see the rejected sub");
 });
@@ -122,7 +123,7 @@ test("subscription /stop rejects unknown sub-commands instead of leaving the def
 
   assert.equal(operations.length, 0);
   assert.equal(replies.length, 1);
-  assert.match(String(replies[0]), /totally-unknown.*nu este recunoscuta/);
+  assert.match(requiredText(replies[0]), /totally-unknown.*nu este recunoscuta/);
   assert.ok(logs.some(([level, context]) => level === "WARN" && context === "STOP_COMMAND"));
 });
 
@@ -158,8 +159,8 @@ test("/start updates cu Steam cazut spune ca abonamentul de dinainte ramane acti
     getLatestForAllGames: async () => { throw new Error("steam indisponibil"); }
   });
   await handlers.handleStartInteraction(makeStartInteraction(), [{ key: "cs2", name: "CS2" }]);
-  assert.match(String(replies.at(-1)), /Nu am activat update-urile/);
-  assert.match(String(replies.at(-1)), /ramane activ in <#canal-vechi>/);
+  assert.match(requiredText(replies.at(-1)), /Nu am activat update-urile/);
+  assert.match(requiredText(replies.at(-1)), /ramane activ in <#canal-vechi>/);
 });
 
 test("/start player-count porneste chiar daca Steam nu raspunde pentru un joc", async () => {
@@ -173,7 +174,7 @@ test("/start player-count porneste chiar daca Steam nu raspunde pentru un joc", 
       return { playerCount: 900, success: true };
     }
   }).handleStartInteraction(interaction, [{ key: "cs2", name: "CS2", appId: "730" }, { key: "dota2", name: "Dota 2", appId: "570" }]);
-  assert.match(String(replies.at(-1)), /OK: player-count pornit/);
+  assert.match(requiredText(replies.at(-1)), /OK: player-count pornit/);
   assert.deepEqual(context.PlayerCountWatchModel.records().map(entry => entry.gameKey), ["dota2"]);
 });
 
@@ -185,6 +186,6 @@ test("/start reduceri nu porneste cu o linie de start fara ofertele Steam", asyn
     ...makeBaseContext(operations, replies),
     fetchDeals: async () => [{ id: "e1", title: "Gratis", store: "Epic Games" }]
   }).handleStartInteraction(interaction, []);
-  assert.match(String(replies.at(-1)), /Nu am activat reducerile/);
+  assert.match(requiredText(replies.at(-1)), /Nu am activat reducerile/);
   assert.equal(operations.some(operation => operation[0] === "seedDiscounts"), false);
 });

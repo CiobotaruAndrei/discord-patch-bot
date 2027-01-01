@@ -3,6 +3,7 @@ import type { PendingDiscount, PendingUpdate } from "../guild-config/notificatio
 import { dealPriceText } from "../../domain/deals/comparablePrice.js";
 import { escapeInlineText } from "../../shared/discordText.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { numberFrom, textFrom } from "../../shared/plainValues.js";
 
 const SECTION_MAX_CHARS = 2700;
 const SECTION_MAX_LINES = 30;
@@ -19,7 +20,7 @@ export interface DigestLine<Item> {
 export type DigestUpdate = { gameKey: string; update: PendingUpdate };
 
 function linked(title: unknown, link: unknown): string {
-  const text = escapeInlineText(String(title ?? "").replaceAll("[", "(").replaceAll("]", ")"), TITLE_MAX_CHARS) || tr`fara titlu`;
+  const text = escapeInlineText(textFrom(title).replaceAll("[", "(").replaceAll("]", ")"), TITLE_MAX_CHARS) || tr`fara titlu`;
   if (typeof link !== "string" || link.length > MAX_LINK_CHARS || !/^https?:\/\/\S+$/.test(link)) return text;
   return `[${text}](${link.replaceAll("(", "%28").replaceAll(")", "%29")})`;
 }
@@ -29,7 +30,7 @@ export function updateLine({ gameKey, update }: DigestUpdate, gameName: string |
 }
 
 function savingsOf(deal: DealInfo): number {
-  const savings = Math.round(Number(deal.discountPercent ?? deal.savings));
+  const savings = Math.round(numberFrom(deal.discountPercent ?? deal.savings));
   return Number.isFinite(savings) ? savings : 0;
 }
 
@@ -78,7 +79,7 @@ interface DigestSections {
 }
 
 export function buildDigestMessage({ updates, deals, roleIds, day }: DigestSections): Record<string, unknown> {
-  const roles = [...new Set(roleIds.filter(id => typeof id === "string" && id !== ""))];
+  const roles = [...new Set(roleIds.flatMap(id => id ? [id] : []))];
   return {
     content: [tr`**Rezumatul zilei ${day.split("-").reverse().join(".")}**`, ...roles.map(id => `<@&${id}>`)].join(" "),
     allowedMentions: { roles },

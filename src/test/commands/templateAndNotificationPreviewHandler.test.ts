@@ -4,6 +4,7 @@ import templateHandler from "../../features/notification-templates/commands/temp
 import { valueAt } from "../recordedValuePath.js";
 import { listOf } from "../../shared/unknownValues.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { requiredText } from "../requiredValues.js";
 
 function interaction(commandName: string, subcommand: string, values: Record<string, string>) {
   return {
@@ -27,7 +28,7 @@ test("template set respinge placeholderul necunoscut fara scriere", async () => 
   });
   await showingRefusal(suite.handle(interaction("template", "set", { command: "/start updates", text: "Salut {game}" })), text => edits.push(text));
   assert.equal(writes.length, 0);
-  assert.match(String(edits[0]), /game/);
+  assert.match(requiredText(edits[0]), /game/);
 });
 
 test("notification preview foloseste template-ul activ fara scriere sau side effects", async () => {
@@ -41,7 +42,7 @@ test("notification preview foloseste template-ul activ fara scriere sau side eff
   });
   await suite.handle(interaction("notification", "preview", { command: "/start updates" }));
   const payload = edits[0];
-  assert.match(String(valueAt(payload, "content")), /2 update-uri/);
+  assert.match(requiredText(valueAt(payload, "content")), /2 update-uri/);
   assert.equal(listOf(valueAt(payload, "embeds")).length, 1);
   assert.equal(writes, 0);
 });

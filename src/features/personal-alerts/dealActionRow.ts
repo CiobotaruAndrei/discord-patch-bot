@@ -4,6 +4,7 @@ import { memberOf } from "../../shared/unknownValues.js";
 import { BOT_LANGUAGES, currentLanguage, tr, type BotLanguage } from "../../shared/language/botLanguage.js";
 import { isMatchableTitle } from "../../domain/deals/priceAlertMatching.js";
 import { watchedGameOf, type WatchedGame } from "./personalPriceAlertRepository.js";
+import { numberFrom, textFrom } from "../../shared/plainValues.js";
 
 const MAX_CUSTOM_ID_LENGTH = 100;
 const MAX_LINK_LENGTH = 512;
@@ -39,7 +40,7 @@ export function readPriceWatch(customId: string): PriceWatchRequest | null {
   const [, languageCode, currency, price, appId, name] = PRICE_WATCH.exec(customId) ?? [];
   const language = memberOf(BOT_LANGUAGES, languageCode);
   if (!language || currency === undefined || appId === undefined || name === undefined) return null;
-  return { language, currency, price: Number(price), game: { name, appId } };
+  return { language, currency, price: numberFrom(price), game: { name, appId } };
 }
 
 export function dealActionRow(deal: DealInfo, currency: string): DealActionRow | null {
@@ -57,7 +58,7 @@ export function dealActionRow(deal: DealInfo, currency: string): DealActionRow |
 export function dealActionRows(deals: readonly DealInfo[], currency: string): DealActionRow[] {
   const offered = new Set<string>();
   return deals.flatMap((deal): DealActionRow[] => {
-    const id = priceWatchId(deal, currency) ?? String(deal.id ?? deal.link);
+    const id = priceWatchId(deal, currency) ?? textFrom(deal.id ?? deal.link);
     if (offered.has(id)) return [];
     offered.add(id);
     const row = dealActionRow(deal, currency);

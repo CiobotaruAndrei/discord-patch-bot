@@ -13,6 +13,7 @@ import { createDealEnrichment } from "./dealEnrichment.js";
 import { convertAmount, createExchangeRates } from "../exchangeRates.js";
 import { isForeignCurrencyDeal } from "../../domain/deals/comparablePrice.js";
 import { parseNonNegativePrice } from "../../shared/priceParsing.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 interface DealsDeps {
   logger: LoggerFunction;
@@ -57,7 +58,7 @@ function createDeals(d: DealsDeps): DealsApi {
     return deals.map(deal => {
       const price = parseNonNegativePrice(deal.salePrice);
       if (price === null || !isForeignCurrencyDeal(deal, target)) return deal;
-      const amount = convertAmount(rates, price, String(deal.currency).toUpperCase(), target);
+      const amount = convertAmount(rates, price, textFrom(deal.currency).toUpperCase(), target);
       return amount === null ? deal : { ...deal, convertedPrice: { amount, currency: target } };
     });
   }

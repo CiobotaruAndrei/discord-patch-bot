@@ -3,6 +3,7 @@
 import { COMMAND_HELP_ENTRIES } from "../command-help/commandHelpCatalog.js";
 import { GLOBAL_ADMIN_SCOPE_ID, isSettableAdminCommandPath, listSettableAdminScopePaths } from "./adminScopeIds.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 export { listSettableAdminScopePaths };
 
@@ -20,7 +21,7 @@ function scoreCommandPath(commandPath: string, input: string): number {
 }
 
 export function buildSettableAdminScopeChoices(inputValue: unknown): AdminScopeChoice[] {
-  const input = String(inputValue ?? "").replace(/^\/+/, "").trim().toLowerCase().slice(0, 100);
+  const input = textFrom(inputValue).replace(/^\/+/, "").trim().toLowerCase().slice(0, 100);
   const matched = COMMAND_HELP_ENTRIES
     .filter(entry => isSettableAdminCommandPath(entry.command))
     .map((entry, index) => ({ entry, index, score: scoreCommandPath(entry.command, input) }))

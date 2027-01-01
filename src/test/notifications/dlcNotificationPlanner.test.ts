@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 import { planDlcCandidates, collectBaselineDlcEntries, buildDlcEmbed } from "../../features/dlc/dlcNotificationPlanner.js";
 import type { GameDlc } from "../../sources/steam/steamDlcSource.js";
+import { requiredText } from "../requiredValues.js";
 
 function dlc(dlcKey: string, name: string, price = "$1"): GameDlc {
   return { dlcKey, name, price };
@@ -72,8 +73,8 @@ test("buildDlcEmbed: include titlul jocului, pretul si url-ul de magazin (audit,
   assert.equal(valueAt(embed, "url"), "https://store.steampowered.com/app/111", "linkul duce la DLC, nu la joc");
   const unnumbered = buildDlcEmbed({ gameKey: "cs2", gameName: "CS2", appId: "730", dlc: dlc("name:prime", "Prime", "") });
   assert.equal(valueAt(unnumbered, "url"), "https://store.steampowered.com/app/730", "fara appId propriu ramane pagina jocului");
-  assert.match(String(valueAt(embed, "description")), /Prime/);
-  assert.match(String(valueAt(embed, "description")), /\$9\.99/);
+  assert.match(requiredText(valueAt(embed, "description")), /Prime/);
+  assert.match(requiredText(valueAt(embed, "description")), /\$9\.99/);
   assert.equal(valueAt(embed, "color"), 0x123456);
 });
 

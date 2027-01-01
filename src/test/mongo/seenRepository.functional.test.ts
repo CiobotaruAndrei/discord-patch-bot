@@ -6,6 +6,7 @@ import { valueAt } from "../recordedValuePath.js";
 import { createSeenRepository } from "../../features/seen-items/seenRepository.js";
 import { dlcSeenDedupKey } from "../../features/seen-items/seenDlcKeys.js";
 import { itemAt } from "../itemAt.js";
+import { requiredNumber, requiredText } from "../requiredValues.js";
 
 test("dlcSeenDedupKey: codificare structurala fara coliziuni pentru valori cu delimitatori obisnuiti; sursa ramane text (audit, #10)", () => {
   assert.notEqual(dlcSeenDedupKey("a b", "c"), dlcSeenDedupKey("a", "b c"), "un delimitator de spatiu ar fi produs coliziune; JSON.stringify nu");
@@ -103,7 +104,7 @@ function makeFakeDeps(opts?: { seenHashes?: string[]; knownUpdateIds?: string[];
     DEALS_HISTORY_LIMIT: 300,
     OP_UPDATE_OPTS: { strict: false },
     adminAlert: async (kind, title, body, guildId) => {
-      adminAlerts.push({ kind, title: shownText(title), body: typeof body === "function" ? String(body()) : body, guildId });
+      adminAlerts.push({ kind, title: shownText(title), body: typeof body === "function" ? requiredText(body()) : body, guildId });
     }
   });
 
@@ -303,7 +304,7 @@ test("seedSeenUpdates retine data publicarii, iar o data din viitor nu trece de 
   ]);
   const published = (index: number) => valueAt(seenUpdateBulk, 0, "ops", index, "updateOne", "update", "$setOnInsert", "publishedAt");
   assert.deepEqual(published(0), monthOld);
-  assert.ok(Number(published(1)) <= Date.now());
+  assert.ok(requiredNumber(published(1)) <= Date.now());
   assert.equal(published(2), undefined);
 });
 

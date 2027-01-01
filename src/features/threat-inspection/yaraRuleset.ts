@@ -6,6 +6,7 @@ import path from "node:path";
 import { callNativeAsync, loadNativeYaraRules, nativeYaraRuleset } from "../../native/nativeCalls.js";
 import { recordNativeFallback } from "../../native/nativeFallbackMetrics.js";
 import type { NativeYaraScanReport } from "../../native/nativeAddon.js";
+import { errorMessage } from "../../shared/errors.js";
 
 export interface YaraMatch {
   rule: string;
@@ -97,7 +98,7 @@ export function loadYaraRuleset(
   } catch (error) {
     logger("ERROR", "YARA", "Setul de reguli YARA nu a putut fi incarcat; setul anterior ramane activ, scanarea nu se opreste", {
       rulesPath,
-      detail: error instanceof Error ? error.message : String(error)
+      detail: errorMessage(error)
     });
     const current = nativeYaraRuleset();
     return {

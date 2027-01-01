@@ -5,6 +5,7 @@ import { createYoutubeStateReader } from "../../features/youtube/youtubeStateRea
 import type { YoutubeGuildReaderModel, YoutubeSliceDocument, YoutubeSliceReaderModel } from "../../features/youtube/youtubeStateReader.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import { itemAt } from "../itemAt.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 interface RecordedFind {
   filter: Record<string, unknown>;
@@ -16,7 +17,7 @@ function guildModelOf(documents: GuildSettings[], calls: RecordedFind[] = []): Y
       calls.push({ filter });
       const ids = filter._id && typeof filter._id === "object" ? (filter._id as { $in?: unknown }).$in : null;
       if (Array.isArray(ids)) {
-        const wanted = new Set(ids.map(String));
+        const wanted = new Set(ids.map(textFrom));
         return { lean: async () => documents.filter(document => wanted.has(document._id)) };
       }
       return { lean: async () => documents.filter(document => (document.youtubeChannels ?? []).length > 0) };

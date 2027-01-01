@@ -10,6 +10,7 @@ import { registerDiscordEvents } from "../../app/lifecycle/events.js";
 import type { BotMetrics } from "../../app/health/metricsTypes.js";
 import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
 import type { LifecycleDiscordInteraction } from "../../app/lifecycle/lifecycleContracts.js";
+import { errorMessage } from "../../shared/errors.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
@@ -37,8 +38,8 @@ function makeHarness(handleInteraction: (interaction: unknown) => Promise<unknow
     requestContext: { run: <T>(_store: { requestId: string }, cb: () => T) => cb() },
     games: [],
     crypto: { randomBytes: () => Buffer.from("abcdef") },
-    errorMessage: (err: unknown) => String(err),
-    errorDetail: (err: unknown) => String(err),
+    errorMessage: (err: unknown) => errorMessage(err),
+    errorDetail: (err: unknown) => errorMessage(err),
     startHousekeeping: () => undefined,
     scheduleNextCron: () => undefined
   });

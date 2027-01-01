@@ -95,12 +95,13 @@ export async function sendExistingAccountAlerts(
   let undetermined = 0;
   for (const member of members.values()) {
     const user = member.user;
-    if (!user?.id || user.bot || !isRecentAccount(user.createdTimestamp, now)) continue;
-    const ticket = await claim(guildId, user.id);
+    const userId = user?.id;
+    if (!user || !userId || user.bot || !isRecentAccount(user.createdTimestamp, now)) continue;
+    const ticket = await claim(guildId, userId);
     if (!ticket) continue;
     const outcome = await deliverNewAccountAlert(ticket, async () => {
       await send.call(channel, {
-        content: tr`:shield: Cont existent mai nou de 3 luni: <@${user.id}> (${user.tag ?? user.id}), creat ${accountAgeLabel(user.createdTimestamp)}.`,
+        content: tr`:shield: Cont existent mai nou de 3 luni: <@${userId}> (${user.tag ?? userId}), creat ${accountAgeLabel(user.createdTimestamp)}.`,
         allowedMentions: { parse: [] }
       });
     }, failures);

@@ -14,6 +14,7 @@ import { moderationCaseStore } from "../moderationCaseStore.js";
 import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 const AT = new Date("2026-12-20T10:00:00Z");
 
@@ -43,7 +44,7 @@ async function runSecurity(input: SecurityInput) {
     GuildModel: { updateOne: async (_filter: unknown, update: unknown) => { writes.push(update); return { matchedCount: 1, modifiedCount: 1 }; } },
     getGuildSettings: async () => input.settings ?? {},
     safeDefer: async () => undefined,
-    safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(String(valueAt(payload, "content"))); return payload; },
+    safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(requiredText(valueAt(payload, "content"))); return payload; },
     checkChannelPermissions: async () => ({ viewChannel: true, sendMessages: true, embedLinks: true }),
     formatUserError: (_error: unknown, fallback: string) => fallback
   }));
@@ -158,7 +159,7 @@ function moderationHarness(state: Record<string, unknown> = {}, options: { failS
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => ({ warningChannelId: "warns" }),
     safeDefer: async (_interaction: unknown, ephemeral: unknown) => { order.push(ephemeral === true ? "confirmare privata" : "confirmare publica"); },
-    safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(String(valueAt(payload, "content") ?? payload)); return payload; }
+    safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(requiredText(valueAt(payload, "content") ?? payload)); return payload; }
   }));
   const send = (path: string, values: Record<string, string> = {}) => handler.handle(moduleContext({
     commandName: path.split(" ")[0],
@@ -182,7 +183,7 @@ function moderationHarness(state: Record<string, unknown> = {}, options: { failS
       getUser: () => ({ id: "u1", username: "Ana" }), getString: (name: string) => values[name] ?? null,
       getInteger: () => null, getAttachment: () => null, getChannel: () => null
     },
-    reply: async (payload: unknown) => { replies.push(String(valueAt(payload, "content"))); return payload; },
+    reply: async (payload: unknown) => { replies.push(requiredText(valueAt(payload, "content"))); return payload; },
     followUp: async (payload: unknown) => payload
   }));
   return { actions, timeouts, order, auditReasons, saved, replies, sent, send };
@@ -276,7 +277,7 @@ test("/permission-requests list filtreaza dupa status si tip si pune cererile ac
       options: { getString: (name: string) => filters[name] ?? null },
       reply: async (payload: unknown) => { replies.push(payload); }, followUp: async (payload: unknown) => { replies.push(payload); }
     }), []);
-    return [...replies.map(reply => String(valueAt(reply, "content"))).join("\n").matchAll(/#([a-z-]+) \|/g)].map(match => match[1]);
+    return [...replies.map(reply => requiredText(valueAt(reply, "content"))).join("\n").matchAll(/#([a-z-]+) \|/g)].map(match => match[1]);
   };
   assert.deepEqual(await list({}), ["alt-tip", "activ", "vechi-folosit"]);
   assert.deepEqual(await list({ type: "webhook" }), ["activ", "vechi-folosit"]);

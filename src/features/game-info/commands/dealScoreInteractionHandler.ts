@@ -105,7 +105,7 @@ export function scoreDeal(deal: DealInfo, requestedCurrency: string, knownHistor
       ? tr`istoricul preturilor nu a putut fi citit acum; incredere redusa`
       : history.confidence === "low"
         ? tr`istoric insuficient (${history.sampleCount}/3 zile cu preturi); incredere redusa`
-        : tr`minim istoric ${history.historicalMin} ${currency}; mediana recenta ${history.recentMedian} ${currency}; incredere ${history.confidence}`
+        : tr`minim istoric ${history.historicalMin ?? "-"} ${currency}; mediana recenta ${history.recentMedian ?? "-"} ${currency}; incredere ${history.confidence}`
   ];
   return { score, reasons, confidence: history.confidence };
 }

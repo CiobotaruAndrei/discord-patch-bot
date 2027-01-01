@@ -11,6 +11,8 @@ import { valueAt } from "../recordedValuePath.js";
 
 import dlcHandlerModule from "../../features/dlc/commands/dlcInteractionHandler.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { requiredText } from "../requiredValues.js";
+import { textFrom } from "../../shared/plainValues.js";
 const dlcHandler = dlcHandlerModule;
 
 function makeDlcInteraction(gameText: string | null = "cs2") {
@@ -39,7 +41,7 @@ function steamPage(markers: { hasAgeGate?: boolean; dlcRows?: Array<{ name: stri
   const ageGate = markers.hasAgeGate ? "<div id=\"agegate_box\"></div>" : "";
   const purchase = markers.hasPurchaseGame ? "<div class=\"game_area_purchase_game\"></div>" : "";
   const html = `<html><body>${ageGate}${purchase}${rows}</body></html>`;
-  return createSteamDlcSource({ httpReq: async () => ({ data: html }), safeCheerioLoad: page => load(String(page)), logger: () => undefined }).fetchGameDlcs;
+  return createSteamDlcSource({ httpReq: async () => ({ data: html }), safeCheerioLoad: page => load(requiredText(page)), logger: () => undefined }).fetchGameDlcs;
 }
 
 type DlcCache = Parameters<typeof dlcHandler.createDlcInteractionHandler>[0]["cache"]["dlc"];
@@ -60,7 +62,7 @@ function makeBaseDeps(replies: unknown[], cacheMap: DlcCache) {
     fetchGameDlcs: steamPage({ dlcRows: [{ name: "Operation A", price: "$9.99", appId: "1" }] }),
     cache: { dlc: cacheMap },
     DLC_ITEMS_PER_PAGE: 10,
-    truncate: (s: unknown) => String(s || ""),
+    truncate: (s: unknown) => textFrom(s),
     EmbedBuilder: class {
       setColor() { return this; }
       setTitle() { return this; }
@@ -82,7 +84,7 @@ test("dlc handler factory reports not-found when Steam search returns empty", as
 
   await showingRefusal(handlers.handleDlcInteraction(interaction), text => replies.push(text));
 
-  assert.match(String(replies[replies.length - 1]), /Nu am gasit niciun rezultat pe Steam/);
+  assert.match(requiredText(replies[replies.length - 1]), /Nu am gasit niciun rezultat pe Steam/);
 });
 
 test("dlc handler factory detects age-gate via cheerio selectors", async () => {
@@ -93,7 +95,7 @@ test("dlc handler factory detects age-gate via cheerio selectors", async () => {
 
   await showingRefusal(handlers.handleDlcInteraction(interaction), text => replies.push(text));
 
-  assert.match(String(replies[replies.length - 1]), /verificare de varsta/);
+  assert.match(requiredText(replies[replies.length - 1]), /verificare de varsta/);
 });
 
 test("dlc handler factory falls back to schema-drift message when no DLC rows AND no purchase block", async () => {
@@ -105,7 +107,7 @@ test("dlc handler factory falls back to schema-drift message when no DLC rows AN
 
   await showingRefusal(handlers.handleDlcInteraction(interaction), text => replies.push(text));
 
-  assert.match(String(replies[replies.length - 1]), /Structura paginii.*nu a putut fi interpretata/);
+  assert.match(requiredText(replies[replies.length - 1]), /Structura paginii.*nu a putut fi interpretata/);
 });
 
 test("dlc handler factory reports no-DLC when purchase block exists but rows are empty", async () => {
@@ -116,7 +118,7 @@ test("dlc handler factory reports no-DLC when purchase block exists but rows are
 
   await showingRefusal(handlers.handleDlcInteraction(interaction), text => replies.push(text));
 
-  assert.match(String(replies[replies.length - 1]), /nu are niciun DLC listat separat/);
+  assert.match(requiredText(replies[replies.length - 1]), /nu are niciun DLC listat separat/);
 });
 
 test("dlc installer intercepts only /dlc and delegates everything else", async () => {
@@ -142,7 +144,7 @@ test("dlc installer intercepts only /dlc and delegates everything else", async (
   assert.deepEqual(delegated, ["status"]);
   assert.equal(result, "delegated");
 
-  assert.match(String(replies[replies.length - 1]), /Am gasit \*\*1\*\* DLC-uri/);
+  assert.match(requiredText(replies[replies.length - 1]), /Am gasit \*\*1\*\* DLC-uri/);
 });
 
 test("/dlc spune ca numarul este minim cand pagina Steam isi atinge limita de 200 de DLC-uri", async () => {
@@ -152,5 +154,5 @@ test("/dlc spune ca numarul este minim cand pagina Steam isi atinge limita de 20
     dlcRows: Array.from({ length: 200 }, (_value, index) => ({ name: `Pachet ${index}`, price: "$1.00", appId: String(index + 1) }))
   });
   await dlcHandler.createDlcInteractionHandler(deps).handleDlcInteraction(interaction);
-  assert.match(String(replies[replies.length - 1]), /Am gasit cel putin \*\*200\*\* DLC-uri/);
+  assert.match(requiredText(replies[replies.length - 1]), /Am gasit cel putin \*\*200\*\* DLC-uri/);
 });

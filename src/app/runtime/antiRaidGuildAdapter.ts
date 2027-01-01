@@ -21,7 +21,7 @@ import type { WritableChannelProbe } from "../../features/anti-raid/muteEffectiv
 import type { RaidGuildPort, SanctionOutcome } from "../../features/anti-raid/antiRaidIntervention.js";
 import type { SanctionStep } from "../../features/anti-raid/antiRaidIncidentTypes.js";
 import { ELEVATED_PERMISSION_FLAGS } from "../../features/moderation-guard/elevatedPermissions.js";
-import { isTemporaryDiscordError } from "../../shared/errors.js";
+import { isTemporaryDiscordError, errorMessage } from "../../shared/errors.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 const PURGE_BATCH = 100;
@@ -63,7 +63,7 @@ function isUnknownChannelError(error: unknown): boolean {
 function isRetryable(error: unknown): boolean {
   const code = errorCode(error);
   if (code !== null) return RETRYABLE_CODES.has(code);
-  const message = error instanceof Error ? error.message : String(error);
+  const message = errorMessage(error);
   return /timeout|ETIMEDOUT|ECONNRESET|rate limit/i.test(message);
 }
 
@@ -72,7 +72,7 @@ function failure(error: unknown): SanctionOutcome {
     applied: false,
     retryable: isRetryable(error),
     temporary: isTemporaryDiscordError(error),
-    error: error instanceof Error ? error.message : String(error)
+    error: errorMessage(error)
   };
 }
 
@@ -366,7 +366,7 @@ export function adaptRaidGuild(
             logger("WARN", "ANTI_RAID", "Curatarea mesajelor a esuat pentru un canal", {
               guildId,
               channelId,
-              error: error instanceof Error ? error.message : String(error)
+              error: errorMessage(error)
             });
             break;
           }

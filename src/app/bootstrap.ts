@@ -37,6 +37,7 @@ const OPERATION_JOURNAL_RECOVERY_MIN_AGE_MS = 5 * 60 * 1000;
 const OPERATION_JOURNAL_RECOVERY_LIMIT = 100;
 const OPERATION_JOURNAL_RECOVERY_INTERVAL_MS = 60 * 1000;
 const operationJournalRecovery = createScheduledTaskRunner({
+  logger,
   intervalMs: OPERATION_JOURNAL_RECOVERY_INTERVAL_MS,
   task: async () => { await operationJournal.recoverPending({ olderThanMs: OPERATION_JOURNAL_RECOVERY_MIN_AGE_MS, limit: OPERATION_JOURNAL_RECOVERY_LIMIT }); },
   onResult: result => {

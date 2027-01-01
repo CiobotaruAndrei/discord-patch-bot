@@ -5,6 +5,7 @@ import { recordOf } from "../../shared/unknownValues.js";
 
 import installSubscription from "../../features/subscriptions/commands/subscriptionNotificationHandlers.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 type MongoCall = {
   filter: Record<string, unknown>;
@@ -80,13 +81,13 @@ test("/start dlc activeaza modulul DLC prin ciclul de activare (activare + final
   });
   assert.deepEqual(itemAt(calls, 1).update.$set, { dlcInitializing: false });
   assert.equal(recordOf(itemAt(calls, 1).filter).dlcActivationId, "activation-dlc", "finalize conditionat de activation-id");
-  assert.match(String(replies[0]), /DLC/);
+  assert.match(requiredText(replies[0]), /DLC/);
 });
 
 test("/start dlc porneste si numeste jocurile pentru care Steam nu a raspuns", async () => {
   const { handlers, replies } = makeDeps(["Portal"]);
   await handlers.handleStartInteraction(makeInteraction("start", "dlc"), []);
-  assert.match(String(replies[0]), /^OK: .*\nSteam nu a raspuns acum pentru: Portal\./);
+  assert.match(requiredText(replies[0]), /^OK: .*\nSteam nu a raspuns acum pentru: Portal\./);
 });
 
 test("/stop dlc opreste modulul si curata activarea", async () => {
@@ -98,7 +99,7 @@ test("/stop dlc opreste modulul si curata activarea", async () => {
     $set: { dlcSubscribed: false, dlcChannelId: null, dlcInitializing: false },
     $unset: { dlcActivationId: "" }
   });
-  assert.match(String(replies[0]), /DLC/);
+  assert.match(requiredText(replies[0]), /DLC/);
 });
 
 test("/start player-count activeaza intregul watchlist si salveaza baseline-ul eligibil", async () => {
@@ -114,8 +115,8 @@ test("/start player-count activeaza intregul watchlist si salveaza baseline-ul e
   assert.equal(itemAt(calls, 1).filter.playerCountActivationId, "activation-dlc");
   assert.equal(recordOf(itemAt(calls, 1).update.$set).playerCountSubscribed, true);
   assert.deepEqual(watch.records().map(entry => [entry.guildId, entry.gameKey, entry.playerCount]), [["guild-1", "cs2", 1000]]);
-  assert.match(String(replies[0]), /watchlist/);
-  assert.match(String(replies[0]), /fara Steam appId: 1/);
+  assert.match(requiredText(replies[0]), /watchlist/);
+  assert.match(requiredText(replies[0]), /fara Steam appId: 1/);
 });
 
 test("/stop player-count opreste intregul watchlist si invalideaza activarea veche", async () => {
@@ -132,5 +133,5 @@ test("/stop player-count opreste intregul watchlist si invalideaza activarea vec
     },
     $unset: { playerCountActivationId: "" }
   });
-  assert.match(String(replies[0]), /intregul watchlist/);
+  assert.match(requiredText(replies[0]), /intregul watchlist/);
 });

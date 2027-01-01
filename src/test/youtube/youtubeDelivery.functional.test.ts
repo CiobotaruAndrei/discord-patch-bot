@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps } from "../youtubeServiceTestKit.js";
 import { noneQueued, queueingChannel } from "../outboundChannelTestKit.js";
+import { requiredText } from "../requiredValues.js";
+import { errorMessage } from "../../shared/errors.js";
 
 const client = { user: { id: "bot" }, channels: { fetch: async () => null } };
 const guild = { _id: "g1", youtubeChannels: [channel], youtubeNotificationChannelId: "main", youtubeNotificationsEnabled: true };
@@ -25,9 +27,9 @@ function deliveryHarness(overrides: Partial<ServiceDeps> = {}) {
     removeRouteForChannelError: async () => ({}),
     resolveOutboundChannel: async () => ({
       abort: false,
-      channel: { id: "main", alreadyQueued: noneQueued, send: async payload => { sentTitles.push(...(payload.embeds ?? []).map(embed => String(embed.title))); return {}; } }
+      channel: { id: "main", alreadyQueued: noneQueued, send: async payload => { sentTitles.push(...(payload.embeds ?? []).map(embed => requiredText(embed.title))); return {}; } }
     }),
-    transientErrorMessage: error => String(error),
+    transientErrorMessage: error => errorMessage(error),
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1,
     youtubeBatchDelayMs: 0,
@@ -116,7 +118,7 @@ test("YouTube livreaza automat cel mult 5 videoclipuri per lot, esalonate prin c
         }
       }
     }),
-    transientErrorMessage: error => String(error),
+    transientErrorMessage: error => errorMessage(error),
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1,
     youtubeBatchDelayMs: 600000,

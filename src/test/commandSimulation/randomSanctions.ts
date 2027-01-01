@@ -8,6 +8,7 @@ import { resolveChannel, resolveUser } from "./optionValues.js";
 import { seededRandom } from "./randomCommandsRun.js";
 import { SIMULATED_IDS, simulatedMember, type SimulatedMember } from "./simulatedGuild.js";
 import { itemAt } from "../itemAt.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 type Sanction = "timeout" | "mute" | "kick" | "ban" | "warn";
 type Button = { component: Record<string, unknown>; shownIn: RecordedMessage };
@@ -161,7 +162,7 @@ export async function runRandomSanctions(simulation: CommandSimulation, { seed, 
       const kind = await silencedKind(expected);
       const matching = [expected.silenced, attempted.silenced]
         .find(state => (state?.sanction ?? null) === kind && Math.abs(until - (state?.until ?? 0)) < UNCERTAIN_MS);
-      if (matching === undefined) complain(`dupa esec, Discord tacut pana ${until} si lista ${kind} nu sunt nici starea veche, nici cea noua`);
+      if (matching === undefined) complain(`dupa esec, Discord tacut pana ${until} si lista ${describeValue(kind)} nu sunt nici starea veche, nici cea noua`);
       else expected.silenced = matching;
     }
     if (attempted.banned !== undefined && isBanned(expected) === (attempted.banned !== null) && isBanned(expected) !== (expected.banned !== null)) {
@@ -364,7 +365,7 @@ export async function runRandomSanctions(simulation: CommandSimulation, { seed, 
     failed = false;
     if (trouble === "stops" && chosen !== "comeBack" && random() < STOP_SHARE) {
       const changes = 1 + Math.floor(random() * CHANGES_BEFORE_STOP);
-      history[history.length - 1] += ` (oprit dupa ${changes} schimbari)`;
+      history.push(`${history.pop() ?? ""} (oprit dupa ${changes} schimbari)`);
       const startedAt = timeNow();
       if (await simulation.stopDuring(changes, work)) {
         simulation.startRecording();
@@ -375,7 +376,7 @@ export async function runRandomSanctions(simulation: CommandSimulation, { seed, 
       }
     } else if (trouble === "outages" && outages && chosen !== "comeBack" && chosen !== "time" && random() < OUTAGE_SHARE) {
       outage = pick(OUTAGES);
-      history[history.length - 1] += ` (${outage})`;
+      history.push(`${history.pop() ?? ""} (${outage})`);
       await outages.during(outage, work);
       outage = null;
       await simulation.sweepModeration();

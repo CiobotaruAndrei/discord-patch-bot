@@ -7,6 +7,8 @@ import type { CurrencyRegistry } from "../../shared/currencyTypes.js";
 import { isRecord, listOf } from "../../shared/unknownValues.js";
 import { PRICE_ALERT_MAX_THRESHOLD, PRICE_ALERT_MIN_THRESHOLD } from "../../features/price-alerts/priceAlertRepository.js";
 import { itemAt } from "../itemAt.js";
+import { textFrom } from "../../shared/plainValues.js";
+import { requiredNumber, requiredText } from "../requiredValues.js";
 
 function asDefinitionNodes(value: unknown): Array<Record<string, unknown>> {
   return listOf(value).filter(isRecord);
@@ -64,7 +66,7 @@ test("createSlashCommandDefinitions accepta builder-ul discord.js REAL fara cast
     SUPPORTED_CURRENCIES: TEST_CURRENCIES,
     logger: () => undefined
   });
-  const names = defs.buildSlashCommandDefinitions().map(d => String((d as { name?: unknown }).name || ""));
+  const names = defs.buildSlashCommandDefinitions().map(d => textFrom((d as { name?: unknown }).name));
   assert.ok(names.includes("ping") && names.includes("start"), "factory-ul produce definitii reale cu builder-ul discord.js, fara as unknown as");
 });
 
@@ -170,10 +172,10 @@ test("orice camp de text are o lungime maxima, ca raspunsul care il repeta sa in
   const { context } = makeContext();
   const unlimited: string[] = [];
   const visit = (node: Record<string, unknown>, path: string): void => {
-    if (node.type === 3 && listOf(node.choices).length === 0 && !(Number(node.max_length) > 0)) unlimited.push(path);
-    for (const option of asDefinitionNodes(node.options)) visit(option, `${path} ${String(option.name)}`);
+    if (node.type === 3 && listOf(node.choices).length === 0 && !(requiredNumber(node.max_length) > 0)) unlimited.push(path);
+    for (const option of asDefinitionNodes(node.options)) visit(option, `${path} ${requiredText(option.name)}`);
   };
-  for (const definition of asDefinitionNodes(attachSlashCommands.createSlashCommandDefinitions(context).buildSlashCommandDefinitions())) visit(definition, String(definition.name));
+  for (const definition of asDefinitionNodes(attachSlashCommands.createSlashCommandDefinitions(context).buildSlashCommandDefinitions())) visit(definition, requiredText(definition.name));
   assert.deepEqual(unlimited, []);
 });
 
@@ -187,9 +189,9 @@ test("orice camp de canal ofera doar canale in care botul poate scrie, nu catego
       const types = listOf(node.channel_types);
       if (types.length === 0 || types.includes(4) || types.includes(15) || types.includes(16)) wrong.push(path);
     }
-    for (const option of asDefinitionNodes(node.options)) visit(option, `${path} ${String(option.name)}`);
+    for (const option of asDefinitionNodes(node.options)) visit(option, `${path} ${requiredText(option.name)}`);
   };
-  for (const definition of asDefinitionNodes(attachSlashCommands.createSlashCommandDefinitions(context).buildSlashCommandDefinitions())) visit(definition, String(definition.name));
+  for (const definition of asDefinitionNodes(attachSlashCommands.createSlashCommandDefinitions(context).buildSlashCommandDefinitions())) visit(definition, requiredText(definition.name));
   assert.ok(checked > 5);
   assert.deepEqual(wrong, []);
 });

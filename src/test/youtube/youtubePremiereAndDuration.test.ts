@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps } from "../youtubeServiceTestKit.js";
 import type { YouTubeVideoMetadata } from "../../sources/youtube/youtubeTypes.js";
 import { noneQueued } from "../outboundChannelTestKit.js";
+import { errorMessage } from "../../shared/errors.js";
 
 const FILTERS = { excludeShorts: true, excludeLives: true, excludePremieres: true, minDurationSeconds: 61 };
 
@@ -31,7 +32,7 @@ function harness(pages: YouTubeVideoMetadata[], titleWords: string[] = []) {
     disableNotificationsForChannelError: async () => ({}),
     removeRouteForChannelError: async () => ({}),
     resolveOutboundChannel: async () => ({ abort: false, channel: { id: "discord", alreadyQueued: noneQueued, send: async () => { sent++; return {}; } } }),
-    transientErrorMessage: error => String(error),
+    transientErrorMessage: error => errorMessage(error),
     youtubeBatchDelayMs: 0,
     now: () => new Date("2026-06-25T06:00:00.000Z"),
     GUILD_PROCESS_CONCURRENCY: 1,

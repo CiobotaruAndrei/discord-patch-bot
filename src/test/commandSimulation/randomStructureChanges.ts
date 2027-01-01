@@ -10,6 +10,7 @@ import { runOwnerCommand } from "./runOwnerCommand.js";
 import { createSimulatedOutages } from "./simulatedOutages.js";
 import { SIMULATED_IDS, simulatedMember } from "./simulatedGuild.js";
 import { firstThree, firstTwo, itemAt } from "../itemAt.js";
+import { requiredNumber, requiredText } from "../requiredValues.js";
 
 interface RandomChangesPlan {
   seed: number;
@@ -83,7 +84,7 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
   const channelNamed = (name: string) => guild.channels.find(channel => channel.name === name);
   const channelOrder = (channel: Item): string => guild.channels
     .filter(candidate => candidate.parent_id === channel.parent_id && (candidate.type === 4) === (channel.type === 4))
-    .sort((left, right) => Number(left.position) - Number(right.position) || Number(left.id) - Number(right.id))
+    .sort((left, right) => requiredNumber(left.position) - requiredNumber(right.position) || Number(left.id) - Number(right.id))
     .map(candidate => String(candidate.id)).join();
   const roleNamed = (name: string) => guild.roles.find(role => role.name === name);
   const ordinaryChannels = (): Item[] => guild.channels.filter(channel => textOf(channel.name).startsWith("canal-obisnuit"));
@@ -171,7 +172,7 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
     () => {
       const channel = channelNamed(names.channel);
       if (!channel) return null;
-      const before = Number(channel.position);
+      const before = requiredNumber(channel.position);
       const order = channelOrder(channel);
       return {
         name: "canal protejat repozitionat", about: "canal protejat", needs: { type: "protected-resource-change", scope: { target: channel.id, action: "reposition" } },
@@ -545,7 +546,7 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
     const steps = [() => { permitted.make(by); }, () => { refused.make(rival.id); }];
     for (const step of random() < 0.5 ? steps : steps.reverse()) step();
     await guarded.settled();
-    const about = `doua setari deodata pe aceeasi resursa protejata (${kind}: permis ${permitted.action ?? "liber"}, refuzat ${String(refused.action)})`;
+    const about = `doua setari deodata pe aceeasi resursa protejata (${kind}: permis ${permitted.action ?? "liber"}, refuzat ${requiredText(refused.action)})`;
     if (!permitted.holdsNew()) report(about, "schimbarea permisa a fost anulata");
     if (!refused.holdsOld()) report(about, "schimbarea interzisa a ramas");
     if (!holds(entitled)) report(about, "un om nevinovat si-a pierdut rolul");

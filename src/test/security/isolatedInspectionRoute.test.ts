@@ -168,11 +168,12 @@ test("procesele se refolosesc si nu se depaseste plafonul, oricat de multe atasa
 
   const pending = Array.from({ length: 5 }, () => router.inspect(Buffer.from("x"), "a.zip", "application/zip", "archive", DEFAULT_INSPECTION_LIMITS));
   let settled = 0;
-  for (const job of pending) void job.then(() => { settled += 1; });
+  const counted = Promise.all(pending.map(job => job.then(() => { settled += 1; })));
   for (let guard = 0; guard < 200 && settled < pending.length; guard++) {
     release.shift()?.();
     await new Promise(resolve => setImmediate(resolve));
   }
+  await counted;
   const results = await Promise.all(pending);
 
   assert.equal(results.filter(entry => entry !== null).length, 5, "toate atasamentele primesc verdict");

@@ -7,6 +7,7 @@ import type { RecordSanctionIntent, SanctionIntent } from "./sanctionIntent.js";
 import type { AnnouncedSanction, MemberNotice } from "./sanctionNotice.js";
 import { tr } from "../../shared/language/botLanguage.js";
 import { announceWarningOrBan, type WarnLimitBanOutcome } from "./warnLimitBan.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 export type ModerationBotPermission = "ModerateMembers" | "KickMembers" | "BanMembers";
 
@@ -162,8 +163,8 @@ async function applySanction(
 
   const expiresAt = new Date(deps.now() + input.duration);
   const record: ModerationRecord = {
-    userId: String(input.userId),
-    username: input.username || String(input.userId),
+    userId: textFrom(input.userId),
+    username: input.username || textFrom(input.userId),
     moderatorId: input.moderatorId,
     appliedAt: new Date(deps.now()),
     expiresAt,

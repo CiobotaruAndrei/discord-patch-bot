@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { loadModulesUnder, parseModule } from "./sourceStructureQueries.js";
 import { guildSettingsWrites } from "./guildSettingsWrites.js";
 import { GUILD_SETTINGS_OWNERS, SAME_NAME_ELSEWHERE, WHOLE_DOCUMENT_WRITERS } from "./guildSettingsOwners.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const owners = new Map(Object.entries(GUILD_SETTINGS_OWNERS));
 const fields: ReadonlySet<string> = new Set(owners.keys());
@@ -29,7 +30,7 @@ test("fiecare camp de setari are un singur fisier care il scrie", () => {
     .filter(({ file }) => !(file in WHOLE_DOCUMENT_WRITERS))
     .flatMap(({ file, writes }) => (ownerFiles.has(file) ? writes.ownedNames : writes.writtenFields)
       .filter(field => owners.get(field) !== file && !SAME_NAME_ELSEWHERE[file]?.includes(field))
-      .map(field => `${file}: ${field} apartine de ${owners.get(field)}`));
+      .map(field => `${file}: ${field} apartine de ${describeValue(owners.get(field))}`));
   assert.deepEqual(foreign, []);
 });
 

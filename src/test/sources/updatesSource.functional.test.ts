@@ -9,6 +9,7 @@ import type { ConcurrentRunOptions } from "../../shared/concurrencyPort.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 type GameShape = GameConfig;
 interface FetchResultShape { game: GameShape; latest: { id: string } | null; error: string | null }
@@ -66,8 +67,8 @@ function makeDeps(overrides: Partial<UpdatesDepsShape> = {}): { deps: UpdatesDep
       conditionalUrls.push(url);
       return parse({});
     },
-    normalizeUpdate: (data) => moduleContext<NormalizedUpdate>({ id: String(data.id), title: String(data.title), ...data }),
-    cleanText: (text) => String(text == null ? "" : text).trim(),
+    normalizeUpdate: (data) => moduleContext<NormalizedUpdate>({ id: requiredText(data.id), title: requiredText(data.title), ...data }),
+    cleanText: (text) => requiredText(text == null ? "" : text).trim(),
     rssParser: { parseString: async () => ({ items: [] }) },
     stableUpdateId: (title, link) => `stable:${title}:${link}`,
     ...overrides
@@ -371,7 +372,7 @@ test("createUpdates.fetchFortniteUpdate fallback RSS: titlul e curatat de sufixu
     fetchWithProxy: async () => { throw new Error("Fortnite API indisponibil"); },
     httpReq: async () => ({ data: "<rss/>" }),
     rssParser: { parseString: async () => ({ items: [{ title: "  Fortnite v34.10 Update   - Epic Games", link: "https://fn/news", pubDate: "2026-06-01" }] }) },
-    cleanText: (text: unknown) => String(text == null ? "" : text).replace(/\s+/g, " ").trim()
+    cleanText: (text: unknown) => requiredText(text == null ? "" : text).replace(/\s+/g, " ").trim()
   });
   const api = attachUpdates.createUpdates(deps);
   const update = await api.fetchFortniteUpdate();
@@ -392,7 +393,7 @@ test("fetchMinecraftUpdate si fetchListingBasedUpdate dau data publicarii, ca /l
         ? '<a href="/news/patch-notes-13-11"><time datetime="2026-12-01T14:00:00.000Z"></time>Patch Notes 13.11</a>'
         : '<meta property="og:title" content="Patch Notes 13.11">'
     }),
-    safeCheerioLoad: html => cheerioLoad(String(html))
+    safeCheerioLoad: html => cheerioLoad(requiredText(html))
   });
   const api = attachUpdates.createUpdates(deps);
   assert.equal((await api.fetchMinecraftUpdate()).timestamp, "2026-12-17T14:36:40+00:00");

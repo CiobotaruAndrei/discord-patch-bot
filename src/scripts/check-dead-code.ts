@@ -34,8 +34,8 @@ export function parseTestApi(text: string): TestApi {
 export function referencedScripts(texts: Readonly<Record<string, string>>): string[] {
   const found = new Set<string>();
   for (const [owner, text] of Object.entries(texts)) {
-    for (const match of text.matchAll(SCRIPT_REFERENCE)) {
-      const script = `scripts/${match[1]}.ts`;
+    for (const [, name = ""] of text.matchAll(SCRIPT_REFERENCE)) {
+      const script = `scripts/${name}.ts`;
       if (script !== owner) found.add(script);
     }
   }
@@ -43,7 +43,7 @@ export function referencedScripts(texts: Readonly<Record<string, string>>): stri
 }
 
 export function testProgramsIn(packageText: string): string[] {
-  return [...new Set([...packageText.matchAll(TEST_PROGRAM)].map(match => `${match[1]}.ts`))].sort();
+  return [...new Set([...packageText.matchAll(TEST_PROGRAM)].map(([, name = ""]) => `${name}.ts`))].sort();
 }
 
 function describe(finding: DeadCodeFinding, label: string): string {

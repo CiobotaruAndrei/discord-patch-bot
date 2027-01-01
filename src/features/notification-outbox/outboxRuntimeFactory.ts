@@ -19,6 +19,7 @@ import { recordDeadLetters } from "../dead-letters/deadLetterRepository.js";
 import { createDefaultDiscordSendLimiter } from "./discordRateLimiter.js";
 import type { OutboxKind } from "../notification-delivery/outboxTypes.js";
 import { PERSONAL_ALERT_KIND, notificationKindOr, queuedMessageFilterFor } from "../../shared/notificationKinds.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 const OUTBOX_MAX_ATTEMPTS = 5;
 const OUTBOX_BACKOFF_MS = 60_000;
@@ -87,7 +88,7 @@ export function createOutboxServices(deps: OutboxServicesDeps, personalAlerts: P
       return;
     }
     await recordDeadLetters(GuildDeadLetterModel, job.guildId, [buildDeadLetterEntry({
-      kind: job.kind, itemId: String(job._id ?? ""), title: deadLetterTitleFromPayload(job.payload), channelId: job.channelId, dedupeKey: job.dedupeKey, reason, attempts: (job.attempts || 0) + 1
+      kind: job.kind, itemId: textFrom(job._id), title: deadLetterTitleFromPayload(job.payload), channelId: job.channelId, dedupeKey: job.dedupeKey, reason, attempts: (job.attempts || 0) + 1
     })]).catch((err: unknown) => {
       logger("WARN", "OUTBOX", `Nu am putut scrie intrarea de audit dead-letter pentru guild ${job.guildId}`, err);
       throw err;

@@ -2,12 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { connectMongoWithRetry, hydrateStartupCaches } from "../../app/appRuntime.js";
 import type { DealInfo, FetchResult } from "../../sources/sourceTypes.js";
+import { errorMessage } from "../../shared/errors.js";
 
 test("composition root transmite configuratia Mongo catre faza de conectare", async () => {
   const calls: Array<{ uri: string; maxPoolSize?: number }> = [];
   await connectMongoWithRetry({
     mongoose: { connect: async (uri, options) => { calls.push({ uri, maxPoolSize: options?.maxPoolSize }); return undefined; } },
-    errorMessage: error => String(error),
+    errorMessage: error => errorMessage(error),
     mongo: { logger: () => undefined, env: { MONGO_URI: "mongodb://runtime", MONGO_MAX_POOL_SIZE: 17 } }
   });
   assert.deepEqual(calls, [{ uri: "mongodb://runtime", maxPoolSize: 17 }]);

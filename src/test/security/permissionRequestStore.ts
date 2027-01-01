@@ -1,5 +1,6 @@
 import { isRecord, listOf, recordOf } from "../../shared/unknownValues.js";
 import type { PermissionRequestModelLike } from "../../features/moderation-guard/permissionRequestRepository.js";
+import { requiredNumber } from "../requiredValues.js";
 
 type Doc = Record<string, unknown>;
 
@@ -55,7 +56,7 @@ export function permissionRequestStore(records: Doc[] = []): PermissionRequestSt
       if (update.$set) Object.assign(existing, update.$set);
       for (const [field, delta] of Object.entries(recordOf(update.$inc))) {
         const current = existing[field];
-        existing[field] = (typeof current === "number" ? current : 0) + Number(delta);
+        existing[field] = (typeof current === "number" ? current : 0) + requiredNumber(delta);
       }
       for (const [field, value] of Object.entries(recordOf(update.$push))) existing[field] = [...listOf(existing[field]), value];
       for (const field of Object.keys(recordOf(update.$unset))) delete existing[field];

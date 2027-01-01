@@ -1,9 +1,11 @@
+import { textFrom } from "../../shared/plainValues.js";
+
 const EMBEDDED_MEDIA = /\[(img|previewyoutube|video)\b[^\]]*\][\s\S]*?\[\/\1\]/gi;
 const LITERAL_BRACKET = "\u0001";
 const MARKUP_TAG = /\[\/?(?:\*|[a-z][a-z0-9]*)(?:[ =][^\]]*)?\]/g;
 
 export function steamNewsText(contents: unknown): string {
-  return String(contents || "")
+  return textFrom(contents)
     .replace(EMBEDDED_MEDIA, " ")
     .replace(/\\\[/g, LITERAL_BRACKET)
     .replace(/\[\*\]/g, "\n• ")

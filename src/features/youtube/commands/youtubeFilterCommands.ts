@@ -42,7 +42,7 @@ export function createYouTubeFilterCommands(deps: YouTubeInteractionDeps) {
     }
     const field = subcommand === null ? undefined : fieldBySubcommand[subcommand];
     const state = optionsOf(interaction, "youtube filter shorts", "youtube filter lives", "youtube filter premieres").text("state");
-    if (!field || (state !== "on" && state !== "off")) {
+    if (subcommand === null || !field || (state !== "on" && state !== "off")) {
       throw refusal(tr`filtrul sau starea on/off nu este valida.`);
     }
     const enabled = state === "on";

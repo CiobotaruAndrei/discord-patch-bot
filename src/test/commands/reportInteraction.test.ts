@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import reportModule from "../../features/feedback/commands/reportInteractionHandler.js";
 import type { BugReportRecord, UserComplaintRecord } from "../../features/feedback/reportRepository.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { requiredText } from "../requiredValues.js";
 
 type ReportDeps = Parameters<typeof reportModule.createReportInteractionHandler>[0];
 
@@ -81,8 +82,8 @@ test("/report bug foloseste formularul si returneaza ID-ul raportului duplicat f
   };
   await handler.handle(interaction, [{ key: "cs2", name: "Counter-Strike 2", appId: "730" }]);
   assert.equal(saveCalls, 1);
-  assert.match(String(response), /Problema exista deja/);
-  assert.match(String(response), /bug-1/);
+  assert.match(requiredText(response), /Problema exista deja/);
+  assert.match(requiredText(response), /bug-1/);
 });
 
 test("/report bug refuza descrierea cu linkuri fara sa salveze (politica linkuri unitara, audit #31)", async () => {
@@ -114,8 +115,8 @@ test("/report bug refuza descrierea cu linkuri fara sa salveze (politica linkuri
   };
   await handler.handle(interaction, [{ key: "cs2", name: "Counter-Strike 2", appId: "730" }]);
   assert.equal(saveCalls, 0, "raportul cu link nu e salvat");
-  assert.match(String(response), /nu poate contine linkuri/);
-  assert.match(String(response), /Textul tau, ca sa nu il scrii din nou:\n```\n.+\n```$/s);
+  assert.match(requiredText(response), /nu poate contine linkuri/);
+  assert.match(requiredText(response), /Textul tau, ca sa nu il scrii din nou:\n```\n.+\n```$/s);
 });
 
 test("/report complaint respinge auto-raportarea si nu deschide formular", async () => {
@@ -191,8 +192,8 @@ test("/report raspunde pe formular cand salvarea esueaza, fara sa lase formularu
   }, [{ key: "cs2", name: "Counter-Strike 2", appId: "730" }]);
 
   assert.equal(responses.length, 1);
-  assert.match(String(responses[0]), /nu a putut fi salvat/);
-  assert.match(String(responses[0]), /Textul tau, ca sa nu il scrii din nou/);
+  assert.match(requiredText(responses[0]), /nu a putut fi salvat/);
+  assert.match(requiredText(responses[0]), /Textul tau, ca sa nu il scrii din nou/);
 });
 
 test("/report complaint: fiecare reclamatie isi trimite propria alerta, legata de ID-ul ei", async () => {

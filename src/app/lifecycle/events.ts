@@ -93,7 +93,7 @@ function registerDiscordEvents({
   const runsSchedulers = roleRunsSchedulers(role);
   const runsInteractions = roleRunsInteractions(role);
 
-  client.once("clientReady", async () => {
+  async function handleReady(): Promise<void> {
     const userTag = client.user?.tag || "unknown";
     logger("INFO", "DISCORD", `Conectat ca ${userTag} (rol: ${role})`);
     if (runsInteractions) {
@@ -134,7 +134,9 @@ function registerDiscordEvents({
         }
       }
     }
-  });
+  }
+
+  client.once("clientReady", () => handleReady().catch(failures.instead("clientReady", undefined)));
 
   if (runsInteractions) {
     client.on("interactionCreate", (interaction) => ingress.track("interactionCreate", (async () => {
@@ -161,7 +163,7 @@ function registerDiscordEvents({
           metrics.command.ran(commandName, timeNow() - startedAt);
         }
       }
-    })()));
+    })()).catch(failures.instead("interactionCreate", null)));
 
     const onboarding = createGuildOnboarding({ logger, canSendEmbeds: commands.canSendEmbeds, errorMessage });
     client.on("guildCreate", (guild: LifecycleDiscordGuild) => { ingress.track("guildCreate", onboarding.handleGuildCreate(guild)).catch(failures.instead("track", null, guild.id)); });

@@ -8,6 +8,7 @@ import { moderationCaseStore } from "../moderationCaseStore.js";
 import { valueAt } from "../recordedValuePath.js";
 import { showingRefusal } from "../shownReplyText.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 type TestTarget = {
   id: string;
@@ -133,7 +134,7 @@ test("/warn list grupeaza dupa utilizator: total activ per user, sortat descresc
     OperationJournalModel: createOperationJournalTestModel(), ModerationCaseModel: moderationCaseStore(),
     getGuildSettings: async () => ({}),
     safeDefer: async () => undefined,
-    safeEdit: async (_value, payload) => { replies.push({ content: String(valueAt(payload, "content")) }); return payload; }
+    safeEdit: async (_value, payload) => { replies.push({ content: requiredText(valueAt(payload, "content")) }); return payload; }
   });
   const listInteraction = interaction("warn list", guildWithTarget({ id: "user-1" }));
 
@@ -244,7 +245,7 @@ test("warn livreaza mesajul cu this legat de canal, nu printr-un send detasat (a
   const reply = await handler.handle(interaction("warn add", guild, "motiv valid"));
 
   assert.equal(warnChannel.delivered.length, 1, "mesajul de warn a fost livrat cu this legat de canal");
-  assert.match(String(reply), /a primit warn-ul/);
+  assert.match(requiredText(reply), /a primit warn-ul/);
 });
 
 test("warn: daca livrarea SI compensarea esueaza, userul afla ca warn-ul ramane si necesita interventie, fara reject (audit 154 #7)", async () => {
@@ -309,7 +310,7 @@ test("unban foloseste API-ul de bans al guild-ului fara a cere membrul prezent",
   await handler.handle(interaction("unban", guild, "apel acceptat"));
 
   assert.deepEqual(removals, [{ userId: "user-1", reason: "apel acceptat | moderator admin-1" }]);
-  assert.match(String(replies[0]), /debanat/);
+  assert.match(requiredText(replies[0]), /debanat/);
 });
 
 test("remove-timeout refuza un mute si indica exact comanda opusa fara sa modifice Discord", async () => {
@@ -326,7 +327,7 @@ test("remove-timeout refuza un mute si indica exact comanda opusa fara sa modifi
     OperationJournalModel: createOperationJournalTestModel(), ModerationCaseModel: moderationCaseStore(),
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
-    safeEdit: async (_value, payload) => { replies.push(String(payload)); return payload; }
+    safeEdit: async (_value, payload) => { replies.push(requiredText(payload)); return payload; }
   });
   const target = { id: "user-1", user: { id: "user-1" }, roles: { highest: { position: 10 } }, timeout: async () => { timeoutCalls++; } };
 
@@ -351,7 +352,7 @@ test("eliminarea sanctiunii refuza starea corupta cu timeout si mute simultan", 
     OperationJournalModel: createOperationJournalTestModel(), ModerationCaseModel: moderationCaseStore(),
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
-    safeEdit: async (_value, payload) => { replies.push(String(payload)); return payload; }
+    safeEdit: async (_value, payload) => { replies.push(requiredText(payload)); return payload; }
   });
   const target = { id: "user-1", user: { id: "user-1" }, roles: { highest: { position: 10 } }, timeout: async () => { timeoutCalls++; } };
 
@@ -406,7 +407,7 @@ test("warn nu salveaza canalul si avertismentul cand permisiunile nu pot fi veri
     OperationJournalModel: createOperationJournalTestModel(), ModerationCaseModel: moderationCaseStore(),
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
-    safeEdit: async (_value, payload) => { replies.push(String(payload)); return payload; }
+    safeEdit: async (_value, payload) => { replies.push(requiredText(payload)); return payload; }
   });
   const warnInteraction = interaction("warn add", guildWithTarget(target), "motiv");
   warnInteraction.options = { ...options("user-1", "motiv", selectedChannel), getSubcommand: () => "add" };
@@ -429,7 +430,7 @@ test("warn-ban-limit afiseaza valoarea anterioara si valoarea noua", async () =>
     OperationJournalModel: createOperationJournalTestModel(), ModerationCaseModel: moderationCaseStore(),
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
-    safeEdit: async (_value, payload) => { replies.push(String(payload)); return payload; }
+    safeEdit: async (_value, payload) => { replies.push(requiredText(payload)); return payload; }
   });
   const command = {
     ...interaction("warn ban-limit", guildWithTarget({ id: "unused" })),

@@ -10,6 +10,7 @@ import { everydayValue } from "./optionValues.js";
 import { seededRandom } from "./randomCommandsRun.js";
 import { SIMULATED_IDS } from "./simulatedGuild.js";
 import { createSimulatedOutages } from "./simulatedOutages.js";
+import { requiredText } from "../requiredValues.js";
 
 const SEED = Number(process.env.STOPPED_COMMANDS_SEED || 1);
 const MOST_CHANGES = 8;
@@ -47,7 +48,7 @@ test("lock-channel si unlock-channel, oprite dupa fiecare pas, lasa lista la fel
       await running.sweepModeration();
       const channel = running.guild.channels.find(({ id }) => id === SIMULATED_IDS.channel);
       const everyone = recordsIn(recordOf(channel).permission_overwrites).find(({ id }) => id === SIMULATED_IDS.guild);
-      const blocks = (bits: unknown): { has(): boolean } => ({ has: () => (BigInt(String(bits ?? "0")) & SEND_MESSAGES) !== 0n });
+      const blocks = (bits: unknown): { has(): boolean } => ({ has: () => (BigInt(requiredText(bits ?? "0")) & SEND_MESSAGES) !== 0n });
       const closed = readLockedChannelPermissionState({ permissionOverwrites: { cache: { get: () => ({ allow: blocks(everyone?.allow), deny: blocks(everyone?.deny) }) } } }, SIMULATED_IDS.guild) === "deny";
       const settings = recordOf(await mongoose.connection.collection("guildSecurity").findOne({}));
       const listed = listOf(settings.lockedChannelIds).includes(SIMULATED_IDS.channel);

@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import gameFilterInteractionsModule from "../../features/guild-config/commands/gameFilterHandlers.js";
 import { showingRefusal } from "../shownReplyText.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 const gameFilterInteractions = gameFilterInteractionsModule;
 
 type MongoCall = unknown[];
@@ -90,8 +91,8 @@ test("game filter allows /set games remove for stale keys not in current config"
 
   assert.deepEqual(itemAt(calls, 0)[0], { _id: "guild-1" });
   assert.deepEqual(itemAt(calls, 0)[1], { $pull: { enabledGames: "starcraft2" } });
-  assert.match(String(replies[0]), /starcraft2.*scos din watchlist/);
-  assert.match(String(replies[0]), /cheie nu mai exista in config/,
+  assert.match(requiredText(replies[0]), /starcraft2.*scos din watchlist/);
+  assert.match(requiredText(replies[0]), /cheie nu mai exista in config/,
     "must explicitly note the key was stale so operators understand the curatare");
 });
 
@@ -103,7 +104,7 @@ test("game filter still rejects /set games add for unknown keys", async () => {
   await showingRefusal(handlers.handleSetGames(makeSetGamesInteraction("add", "starcraft2"), games, "add", "guild-1"), text => replies.push(text));
 
   assert.equal(calls.length, 0, "must NOT issue a DB write for unknown add key");
-  assert.match(String(replies[0]), /Cheia.*nu exista in config/);
+  assert.match(requiredText(replies[0]), /Cheia.*nu exista in config/);
 });
 
 test("game filter reports no-op when /set games remove finds nothing to pull", async () => {
@@ -121,7 +122,7 @@ test("game filter reports no-op when /set games remove finds nothing to pull", a
 
   await handlers.handleSetGames(makeSetGamesInteraction("remove", "cs2"), games, "remove", "guild-1");
 
-  assert.match(String(replies[0]), /nu era in watchlist, nimic de scos/);
+  assert.match(requiredText(replies[0]), /nu era in watchlist, nimic de scos/);
 });
 
 test("watchlist show afiseaza jocurile active explicit", async () => {
@@ -147,7 +148,7 @@ test("game filter rejects unknown sub-commands explicitly instead of leaving def
   await showingRefusal(handlers.handleSetGames(makeSetGamesInteraction("totally-unknown"), games, "totally-unknown", "guild-1"), text => replies.push(text));
 
   assert.equal(replies.length, 1, "must reply, not leave deferReply hanging");
-  assert.match(String(replies[0]), /totally-unknown.*nu este recunoscuta/);
+  assert.match(requiredText(replies[0]), /totally-unknown.*nu este recunoscuta/);
   assert.ok(logs.some(([level, context]) => level === "WARN" && context === "SET_GAMES"));
 });
 
@@ -211,7 +212,7 @@ test("raspunsurile watchlist spun cand se schimba intre toate jocurile si doar c
       getGuildSettings: async () => ({ _id: "guild-1", enabledGames })
     });
     await handlers.handleWatchlistInteraction(makeVerbWatchlistInteraction(command, key), games);
-    return String(replies[0]);
+    return requiredText(replies[0]);
   };
   assert.match(await run([], "add", "cs2"), /de acum sunt active doar cele din watchlist/);
   assert.match(await run(["cs2"], "remove", "cs2"), /gol acum, deci toate jocurile configurate sunt din nou active/);

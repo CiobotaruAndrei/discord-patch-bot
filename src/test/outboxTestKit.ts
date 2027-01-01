@@ -1,6 +1,7 @@
 import { createOutboxRuntime, OutboxJob } from "../features/notification-outbox/notificationOutbox.js";
 import { recordOf } from "../shared/unknownValues.js";
 import { valueAt } from "./recordedValuePath.js";
+import { requiredText } from "./requiredValues.js";
 
 function textOrUndefined(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
@@ -73,7 +74,7 @@ export function makeFakeModel(jobs: OutboxJob[], initialSent: string[] = [], enf
   const finalized = (): Array<{ id: unknown; status: string }> => updated
     .map(u => ({ u, status: valueAt(u.update, "$set", "status") }))
     .filter(x => typeof x.status === "string" && ["delivered", "dead-lettered", "dropped"].includes(x.status))
-    .map(x => ({ id: valueAt(x.u.filter, "_id"), status: String(x.status) }));
+    .map(x => ({ id: valueAt(x.u.filter, "_id"), status: requiredText(x.status) }));
   return { model, sentModel, created, deleted, updated, claims, finds, sentKeys, finalized };
 }
 

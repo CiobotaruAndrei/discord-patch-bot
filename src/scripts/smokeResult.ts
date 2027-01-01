@@ -1,4 +1,5 @@
 import fs from "fs";
+import { errorMessage } from "../shared/errors.js";
 
 interface SmokeCheck {
   name: string;
@@ -30,7 +31,7 @@ function writeSmokeResult(envVar: string, result: SmokeResult): void {
   try {
     fs.writeFileSync(file, JSON.stringify(result, null, 2));
   } catch (err) {
-    console.error(`[smoke] nu am putut scrie rezultatul in ${file}: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[smoke] nu am putut scrie rezultatul in ${file}: ${errorMessage(err)}`);
   }
 }
 

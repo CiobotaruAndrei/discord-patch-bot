@@ -7,6 +7,7 @@ import path from "path";
 
 import { nativeCheckCommands, parseHostTriple } from "../../scripts/check-native.js";
 import { inspectorArtifactName, inspectorArtifactPaths, inspectorBuildArgs } from "../../scripts/build-native-inspector.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const repoRoot = path.resolve(process.cwd(), "..");
 const dockerfile = fs.readFileSync(path.join(repoRoot, "Dockerfile"), "utf8");
@@ -59,7 +60,7 @@ test("check:native trece prin scriptul care aliniaza tripletul cu napi", () => {
 test("comenzile native poarta tripletul, si clippy si test", () => {
   for (const args of nativeCheckCommands("x86_64-unknown-linux-gnu")) {
     const targetAt = args.indexOf("--target");
-    assert.notEqual(targetAt, -1, `lipseste --target din ${args[0]}`);
+    assert.notEqual(targetAt, -1, `lipseste --target din ${describeValue(args[0])}`);
     assert.equal(args[targetAt + 1], "x86_64-unknown-linux-gnu");
   }
 });

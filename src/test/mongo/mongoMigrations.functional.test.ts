@@ -5,6 +5,8 @@ import { createMigrations } from "../../infra/mongo/migrations.js";
 import { listOf, recordOf, recordsIn } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 import { itemAt } from "../itemAt.js";
+import { requiredNumber } from "../requiredValues.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 interface GuildDoc {
   _id: string;
@@ -94,7 +96,7 @@ function createFakeMigrationContext(overrides: FakeMigrationOverrides = {}) {
         for (const stage of update) {
           const sliceOp = valueAt(stage, "$set", "seenDiscounts", "$slice");
           if (!Array.isArray(sliceOp)) continue;
-          const sliceCount = Number(valueAt(sliceOp, 1));
+          const sliceCount = requiredNumber(valueAt(sliceOp, 1));
           for (const guild of guilds) {
             if (Array.isArray(guild.seenDiscounts) && guild.seenDiscounts.length > 500) {
               guild.seenDiscounts = guild.seenDiscounts.slice(sliceCount);
@@ -471,7 +473,7 @@ test("alta instanta tine lock-ul dar schema e deja sincronizata -> asteapta, con
   assert.deepEqual(result.applied, []);
   assert.equal(result.skipped, REGISTRY_MIGRATIONS.length);
   assert.equal(result.waited, true, "marcheaza ca a asteptat sincronizarea altei instante");
-  assert.equal(slept, 0, `schema deja la zi (lastApplied=${LAST_MIGRATION_ID}) -> intoarce la prima verificare, fara sa doarma`);
+  assert.equal(slept, 0, `schema deja la zi (lastApplied=${describeValue(LAST_MIGRATION_ID)}) -> intoarce la prima verificare, fara sa doarma`);
   assert.equal(fixture.releaseCalls.length, 0, "nu a tinut niciun lock");
 });
 
@@ -489,8 +491,8 @@ test("alta instanta tine lock-ul si nu termina in timeout -> fail-fast (throw)",
       waitTimeoutMs: 1_000,
       pollIntervalMs: 100
     }),
-    new RegExp(`Timeout.*migrarile.*lipsesc #4, .*#${LAST_MIGRATION_ID}\\).*fail-fast`, "s"),
-    `schema ramane sub target (3 < ${LAST_MIGRATION_ID}) pana la timeout -> arunca pentru ca boot-ul sa se opreasca`
+    new RegExp(`Timeout.*migrarile.*lipsesc #4, .*#${describeValue(LAST_MIGRATION_ID)}\\).*fail-fast`, "s"),
+    `schema ramane sub target (3 < ${describeValue(LAST_MIGRATION_ID)}) pana la timeout -> arunca pentru ca boot-ul sa se opreasca`
   );
   assert.equal(fixture.releaseCalls.length, 0);
 });

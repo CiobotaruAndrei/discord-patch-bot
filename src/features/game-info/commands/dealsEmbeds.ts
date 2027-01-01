@@ -14,6 +14,7 @@ import {
   type FormatPrice
 } from "./gameInfoEmbedPrimitives.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { numberFrom } from "../../../shared/plainValues.js";
 
 interface EndingDealsEmbedDeps {
   enrichDealData(deal: DealInfo, currency?: string): Promise<DealInfo>;
@@ -21,7 +22,7 @@ interface EndingDealsEmbedDeps {
 }
 
 function dealDiscount(deal: DealInfo): number {
-  const direct = typeof deal.discountPercent === "number" ? deal.discountPercent : Number(deal.savings);
+  const direct = typeof deal.discountPercent === "number" ? deal.discountPercent : numberFrom(deal.savings);
   if (Number.isFinite(direct) && direct > 0) return Math.max(0, Math.min(100, Math.round(direct)));
   const normal = numericPrice(deal.normalPrice);
   const sale = numericPrice(deal.salePrice);
@@ -88,8 +89,11 @@ async function withEndInformation(deps: EndingDealsEmbedDeps, deals: readonly De
 
 export async function buildEndingDealsEmbed(deps: EndingDealsEmbedDeps, deals: DealInfo[], currency: string, limit: number, now: number = timeNow()): Promise<DiscordEmbed> {
   const ending = (await withEndInformation(deps, deals, currency, now))
-    .map(deal => ({ deal, end: dealEndOf(deal, now), label: dealEndLabel(deal, now) }))
-    .filter(item => item.end !== null ? item.end.atMs >= now : item.label !== null)
+    .flatMap(deal => {
+      const end = dealEndOf(deal, now);
+      const label = dealEndLabel(deal, now);
+      return label !== null && (end === null || end.atMs >= now) ? [{ deal, end, label }] : [];
+    })
     .sort((left, right) => (left.end?.atMs ?? Number.MAX_SAFE_INTEGER) - (right.end?.atMs ?? Number.MAX_SAFE_INTEGER))
     .slice(0, limit);
   if (!ending.length) {

@@ -1,5 +1,6 @@
 import { recordsIn } from "../../../shared/unknownValues.js";
 import type { Migration } from "./migrationTypes.js";
+import { textFrom } from "../../../shared/plainValues.js";
 
 const m8_moveAuditLogsIntoCollection: Migration = {
   id: 8,
@@ -18,11 +19,11 @@ const m8_moveAuditLogsIntoCollection: Migration = {
         const doc = {
           guildId,
           kind: "bot",
-          userId: String(entry.userId || ""),
-          command: String(entry.command || ""),
-          result: String(entry.result || ""),
-          details: String(entry.details || ""),
-          at: entry.at instanceof Date ? entry.at : new Date(String(entry.at || 0))
+          userId: textFrom(entry.userId),
+          command: textFrom(entry.command),
+          result: textFrom(entry.result),
+          details: textFrom(entry.details),
+          at: entry.at instanceof Date ? entry.at : new Date(textFrom(entry.at || 0))
         };
         ops.push({ updateOne: { filter: doc, update: { $setOnInsert: doc }, upsert: true } });
       }
@@ -30,10 +31,10 @@ const m8_moveAuditLogsIntoCollection: Migration = {
         const doc = {
           guildId,
           kind: "server",
-          userId: String(entry.userId || ""),
-          action: String(entry.action || ""),
-          details: String(entry.details || ""),
-          at: entry.at instanceof Date ? entry.at : new Date(String(entry.at || 0))
+          userId: textFrom(entry.userId),
+          action: textFrom(entry.action),
+          details: textFrom(entry.details),
+          at: entry.at instanceof Date ? entry.at : new Date(textFrom(entry.at || 0))
         };
         ops.push({ updateOne: { filter: doc, update: { $setOnInsert: doc }, upsert: true } });
       }

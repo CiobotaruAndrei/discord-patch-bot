@@ -6,6 +6,7 @@ import { COMMAND_CATALOG_HELP } from "../../features/command-catalog/commandCata
 import { ENGLISH_TEXTS } from "../../shared/language/english/index.js";
 import { eachNode, loadModulesUnder, parseModule, type ModuleQuery } from "./sourceStructureQueries.js";
 import { itemAt } from "../itemAt.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const RAW_READERS: Readonly<Record<string, string>> = {
   "features/command-routing/commandMatch.ts": "singurul loc care citeste numele venit de la Discord si il verifica in catalog",
@@ -36,7 +37,7 @@ const HTTP_PATHS = new Set(["metrics"]);
 function isKnownMention(mention: string): boolean {
   const [name, ...rest] = mention.split(" ");
   if (!NAMES.has(name)) return false;
-  const inner = PATHS.filter(path => path.startsWith(`${name} `));
+  const inner = PATHS.filter(path => path.startsWith(`${describeValue(name)} `));
   return inner.length === 0 || rest.length === 0
     || inner.some(path => path === mention || path.startsWith(`${mention} `) || mention.startsWith(`${path} `));
 }

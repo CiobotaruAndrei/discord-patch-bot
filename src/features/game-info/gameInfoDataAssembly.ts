@@ -7,6 +7,7 @@ import type { PlayerCountHistoryPoint, PlayerCountRecord } from "../player-count
 import { calculatePlayerCountStats, type PlayerCountStats } from "../player-count/playerCountTimeAnalysis.js";
 import { analyzeReviewTrend, type ReviewTrendAnalysis } from "./reviewTrendAnalysis.js";
 import { selectHistoricalReviewSnapshot, type StoredReviewSnapshot } from "./reviewTrendSnapshotService.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 const REVIEW_TREND_WINDOW_MS = 15 * 86_400_000;
 const PLAYER_COUNT_WINDOW_MS = 24 * 60 * 60_000;
@@ -79,11 +80,11 @@ type TopActivePorts = {
 };
 
 export async function assembleTopActive(games: readonly GameConfig[], ports: TopActivePorts): Promise<TopActiveData> {
-  const fresh = await ports.readFreshSnapshots(games.map(game => String(game.appId)));
+  const fresh = await ports.readFreshSnapshots(games.map(game => textFrom(game.appId)));
   const fromSnapshots: TopActiveEntry[] = [];
   const missing: GameConfig[] = [];
   for (const game of games) {
-    const appId = String(game.appId);
+    const appId = textFrom(game.appId);
     const snapshot = fresh.get(appId);
     if (snapshot) fromSnapshots.push({ game, players: { appId, playerCount: snapshot.playerCount, success: true } });
     else missing.push(game);
@@ -91,7 +92,7 @@ export async function assembleTopActive(games: readonly GameConfig[], ports: Top
 
   const toFetch = missing.slice(0, ports.candidateCap);
   const live = await ports.mapWithConcurrency(toFetch, ports.concurrency, async game => {
-    const appId = String(game.appId);
+    const appId = textFrom(game.appId);
     try {
       return { game, players: await ports.fetchCurrentPlayers(appId) };
     } catch (error: unknown) {

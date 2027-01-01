@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createGuildSettingsEventBus } from "../infra/mongo/guildSettingsEventBus.js";
 import type { GuildSettingsChangedListener, GuildSettingsEventErrorReporter, GuildSettingsEventMetrics, GuildSettingsRemotePublisher } from "../infra/mongo/guildSettingsEventBus.js";
 import { itemAt } from "./itemAt.js";
+import { requiredText } from "./requiredValues.js";
 
 let bus = createGuildSettingsEventBus();
 
@@ -50,7 +51,7 @@ test("esecul unui listener e numarat in metrica chiar daca si reporterul arunca 
     assert.doesNotThrow(() => publishGuildSettingsChanged("g4"));
     assert.equal(counters.guildSettingsListenerFailures, 1, "metrica e incrementata INAINTE de reporter, deci esecul e numarat chiar cu reporterul cazut");
     assert.equal(fallbackLogs.length, 1, "eroarea nu mai dispare: fallback-ul console.error o logheaza cand reporterul arunca");
-    assert.match(String(itemAt(fallbackLogs, 0)[0]), /g4/, "fallback-ul identifica guild-ul afectat");
+    assert.match(requiredText(itemAt(fallbackLogs, 0)[0]), /g4/, "fallback-ul identifica guild-ul afectat");
   } finally {
     console.error = originalConsoleError;
     un();

@@ -16,6 +16,9 @@ import type { GuildSettings } from "../../features/guild-config/guildSettingsTyp
 import { queueingChannel } from "../outboundChannelTestKit.js";
 import { makeDiscountDeps, makeUpdateDeps, noopDiscordClient, normalizedUpdate } from "../notificationServiceTestKit.js";
 import { firstTwo, itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
+import { errorMessage } from "../../shared/errors.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const NOON = new Date("2026-12-28T10:00:00Z");
 const GAMES = [{ key: "cs2", name: "Counter-Strike 2" }];
@@ -49,15 +52,15 @@ function makeDigest(guild: GuildSettings, overrides: Partial<DailyDigestServiceD
     },
     logger: () => undefined,
     runConcurrent: makeUpdateDeps().deps.runConcurrent,
-    resolveOutboundChannel: async ({ channelId }) => ({ abort: false, channel: queueingChannel(String(channelId), async payload => { sent.push(payload); }, queued) }),
+    resolveOutboundChannel: async ({ channelId }) => ({ abort: false, channel: queueingChannel(requiredText(channelId), async payload => { sent.push(payload); }, queued) }),
     canAnnounceUpdate: async () => true,
     seedSeenUpdates: async (_guild, entries) => { marked.push(...entries.map(entry => `${entry.gameKey}/${entry.updateId}`)); },
     canAnnounceDiscount: async () => true,
     seedSeenDiscounts: async (_guild, hashes) => { marked.push(...hashes); },
     disableDigestForChannelError: async (_guild, channelId) => { disabled.push(channelId); return { matchedCount: 1 }; },
-    transientErrorMessage: err => String(err),
+    transientErrorMessage: err => errorMessage(err),
     normalizePendingUpdateArray, normalizePendingDiscountArray, toEntries,
-    formatPrice: (value, currency) => `${value} ${currency}`,
+    formatPrice: (value, currency) => `${value} ${describeValue(currency)}`,
     DEFAULT_CURRENCY: "EUR",
     GUILD_PROCESS_CONCURRENCY: 2,
     now: () => NOON,
@@ -76,7 +79,7 @@ test("rezumatul zilnic: update-uri si reduceri intr-un singur mesaj, cu ambele r
   assert.deepEqual(message.allowedMentions, { roles: ["rol-u", "rol-d"] });
   const [updates, deals] = firstTwo(listOf(message.embeds).map(recordOf));
   assert.equal(updates.description, "• **Counter-Strike 2** — [Patch nou](https://example.com/u1)");
-  assert.match(String(deals.description), /^• \[Mare\]\(https:\/\/example\.com\/mare\) — \*\*5 EUR\*\* \(-80%\) — Epic\n• \[Mic\]/);
+  assert.match(requiredText(deals.description), /^• \[Mare\]\(https:\/\/example\.com\/mare\) — \*\*5 EUR\*\* \(-80%\) — Epic\n• \[Mic\]/);
   assert.deepEqual(digest.marked, ["cs2/u1", "mare", "mic"]);
   assert.deepEqual(digest.writes, [{
     filter: { _id: "g1", digestEnabled: true, digestChannelId: "ch-digest" },
@@ -160,7 +163,7 @@ test("rezumatul zilnic: ce nu incape ramane nemarcat pentru a doua zi, iar mesaj
   const digest = makeDigest(digestGuild({ pendingUpdates: {}, pendingDiscounts }));
   await digest.run();
   const embed = itemAt(listOf(itemAt(digest.sent, 0).embeds).map(recordOf), 0);
-  assert.ok(String(embed.description).length <= 2700);
+  assert.ok(requiredText(embed.description).length <= 2700);
   assert.ok(digest.marked.length > 5 && digest.marked.length < 60);
   assert.equal(recordOf(embed.footer).text, `Inca ${60 - digest.marked.length} raman pentru rezumatul de maine.`);
 });

@@ -1,11 +1,12 @@
 "use strict";
 
 import { tr } from "./language/botLanguage.js";
+import { textFrom } from "./plainValues.js";
 
 const MARKDOWN_AND_MENTION = /[\\`*_~|>@<:#]/g;
 
 function singleLine(value: unknown): string {
-  return String(value ?? "").replace(/[\r\n\t]+/g, " ").trim();
+  return textFrom(value).replace(/[\r\n\t]+/g, " ").trim();
 }
 
 export function escapeInlineText(value: unknown, maxLength = 300): string {

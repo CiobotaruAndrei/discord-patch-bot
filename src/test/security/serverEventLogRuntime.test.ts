@@ -6,6 +6,7 @@ import { AuditLogEvent } from "discord.js";
 import { createServerEventLogRuntime } from "../../features/admin-records/serverEventLogRuntime.js";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 import { itemAt } from "../itemAt.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 interface FakeAuditEntry {
   id: string;
@@ -38,7 +39,7 @@ function harness(auditEntries: Partial<Record<AuditLogEvent, FakeAuditEntry[]>> 
   const model = {
     create: async (doc: GuildAuditLogRecord) => { records.push(doc); return doc; },
     updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
-      const operationId = String(filter.operationId ?? "");
+      const operationId = textFrom(filter.operationId);
       if (operationIds.has(operationId)) return { upsertedCount: 0 };
       operationIds.add(operationId);
       const inserted = auditRecordOf(update.$setOnInsert);

@@ -4,6 +4,7 @@ import { dateNow } from "../../shared/clock.js";
 import { memberOf, dateOrNull, isRecord, listOf, textOf } from "../../shared/unknownValues.js";
 import { normalizeGameTitle } from "../../shared/gameTitleMatching.js";
 import { BOT_LANGUAGES, type BotLanguage } from "../../shared/language/botLanguage.js";
+import { numberFrom, textFrom } from "../../shared/plainValues.js";
 
 export const MAX_PERSONAL_PRICE_ALERTS = 25;
 const ALERT_LIFETIME_MS = 365 * 86_400_000;
@@ -46,7 +47,7 @@ export function watchedGameOf(deal: DealInfo): WatchedGame {
 function decodeAlert(document: unknown): PersonalPriceAlert | null {
   if (!isRecord(document)) return null;
   const createdAt = dateOrNull(document.createdAt);
-  const threshold = Number(document.threshold);
+  const threshold = numberFrom(document.threshold);
   const alert = {
     _id: textOf(document._id),
     userId: textOf(document.userId),
@@ -60,7 +61,7 @@ function decodeAlert(document: unknown): PersonalPriceAlert | null {
     threshold,
     createdAt,
     appId: textOf(document.appId),
-    aliases: listOf(document.aliases).map(String),
+    aliases: listOf(document.aliases).map(textFrom),
     language: memberOf(BOT_LANGUAGES, document.language) ?? BOT_LANGUAGES[0],
     pausedAt: dateOrNull(document.pausedAt)
   };

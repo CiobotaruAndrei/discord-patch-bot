@@ -10,6 +10,7 @@ import {
   type BackupDiscordResource,
   type BackupDiscordResourceManager
 } from "../../features/config-backup/backupResourceRestoreRuntime.js";
+import { requiredText } from "../requiredValues.js";
 
 test("rollbackMaterializedResources sterge fiecare resursa independent si raporteaza succese/esecuri (audit 154 #2)", async () => {
   const deleted: string[] = [];
@@ -84,7 +85,7 @@ test("esecul unei creari compenseaza resursele create anterior", async () => {
   await assert.rejects(() => materializeBackupResources(fixture.value, plan), (error: unknown) => {
     assert.ok(error instanceof BackupRestoreError);
     assert.match(error.message, /Nu am putut crea .+ Setarile serverului au ramas neschimbate\. Cele 1 resurse nou-create au fost sterse\./);
-    assert.match(String(error.cause), /discord create failed/);
+    assert.match(requiredText(error.cause), /discord create failed/);
     return true;
   });
 

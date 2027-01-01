@@ -18,6 +18,7 @@ import type {
 import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 import { showingRefusal } from "../shownReplyText.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 type MongoCall = {
   filter: Record<string, unknown>;
@@ -91,7 +92,7 @@ function makeBackupModel(initial: GuildConfigBackupRecord[] = []) {
         return { matchedCount: 1, modifiedCount: 1 };
       }
       if (options?.upsert === true) {
-        docs.push({ guildId: String(filter.guildId), name: String(filter.name), ...set });
+        docs.push({ guildId: requiredText(filter.guildId), name: requiredText(filter.name), ...set });
         return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
       }
       return { matchedCount: 0, modifiedCount: 0 };
@@ -189,7 +190,7 @@ test("/backup load cere confirmare si nu scrie in Mongo fara confirm:true", asyn
 
   assert.equal(calls.length, 0);
   assert.equal(backupDocs.length, 1, "backup-ul ramane neatins");
-  assert.match(String(replies[0]), /confirm:true/);
+  assert.match(requiredText(replies[0]), /confirm:true/);
 });
 
 test("/backup add salveaza backup-ul in colectia guildConfigBackups si auditul serverului", async () => {
@@ -208,8 +209,8 @@ test("/backup add salveaza backup-ul in colectia guildConfigBackups si auditul s
   assert.equal((itemAt(backupDocs, 0).snapshot ?? {}).subscribed, true);
   assert.equal(auditDocs.length, 1, "auditul server-log e un document in colectia guildAuditLogs");
   assert.equal(itemAt(auditDocs, 0).kind, "server");
-  assert.match(String(itemAt(auditDocs, 0).action), /backup_add/);
-  assert.match(String(replies[0]), /prod-backup/);
+  assert.match(requiredText(itemAt(auditDocs, 0).action), /backup_add/);
+  assert.match(requiredText(replies[0]), /prod-backup/);
 });
 
 test("/backup add lasa in afara protectiile, limita de warn-uri si accesul admin, si o spune", async () => {
@@ -232,7 +233,7 @@ test("/backup add lasa in afara protectiile, limita de warn-uri si accesul admin
   const saved = Object.keys(itemAt(backupDocs, 0).snapshot ?? {});
   assert.ok(saved.includes("subscribed"));
   assert.deepEqual(saved.filter(key => key !== "subscribed" && key in stored), []);
-  assert.match(String(replies[0]), /anti-raid.*limita de warn-uri si regulile de acces admin nu intra in backup/);
+  assert.match(requiredText(replies[0]), /anti-raid.*limita de warn-uri si regulile de acces admin nu intra in backup/);
 });
 
 test("/backup load cu confirmare restaureaza snapshot-ul pe guild si scrie server-log in colectia guildAuditLogs (R5 #7 + #6 audit split)", async () => {
@@ -245,9 +246,9 @@ test("/backup load cu confirmare restaureaza snapshot-ul pe guild si scrie serve
   assert.deepEqual(valueAt(restore, "$set"), { subscribed: true, discountChannelId: "deals-channel", updatesBaselinedGames: [], pendingUpdates: {} });
   assert.equal(valueAt(restore, "$unset", "youtubeChannelRoutes"), "", "restore-ul curata si cheile absente din snapshot");
   assert.equal(valueAt(restore, "$push"), undefined, "auditul nu mai e $push pe documentul guild");
-  assert.match(String(itemAt(auditDocs, 0).action), /backup_load/);
-  assert.match(String(replies[0]), /incarcat/);
-  assert.match(String(replies[0]), /au ramas neschimbate/);
+  assert.match(requiredText(itemAt(auditDocs, 0).action), /backup_load/);
+  assert.match(requiredText(replies[0]), /incarcat/);
+  assert.match(requiredText(replies[0]), /au ramas neschimbate/);
 });
 
 test("/backup load: daca scrierea de restore esueaza, NIMIC nu e restaurat si comanda raporteaza eroare (R5 #7)", async () => {
@@ -335,8 +336,8 @@ test("/backup delete sterge documentul din colectia guildConfigBackups si scrie 
 
   assert.equal(calls.length, 0, "delete-ul nu atinge documentul guild");
   assert.equal(backupDocs.length, 0, "documentul de backup e sters din colectia dedicata");
-  assert.match(String(itemAt(auditDocs, 0).action), /backup_delete/);
-  assert.match(String(replies[0]), /sters/);
+  assert.match(requiredText(itemAt(auditDocs, 0).action), /backup_delete/);
+  assert.match(requiredText(replies[0]), /sters/);
 });
 
 test("/backup delete cere confirmarea si nu sterge nimic fara ea", async () => {
@@ -346,7 +347,7 @@ test("/backup delete cere confirmarea si nu sterge nimic fara ea", async () => {
 
   assert.equal(backupDocs.length, 1);
   assert.equal(auditDocs.length, 0);
-  assert.match(String(replies[0]), /confirm:true/);
+  assert.match(requiredText(replies[0]), /confirm:true/);
 });
 
 test("/backup delete pentru un backup inexistent raspunde 'Nu exista' pe baza deletedCount, fara audit fantoma", async () => {
@@ -380,26 +381,26 @@ test("/add backup (verb in fata) ruteaza la handleAdd si scrie in colectia guild
   assert.equal(itemAt(backupDocs, 0).name, "prod-backup");
   assert.equal(auditDocs.length, 1, "auditul server-log e un document in colectia guildAuditLogs");
   assert.equal(itemAt(auditDocs, 0).kind, "server");
-  assert.match(String(itemAt(auditDocs, 0).action), /backup_add/);
-  assert.match(String(replies[0]), /prod-backup/);
+  assert.match(requiredText(itemAt(auditDocs, 0).action), /backup_add/);
+  assert.match(requiredText(replies[0]), /prod-backup/);
 });
 
 test("/backup add refuza al 21-lea backup in loc sa il stearga pe cel mai vechi, dar accepta suprascrierea", async () => {
   const full = Array.from({ length: 20 }, (_, index) => ({ ...PROD_BACKUP, name: `b${index}` }));
   const { handler, replies, backupDocs } = makeHarness({ _id: "guild-1" }, full);
   await showingRefusal(handler.handleBackupInteraction(makeInteraction("add", { name: "nou" })), text => replies.push(text));
-  assert.match(String(replies[0]), /are deja 20 de|are deja 20 backup-uri/);
+  assert.match(requiredText(replies[0]), /are deja 20 de|are deja 20 backup-uri/);
   assert.equal(backupDocs.length, 20);
   assert.ok(!backupDocs.some(backup => backup.name === "nou"));
   await showingRefusal(handler.handleBackupInteraction(makeInteraction("add", { name: "b3" })), text => replies.push(text));
-  assert.match(String(replies[1]), /OK: backup-ul/);
+  assert.match(requiredText(replies[1]), /OK: backup-ul/);
 });
 
 test("/backup add spune ca limita e atinsa cand alta comanda ocupa ultimul loc intre verificare si salvare", async () => {
   const nineteen = Array.from({ length: 19 }, (_, index) => ({ ...PROD_BACKUP, name: `b${index}` }));
   const { handler, replies, backupDocs } = makeHarness({ _id: "guild-1" }, nineteen, docs => { docs.push({ ...PROD_BACKUP, name: "concurent" }); });
   await showingRefusal(handler.handleBackupInteraction(makeInteraction("add", { name: "nou" })), text => replies.push(text));
-  assert.match(String(replies[0]), /are deja 20 backup-uri/);
+  assert.match(requiredText(replies[0]), /are deja 20 backup-uri/);
   assert.deepEqual(backupDocs.map(backup => backup.name), [...nineteen.map(backup => backup.name), "concurent"]);
 });
 

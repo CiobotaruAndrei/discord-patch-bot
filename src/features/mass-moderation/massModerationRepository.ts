@@ -6,6 +6,7 @@ import { updatedDocument } from "../../shared/persistenceOutcome.js";
 
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { MassModerationAction, MassModerationEvent, MassModerationWindow } from "./massModerationTypes.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 export interface MassModerationModelLike {
   findOne(filter: Record<string, unknown>): { lean(): Promise<Record<string, unknown> | null> };
@@ -19,10 +20,10 @@ export interface MassModerationModelLike {
 function asEvents(value: unknown): MassModerationEvent[] {
   return recordsIn(value)
     .map(entry => ({
-      auditId: String(entry.auditId ?? ""),
-      targetId: String(entry.targetId ?? ""),
+      auditId: textFrom(entry.auditId),
+      targetId: textFrom(entry.targetId),
       action: (entry.action === "ban" ? "ban" : "kick") as MassModerationAction,
-      at: entry.at instanceof Date ? entry.at : new Date(String(entry.at ?? 0))
+      at: entry.at instanceof Date ? entry.at : new Date(textFrom(entry.at ?? 0))
     }))
     .filter(event => event.targetId.length > 0 && Number.isFinite(event.at.getTime()));
 }
@@ -36,7 +37,7 @@ export function createMassModerationRepository(model: MassModerationModelLike) {
     const document = await model.findOne({ _id: documentId(guildId, actorId) }).lean();
     if (!document) return null;
     return {
-      _id: String(document._id),
+      _id: textFrom(document._id),
       guildId,
       actorId,
       events: asEvents(document.events),

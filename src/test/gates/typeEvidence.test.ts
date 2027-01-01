@@ -34,6 +34,23 @@ const CAUGHT: Record<string, { category: keyof Omit<TypeEvidence, "files" | "dis
   "assign-any-key": { category: "writes", code: "export const write = (deal: Deal, patch: Record<string, unknown>) => Object.assign(deal, patch);" },
   "assign-computed-key": { category: "writes", code: "export const write = (deal: Deal, key: string) => Object.assign(deal, { [key]: 1 });" },
   "spread-computed-key": { category: "writes", code: "export const write = (deal: Deal, key: 'id' | 'price'): Deal => ({ ...deal, [key]: 1 });" },
+  "missing-text": { category: "hiddenText", code: "export const text = (deal: Deal) => String(deal.price);" },
+  "missing-in-template": { category: "hiddenText", code: "export const text = (deal: Deal) => `pret ${deal.price}`;" },
+  "missing-in-tagged-template": { category: "hiddenText", code: "declare function tr(parts: TemplateStringsArray, ...values: unknown[]): string;\nexport const text = (deal: Deal) => tr`pret ${deal.price}`;" },
+  "missing-concatenated": { category: "hiddenText", code: "export const text = (deal: Deal) => 'pret ' + deal.price;" },
+  "missing-number": { category: "hiddenText", code: "export const price = (deal: Deal) => Number(deal.price);" },
+  "unknown-text": { category: "hiddenText", code: "export const text = (value: unknown) => String(value || '');" },
+  "object-text": { category: "hiddenText", code: "export const text = (deal: Deal) => `${deal}`;" },
+  "object-list-text": { category: "hiddenText", code: "export const text = (deals: Deal[]) => String(deals);" },
+  "generic-text": { category: "hiddenText", code: "export const text = <T>(value: T) => String(value);" },
+  "mapped-text": { category: "hiddenText", code: "export const texts = (values: unknown[]) => values.map(String);" },
+  "promise-dropped": { category: "lostPromises", code: "declare function save(): Promise<void>;\nexport function run(): void { save(); }" },
+  "promise-void": { category: "lostPromises", code: "declare function save(): Promise<void>;\nexport function run(): void { void save(); }" },
+  "promise-optional": { category: "lostPromises", code: "export function run(stop: () => void | Promise<void>): void { stop(); }" },
+  "promise-after-finally": { category: "lostPromises", code: "declare function save(): Promise<void>;\nexport function run(): void { save().catch(() => undefined).finally(() => undefined); }" },
+  "async-callback": { category: "lostPromises", code: "declare function later(run: () => void): void;\nlater(async () => undefined);" },
+  "async-method": { category: "lostPromises", code: "export const task: { run(): void } = { async run() {} };" },
+  "async-listener": { category: "lostPromises", code: "declare const source: { on(name: string, run: () => unknown): void };\nsource.on('end', async () => undefined);" },
   "directive": { category: "directives", code: `// @ts-${"ignore"}\nexport const id: string = 1;` }
 };
 
@@ -43,7 +60,16 @@ const ALLOWED: Record<string, string> = {
   "unknown-annotation": "export const parsed: unknown = JSON.parse('{}');",
   "const-assertion": "export const KINDS = ['a', 'b'] as const;",
   "widening": "export const read = (deal: Deal) => deal as Deal | null;",
-  "to-string": "export const text = String(load());",
+  "to-string": "export const text = String(1);",
+  "defaulted-text": "export const text = (deal: Deal) => String(deal.price ?? 0);",
+  "narrowed-template": "export const text = (deal: Deal) => deal.price === undefined ? '' : `pret ${deal.price}`;",
+  "list-text": "export const text = (values: string[]) => String(values);",
+  "own-text": "export const text = (link: { href: string; toString(): string }) => String(link);",
+  "mapped-numbers": "export const texts = (values: number[]) => values.map(String);",
+  "promise-caught": "declare function save(): Promise<void>;\nexport function run(): void { save().catch(() => undefined); }",
+  "promise-both": "declare function save(): Promise<void>;\nexport function run(): void { save().then(() => undefined, () => undefined); }",
+  "promise-awaited": "declare function save(): Promise<void>;\nexport async function run(): Promise<void> { await save(); }",
+  "listener-caught": "declare function save(): Promise<void>;\ndeclare const source: { on(name: string, run: () => unknown): void };\nsource.on('end', () => save().catch(() => undefined));",
   "typed-map": "export const deals = new Map<string, Deal>();",
   "proven-assign": "export const write = (deal: Deal) => Object.assign(deal, { price: 3 });",
   "literal-computed-key": "export const write = (deal: Deal): Deal => ({ ...deal, ['price']: 1 });",
@@ -90,7 +116,7 @@ function evidenceWith(assertions: readonly string[], declarations: readonly stri
   const finding = (file: string) => ({ file, line: 1, subject: "x", detail: "y" });
   return {
     files: 1, discovered: 1, declarations: declarations.map(finding), expressions: [], assertions: assertions.map(finding),
-    predicates: [], indexLosses: [], nonNull: [], writes: [], directives: []
+    predicates: [], indexLosses: [], nonNull: [], writes: [], hiddenText: [], lostPromises: [], directives: []
   };
 }
 

@@ -18,6 +18,7 @@ import { valueAt } from "../recordedValuePath.js";
 import { showingRefusal } from "../shownReplyText.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import { firstTwo, itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 const GAMES: GameConfig[] = [
   { key: "cs2", name: "Counter-Strike 2", appId: "730", type: "steam", fallbacks: [{ type: "rss" }] } as GameConfig,
@@ -105,7 +106,7 @@ test("/watchlist coverage arata pentru fiecare joc urmarit ce functii si surse a
   const run = recorder({ enabledGames: ["cs2", "fortnite"] });
   const handler = coverageModule.createCoverageAliasHandler(moduleContext({ ...run.deps, handlePagination: async () => undefined }));
   await handler.handle(moduleContext(run.interaction({ commandName: "watchlist", sub: "coverage" })), GAMES);
-  const [cs2, fortnite] = firstTwo(String(valueAt(run.replies[0], "embeds", 0, "description")).split("\n\n"));
+  const [cs2, fortnite] = firstTwo(requiredText(valueAt(run.replies[0], "embeds", 0, "description")).split("\n\n"));
   for (const label of ["Update", "Reduceri", "Status", "Player count", "DLC", "Steam appId", "Surse"]) assert.ok(cs2.includes(label), label);
   assert.match(cs2, /Surse: steam, rss/);
   assert.notEqual(/Status (\S+)/.exec(cs2)?.[1], /Status (\S+)/.exec(fortnite)?.[1], "doar Fortnite are server status");
@@ -140,7 +141,7 @@ test("/template reset revine la valoarea implicita, iar status arata activul, im
   const run = recorder({ youtubeMessageTemplate: "Personalizat {title}" });
   const suite = templateModule.createTemplatePreviewHandler(moduleContext(run.deps));
   await suite.handle(moduleContext(run.interaction({ commandName: "template", sub: "status", values: { command: "/youtube notify on" } })));
-  const values = listOf(valueAt(run.replies[0], "embeds", 0, "fields")).map(field => String(valueAt(field, "value")));
+  const values = listOf(valueAt(run.replies[0], "embeds", 0, "fields")).map(field => requiredText(valueAt(field, "value")));
   assert.match(itemAt(values, 0), /Personalizat \{title\}/);
   assert.match(itemAt(values, 1), /Videoclip nou de la \{channel\}/);
   assert.equal(values[2], "`{channel}`, `{title}`, `{url}`");
@@ -235,7 +236,7 @@ function reportHarness() {
     removeComplaint: async (_guild: string, id: string) => { calls.push(`removeComplaint:${id}`); return true; },
     handlePagination: async (_message: unknown, _user: string, _prefix: string, items: unknown[], size: number, render: (page: number, total: number) => unknown[]) => {
       const total = Math.ceil(items.length / size);
-      for (let page = 0; page < total; page += 1) pages.push(String(valueAt(render(page, total), 0, "description")));
+      for (let page = 0; page < total; page += 1) pages.push(requiredText(valueAt(render(page, total), 0, "description")));
     }
   }));
   const send = (input: CommandInput) => handler.handle(moduleContext(run.interaction(input)), GAMES);

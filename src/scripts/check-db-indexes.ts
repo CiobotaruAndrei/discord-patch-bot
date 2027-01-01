@@ -3,6 +3,7 @@ import { createGuildSettingsEventBus } from "../infra/mongo/guildSettingsEventBu
 
 import type { MongoModelsContext } from "../infra/mongo/models.js";
 import type * as Mongoose from "mongoose";
+import { errorMessage } from "../shared/errors.js";
 
 export interface DeclaredIndex {
   model: string;
@@ -136,7 +137,7 @@ async function main(): Promise<void> {
       }
       console.log(`[INDEXCHECK] live OK: syncIndexes a reusit pe ${mongoose.modelNames().length} colectii (toate index-urile sunt construibile).`);
     } catch (err) {
-      liveError = err instanceof Error ? err.message : String(err);
+      liveError = errorMessage(err);
       console.error(`::error::[check-db-indexes] syncIndexes a esuat (index conflictual/invalid): ${liveError}`);
     }
     await mongoose.disconnect().catch(() => undefined);

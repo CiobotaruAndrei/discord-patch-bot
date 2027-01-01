@@ -9,6 +9,7 @@ import { raidIncidentStore } from "./raidIncidentStore.js";
 import { moduleContext } from "../moduleContextStub.js";
 
 import type { RaidIncidentRecord } from "../../features/anti-raid/antiRaidIncidentTypes.js";
+import { requiredText } from "../requiredValues.js";
 
 const T0 = Date.parse("2026-08-01T12:00:00.000Z");
 
@@ -58,20 +59,20 @@ test("subcomenzile owner-only sunt refuzate unui admin obisnuit", async () => {
   const model = raidIncidentStore();
   for (const subcommand of ["force-start", "force-stop", "participant-add", "participant-remove", "trusted-bot-add", "trusted-bot-remove"]) {
     const call = await run(model, subcommand, { user: { id: "admin-1" } });
-    assert.match(String(call.replies[0]?.content), /Doar proprietarul/, `${subcommand} trebuie sa fie owner-only`);
+    assert.match(requiredText(call.replies[0]?.content), /Doar proprietarul/, `${subcommand} trebuie sa fie owner-only`);
   }
 });
 
 test("status arata ca nu exista incident, fara sa arunce", async () => {
   const call = await run(raidIncidentStore(), "status");
-  assert.match(String(call.replies[0]?.content), /Nu exista niciun incident/);
+  assert.match(requiredText(call.replies[0]?.content), /Nu exista niciun incident/);
 });
 
 test("force-start confirma manual un raid si il marcheaza ca pornit manual", async () => {
   const model = raidIncidentStore();
   const call = await run(model, "force-start");
 
-  assert.match(String(call.replies[0]?.content), /Raid confirmat manual/);
+  assert.match(requiredText(call.replies[0]?.content), /Raid confirmat manual/);
   const incident = await createRaidIncidentRepository(model).active("g1");
   assert.equal(incident?.stage, "confirmed");
   assert.equal(incident?.manual, true);
@@ -83,7 +84,7 @@ test("force-start nu deschide un al doilea incident peste unul activ", async () 
   await run(model, "force-start");
   const call = await run(model, "force-start");
 
-  assert.match(String(call.replies[0]?.content), /Exista deja un incident activ/);
+  assert.match(requiredText(call.replies[0]?.content), /Exista deja un incident activ/);
   assert.equal((await createRaidIncidentRepository(model).history("g1")).length, 1);
 });
 
@@ -92,7 +93,7 @@ test("force-stop cere confirm:true explicit", async () => {
   await run(model, "force-start");
   const call = await run(model, "force-stop", { booleans: { confirm: false } });
 
-  assert.match(String(call.replies[0]?.content), /confirm:true/);
+  assert.match(requiredText(call.replies[0]?.content), /confirm:true/);
   assert.equal((await createRaidIncidentRepository(model).active("g1"))?.stage, "confirmed");
 });
 
@@ -102,7 +103,7 @@ test("force-stop se poate folosi numai dupa un raid confirmat", async () => {
 
   const call = await run(model, "force-stop", { booleans: { confirm: true } });
 
-  assert.match(String(call.replies[0]?.content), /numai dupa un raid confirmat/);
+  assert.match(requiredText(call.replies[0]?.content), /numai dupa un raid confirmat/);
   assert.equal((await createRaidIncidentRepository(model).active("g1"))?.stage, "suspected");
 });
 
@@ -112,7 +113,7 @@ test("force-stop trece incidentul in restaurare si spune ca sanctiunile raman", 
 
   const call = await run(model, "force-stop", { booleans: { confirm: true } });
 
-  assert.match(String(call.replies[0]?.content), /sanctiunile aplicate raman/);
+  assert.match(requiredText(call.replies[0]?.content), /sanctiunile aplicate raman/);
   assert.equal((await createRaidIncidentRepository(model).active("g1"))?.stage, "recovery");
 });
 
@@ -122,7 +123,7 @@ test("participant-add introduce membrul in fluxul de sanctiuni", async () => {
 
   const call = await run(model, "participant-add", { target: { id: "u1" } });
 
-  assert.match(String(call.replies[0]?.content), /Mute 24h -> Timeout 24h -> Ban/);
+  assert.match(requiredText(call.replies[0]?.content), /Mute 24h -> Timeout 24h -> Ban/);
   const incident = await createRaidIncidentRepository(model).active("g1");
   assert.equal(incident?.participants[0]?.userId, "u1");
   assert.equal(incident?.participants[0].state, "pending");
@@ -134,7 +135,7 @@ test("ownerul nu poate fi adaugat ca participant la propriul incident", async ()
 
   const call = await run(model, "participant-add", { target: { id: "owner-1" } });
 
-  assert.match(String(call.replies[0]?.content), /Proprietarul serverului nu poate fi adaugat/);
+  assert.match(requiredText(call.replies[0]?.content), /Proprietarul serverului nu poate fi adaugat/);
   assert.equal((await createRaidIncidentRepository(model).active("g1"))?.participants.length, 0);
 });
 
@@ -142,7 +143,7 @@ test("botul insusi nu poate fi adaugat ca participant, altfel si-ar aplica singu
   const model = raidIncidentStore();
   await run(model, "force-start");
   const call = await run(model, "participant-add", { target: { id: "bot-1", bot: true }, client: { user: { id: "bot-1" } } });
-  assert.match(String(call.replies[0]?.content), /nu poate fi adaugat ca participant/);
+  assert.match(requiredText(call.replies[0]?.content), /nu poate fi adaugat ca participant/);
   assert.equal((await createRaidIncidentRepository(model).active("g1"))?.participants.length, 0);
 });
 
@@ -156,8 +157,8 @@ test("participant-remove scoate membrul, dar spune raspicat ca sanctiunile raman
 
   const call = await run(model, "participant-remove", { target: { id: "u1" } });
 
-  assert.match(String(call.replies[0]?.content), /mute/);
-  assert.match(String(call.replies[0]?.content), /NU au fost anulate automat/);
+  assert.match(requiredText(call.replies[0]?.content), /mute/);
+  assert.match(requiredText(call.replies[0]?.content), /NU au fost anulate automat/);
   assert.equal((await repository.active("g1"))?.participants.length, 0);
 });
 
@@ -169,7 +170,7 @@ test("participant-list nu arata incidentul altui server", async () => {
 
   const call = await run(model, "participant-list", { strings: { "incident-id": other?._id ?? "" } });
 
-  assert.match(String(call.replies[0]?.content), /apartine altui server/);
+  assert.match(requiredText(call.replies[0]?.content), /apartine altui server/);
 });
 
 test("statusul arata etapa, canalele blocate, participantii si erorile", () => {
@@ -233,7 +234,7 @@ test("force-start porneste interventia, nu doar salveaza incidentul", async () =
   await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), moduleContext<Parameters<typeof handler.handle>[1]>({}));
 
   assert.deepEqual(triggered, ["g1"], "un incident confirmat manual care nu porneste interventia ramane inert");
-  assert.match(String(call.replies[0]?.content), /interventia a pornit/);
+  assert.match(requiredText(call.replies[0]?.content), /interventia a pornit/);
 });
 
 test("force-stop porneste restaurarea, nu doar schimba etapa", async () => {
@@ -250,14 +251,14 @@ test("force-stop porneste restaurarea, nu doar schimba etapa", async () => {
   await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), moduleContext<Parameters<typeof handler.handle>[1]>({}));
 
   assert.deepEqual(triggered, ["g1"]);
-  assert.match(String(call.replies[0]?.content), /restaurarea controlata a pornit/i);
+  assert.match(requiredText(call.replies[0]?.content), /restaurarea controlata a pornit/i);
 });
 
 test("fara interventie disponibila, raspunsul spune adevarul in loc sa pretinda ca a pornit", async () => {
   const model = raidIncidentStore();
   const call = await run(model, "force-start");
 
-  assert.match(String(call.replies[0]?.content), /nu este disponibila in acest proces/);
+  assert.match(requiredText(call.replies[0]?.content), /nu este disponibila in acest proces/);
 });
 
 test("un participant adaugat dupa inceperea restaurarii e refuzat, nu acceptat degeaba", async () => {
@@ -268,7 +269,7 @@ test("un participant adaugat dupa inceperea restaurarii e refuzat, nu acceptat d
 
   const call = await run(model, "participant-add", { target: { id: "u1" } });
 
-  assert.match(String(call.replies[0]?.content), /deja in restaurare/);
+  assert.match(requiredText(call.replies[0]?.content), /deja in restaurare/);
   assert.equal((await repository.active("g1"))?.participants.length, 0,
     "un participant pending intr-un incident care se restaureaza nu ar fi fost niciodata sanctionat");
 });
@@ -327,7 +328,7 @@ test("force-stop rulat din nou in restaurare inchide incidentul blocat", async (
 
   const call = await run(model, "force-stop", { booleans: { confirm: true } });
 
-  assert.match(String(call.replies[0]?.content), /inchiderea definitiva/);
+  assert.match(requiredText(call.replies[0]?.content), /inchiderea definitiva/);
   assert.equal((await repository.active("g1"))?.closeRequested, true);
 });
 
@@ -339,7 +340,7 @@ test("force-start inchide simularea activa si porneste incidentul real", async (
   const call = await run(model, "force-start");
 
   const active = await repository.active("g1");
-  assert.match(String(call.replies[0]?.content), /Raid confirmat manual/);
+  assert.match(requiredText(call.replies[0]?.content), /Raid confirmat manual/);
   assert.equal(active?.dryRun, false, "o simulare in curs nu are voie sa blocheze raspunsul la un raid real");
   assert.equal(active?.manual, true);
 });
@@ -358,7 +359,7 @@ test("participant-add porneste interventia imediat, nu la urmatorul ciclu", asyn
   await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), moduleContext<Parameters<typeof handler.handle>[1]>({}));
 
   assert.deepEqual(triggered, ["g1"]);
-  assert.match(String(call.replies[0]?.content), /primeste direct ban/);
+  assert.match(requiredText(call.replies[0]?.content), /primeste direct ban/);
 });
 
 function trustedBotsHarness(stored: string[] = []) {
@@ -379,7 +380,7 @@ function trustedBotsHarness(stored: string[] = []) {
   const send = async (subcommand: string, target: { id: string; bot?: boolean } | null = null) => {
     const call = interaction(subcommand, { target, client: { user: { id: "self" } } });
     await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), moduleContext<Parameters<typeof handler.handle>[1]>({}));
-    return String(call.replies[0]?.content);
+    return requiredText(call.replies[0]?.content);
   };
   return { model, trusted, send };
 }

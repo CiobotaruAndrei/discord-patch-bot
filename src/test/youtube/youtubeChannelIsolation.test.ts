@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps } from "../youtubeServiceTestKit.js";
 import { noneQueued } from "../outboundChannelTestKit.js";
+import { requiredText } from "../requiredValues.js";
+import { errorMessage } from "../../shared/errors.js";
 
 const secondChannel = { ...channel, channelId: "UC-al-doilea", channelName: "Al doilea" };
 const guild = {
@@ -33,9 +35,9 @@ function makeService(brokenChannels: readonly string[]) {
     removeRouteForChannelError: async () => ({}),
     resolveOutboundChannel: async () => ({
       abort: false,
-      channel: { id: "discord-g1", alreadyQueued: noneQueued, send: async payload => { for (const embed of payload.embeds ?? []) sent.push(String(embed.title)); return {}; } }
+      channel: { id: "discord-g1", alreadyQueued: noneQueued, send: async payload => { for (const embed of payload.embeds ?? []) sent.push(requiredText(embed.title)); return {}; } }
     }),
-    transientErrorMessage: error => String(error),
+    transientErrorMessage: error => errorMessage(error),
     youtubeBatchDelayMs: 0,
     now: () => new Date("2026-06-25T06:00:00.000Z"),
     GUILD_PROCESS_CONCURRENCY: 1,

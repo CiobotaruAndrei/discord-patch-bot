@@ -124,7 +124,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
         content: tr`${owner.prefix}:white_check_mark: Bot adaugat direct de ownerul serverului. Bot: ${tag} (${botId}). Ownerul nu are nevoie de aprobare one-time.`,
         allowedMentions: owner.allowedMentions
       });
-      await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
+      await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guildId, {
         userId: requesterId ?? "",
         action: "bot-add-owner-direct",
         details: `botId=${botId}; ownerId=${requesterId ?? "unknown"}; result=allowed`
@@ -157,7 +157,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
           allowedMentions: owner.allowedMentions
         });
         await steps.attempt(() => beginBotObservation(member, botId, requesterId, "unapproved-removal-failed", risk.level, currentTime));
-        await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
+        await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guildId, {
           userId: requesterId ?? "",
           action: "bot-add-removal-failed",
           details: `botId=${botId}; requesterId=${requesterId ?? "unknown"}; result=removal-failed-hierarchy; ${sanctionDetail}`
@@ -169,20 +169,20 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
         content: tr`${owner.prefix}:shield: Bot neaprobat eliminat. Bot: ${tag} (${botId}). Solicitant audit: ${requesterId ? `<@${requesterId}>` : tr`nedetectat dupa reincercari`}.\n${sanctionLine}`,
         allowedMentions: owner.allowedMentions
       });
-      await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
+      await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guildId, {
         userId: requesterId ?? "",
         action: "bot-add-blocked",
         details: `botId=${botId}; requesterId=${requesterId ?? "unknown"}; result=kicked; ${sanctionDetail}`
       }));
     } else {
       await notify({
-        content: tr`${owner.prefix}:white_check_mark: Bot aprobat adaugat. Bot: ${tag} (${botId}). Solicitant audit: <@${requesterId}>. Aprobarea one-time a fost consumata.`,
+        content: tr`${owner.prefix}:white_check_mark: Bot aprobat adaugat. Bot: ${tag} (${botId}). Solicitant audit: ${requesterId ? `<@${requesterId}>` : tr`nedetectat dupa reincercari`}. Aprobarea one-time a fost consumata.`,
         allowedMentions: owner.allowedMentions
       });
-      await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
+      await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guildId, {
         userId: requesterId ?? "",
         action: "bot-add-approved-used",
-        details: `botId=${botId}; requesterId=${requesterId}; requestId=${decision.approval._id}`
+        details: `botId=${botId}; requesterId=${requesterId ?? "unknown"}; requestId=${decision.approval._id}`
       }));
     }
     if (approved) {
@@ -204,12 +204,13 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
   async function handleGuildMemberAdd(member: GuildMemberEvent): Promise<void> {
     const guildId = member.guild?.id;
     const user = member.user;
-    if (!guildId || !user?.id) return;
+    const userId = user?.id;
+    if (!guildId || !user || !userId) return;
     const settings = await deps.getGuildSettings(guildId);
     if (!settings) return;
-    if (user.bot) return handleBotAdd(member, settings, user.id);
+    if (user.bot) return handleBotAdd(member, settings, userId);
     if (!settings.newAccountAlertsEnabled || !settings.newAccountAlertChannelId || !isRecentAccount(user.createdTimestamp, new Date(now()))) return;
-    const claim = await deps.claimNewAccountAlert(guildId, user.id);
+    const claim = await deps.claimNewAccountAlert(guildId, userId);
     if (!claim) return;
     const channel = await alertChannel(deps, settings.newAccountAlertChannelId);
     const createdText = typeof user.createdTimestamp === "number" ? discordMoment(new Date(user.createdTimestamp)) : tr`necunoscuta`;
@@ -217,8 +218,8 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
     const outcome = await deliverNewAccountAlert(claim, async () => {
       await channel.send({
         content: [
-          tr`:shield: Cont nou detectat: <@${user.id}> (${user.tag ?? user.id}).`,
-          tr`ID utilizator: ${user.id}.`,
+          tr`:shield: Cont nou detectat: <@${userId}> (${user.tag ?? userId}).`,
+          tr`ID utilizator: ${userId}.`,
           tr`Cont creat: ${createdText} (${accountAgeLabel(user.createdTimestamp)}).`,
           tr`Intrat pe server: ${joinedText}.`
         ].join("\n"),

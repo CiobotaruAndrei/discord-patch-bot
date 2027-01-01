@@ -12,6 +12,7 @@ import { createSteamLookupCache } from "./steamLookupCache.js";
 import { errorMessage } from "../../shared/errors.js";
 import { decodeSteamDetailsResponse, decodeSteamSearchResponse } from "../responseDecoders.js";
 import { steamStoreUrl } from "./steamStoreLinks.js";
+import { numberFrom, textFrom } from "../../shared/plainValues.js";
 
 type SteamCurrencyCode = CurrencyCode | string | null | undefined;
 type HttpResponse<T = unknown> = { data: T };
@@ -81,7 +82,7 @@ function createSteamSource(deps: SteamSourceDeps): SteamSourceApi {
   function parseCurrentPlayers(data: unknown, appId: string): SteamCurrentPlayersSummary {
     const response = recordValue(data, "response");
     const rawCount = recordValue(response, "player_count");
-    const parsed = typeof rawCount === "number" ? rawCount : Number(rawCount);
+    const parsed = typeof rawCount === "number" ? rawCount : numberFrom(rawCount);
     const success = Number.isFinite(parsed) && parsed >= 0;
     return { appId, playerCount: success ? Math.floor(parsed) : 0, success };
   }
@@ -120,7 +121,7 @@ function createSteamSource(deps: SteamSourceDeps): SteamSourceApi {
       const size = explicitUpdateSize(`${title} ${content}`);
       if (!size) continue;
       const dateValue = recordValue(item, "date");
-      const timestamp = typeof dateValue === "number" ? dateValue : Number(dateValue);
+      const timestamp = typeof dateValue === "number" ? dateValue : numberFrom(dateValue);
       const urlValue = recordValue(item, "url");
       return {
         size,
@@ -159,7 +160,7 @@ function createSteamSource(deps: SteamSourceDeps): SteamSourceApi {
     }
 
     if (!cheerioThrew) return null;
-    const rawText = String(html || "");
+    const rawText = textFrom(html);
     const rawCandidates = [
       /Offer ends\s+(?!\s*in\b)([^<\n]+)/i,
       /Sale ends\s+(?!\s*in\b)([^<\n]+)/i,
@@ -184,7 +185,7 @@ function createSteamSource(deps: SteamSourceDeps): SteamSourceApi {
         ...requestOptionsFor("steam-offer-end-html"),
         headers: { "Cookie": "birthtime=283993201; mature_content=1;" }
       });
-      return extractOfferEndFromHtml(String(htmlRes.data));
+      return extractOfferEndFromHtml(textFrom(htmlRes.data));
     } catch (err) {
       logger("WARN", "PRICE_SEARCH", `Nu am putut extrage data expirarii pentru app ${appId}`, errorMessage(err));
       return null;

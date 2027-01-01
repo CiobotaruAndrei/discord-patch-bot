@@ -7,6 +7,8 @@ import { valueAt } from "../recordedValuePath.js";
 
 import statusHandler from "../../features/bot-status/commands/statusInteractionHandler.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { textFrom } from "../../shared/plainValues.js";
+import { requiredText } from "../requiredValues.js";
 
 function makeStatusInteraction(gameText: string | null = "cs2") {
   const replies: unknown[] = [];
@@ -50,7 +52,7 @@ function makeBaseDeps(replies: unknown[], logs: Array<{ level: string; context: 
     safeDefer: async () => undefined,
     safeEdit: async (_interaction: object, payload: unknown) => { replies.push(payload); return null; },
     findGameAndSuggestion: (text: unknown, games: GameLike[]) => {
-      const game = games.find((g) => g.key === String(text || ""));
+      const game = games.find((g) => g.key === textFrom(text));
       return { game: game || null, suggestion: null };
     },
     fetchGameStatus: async () => ({ title: "Status" }),
@@ -71,7 +73,7 @@ test("status handler factory replies with embed for a known game", async () => {
   await handlers.handleStatusInteraction(interaction, games);
 
   const last = replies[replies.length - 1];
-  assert.match(String(valueAt(last, "content")), /OK: Informatii preluate pentru \*\*Counter-Strike 2\*\*:/);
+  assert.match(requiredText(valueAt(last, "content")), /OK: Informatii preluate pentru \*\*Counter-Strike 2\*\*:/);
   assert.deepEqual(valueAt(last, "embeds"), [{ title: "Status" }]);
 });
 
@@ -87,7 +89,7 @@ test("status handler factory surfaces suggestion when game not found", async () 
 
   await showingRefusal(handlers.handleStatusInteraction(interaction, []), text => replies.push(text));
 
-  const last = String(replies[replies.length - 1]);
+  const last = requiredText(replies[replies.length - 1]);
   assert.match(last, /Nu am gasit jocul/);
   assert.match(last, /Te refereai cumva la \*\*StarCraft 2\*\* \(`starcraft2`\)\?/);
 });
@@ -112,7 +114,7 @@ test("status installer intercepts only /status and delegates everything else", a
     options: { getString: () => null }
   }, []);
 
-  assert.match(String(valueAt(replies[replies.length - 1], "content")), /Informatii preluate/);
+  assert.match(requiredText(valueAt(replies[replies.length - 1], "content")), /Informatii preluate/);
   assert.deepEqual(delegated, ["latest"]);
   assert.equal(result, "delegated");
 });
@@ -144,8 +146,8 @@ test("status watchlist izoleaza esecul unui joc si pastreaza lista publica", asy
     { key: "roblox", name: "Roblox", type: "roblox" }
   ]);
   const payload = replies[0];
-  assert.match(String(valueAt(payload, "embeds", 0, "description")), /Fortnite/);
-  assert.match(String(valueAt(payload, "embeds", 0, "description")), /Online/);
-  assert.match(String(valueAt(payload, "embeds", 0, "description")), /Roblox/);
-  assert.match(String(valueAt(payload, "embeds", 0, "description")), /Necunoscut/);
+  assert.match(requiredText(valueAt(payload, "embeds", 0, "description")), /Fortnite/);
+  assert.match(requiredText(valueAt(payload, "embeds", 0, "description")), /Online/);
+  assert.match(requiredText(valueAt(payload, "embeds", 0, "description")), /Roblox/);
+  assert.match(requiredText(valueAt(payload, "embeds", 0, "description")), /Necunoscut/);
 });

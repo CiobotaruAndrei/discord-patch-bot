@@ -9,6 +9,7 @@ import { createUpdatesFetchOrchestrator } from "../../sources/updates/updatesFet
 import attachUpdates from "../../sources/updates/index.js";
 import type { UpdatesDeps } from "../../sources/updates/updatesContracts.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 type UpdatesContext = UpdatesDeps;
 type GetLatest = (games: GameConfig[]) => Promise<FetchResult[]>;
@@ -54,8 +55,8 @@ function makeUpdatesContext() {
     conditionalGet: async (_url, parse) => parse({}),
     fetchWithProxy: async () => "",
     withInflightTimeout: promise => promise,
-    cleanText: text => String(text == null ? "" : text),
-    stableUpdateId: (title, link) => `stable:${String(title)}:${String(link)}`,
+    cleanText: text => requiredText(text == null ? "" : text),
+    stableUpdateId: (title, link) => `stable:${requiredText(title)}:${requiredText(link)}`,
     normalizeUpdate: () => makeUpdate("u"),
     safeCheerioLoad: html => cheerioLoad(typeof html === "string" ? html : ""),
     crypto,

@@ -17,6 +17,7 @@ import { describeSanctionOutcome, type SanctionServer } from "../moderation-guar
 import type { WebhookSnapshotModelLike } from "./webhookSnapshotRepository.js";
 import type { WebhookChange, WebhookSnapshotEntry } from "./webhookGuardTypes.js";
 import { tr, msg, translated } from "../../shared/language/botLanguage.js";
+import { errorMessage } from "../../shared/errors.js";
 
 export interface WebhookGuardChannel extends SanctionServer {
   guildId: string;
@@ -86,7 +87,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       deps.logger("WARN", "WEBHOOK_GUARD", "Snapshotul de webhook-uri nu a putut fi salvat", {
         guildId: channel.guildId,
         channelId: channel.channelId,
-        error: error instanceof Error ? error.message : String(error)
+        error: errorMessage(error)
       });
     });
   }
@@ -350,7 +351,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     } catch (error: unknown) {
       deps.logger("WARN", "WEBHOOK_GUARD", "Baseline-ul webhook al serverului nu a putut fi salvat", {
         guildId,
-        error: error instanceof Error ? error.message : String(error)
+        error: errorMessage(error)
       });
       return false;
     }

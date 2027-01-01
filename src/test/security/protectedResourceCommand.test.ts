@@ -6,6 +6,7 @@ import { adaptPreventionPort } from "../../features/protected-resources/protecte
 import { moduleContext } from "../moduleContextStub.js";
 import { valueAt } from "../recordedValuePath.js";
 import { protectedResourceStore } from "./protectedResourceStore.js";
+import { requiredText } from "../requiredValues.js";
 
 const CHANNEL_ID = "300000000000000003";
 const ROLE_ID = "400000000000000004";
@@ -49,7 +50,7 @@ function setup(options: { action: string; editFails?: boolean; records?: Record<
     },
     options: { getString: (name: string) => ({ action: options.action, type: "channel", target: CHANNEL_ID })[name] ?? null },
     deferReply: async () => { steps.push("defer"); },
-    editReply: async (payload: unknown) => { replies.push(String(valueAt(payload, "content"))); },
+    editReply: async (payload: unknown) => { replies.push(requiredText(valueAt(payload, "content"))); },
     reply: async () => { steps.push("reply"); }
   });
   const handler = protectedResourceHandler.buildCommandHandler({ logger: () => undefined, ProtectedResourceModel: store });

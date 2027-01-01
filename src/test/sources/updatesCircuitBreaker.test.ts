@@ -72,8 +72,8 @@ function makeDeps(cbModel: CircuitBreakerModelLike, overrides: Partial<UpdatesDe
     conditionalGet: async (_url, parse) => parse({}),
     fetchWithProxy: async () => "",
     withInflightTimeout: promise => promise,
-    cleanText: text => String(text == null ? "" : text),
-    stableUpdateId: (title, link) => `${String(title)}:${String(link)}`,
+    cleanText: text => requiredText(text == null ? "" : text),
+    stableUpdateId: (title, link) => `${requiredText(title)}:${requiredText(link)}`,
     normalizeUpdate: () => makeUpdate("u"),
     safeCheerioLoad: html => cheerioLoad(typeof html === "string" ? html : ""),
     crypto,
@@ -109,7 +109,7 @@ test("executeFetchWithCircuitBreaker: la pragul de esecuri seteaza cooldown si t
   const deps = makeDeps(model);
   const { executeFetchWithCircuitBreaker } = createUpdatesCircuitBreaker(deps, async () => { throw new Error("sursa moarta"); });
   const result = await executeFetchWithCircuitBreaker(game);
-  assert.match(String(result.error), /sursa moarta/);
+  assert.match(requiredText(result.error), /sursa moarta/);
   assert.equal(httpMetrics.fetchFail, 1);
   assert.ok(updates.some(u => "cooldownUntil" in u), "cooldown-ul a fost setat la prag");
   assert.ok(deps.alerts.some(a => a.kind === "cb:g"), "alerta de circuit breaker trimisa");
@@ -141,6 +141,7 @@ test("createUpdatesSourceDispatch: fetchGameUpdate incearca fallback-urile si ad
 });
 
 import { classifySourceError, NoUpdateAvailableError } from "../../sources/sourceOutcome.js";
+import { requiredText } from "../requiredValues.js";
 
 test("classifySourceError: 429/rate limit -> rate-limited, tip necunoscut -> permanent, restul -> transient (R6 #9)", () => {
   assert.equal(classifySourceError("HTTP 429 Too Many Requests"), "rate-limited");

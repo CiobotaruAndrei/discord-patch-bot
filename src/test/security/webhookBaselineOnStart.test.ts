@@ -9,6 +9,7 @@ import { moduleContext } from "../moduleContextStub.js";
 import { recordOf, textsIn } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 import type { WebhookGuardDeps } from "../../features/webhook-guard/webhookGuardRuntime.js";
+import { requiredText } from "../requiredValues.js";
 
 function runtimeWith(raidConfirmed = false, failingChannelId = "") {
   const documents = new Map<string, unknown>([["g1:sters", ["vechi"]]]);
@@ -18,7 +19,7 @@ function runtimeWith(raidConfirmed = false, failingChannelId = "") {
       findOne: () => ({ lean: async () => null }),
       updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
         if (failingChannelId && filter._id === `g1:${failingChannelId}`) throw new Error("mongo cazut");
-        documents.set(String(filter._id), recordOf(update.$set).entries);
+        documents.set(requiredText(filter._id), recordOf(update.$set).entries);
         return { matchedCount: 0, upsertedCount: 1 };
       },
       deleteMany: async (filter: Record<string, unknown>) => {

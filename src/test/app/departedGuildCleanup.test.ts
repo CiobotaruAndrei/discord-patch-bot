@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createDepartedGuildCleanup, DEPARTED_GUILD_RETENTION_MS, type DepartedGuildStore } from "../../features/guild-config/departedGuildCleanup.js";
 import { createAlertingScheduledTask } from "../../app/scheduler/alertingScheduledTask.js";
+import { errorMessage } from "../../shared/errors.js";
 
 const NOW = Date.parse("2026-12-28T00:00:00Z");
 
@@ -65,7 +66,7 @@ test("o sarcina programata care esueaza repetat anunta adminii o data la trei es
     metrics: { ran: () => { counts.ran++; }, failed: () => { counts.failed++; } },
     logger: () => undefined,
     adminAlert: async (kind, _title, body) => { alerts.push(`${kind}: ${body}`); },
-    errorMessage: err => err instanceof Error ? err.message : String(err),
+    errorMessage: err => errorMessage(err),
     errorDetail: String,
     logContext: "TEST", failureMessage: "a esuat", alertKind: "test", alertTitle: "Test"
   });

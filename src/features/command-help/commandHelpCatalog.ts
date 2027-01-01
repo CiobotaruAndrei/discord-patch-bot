@@ -3,6 +3,7 @@
 import type { CommandMention } from "../command-catalog/commandPaths.js";
 import { COMMAND_CATALOG_HELP, permissionsLabelFor } from "../command-catalog/commandCatalog.js";
 import { tr, translated } from "../../shared/language/botLanguage.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 type AutocompleteChoice = { name: string; value: string };
 type CommandHelpChoiceOptions = { excludeCommands?: readonly CommandMention[] };
@@ -34,7 +35,7 @@ function truncateText(value: string, maxLength: number): string {
 }
 
 export function normalizeCommandHelpQuery(value: unknown): string {
-  const raw = typeof value === "string" ? value : String(value ?? "");
+  const raw = typeof value === "string" ? value : textFrom(value);
   return raw.trim().replace(/^\/+/, "").replace(/\s+/g, " ").toLowerCase();
 }
 

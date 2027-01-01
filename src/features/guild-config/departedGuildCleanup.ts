@@ -1,6 +1,7 @@
 import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { errorCode, errorMessage } from "../../shared/errors.js";
+import { numberFrom } from "../../shared/plainValues.js";
 
 export const DEPARTED_GUILD_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const NOT_A_MEMBER_CODES = new Set([10004, 50001]);
@@ -37,7 +38,7 @@ export function createDepartedGuildCleanup({ store, client, logger, now = dateNo
       await client.guilds.fetch(guildId);
       return "member";
     } catch (err: unknown) {
-      if (NOT_A_MEMBER_CODES.has(Number(errorCode(err)))) return "gone";
+      if (NOT_A_MEMBER_CODES.has(numberFrom(errorCode(err)))) return "gone";
       logger("WARN", LOG_CONTEXT, `Nu am putut confirma plecarea de pe serverul ${guildId}; datele raman pana la verificarea urmatoare`, errorMessage(err));
       return "unknown";
     }

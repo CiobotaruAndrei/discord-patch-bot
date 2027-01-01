@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseBooleanEnv, BOOLEAN_ENV_PATTERN } from "../../shared/booleanEnv.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 test("parseBooleanEnv: true/1 (case-insensitive, cu spatii) -> true", () => {
   for (const v of ["true", "TRUE", "True", "1", " true ", "  1"]) {
@@ -10,7 +11,7 @@ test("parseBooleanEnv: true/1 (case-insensitive, cu spatii) -> true", () => {
 
 test("parseBooleanEnv: false/0/gol/undefined -> false", () => {
   for (const v of ["false", "FALSE", "0", "", "   ", undefined]) {
-    assert.equal(parseBooleanEnv(v), false, `'${String(v)}' -> false`);
+    assert.equal(parseBooleanEnv(v), false, `'${describeValue(v)}' -> false`);
   }
 });
 

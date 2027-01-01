@@ -2,6 +2,7 @@ import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { weekOf, type OperatorActivityStore, type OperatorEventKind } from "../../features/operator-report/operatorActivity.js";
 import { errorMessage, isDuplicateKeyError } from "../../shared/errors.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 const KEPT_FOR_MS = 35 * 24 * 60 * 60 * 1000;
 const LONGEST_TITLE = 200;
@@ -57,7 +58,7 @@ export function createOperatorActivityStore({ OperatorActivityModel: model, logg
       const records = await model.find({ week }).lean();
       return records.flatMap(record => {
         const kind = eventKindOf(record.kind);
-        return kind ? [{ kind, title: String(record.title ?? ""), count: amountOf(record.count), failures: amountOf(record.failures) }] : [];
+        return kind ? [{ kind, title: textFrom(record.title), count: amountOf(record.count), failures: amountOf(record.failures) }] : [];
       });
     },
     async claimReport(week) {

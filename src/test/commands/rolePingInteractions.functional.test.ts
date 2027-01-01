@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import rolePingInteractionsModule from "../../features/subscriptions/commands/rolePingHandlers.js";
 import { showingRefusal } from "../shownReplyText.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 const rolePingInteractions = rolePingInteractionsModule;
 
 type MongoCall = unknown[];
@@ -64,7 +65,7 @@ test("/set role refuza @everyone, care nu poate fi mentionat ca rol", async () =
   const handlers = rolePingInteractions.createRolePingInteractionHandlers(makeBaseContext(calls, replies));
   await showingRefusal(handlers.handleSetRole(makeSetRoleInteraction("updates", { id: "guild-1" }), "updates", "guild-1"), text => replies.push(text));
   assert.equal(calls.length, 0);
-  assert.match(String(replies[0]), /@everyone nu poate fi folosit/);
+  assert.match(requiredText(replies[0]), /@everyone nu poate fi folosit/);
 });
 
 test("role ping factory clears /set role discounts when role is omitted", async () => {
@@ -93,7 +94,7 @@ test("role ping rejects unknown sub-commands instead of silently defaulting to d
   assert.equal(calls.length, 0,
     "no DB write must happen for an unknown sub — old code silently $set discountRoleId");
   assert.equal(replies.length, 1);
-  assert.match(String(replies[0]), /typo-not-real.*nu este recunoscuta/);
+  assert.match(requiredText(replies[0]), /typo-not-real.*nu este recunoscuta/);
   assert.ok(logs.some(([level, context]) => level === "WARN" && context === "SET_ROLE"),
     "must emit a WARN log so operators see the rejected sub");
 });
@@ -132,7 +133,7 @@ test("/set role avertizeaza cand botul nu poate notifica rolul ales", async () =
       guild: { id: "guild-1", members: { me: { permissions: { has: () => mentionEveryone } } } }
     };
     await handlers.handleSetRole(interaction, "updates", "guild-1");
-    return String(replies[0]);
+    return requiredText(replies[0]);
   };
   assert.match(await run(false, false), /nu poate notifica acest rol/);
   assert.doesNotMatch(await run(true, false), /nu poate notifica/);

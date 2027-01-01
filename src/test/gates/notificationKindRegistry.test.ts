@@ -15,6 +15,7 @@ import {
 } from "./sourceStructureQueries.js";
 
 import { NOTIFICATION_KINDS, NOTIFICATION_KIND_REGISTRY, subscriptionFilterFor } from "../../shared/notificationKinds.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const schemas = loadModule("infra", "mongo", "outboxSchemas.ts");
 const factory = loadModule("features", "notification-outbox", "outboxRuntimeFactory.ts");
@@ -73,7 +74,7 @@ test("fiecare kind are o poarta de abonament proprie, cu campuri distincte", () 
     assert.equal(
       owner,
       undefined,
-      `${kind} si ${owner} ar citi acelasi camp de abonament (${signature}), deci s-ar livra unul in locul celuilalt`
+      `${kind} si ${describeValue(owner)} ar citi acelasi camp de abonament (${signature}), deci s-ar livra unul in locul celuilalt`
     );
     seen.set(signature, kind);
   }

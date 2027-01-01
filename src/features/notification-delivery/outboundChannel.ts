@@ -6,6 +6,7 @@ import type { OutboxMessagePayload, OutboxRuntime } from "./outboxTypes.js";
 import { notificationKindForContext, DEFAULT_NOTIFICATION_KIND } from "../../shared/notificationKinds.js";
 import type { NotificationKind } from "../../shared/notificationKinds.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { numberFrom, textFrom, describeValue } from "../../shared/plainValues.js";
 
 export const DISCORD_PERMANENT_ERROR_CODES = new Set([10003, 10004, 50001, 50013]);
 
@@ -83,11 +84,11 @@ export interface SendTarget {
 
 export function sendTargetOf(channel: unknown): SendTarget | null {
   const send = asyncMethodOf(channel, "send");
-  return send ? { id: String(recordOf(channel).id ?? ""), send: payload => send(payload) } : null;
+  return send ? { id: textFrom(recordOf(channel).id), send: payload => send(payload) } : null;
 }
 
 export function isPermanentDiscordError(err: unknown): boolean {
-  return DISCORD_PERMANENT_ERROR_CODES.has(Number(errorCode(err)));
+  return DISCORD_PERMANENT_ERROR_CODES.has(numberFrom(errorCode(err)));
 }
 
 export const transientErrorMessage = errorMessage;
@@ -119,7 +120,7 @@ export function createOutboundChannelResolver({ logger, canSendEmbeds, enqueueOu
       channel = await client.channels.fetch(channelId);
     } catch (err) {
       if (isPermanentDiscordError(err)) {
-        const reason = tr`Discord cod ${errorCode(err)}: ${transientErrorMessage(err)}`;
+        const reason = tr`Discord cod ${describeValue(errorCode(err))}: ${transientErrorMessage(err)}`;
         await disableSafely(disableFn, String(guild._id), channelId, reason);
         logger("WARN", context, `Disable pentru guild ${guild._id} - eroare permanenta la fetch canal`, reason);
         return { channel: null, abort: true };

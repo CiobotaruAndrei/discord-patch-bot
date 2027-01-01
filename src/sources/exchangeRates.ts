@@ -4,6 +4,7 @@ import { errorMessage } from "../shared/errors.js";
 import { requestOptionsFor } from "./sourcePolicies.js";
 import type { ObserveSource } from "./sourceActivity.js";
 import type { HttpReq } from "./deals/dealHelpers.js";
+import { numberFrom, textFrom } from "../shared/plainValues.js";
 
 type ExchangeRates = ReadonlyMap<string, number>;
 
@@ -14,8 +15,8 @@ const RATES_MAX_AGE_MS = 7 * 24 * 60 * 60_000;
 
 export function parseEuroRates(xml: unknown): ExchangeRates | null {
   const rates = new Map<string, number>([["EUR", 1]]);
-  for (const [, currency = "", value] of String(xml ?? "").matchAll(/currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]/g)) {
-    const rate = Number(value);
+  for (const [, currency = "", value] of textFrom(xml).matchAll(/currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]/g)) {
+    const rate = numberFrom(value);
     if (Number.isFinite(rate) && rate > 0) rates.set(currency, rate);
   }
   return rates.size > 1 ? rates : null;

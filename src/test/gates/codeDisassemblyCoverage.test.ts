@@ -5,6 +5,7 @@ import { readExecutableSources, readInspectionSources } from "./nativeInspection
 import fs from "fs";
 import path from "path";
 import { itemAt } from "../itemAt.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const srcRoot = process.cwd();
 
@@ -54,7 +55,7 @@ test("punctele oarbe pe care dezasamblarea le inchide exista cu exact acelasi te
 
   for (const spot of spots) {
     assert.ok(
-      executable.includes(`"${spot}"`),
+      executable.includes(`"${describeValue(spot)}"`),
       `punctul orb ${JSON.stringify(spot)} nu mai apare in executable.rs; filtrarea s-ar face pe un text care nu se mai produce, ` +
         "deci ar trece verde fara sa curete nimic — exact genul de nepotrivire tacuta care nu se vede la rulare"
     );

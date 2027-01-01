@@ -6,6 +6,7 @@ import { createPlayerCountQueryService } from "../../features/player-count/playe
 import type { GameConfig } from "../../config/configTypes.js";
 import type { PlayerCountEndpoints, PlayerCountHistoryLeanDoc } from "../../features/player-count/playerCountTypes.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 type AnalyticsDeps = Parameters<typeof analyticsModule.createPlayerCountAnalyticsHandler>[0];
 
@@ -96,7 +97,7 @@ test("capetele intervalului vin din doua citiri ordonate cu limit 1, nu din tot 
       find: filter => ({
         sort: spec => {
           const direction = spec.fetchedAt ?? 1;
-          const ordered = [...(docs[String(filter.appId)] ?? [])].sort((left, right) =>
+          const ordered = [...(docs[requiredText(filter.appId)] ?? [])].sort((left, right) =>
             direction * (new Date(left.fetchedAt ?? 0).getTime() - new Date(right.fetchedAt ?? 0).getTime()));
           return {
             lean: async () => { queries.push({ filter, direction, limit: null }); return ordered; },

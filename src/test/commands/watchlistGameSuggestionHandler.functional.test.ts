@@ -7,6 +7,8 @@ import type { GuildSettings } from "../../features/guild-config/guildSettingsTyp
 
 import installWatchlistGame from "../../features/admin-records/commands/watchlistGameSuggestionHandler.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 type MongoCall = {
   filter: Record<string, unknown>;
@@ -70,7 +72,7 @@ test("/watchlist-game add salveaza jocul propus normalizat", async () => {
   assert.equal(calls.length, 1);
   assert.match(JSON.stringify(itemAt(calls, 0).update), /watchlistGameSuggestions/);
   assert.match(JSON.stringify(itemAt(calls, 0).update), /hollow knight silksong/);
-  assert.match(String(replies[0]), /hollow knight silksong/);
+  assert.match(requiredText(replies[0]), /hollow knight silksong/);
 });
 
 test("/watchlist-game list afiseaza propunerile fara mentiuni active", async () => {
@@ -86,7 +88,7 @@ test("/watchlist-game list afiseaza propunerile fara mentiuni active", async () 
   await handler.handleWatchlistGameSuggestion(makeInteraction("list", { numar: 10 }));
 
   const payload = replies[0];
-  assert.match(String(valueAt(payload, "content") ?? ""), /silksong/);
+  assert.match(textFrom(valueAt(payload, "content")), /silksong/);
   assert.deepEqual(valueAt(payload, "allowedMentions"), { parse: [] });
 });
 
@@ -102,8 +104,8 @@ test("/watchlist-game delete cere admin runtime si sterge propunerea", async () 
   assert.equal(serverAudit?.action, "watchlist_game_delete");
   const botAudit = auditDocs.find(doc => doc.kind === "bot" && String(doc.details || "").includes("stearsa"));
   assert.equal(botAudit?.command, "/watchlist-game delete", "stergerea propunerii (admin runtime pe comanda publica) intra in /bot-log");
-  assert.match(String(botAudit?.details), /stearsa: silksong/);
-  assert.match(String(replies[0]), /silksong/);
+  assert.match(requiredText(botAudit?.details), /stearsa: silksong/);
+  assert.match(requiredText(replies[0]), /silksong/);
 });
 
 test("/watchlist-game delete nu modifica lista daca runtime admin guard refuza, dar auditeaza refuzul (R[Medium] #3)", async () => {
@@ -124,7 +126,7 @@ test("/watchlist-game add deduplica: jocul deja propus nu se adauga din nou (R[M
     watchlistGameSuggestions: [{ gameName: "silksong", createdBy: "u2", createdAt: new Date() }]
   });
   await handler.handleWatchlistGameSuggestion(makeInteraction("add", { game: " Silksong " }));
-  assert.match(String(replies[0]), /deja in lista/, "jocul existent (normalizat identic) nu se dubleaza");
+  assert.match(requiredText(replies[0]), /deja in lista/, "jocul existent (normalizat identic) nu se dubleaza");
 });
 
 test("/watchlist-game add respecta cooldown-ul per user (R[Medium] #2)", async () => {
@@ -139,9 +141,9 @@ test("/watchlist-game add spune ce propunere veche a fost scoasa la limita de 10
   const suggestions = (count: number) => Array.from({ length: count }, (_, index) => ({ gameName: `joc-${index}`, createdBy: "u2", createdAt: new Date(index) }));
   const full = makeHarness({ _id: "guild-1", watchlistGameSuggestions: suggestions(100) });
   await full.handler.handleWatchlistGameSuggestion(makeInteraction("add", { game: "silksong" }));
-  assert.match(String(full.replies[0]), /cel mult 100 propuneri.*scoasa: `joc-0`/);
+  assert.match(requiredText(full.replies[0]), /cel mult 100 propuneri.*scoasa: `joc-0`/);
 
   const room = makeHarness({ _id: "guild-1", watchlistGameSuggestions: suggestions(99) });
   await room.handler.handleWatchlistGameSuggestion(makeInteraction("add", { game: "silksong" }));
-  assert.doesNotMatch(String(room.replies[0]), /scoasa/);
+  assert.doesNotMatch(requiredText(room.replies[0]), /scoasa/);
 });

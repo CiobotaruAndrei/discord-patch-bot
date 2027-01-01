@@ -1,4 +1,5 @@
 import type { GameConfig } from "../../config/configTypes.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 interface FuzzyMatchKeys {
   gameKey: string | null;
@@ -6,7 +7,7 @@ interface FuzzyMatchKeys {
 }
 
 function normalizeCommandText(value: unknown): string {
-  return String(value || "").toLowerCase().replace(/[-_]/g, " ").trim();
+  return textFrom(value).toLowerCase().replace(/[-_]/g, " ").trim();
 }
 
 function editDistance(a: string, b: string): number {

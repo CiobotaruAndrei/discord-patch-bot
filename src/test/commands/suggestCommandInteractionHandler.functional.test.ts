@@ -10,6 +10,7 @@ import { escapeInlineText } from "../../shared/discordText.js";
 import installSuggestCommand, { renderSuggestedCommandLines } from "../../features/admin-records/commands/suggestCommandInteractionHandler.js";
 import { showingRefusal } from "../shownReplyText.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 function makeInteraction(subcommand: string, values: { name?: string; description?: string; numar?: number } = {}) {
   const commandName = subcommand === "list" ? "list" : subcommand === "delete" ? "delete" : "suggest-command";
@@ -42,7 +43,7 @@ function makeSuggestedCommandModel(initial: GuildSuggestedCommandRecord[] = []) 
       if (existing) return { matchedCount: 1, modifiedCount: 0, upsertedCount: 0 };
       if (options?.upsert === true) {
         const setOnInsert = (update.$setOnInsert ?? {}) as Partial<GuildSuggestedCommandRecord>;
-        docs.push({ guildId: String(filter.guildId), commandName: String(filter.commandName), ...setOnInsert });
+        docs.push({ guildId: requiredText(filter.guildId), commandName: requiredText(filter.commandName), ...setOnInsert });
         return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
       }
       return { matchedCount: 0, modifiedCount: 0, upsertedCount: 0 };
@@ -104,7 +105,7 @@ test("/suggest-command salveaza numele normalizat si descrierea in colectia guil
   assert.equal(itemAt(suggestionDocs, 0).guildId, "guild-1");
   assert.equal(itemAt(suggestionDocs, 0).commandName, "calendar updates");
   assert.equal(itemAt(suggestionDocs, 0).description, "Sa afiseze update-uri programate");
-  assert.match(String(replies[0]), /calendar updates/);
+  assert.match(requiredText(replies[0]), /calendar updates/);
 });
 
 test("/suggest-command refuza descrierea cu linkuri (politica linkuri unitara, audit #31)", async () => {
@@ -116,7 +117,7 @@ test("/suggest-command refuza descrierea cu linkuri (politica linkuri unitara, a
   })), text => replies.push(text));
 
   assert.equal(suggestionDocs.length, 0, "sugestia cu link nu e salvata");
-  assert.match(String(replies[0]), /nu pot contine linkuri/);
+  assert.match(requiredText(replies[0]), /nu pot contine linkuri/);
 });
 
 test("/suggest-command refuza linkul din nume chiar daca descrierea este curata", async () => {
@@ -125,7 +126,7 @@ test("/suggest-command refuza linkul din nume chiar daca descrierea este curata"
     name: "https://evil.example/command",
     description: "O descriere normala"
   })), text => suite.replies.push(text));
-  assert.match(String(suite.replies[0]), /numele si descrierea.*nu pot contine linkuri/i);
+  assert.match(requiredText(suite.replies[0]), /numele si descrierea.*nu pot contine linkuri/i);
   assert.equal(suite.suggestionDocs.length, 0);
 });
 
@@ -140,7 +141,7 @@ test("/list suggest-command cere admin runtime si afiseaza propunerile din colec
 
   await handler.handleSuggestCommandInteraction(makeInteraction("list", { numar: 10 }));
 
-  const content = String(valueAt(replies[0], "content") ?? replies[0]);
+  const content = requiredText(valueAt(replies[0], "content") ?? replies[0]);
   assert.match(content, /calendar/);
   assert.match(content, /arata calendarul/);
   assert.match(content, /<@user-2>/);
@@ -173,8 +174,8 @@ test("/delete suggest-command cere admin runtime si sterge sugestia normalizata 
   assert.equal(serverAudit?.action, "suggest_command_delete");
   const botAudit = auditDocs.find(doc => doc.kind === "bot" && String(doc.details || "").includes("stearsa"));
   assert.equal(botAudit?.command, "/delete suggest-command", "stergerea sugestiei intra in /bot-log");
-  assert.match(String(botAudit?.details), /stearsa: calendar updates/);
-  assert.match(String(replies[0]), /calendar updates/);
+  assert.match(requiredText(botAudit?.details), /stearsa: calendar updates/);
+  assert.match(requiredText(replies[0]), /calendar updates/);
 });
 
 test("/list suggest-command escapeaza textul user-provided si dezactiveaza mentiunile (R[P3])", async () => {
@@ -227,7 +228,7 @@ test("/add suggestion deduplica: comanda deja propusa nu se adauga din nou si nu
     createdAt: new Date()
   }]);
   await handler.handleSuggestCommandInteraction(makeInteraction("direct", { name: "/ Calendar   Updates ", description: "alta descriere" }));
-  assert.match(String(replies[0]), /deja in lista/, "comanda existenta (normalizata identic) nu se dubleaza");
+  assert.match(requiredText(replies[0]), /deja in lista/, "comanda existenta (normalizata identic) nu se dubleaza");
   assert.equal(suggestionDocs.length, 1);
   assert.equal(itemAt(suggestionDocs, 0).description, "x", "propunerea duplicata nu rescrie intrarea originala");
 });
@@ -262,7 +263,7 @@ test("/list suggest-command pagineaza toate intrarile pe mai multe mesaje; niciu
   await handler.handleSuggestCommandInteraction(interaction);
   assert.equal(replies.length, 1, "primul mesaj e editat (safeEdit)");
   assert.ok(followUps.length >= 1, "restul paginilor sunt trimise ca followUp, nu ascunse");
-  const allContent = [replies[0], ...followUps].map(p => String(valueAt(p, "content") ?? p)).join("\n");
+  const allContent = [replies[0], ...followUps].map(p => requiredText(valueAt(p, "content") ?? p)).join("\n");
   for (let i = 0; i < 40; i++) assert.match(allContent, new RegExp(`comanda-${i}\``), `intrarea comanda-${i} este vizibila pe una din pagini`);
 });
 
@@ -271,5 +272,5 @@ test("/suggest-command spune ce sugestie veche a fost scoasa la limita de 100", 
     guildId: "guild-1", commandName: `sugestie-${index}`, description: "x", createdBy: "u2", createdAt: new Date(index + 1)
   })));
   await handler.handleSuggestCommandInteraction(makeInteraction("add", { name: "calendar", description: "Arata programul" }));
-  assert.match(String(replies[0]), /calendar` a fost salvata\..*scoasa: `sugestie-0`/);
+  assert.match(requiredText(replies[0]), /calendar` a fost salvata\..*scoasa: `sugestie-0`/);
 });

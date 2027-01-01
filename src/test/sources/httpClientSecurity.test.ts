@@ -7,6 +7,7 @@ import { loggableUrl } from "../../shared/loggableUrl.js";
 import { fakeDnsLookup, stubHttpClientDeps } from "../httpClientTestKit.js";
 import { isBlockedIpAddress, assertSafeExternalUrl } from "../../infra/http/ssrfGuard.js";
 import { entryAt, itemAt } from "../itemAt.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 function createHttpClientTestContext(
   respond: (signal?: AbortSignal) => Promise<{ data: string }> = async () => ({ data: "ok" }),
@@ -130,7 +131,7 @@ test("parseRetryAfter accepts HTTP-date format per RFC 7231", () => {
   assert.equal(typeof parsed, "number", "future HTTP-date must yield a numeric delta");
 
   assert.ok(parsed !== null && parsed >= 44_000 && parsed <= 45_000,
-    `expected ~45_000ms delta for future Retry-After, got ${parsed}`);
+    `expected ~45_000ms delta for future Retry-After, got ${describeValue(parsed)}`);
 
   assert.equal(context.parseRetryAfter(past, now), null,
     "past HTTP-date must return null (server's deadline already elapsed)");
@@ -139,7 +140,7 @@ test("parseRetryAfter accepts HTTP-date format per RFC 7231", () => {
   const exact = context.parseRetryAfter(nowExact, now);
   assert.equal(typeof exact, "number", "HTTP-date == now must yield a numeric delta");
   assert.ok(exact !== null && exact >= 0 && exact <= 1_000,
-    `expected ~0ms delta for now=now Retry-After, got ${exact}`);
+    `expected ~0ms delta for now=now Retry-After, got ${describeValue(exact)}`);
 
   assert.equal(context.parseRetryAfter("not a date at all", now), null);
 });

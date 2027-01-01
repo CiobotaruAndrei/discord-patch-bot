@@ -15,6 +15,7 @@ type UpdateCall = {
 import installGameFilterHandlers from "../../features/guild-config/commands/gameFilterHandlers.js";
 import { showingRefusal } from "../shownReplyText.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 const games = [
   { key: "cs2", name: "Counter-Strike 2" },
@@ -70,7 +71,7 @@ test("/set games add rejects unknown game keys before writing", async () => {
   await showingRefusal(context.handleSetGames(makeInteraction("unknown"), games, "add", "guild-1"), text => replies.push(text));
 
   assert.equal(calls.length, 0);
-  assert.match(String(replies[0]), /Cheia `unknown` nu exista/);
+  assert.match(requiredText(replies[0]), /Cheia `unknown` nu exista/);
 });
 
 test("/set games remove builds the expected pull update", async () => {

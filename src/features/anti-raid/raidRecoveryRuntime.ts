@@ -31,6 +31,7 @@ import type {
   SnapshotWebhook
 } from "./raidSnapshotTypes.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { errorMessage } from "../../shared/errors.js";
 
 export interface RecoveryGuildPort {
   id: string;
@@ -156,7 +157,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       deps.logger("ERROR", "RAID_RECOVERY", "Snapshotul serverului nu a putut fi capturat", {
         guildId: guild.id,
         incidentId,
-        error: error instanceof Error ? error.message : String(error)
+        error: errorMessage(error)
       });
       return { kind: "capture-failed", error };
     }
@@ -167,7 +168,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       deps.logger("WARN", "RAID_RECOVERY", "O schimbare permisa nu a putut fi retinuta; un raid ar putea-o anula la refacere", {
         guildId,
         resourceId: change.resourceId,
-        error: error instanceof Error ? error.message : String(error)
+        error: errorMessage(error)
       });
     });
   }

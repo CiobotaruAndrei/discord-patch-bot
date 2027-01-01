@@ -2,6 +2,7 @@ import test from "node:test";
 import snoozeGuard from "../../features/command-snooze/commandSnoozeGuard.js";
 import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
+import { requiredText } from "../requiredValues.js";
 
 function makeInteraction(commandName: string, subcommand: string | null = null) {
   const replies: unknown[] = [];
@@ -40,7 +41,7 @@ test("command snooze guard blocheaza comanda pana expira pauza", async () => {
 
   assert.equal(result, undefined);
   assert.deepEqual(delegated, []);
-  assert.match(String(valueAt(replies[0], "content")), /\/latest updates.*pauza/);
+  assert.match(requiredText(valueAt(replies[0], "content")), /\/latest updates.*pauza/);
 });
 
 test("command snooze guard permite comanda dupa expirare si nu blocheaza /unsnooze", async () => {

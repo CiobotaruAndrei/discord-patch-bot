@@ -11,6 +11,7 @@ import { valueAt } from "../recordedValuePath.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import type { PriceAlertRule } from "../../features/guild-config/notificationSettingsTypes.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 test("guildConfigRepository: scrierile /set (config/watchlist/snooze) pastreaza forma exacta a fiecarui operator (runda 10)", async () => {
   const calls: Array<{ filter: object; update: object; options?: object | undefined }> = [];
@@ -72,7 +73,7 @@ test("guildConfigRepository: reset-ul scrie valorile implicite cu upsert si audi
   assert.deepEqual(deadLetterDeletes, [{ guildId: "g1" }], "reset-ul goleste si auditul dead-letter din colectia dedicata");
   assert.equal(auditDocs.length, 1);
   assert.equal(itemAt(auditDocs, 0).kind, "server");
-  assert.match(String(itemAt(auditDocs, 0).action), /reset_config/);
+  assert.match(requiredText(itemAt(auditDocs, 0).action), /reset_config/);
   assert.equal(valueAt(itemAt(calls, 0).options, "upsert"), true);
 
   await setAdminAlertChannel(model, "g1", "c9");
@@ -102,7 +103,7 @@ test("adminAccessRepository: save/delete scriu regula pe guild si auditul in col
   assert.ok(valueAt(itemAt(calls, 0).update, "$set"), "regula in $set");
   assert.ok(valueAt(itemAt(calls, 0).update, "$unset"), "cheile legacy curatate in aceeasi scriere");
   assert.equal(valueAt(itemAt(calls, 0).update, "$push"), undefined, "auditul nu mai e $push pe documentul guild");
-  assert.match(String(itemAt(auditDocs, 0).action), /admin_access_set/);
+  assert.match(requiredText(itemAt(auditDocs, 0).action), /admin_access_set/);
 
   await deleteAdminAccessRule(model, auditModel, "g1", {
     scope: "global",
@@ -111,7 +112,7 @@ test("adminAccessRepository: save/delete scriu regula pe guild si auditul in col
   });
   assert.equal(calls.length, 2);
   assert.deepEqual(valueAt(itemAt(calls, 1).update, "$set", "adminCommandAccess"), null);
-  assert.match(String(itemAt(auditDocs, 1).action), /admin_access_delete/);
+  assert.match(requiredText(itemAt(auditDocs, 1).action), /admin_access_delete/);
 });
 
 test("adminAccessRepository: loadAdminAccessDoc citeste lean cand exista si intoarce null pe doc lipsa", async () => {

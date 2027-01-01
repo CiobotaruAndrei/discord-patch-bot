@@ -10,6 +10,7 @@ import type { HttpReq, RssParserLike } from "./updateHelpers.js";
 import { newestNewsItem } from "./newsFeedSelection.js";
 import { decodeFortniteBlogResponse } from "../responseDecoders.js";
 import { decodeMinecraftManifest, decodeRobloxVersion } from "../responseDecoders.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 const FORTNITE_INDEX_PAGE = /^\s*Fortnite News\b/i;
 
@@ -37,15 +38,13 @@ function createPlatformUpdates(deps: PlatformUpdatesDeps) {
         { timeout: SOURCE_POLICIES["platform-fortnite-blog"].timeoutMs }
       ) || "{}"));
       const posts = fortniteResponse.blogList || [];
-      const valid = posts.filter((p) =>
-        typeof p.slug === "string" && p.slug.toLowerCase() !== "news"
-      );
-      const latest = valid.find((p) => /update|patch|\bv\d+/i.test(String(p.title))) || valid[0];
+      const valid = posts.flatMap(post => post.slug && post.slug.toLowerCase() !== "news" ? [{ ...post, slug: post.slug }] : []);
+      const latest = valid.find((p) => /update|patch|\bv\d+/i.test(textFrom(p.title))) || valid[0];
       if (!latest) throw new Error("Nu am găsit postări valide");
       const title = cleanText(latest.title);
       const articleTitle = fortniteArticleTitle(title);
       return normalizeUpdate({
-        id: String(latest.slug),
+        id: latest.slug,
         ...(articleTitle ? { aliasIds: [stableUpdateId(articleTitle, "")] } : {}),
         title,
         link: `https://www.fortnite.com/news/${latest.slug}`,
@@ -56,7 +55,7 @@ function createPlatformUpdates(deps: PlatformUpdatesDeps) {
     } catch (err) {
       logger("WARN", "SCRAPE", "Fortnite primary path a esuat, fallback la RSS Google News", errorMessage(err));
       const backupUrl = "https://news.google.com/rss/search?q=site:fortnite.com/news+when:90d&hl=en-US";
-      const feed = await rssParser.parseString(String((await httpReq("GET", backupUrl, requestOptionsFor("platform-rss-fallback"))).data || ""));
+      const feed = await rssParser.parseString(textFrom((await httpReq("GET", backupUrl, requestOptionsFor("platform-rss-fallback"))).data));
       const first = newestNewsItem(feed.items || [], title => Boolean(title.trim()) && !FORTNITE_INDEX_PAGE.test(title));
       if (!first) throw new Error("Eșec total Fortnite.");
       const cleanTitle = fortniteArticleTitle(cleanText(first.title));
@@ -84,8 +83,9 @@ function createPlatformUpdates(deps: PlatformUpdatesDeps) {
         return await conditionalGet(url, parse, options);
       } catch (err) {
         lastErr = err;
-        if (i + 1 < urls.length) {
-          logger("WARN", "FETCH_UPDATES", `Mirror-ul ${url} a esuat, incerc ${urls[i + 1]}`, errorMessage(err));
+        const next = urls[i + 1];
+        if (next !== undefined) {
+          logger("WARN", "FETCH_UPDATES", `Mirror-ul ${url} a esuat, incerc ${next}`, errorMessage(err));
         }
       }
     }
@@ -143,7 +143,7 @@ function createPlatformUpdates(deps: PlatformUpdatesDeps) {
     const feedUrl = String(game.url || "");
     if (!feedUrl) throw new Error(`Sursa rss pentru ${game.key} nu are 'url' (feed).`);
     return conditionalGet(feedUrl, async (raw) => {
-      const feed = await rssParser.parseString(String(raw || ""));
+      const feed = await rssParser.parseString(textFrom(raw));
       const item = newestNewsItem(feed.items || [], () => true);
       if (!item) throw new Error(`Feed RSS gol pentru ${game.key}.`);
       const title = cleanText(item.title || "");

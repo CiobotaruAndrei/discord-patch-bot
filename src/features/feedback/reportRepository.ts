@@ -3,6 +3,7 @@
 import { dateNow } from "../../shared/clock.js";
 import { isDuplicateKeyError } from "../../shared/errors.js";
 import { createHash } from "node:crypto";
+import { textFrom } from "../../shared/plainValues.js";
 
 export interface BugReportRecord {
   id: string;
@@ -50,7 +51,7 @@ export type SaveReportResult<T> = { created: true; record: T } | { created: fals
 const REPORT_ID = /^[0-9a-f]{24}$/i;
 
 function normalizeText(value: unknown, maxLength: number): string {
-  return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, maxLength);
+  return textFrom(value).replace(/\s+/g, " ").trim().slice(0, maxLength);
 }
 
 function dedupeKey(parts: readonly string[]): string {
@@ -61,12 +62,12 @@ function idOf(value: unknown): string {
   if (!value || typeof value !== "object") return "";
   const id = Reflect.get(value, "_id");
   if (typeof id === "string") return id;
-  if (id && typeof id === "object" && typeof Reflect.get(id, "toString") === "function") return String(id);
+  if (id && typeof id === "object" && typeof Reflect.get(id, "toString") === "function") return textFrom(id);
   return "";
 }
 
 function dateOf(value: unknown): Date {
-  const date = value instanceof Date ? new Date(value.getTime()) : new Date(String(value ?? ""));
+  const date = value instanceof Date ? new Date(value.getTime()) : new Date(textFrom(value));
   return Number.isFinite(date.getTime()) ? date : dateNow();
 }
 

@@ -28,6 +28,7 @@ import { announcedDiscount } from "../notification-delivery/announcements.js";
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "../notification-cycle/notificationCycle.js";
 import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
+import { numberFrom, textFrom } from "../../shared/plainValues.js";
 
 const NOTIFICATION_KIND: NotificationKind = "discount";
 const CRON_CONTEXT = cronContextFor(NOTIFICATION_KIND);
@@ -142,7 +143,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
 
     const { dealsByHash, orderedHashes } = getDealsHashIndex(deals);
 
-    if (Number(guild.seenHashVersionDiscounts) !== HASH_VERSION) {
+    if (numberFrom(guild.seenHashVersionDiscounts) !== HASH_VERSION) {
       if (steamDealsMissing(deals)) {
         logger("WARN", CRON_CONTEXT, `Linia de start a reducerilor pentru guild ${guild._id} asteapta raspunsul Steam; ciclul curent nu trimite notificari`);
         return;
@@ -158,7 +159,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
     const storeBaseline = planActiveGameBaseline(baselinedDiscountStores(guild.discountsBaselinedStores), DISCOUNT_STORES, confirmedDiscountStores(deals));
     if (storeBaseline.confirmedNow.length) {
       const awaitingRetry = new Set(oldPending.map(item => item.hash));
-      const existing = orderedHashes.filter(hash => storeBaseline.confirmedNow.includes(String(dealsByHash.get(hash)?.store)) && !awaitingRetry.has(hash));
+      const existing = orderedHashes.filter(hash => storeBaseline.confirmedNow.includes(textFrom(dealsByHash.get(hash)?.store)) && !awaitingRetry.has(hash));
       await seedSeenDiscounts(String(guild._id), existing);
       await saveBaselinedStores(GuildModel, String(guild._id), storeBaseline.next);
       logger("INFO", CRON_CONTEXT, `Linia de start pentru ${storeBaseline.confirmedNow.join(", ")} salvata la primul raspuns complet pentru guild ${guild._id}; ofertele deja existente nu se trimit`);

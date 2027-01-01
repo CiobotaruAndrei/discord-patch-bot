@@ -14,6 +14,7 @@ test("contract compile-time: httpServer primeste doar campurile env de metrics-a
 });
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { CommandCacheSizes } from "../../features/command-cache/commandCacheTypes.js";
+import { requiredText } from "../requiredValues.js";
 
 interface ResponseSnapshot { status: number; body: string }
 
@@ -23,7 +24,7 @@ async function fetchPath(port: number, path: string, extraHeaders: Record<string
       host: "127.0.0.1", port, method: "GET", path, headers: extraHeaders
     }, res => {
       let body = "";
-      res.on("data", (chunk: unknown) => { body += String(chunk); });
+      res.on("data", (chunk: unknown) => { body += requiredText(chunk); });
       res.on("end", () => resolve({ status: res.statusCode || 0, body }));
       res.on("error", reject);
     });
@@ -143,7 +144,7 @@ test("handler care arunca in render: raspunde 500, incrementeaza bot_http_handle
     const errLog = logs.find(l => l.level === "ERROR" && l.context === "HTTP");
     assert.ok(errLog, "eroarea e logata cu logger-ul injectat");
     assert.match(errLog.message, /\/metrics/, "mesajul de log indica ruta care a aruncat");
-    assert.match(String(errLog.meta), /cache render boom/, "cauza erorii ajunge in meta-ul log-ului");
+    assert.match(requiredText(errLog.meta), /cache render boom/, "cauza erorii ajunge in meta-ul log-ului");
   } finally { await close(); }
 });
 

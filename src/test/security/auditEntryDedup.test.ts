@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { HANDLED_CHANGE_TTL_MS, createHandledChanges } from "../../features/change-review/handledChanges.js";
 import { adaptProtectedResourceGuild } from "../../app/runtime/protectedResourceGuildAdapter.js";
 import { moduleContext } from "../moduleContextStub.js";
+import { requiredText } from "../requiredValues.js";
 
 const NO_TRACKING = { found: () => undefined, settle: async () => undefined };
 
@@ -20,7 +21,7 @@ function claimStore() {
     docs,
     find: () => ({ lean: async () => [...docs.values()] }),
     async updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) {
-      const id = String(filter._id);
+      const id = requiredText(filter._id);
       if (docs.has(id)) return { matchedCount: 1, modifiedCount: 0 };
       if (!options?.upsert || !update.$setOnInsert) return { matchedCount: 0, modifiedCount: 0 };
       docs.set(id, recordOf(update.$setOnInsert));

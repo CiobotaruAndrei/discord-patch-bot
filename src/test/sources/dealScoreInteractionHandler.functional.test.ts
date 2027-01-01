@@ -9,6 +9,8 @@ import type { DealInfo } from "../../sources/sourceTypes.js";
 import installDealScore from "../../features/game-info/commands/dealScoreInteractionHandler.js";
 import { UserFacingError, errorMessage } from "../../shared/errors.js";
 import type { DealPricePoint } from "../../features/game-info/dealPriceHistoryService.js";
+import { textFrom } from "../../shared/plainValues.js";
+import { requiredText } from "../requiredValues.js";
 
 function makeInteraction(game: string) {
   return {
@@ -106,10 +108,10 @@ test("/deal-score foloseste ofertele din cache si afiseaza scorul potrivit", asy
 
   assert.deepEqual(logs, ["ok"]);
   const payload = replies[0];
-  assert.match(String(valueAt(payload, "embeds", 0, "title") ?? ""), /Elden Ring Deluxe/);
-  assert.match(String(valueAt(payload, "embeds", 0, "description") ?? ""), /Scor:/);
-  assert.match(String(valueAt(payload, "embeds", 0, "fields", 0, "value") ?? ""), /reducere 67%/);
-  assert.match(String(valueAt(payload, "embeds", 0, "fields", 0, "value") ?? ""), /istoric insuficient/);
+  assert.match(textFrom(valueAt(payload, "embeds", 0, "title")), /Elden Ring Deluxe/);
+  assert.match(textFrom(valueAt(payload, "embeds", 0, "description")), /Scor:/);
+  assert.match(textFrom(valueAt(payload, "embeds", 0, "fields", 0, "value")), /reducere 67%/);
+  assert.match(textFrom(valueAt(payload, "embeds", 0, "fields", 0, "value")), /istoric insuficient/);
 });
 
 test("/deal-score spune ca istoricul nu a putut fi citit, nu ca este prea scurt", () => {
@@ -127,8 +129,8 @@ test("/deal-score foloseste numai seria istorica furnizata pentru oferta selecta
   const { handler, replies } = makeHarness({ _id: "guild-1", currency: "EUR" }, deals, history);
   await handler.handleDealScore(makeInteraction("Elden Ring"));
   const payload = replies[0];
-  assert.match(String(valueAt(payload, "embeds", 0, "fields", 0, "value") ?? ""), /minim istoric 20/);
-  assert.match(String(valueAt(payload, "embeds", 0, "fields", 0, "value") ?? ""), /incredere medium/);
+  assert.match(textFrom(valueAt(payload, "embeds", 0, "fields", 0, "value")), /minim istoric 20/);
+  assert.match(textFrom(valueAt(payload, "embeds", 0, "fields", 0, "value")), /incredere medium/);
 });
 
 test("scoreDeal da acelasi scor aceleiasi oferte, indiferent de valuta serverului", () => {
@@ -154,7 +156,7 @@ test("scoreDeal arata popularitatea ca numar de recenzii, nu scorul intern de or
 test("/deal-score fara oferta spune ce magazin nu a raspuns complet", async () => {
   const { handler, replies } = makeHarness(null, [{ title: "Portal", store: "Steam", salePrice: 3, currency: "USD" }]);
   await handler.handleDealScore(makeInteraction("Hades"));
-  assert.match(String(replies.at(-1)), /Nu am gasit o oferta activa comparabila.*\nNu a raspuns complet: Epic Games/);
+  assert.match(requiredText(replies.at(-1)), /Nu am gasit o oferta activa comparabila.*\nNu a raspuns complet: Epic Games/);
 });
 
 test("/deal-score raporteaza sursele cazute ca eroare de comanda", async () => {

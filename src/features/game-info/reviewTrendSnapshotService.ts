@@ -4,6 +4,8 @@ import type { LoggerFunction } from "../../shared/logging.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SteamReviewData } from "../../sources/sourceTypes.js";
 import type { ReviewSnapshot } from "./reviewTrendAnalysis.js";
+import { numberFrom } from "../../shared/plainValues.js";
+import { errorMessage } from "../../shared/errors.js";
 
 interface ReviewTrendLeanDoc {
   appId?: string;
@@ -57,8 +59,8 @@ function parseStoredSnapshot(doc: ReviewTrendLeanDoc): StoredReviewSnapshot | nu
   const at = new Date(doc.fetchedAt ?? Number.NaN);
   if (!appId || !Number.isFinite(at.getTime())) return null;
   if (!Number.isFinite(doc.totalReviews) || !Number.isFinite(doc.qualityPercent)) return null;
-  const totalReviews = Number(doc.totalReviews);
-  const qualityPercent = Number(doc.qualityPercent);
+  const totalReviews = numberFrom(doc.totalReviews);
+  const qualityPercent = numberFrom(doc.qualityPercent);
   if (totalReviews < 0 || qualityPercent < 0 || qualityPercent > 100) return null;
   return { appId, gameKey: String(doc.gameKey || ""), totalReviews, qualityPercent, at };
 }
@@ -117,7 +119,7 @@ export function createReviewTrendSnapshotService(deps: ReviewTrendSnapshotDeps) 
         deps.logger("WARN", "REVIEW_TREND", "Snapshot-ul Steam reviews nu a putut fi salvat", {
           appId: String(game.appId),
           gameKey: game.key,
-          error: error instanceof Error ? error.message : String(error)
+          error: errorMessage(error)
         });
       }
     }

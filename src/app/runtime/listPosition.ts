@@ -4,6 +4,7 @@ import { botHighestRolePosition, fieldAt, identifier, identifierAt } from "../..
 import { asyncMethodOf, callMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { unlessTemporary } from "../../shared/errors.js";
 import { numberOrNull, recordOf } from "../../shared/unknownValues.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 const VOICE_TYPES: ReadonlySet<unknown> = new Set([ChannelType.GuildVoice, ChannelType.GuildStageVoice]);
 
@@ -101,7 +102,7 @@ export async function returnToOrder(guild: unknown, kind: "channel" | "role", or
     return setPositions(moves.map(({ id, position }) => ({ role: id, position })), reason).then(() => allReachable, unlessTemporary(false));
   }
   const lists = Map.groupBy(items.filter(channel => callMethod(channel, "isThread") !== true), channel =>
-    `${channelList(channel.type)}:${channel.type === ChannelType.GuildCategory ? "" : String(channel.parentId)}`);
+    `${channelList(channel.type)}:${channel.type === ChannelType.GuildCategory ? "" : textFrom(channel.parentId)}`);
   const moves = [...lists.values()].flatMap(list => movesToOrder(placedItems(list), orderedIds));
   return moves.length === 0 || setPositions(moves.map(({ id, position }) => ({ channel: id, position }))).then(() => true, unlessTemporary(false));
 }

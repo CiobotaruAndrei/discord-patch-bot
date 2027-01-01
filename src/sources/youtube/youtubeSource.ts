@@ -6,6 +6,7 @@ import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import { UserFacingError } from "../../shared/errors.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 type HttpReq = (
   method: string,
@@ -42,7 +43,7 @@ const YOUTUBE_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com"
 const parser = new Parser();
 
 function normalizeChannelId(value: unknown): string | null {
-  const candidate = String(value ?? "").trim();
+  const candidate = textFrom(value).trim();
   return CHANNEL_ID_PATTERN.test(candidate) ? candidate : null;
 }
 
@@ -53,7 +54,7 @@ function channelIdFromUrl(url: URL): string | null {
 }
 
 function normalizeYouTubeInput(value: unknown): { directChannelId: string | null; pageUrl: string } {
-  const input = String(value ?? "").trim();
+  const input = textFrom(value).trim();
   const directChannelId = normalizeChannelId(input);
   if (directChannelId) {
     return {
@@ -222,7 +223,7 @@ export function createYouTubeSource(deps: YouTubeSourceDeps): YouTubeSource {
       if (recordOf(recordOf(error).response).status !== 404) throw error;
       throw new UserFacingError(tr`Canalul YouTube nu exista. Verifica linkul, handle-ul @nume sau channel ID-ul.`);
     });
-    const html = String(response.data ?? "");
+    const html = textFrom(response.data);
     const page = safeCheerioLoad(pageMetadata(html));
     const channelId = normalized.directChannelId || extractChannelId(html, page);
     if (!channelId) {
@@ -241,7 +242,7 @@ export function createYouTubeSource(deps: YouTubeSourceDeps): YouTubeSource {
       ...requestOptionsFor("youtube-feed"),
       headers: { Accept: "application/atom+xml,application/xml;q=0.9,text/xml;q=0.8" }
     });
-    const feed = await parser.parseString(String(response.data ?? ""));
+    const feed = await parser.parseString(textFrom(response.data));
     const videos: YouTubeVideo[] = [];
     for (const rawItem of feed.items || []) {
       const item = feedItemOf(rawItem);
@@ -266,7 +267,7 @@ export function createYouTubeSource(deps: YouTubeSourceDeps): YouTubeSource {
       ...requestOptionsFor("youtube-video-metadata"),
       headers: { "Accept-Language": "en-US,en;q=0.9" }
     });
-    const html = String(response.data ?? "");
+    const html = textFrom(response.data);
     const scope = extractPlayerResponseScope(html);
     const durationSeconds = parseLengthSeconds(scope);
     const isLiveContent = parseBooleanProperty(scope, "isLiveContent");

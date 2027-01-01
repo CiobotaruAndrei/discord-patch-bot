@@ -2,6 +2,7 @@ import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { fakeTimer } from "../fakeTimer.js";
 import { createHousekeeping } from "../../app/scheduler/housekeeping.js";
+import { errorMessage } from "../../shared/errors.js";
 
 test("housekeeping start is idempotent", async () => {
   const handles: unknown[] = [];
@@ -24,7 +25,7 @@ test("housekeeping start is idempotent", async () => {
       rateLimiter: { prune() {} },
       logger() {},
       env: { HOUSEKEEPING_INTERVAL_MS: 1000 },
-      errorMessage: err => String(err)
+      errorMessage: err => errorMessage(err)
     });
 
     housekeeping.start();

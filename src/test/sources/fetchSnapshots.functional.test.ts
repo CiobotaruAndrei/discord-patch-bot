@@ -12,10 +12,12 @@ import { makeDiscountDeps, makeUpdateDeps } from "../notificationServiceTestKit.
 import { createFetchSnapshots } from "../../infra/mongo/fetchSnapshots.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import { itemAt } from "../itemAt.js";
+import { errorMessage } from "../../shared/errors.js";
+import { requiredText } from "../requiredValues.js";
 
 type UpdateDeps = Parameters<typeof createUpdateNotificationService>[0];
 type DiscountDeps = Parameters<typeof createDiscountNotificationService>[0];
-const messageOf = (value: unknown) => value instanceof Error ? value.message : String(value);
+const messageOf = (value: unknown) => errorMessage(value);
 
 interface SnapshotDoc { _id: string; payload: unknown; fetchedAt: Date; }
 
@@ -149,7 +151,7 @@ test("DiscountService.checkForDiscounts persista snapshot-ul 'deals:<MONEDA>' du
       return { processed, errors };
     },
     resolveOutboundChannel: async () => ({ channel: null, abort: true }),
-    normalizeCurrencyKey: (currency: unknown) => String(currency || "USD").toUpperCase(),
+    normalizeCurrencyKey: (currency: unknown) => requiredText(currency || "USD").toUpperCase(),
     getDealsCacheData: () => null,
     fetchDeals: async () => [{ id: "d1" }],
     setDealsCache: () => undefined,
@@ -218,7 +220,7 @@ test("DiscountService.checkForDiscounts: fetch esuat foloseste snapshot-ul de re
     runConcurrent: runConcurrentSafe,
     resolveOutboundChannel: async () => { resolveCalls++; return { channel: null, abort: true }; },
     transientErrorMessage: messageOf,
-    normalizeCurrencyKey: (currency: unknown) => String(currency || "USD").toUpperCase(),
+    normalizeCurrencyKey: (currency: unknown) => requiredText(currency || "USD").toUpperCase(),
     getDealsCacheData: () => null,
     fetchDeals: async () => { throw new Error("deals down"); },
     decodePendingDiscountSnapshot: _vDisc,
@@ -240,7 +242,7 @@ test("DiscountService.checkForDiscounts: fetch esuat fara snapshot sare guild-ul
     runConcurrent: runConcurrentSafe,
     resolveOutboundChannel: async () => { resolveCalls++; return { channel: null, abort: true }; },
     transientErrorMessage: messageOf,
-    normalizeCurrencyKey: (currency: unknown) => String(currency || "USD").toUpperCase(),
+    normalizeCurrencyKey: (currency: unknown) => requiredText(currency || "USD").toUpperCase(),
     getDealsCacheData: () => null,
     fetchDeals: async () => { throw new Error("deals down"); },
     decodePendingDiscountSnapshot: _vDisc,
@@ -280,7 +282,7 @@ test("DiscountService.checkForDiscounts: snapshot proaspat dar CORUPT (itemii nu
     runConcurrent: runConcurrentSafe,
     resolveOutboundChannel: async () => { resolveCalls++; return { channel: null, abort: true }; },
     transientErrorMessage: messageOf,
-    normalizeCurrencyKey: (currency: unknown) => String(currency || "USD").toUpperCase(),
+    normalizeCurrencyKey: (currency: unknown) => requiredText(currency || "USD").toUpperCase(),
     getDealsCacheData: () => null,
     fetchDeals: async () => { throw new Error("deals down"); },
     decodePendingDiscountSnapshot: _vDisc,
@@ -322,7 +324,7 @@ test("DiscountService.checkForDiscounts: snapshot vechi (>60min) NU este folosit
     runConcurrent: runConcurrentSafe,
     resolveOutboundChannel: async () => { resolveCalls++; return { channel: null, abort: true }; },
     transientErrorMessage: messageOf,
-    normalizeCurrencyKey: (currency: unknown) => String(currency || "USD").toUpperCase(),
+    normalizeCurrencyKey: (currency: unknown) => requiredText(currency || "USD").toUpperCase(),
     getDealsCacheData: () => null,
     fetchDeals: async () => { throw new Error("deals down"); },
     decodePendingDiscountSnapshot: _vDisc,

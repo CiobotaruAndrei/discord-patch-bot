@@ -2,22 +2,25 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { jsonRecord, recordOf } from "../shared/unknownValues.js";
+import { isOneOf, jsonRecord, recordOf } from "../shared/unknownValues.js";
 import { analyzeTypeEvidenceInParallel } from "./typeEvidenceShards.js";
 
-import type { TypeEvidence, TypeFinding } from "./typeEvidenceAnalysis.js";
+import { FINDING_CATEGORIES, type FindingCategory, type TypeEvidence, type TypeFinding } from "./typeEvidenceAnalysis.js";
 
-const FORBIDDEN_CATEGORIES = ["declarations", "expressions", "directives"] as const;
 const RATCHET_CATEGORIES = ["assertions", "predicates", "indexLosses", "nonNull", "writes"] as const;
+
+const FORBIDDEN_CATEGORIES = FINDING_CATEGORIES.filter(category => !isOneOf(RATCHET_CATEGORIES, category));
 
 type RatchetCategory = typeof RATCHET_CATEGORIES[number];
 type FileCounts = Record<string, number>;
 type EvidenceCeilings = Record<RatchetCategory, FileCounts>;
 
-const LABELS: Record<typeof FORBIDDEN_CATEGORIES[number] | RatchetCategory, string> = {
+const LABELS: Record<FindingCategory, string> = {
   declarations: "declaratie cu any ascuns",
   expressions: "valoare any folosita fara validare",
   directives: "directiva care opreste verificarea tipurilor",
+  hiddenText: "valoare care poate lipsi sau fara forma cunoscuta, transformata direct in text sau numar",
+  lostPromises: "operatie pornita fara ca eroarea ei sa fie prinsa",
   assertions: "conversie `as X` nedovedita",
   predicates: "functie `x is T` nedovedita de compilator",
   indexLosses: "Record<string, unknown> dat drept tip cu campuri optionale",

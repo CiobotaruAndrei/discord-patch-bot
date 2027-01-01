@@ -76,7 +76,7 @@ export async function startSimulatedProtections(
   const emit = client.emit;
   mock.method(client, "emit", (...args: unknown[]): unknown => {
     const delivered: unknown = Reflect.apply(emit, client, args);
-    if (delivered instanceof Promise) void track("livrare", delivered);
+    if (delivered instanceof Promise) track("livrare", delivered).catch(() => undefined);
     return delivered;
   });
 

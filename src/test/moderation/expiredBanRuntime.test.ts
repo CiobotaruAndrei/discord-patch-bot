@@ -5,6 +5,7 @@ import { createGuildLanguages } from "../../shared/language/guildLanguage.js";
 import { createExpiredBanRuntime } from "../../features/moderation/expiredBanRuntime.js";
 import { moderationCaseStore } from "../moderationCaseStore.js";
 import { itemAt } from "../itemAt.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const NOW = new Date("2026-12-28T12:00:00Z");
 const PAST = new Date("2026-12-28T11:58:00Z");
@@ -24,7 +25,7 @@ function harness(records: Record<string, unknown>[], bans: { reason?: string; re
     ModerationCaseModel: store,
     guildLanguages: createGuildLanguages(async () => null),
     logger: () => undefined,
-    adminAlert: async (_kind, _title, _body, guildId, subject) => { alerts.push(`${guildId}:${subject}`); },
+    adminAlert: async (_kind, _title, _body, guildId, subject) => { alerts.push(`${describeValue(guildId)}:${describeValue(subject)}`); },
     now: () => NOW
   });
   const guild = {

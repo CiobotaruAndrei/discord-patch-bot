@@ -26,7 +26,7 @@ function createRuntimeServices(deps: SharedRuntimeDeps, role: SharedRuntimeDeps[
   const lifecycle = { isShuttingDown: false };
   const ingress = createIngressActivityTracker();
   const inMemory = createMetricRecorders(metrics, createSlowOperationLog({ logger }));
-  const recorders = { ...inMemory, command: createCommandActivityRecorder(inMemory.command, mongo.operatorActivity) };
+  const recorders = { ...inMemory, command: createCommandActivityRecorder(inMemory.command, mongo.operatorActivity, logger) };
   const isolated = createIsolatedInspectionFromEnvironment({ env, metrics: recorders.inspector, logger });
   logger("INFO", "NATIVE-INSPECTOR", isolated.reason);
   const contentInspection = createUntrustedContentInspection({ isolated, coverageGaps: recorders.coverageGaps });

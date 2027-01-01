@@ -12,6 +12,7 @@ import {
   type GuildSuggestedCommandRecord
 } from "../../features/admin-records/suggestedCommandsRepository.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 function makeSuggestedCommandModel(initial: GuildSuggestedCommandRecord[] = []) {
   const docs: GuildSuggestedCommandRecord[] = [...initial];
@@ -21,7 +22,7 @@ function makeSuggestedCommandModel(initial: GuildSuggestedCommandRecord[] = []) 
       if (existing) return { matchedCount: 1, modifiedCount: 0, upsertedCount: 0 };
       if (options?.upsert === true) {
         const setOnInsert = (update.$setOnInsert ?? {}) as Partial<GuildSuggestedCommandRecord>;
-        docs.push({ guildId: String(filter.guildId), commandName: String(filter.commandName), ...setOnInsert });
+        docs.push({ guildId: requiredText(filter.guildId), commandName: requiredText(filter.commandName), ...setOnInsert });
         return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
       }
       return { matchedCount: 0, modifiedCount: 0, upsertedCount: 0 };

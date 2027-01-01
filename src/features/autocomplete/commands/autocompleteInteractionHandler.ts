@@ -21,6 +21,7 @@ import { contestableServerChoices } from "../../moderation/contestableSanctions.
 import { createModerationCaseRepository, type ModerationCaseModelLike } from "../../moderation/moderationCaseRepository.js";
 import { createPersonalPriceAlertRepository, type PersonalPriceAlertModelLike } from "../../personal-alerts/personalPriceAlertRepository.js";
 import { NOTIFICATION_TEMPLATE_SPECS } from "../../notification-templates/templateCatalog.js";
+import { textFrom } from "../../../shared/plainValues.js";
 
 type FocusedOption = { name?: string; value?: unknown };
 type DiscordInteraction = {
@@ -75,10 +76,10 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
         return interaction.respond(buildSettableAdminScopeChoices(focused.value)).catch(() => null);
       }
       if (isCommand(interaction, "contest") && focused.name === "server") {
-        return interaction.respond(await contestableServerChoices(cases, interaction.user?.id ?? "", String(focused.value ?? ""))).catch(() => null);
+        return interaction.respond(await contestableServerChoices(cases, interaction.user?.id ?? "", textFrom(focused.value))).catch(() => null);
       }
       if (isCommand(interaction, "personal-price-alert remove")) {
-        const input = String(focused.value ?? "").toLowerCase();
+        const input = textFrom(focused.value).toLowerCase();
         const mine = await personalAlerts.ofUser(interaction.user?.id ?? "");
         return interaction.respond(mine
           .filter(alert => alert.gameName.toLowerCase().includes(input))
@@ -93,7 +94,7 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
         )).catch(() => null);
       }
       if (isCommand(interaction, "template", "notification preview") && focused.name === "command") {
-        const input = String(focused.value || "").toLocaleLowerCase("ro-RO");
+        const input = textFrom(focused.value).toLocaleLowerCase("ro-RO");
         const choices = NOTIFICATION_TEMPLATE_SPECS
           .filter(spec => !input || spec.command.toLocaleLowerCase("ro-RO").includes(input))
           .map(spec => ({ name: spec.command, value: spec.command }))
@@ -113,7 +114,7 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
       if (!acceptsGameOption(interaction, focused.name)) {
         return interaction.respond([]).catch(() => null);
       }
-      const input = String(focused.value || "").trim().substring(0, MAX_AUTOCOMPLETE_INPUT_LEN);
+      const input = textFrom(focused.value).trim().substring(0, MAX_AUTOCOMPLETE_INPUT_LEN);
       const useNameAsValue = isCommand(interaction, "dlc", "deal-score", "player-count", "price-check", "review-trend", "system", "latest pret",
         "game crossplay", "game platforms", "game co-op", "game size");
 

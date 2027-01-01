@@ -11,6 +11,8 @@ import securityInteractionHandler from "../../features/protection-settings/comma
 import { permissionRequestStore } from "../security/permissionRequestStore.js";
 import { showingRefusal } from "../shownReplyText.js";
 import { itemAt } from "../itemAt.js";
+import { textFrom } from "../../shared/plainValues.js";
+import { requiredText } from "../requiredValues.js";
 
 test("activarea alertelor de conturi noi revine la false daca scanarea initiala esueaza", async () => {
   const writes: Array<Record<string, unknown> | readonly Record<string, unknown>[]> = [];
@@ -89,7 +91,7 @@ test("/start new-account-alerts: un membru deja alertat (claim esueaza) NU e re-
   ]);
   const channel = {
     send: async (payload: unknown) => {
-      const content = String(valueAt(payload, "content") ?? "");
+      const content = textFrom(valueAt(payload, "content"));
       const match = /<@(user-[ab])>/.exec(content);
       if (match) sentTo.push(itemAt(match, 1));
     }
@@ -112,7 +114,7 @@ test("/start new-account-alerts: un membru deja alertat (claim esueaza) NU e re-
     NewAccountAlertDeliveryModel: {
       findOneAndUpdate: async (_filter: Record<string, object | string | object[]>, update: Record<string, object>) => {
         const set = recordOf(update.$set);
-        return delivered.has(String(set.userId)) ? { claimToken: "already-delivered-token" } : { claimToken: textOrNull(set.claimToken) };
+        return delivered.has(requiredText(set.userId)) ? { claimToken: "already-delivered-token" } : { claimToken: textOrNull(set.claimToken) };
       },
       updateOne: async (filter: Record<string, string>) => {
         const userId = String(filter._id ?? "").split(":")[1];

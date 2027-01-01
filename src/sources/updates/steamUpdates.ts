@@ -6,7 +6,7 @@ import { steamNewsText } from "./steamNewsText.js";
 import { NoUpdateAvailableError } from "../sourceOutcome.js";
 import { requestOptionsFor } from "../sourcePolicies.js";
 import { decodeSteamNewsResponse } from "../responseDecoders.js";
-
+import { numberFrom, textFrom } from "../../shared/plainValues.js";
 
 interface SteamUpdatesDeps {
   conditionalGet: ConditionalGet;
@@ -17,6 +17,7 @@ interface SteamUpdatesDeps {
 function createSteamUpdates(deps: SteamUpdatesDeps) {
   async function fetchSteamUpdate(game: GameConfig): Promise<NormalizedUpdate> {
     const { conditionalGet, normalizeUpdate, cleanText } = deps;
+    if (!game.appId) throw new Error(`Jocul ${game.key} nu are appId Steam in config.json`);
     const url = `https://api.steampowered.com/ISteamNews/GetNewsForApp/v0002/?appid=${game.appId}&count=50&format=json`;
     return conditionalGet(url, (raw) => {
       const data = decodeSteamNewsResponse(raw);
@@ -30,9 +31,9 @@ function createSteamUpdates(deps: SteamUpdatesDeps) {
       const text = steamNewsText(latest.contents);
       const timestamp = computeSteamTimestamp(latest.date);
       return normalizeUpdate({
-        id: String(latest.gid),
+        id: textFrom(latest.gid),
         title: cleanText(latest.title),
-        link: String(latest.url),
+        link: textFrom(latest.url),
         excerpt: text,
         fullText: text,
         timestamp
@@ -41,7 +42,7 @@ function createSteamUpdates(deps: SteamUpdatesDeps) {
   }
 
   function computeSteamTimestamp(rawDate: unknown): string {
-    const epochSec = Number(rawDate);
+    const epochSec = numberFrom(rawDate);
     if (!Number.isFinite(epochSec) || epochSec <= 0) return "";
     const d = new Date(epochSec * 1000);
     return Number.isNaN(d.getTime()) ? "" : d.toISOString();

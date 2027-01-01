@@ -8,6 +8,7 @@ import {
   runHttpStartupPhase
 } from "../../app/lifecycle/bootPhases.js";
 import { itemAt } from "../itemAt.js";
+import { errorMessage } from "../../shared/errors.js";
 
 function makeLog() {
   const lines: Array<{ level: string; context: string; message: string }> = [];
@@ -28,8 +29,8 @@ test("databaseStartup: conecteaza, avertizeaza daca ready nu se confirma si logh
     migrationsContinueOnError: false,
     logger,
     adminAlert: async () => undefined,
-    errorMessage: err => String(err),
-    errorDetail: err => String(err)
+    errorMessage: err => errorMessage(err),
+    errorDetail: err => errorMessage(err)
   });
   assert.deepEqual(order, ["connect", "ready", "migrations"], "fazele ruleaza in ordinea corecta");
   assert.ok(lines.some(line => line.context === "BOOT" && /nu a confirmat/.test(line.message)));
@@ -47,8 +48,8 @@ test("databaseStartup: migrari esuate => fail-fast fara adminAlert cand MIGRATIO
       migrationsContinueOnError: false,
       logger: () => undefined,
       adminAlert: async kind => { alerts.push(kind); },
-      errorMessage: err => String(err),
-      errorDetail: err => String(err)
+      errorMessage: err => errorMessage(err),
+      errorDetail: err => errorMessage(err)
     }),
     /schema drift/
   );
@@ -65,8 +66,8 @@ test("databaseStartup: migrari esuate cu continue-on-error => porneste si trimit
     migrationsContinueOnError: true,
     logger: () => undefined,
     adminAlert: async kind => { alerts.push(kind); },
-    errorMessage: err => String(err),
-    errorDetail: err => String(err)
+    errorMessage: err => errorMessage(err),
+    errorDetail: err => errorMessage(err)
   });
   assert.deepEqual(alerts, ["boot:migrations"]);
 });
@@ -76,7 +77,7 @@ test("cacheHydration: esecul hidratarii doar avertizeaza, nu opreste boot-ul", a
   await runCacheHydrationPhase({
     hydrateCaches: async () => { throw new Error("snapshot corupt"); },
     logger,
-    errorMessage: err => String(err)
+    errorMessage: err => errorMessage(err)
   });
   assert.ok(lines.some(line => line.level === "WARN" && /Hidratarea/.test(line.message)));
 });
@@ -93,8 +94,8 @@ test("httpStartup: leaga handler-ul de eroare (cu adminAlert) si porneste listen
     port: 8081,
     logger: () => undefined,
     adminAlert: async kind => { alerts.push(kind); },
-    errorMessage: err => String(err),
-    errorDetail: err => String(err)
+    errorMessage: err => errorMessage(err),
+    errorDetail: err => errorMessage(err)
   });
   assert.equal(listenPort, 8081);
   assert.equal(errorListeners.length, 1, "handler-ul de eroare e legat inainte de listen");

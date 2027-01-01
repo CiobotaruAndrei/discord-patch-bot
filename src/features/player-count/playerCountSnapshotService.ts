@@ -27,6 +27,7 @@ import type {
 } from "./playerCountTypes.js";
 import { createPlayerCountWatchRepository, forgetGuildPlayerCounts } from "./playerCountWatchRepository.js";
 import type { PlayerCountWatchCleanupModel, PlayerCountWatchModelLike, PlayerCountWatchRecord } from "./playerCountWatchRepository.js";
+import { textFrom } from "../../shared/plainValues.js";
 interface PlayerCountSnapshotDeps {
   PlayerCountSnapshotModel: PlayerCountSnapshotModelLike;
   PlayerCountWatchModel: PlayerCountWatchModelLike & PlayerCountWatchCleanupModel;
@@ -76,7 +77,7 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
     fetchedAt: Date,
     watched: PlayerCountWatchRecord | undefined
   ): Promise<PlayerCountChange | null> {
-    const appId = String(game.appId);
+    const appId = textFrom(game.appId);
     if (!watched) {
       await watchRepository.startWatching({ guildId: guild._id, gameKey: game.key, appId, playerCount, fetchedAt });
       return null;
@@ -126,7 +127,7 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
     });
     if (missedGuildIds?.length === 0) return;
     await PlayerCountRecordModel.updateOne(
-      { _id: String(game.appId) },
+      { _id: textFrom(game.appId) },
       { $set: { missedAnnouncement: { previousCount: record.previousCount, guildIds: missedGuildIds } } }
     );
   }
@@ -140,12 +141,12 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
   ): Promise<void> {
     const missed = stored?.missedAnnouncement;
     if (!missed || !client) return;
-    await PlayerCountRecordModel.updateOne({ _id: String(game.appId) }, { $unset: { missedAnnouncement: "" } });
+    await PlayerCountRecordModel.updateOne({ _id: textFrom(game.appId) }, { $unset: { missedAnnouncement: "" } });
     if (!announcementExpired) await announceRecord(client, game, { ...record, previousCount: missed.previousCount }, missed.guildIds);
   }
 
   async function persistPoint(game: GameConfig, players: SteamCurrentPlayersLike, client?: NotificationDiscordClient | null): Promise<boolean> {
-    const appId = String(game.appId);
+    const appId = textFrom(game.appId);
     const fetchedAt = dateNow();
     await Promise.all([
       PlayerCountSnapshotModel.updateOne(
@@ -193,7 +194,7 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
     }, PLAYER_COUNT_ACTIVATION);
     await mapWithConcurrency(candidates, REFRESH_CONCURRENCY, async game => {
       if (shouldAbort?.()) return null;
-      const appId = String(game.appId);
+      const appId = textFrom(game.appId);
       try {
         const players = await fetchSteamCurrentPlayers(appId);
         if (!players.success) {

@@ -4,6 +4,7 @@ import { buildGameChoices } from "../../features/autocomplete/commands/gameAutoc
 import { createGameLookupCache } from "../../features/command-presentation/gameLookupCache.js";
 import { scoreTitleSuggestion } from "../../shared/gameTitleMatching.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 test("autocomplete tie-break e ordinal (uppercase inaintea lowercase), nu locale", () => {
 
@@ -94,7 +95,7 @@ test("ce arata autocomplete ca titlu identic este gasit si de comanda, fara suge
   const { findGameAndSuggestion } = createGameLookupCache({ MAX_FUZZY_SEARCH_INPUT: 100 });
   for (const [typed, key] of [["Baldurs Gate 3", "bg3"], ["counter strike: 2", "cs2"], ["pokemon unite", "pokemon"], ["CSGO", "cs2"]]) {
     const result = findGameAndSuggestion(typed, CATALOG);
-    assert.equal(result.game?.key, key, String(typed));
+    assert.equal(result.game?.key, key, requiredText(typed));
     assert.equal(result.suggestion, null);
   }
 });

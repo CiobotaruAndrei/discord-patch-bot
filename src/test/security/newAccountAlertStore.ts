@@ -1,3 +1,5 @@
+import { requiredText } from "../requiredValues.js";
+
 export const FIXED_NOW = Date.parse("2026-07-18T12:00:00.000Z");
 
 interface Row {
@@ -34,7 +36,7 @@ export function newAccountAlertStore(nowFn: () => number = () => FIXED_NOW, opts
     rows,
     model: {
       findOneAndUpdate: async (filter: Record<string, object | string | object[]>, update: { $set?: Record<string, string | Date> }) => {
-        const id = String(filter._id);
+        const id = requiredText(filter._id);
         const current = rows.get(id);
         const now = nowFn();
         if (current && ["delivered", "sent-unconfirmed", "sending"].includes(current.status)) throw duplicateKey();
@@ -42,9 +44,9 @@ export function newAccountAlertStore(nowFn: () => number = () => FIXED_NOW, opts
         const row: Row = {
           guildId: String(update.$set?.guildId ?? ""),
           userId: String(update.$set?.userId ?? ""),
-          status: String(update.$set?.status),
-          claimToken: String(update.$set?.claimToken),
-          leaseUntil: new Date(String(update.$set?.leaseUntil))
+          status: requiredText(update.$set?.status),
+          claimToken: requiredText(update.$set?.claimToken),
+          leaseUntil: new Date(requiredText(update.$set?.leaseUntil))
         };
         rows.set(id, row);
         return row;
@@ -52,7 +54,7 @@ export function newAccountAlertStore(nowFn: () => number = () => FIXED_NOW, opts
       updateOne: async (filter: Record<string, unknown>, update: { $set?: Record<string, string | Date>; $unset?: Record<string, string> }) => {
         const nextStatus = update.$set?.status;
         if (typeof nextStatus === "string" && failing.has(nextStatus)) throw new Error("mongo down");
-        const row = rows.get(String(filter._id));
+        const row = rows.get(requiredText(filter._id));
         if (!row || row.claimToken !== filter.claimToken || !statusMatches(filter.status, row.status)) return { modifiedCount: 0 };
         if (update.$set?.status) row.status = String(update.$set.status);
         if (update.$set?.deliveredAt) row.deliveredAt = new Date(String(update.$set.deliveredAt));
@@ -64,13 +66,13 @@ export function newAccountAlertStore(nowFn: () => number = () => FIXED_NOW, opts
       },
       updateMany: async (filter: Record<string, unknown>, update: { $set?: Record<string, string | Date>; $unset?: Record<string, string> }) => {
         const before = filter.sendingAt && typeof filter.sendingAt === "object" && "$lte" in filter.sendingAt
-          ? new Date(String((filter.sendingAt as { $lte?: unknown }).$lte)).getTime()
+          ? new Date(requiredText((filter.sendingAt as { $lte?: unknown }).$lte)).getTime()
           : Number.POSITIVE_INFINITY;
         let modifiedCount = 0;
         for (const row of rows.values()) {
           if (row.status !== filter.status) continue;
           if (!row.sendingAt || row.sendingAt.getTime() > before) continue;
-          row.status = String(update.$set?.status);
+          row.status = requiredText(update.$set?.status);
           delete row.sendingAt;
           modifiedCount++;
         }

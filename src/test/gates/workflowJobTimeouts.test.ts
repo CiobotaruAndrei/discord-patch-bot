@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { itemAt } from "../itemAt.js";
+import { requiredNumber } from "../requiredValues.js";
 
 const CARRIAGE_RETURN = String.fromCharCode(13);
 const WORKFLOW_DIR = path.join(process.cwd(), "..", ".github", "workflows");
@@ -47,7 +48,7 @@ function jobsOf(file: string): WorkflowJob[] {
 
 function declaredTimeout(job: WorkflowJob): number | null {
   const match = /^ {4}timeout-minutes:\s*(\d+)\s*$/m.exec(job.body);
-  return match ? Number(match[1]) : null;
+  return match ? requiredNumber(match[1]) : null;
 }
 
 const allJobs = workflowFiles().flatMap(jobsOf);

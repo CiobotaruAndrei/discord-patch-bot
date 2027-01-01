@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { fakeTimer, makeFakeTimer } from "../fakeTimer.js";
 import { createShutdownController } from "../../app/lifecycle/shutdown.js";
 import type { LoggerFunction } from "../../shared/logging.js";
+import { requiredText } from "../requiredValues.js";
 
 function makeBaseDeps() {
   const order: string[] = [];
@@ -21,8 +22,8 @@ function makeBaseDeps() {
       housekeeping: { stop: () => { order.push("housekeeping.stop"); } },
       redis: { close: async () => { order.push("redis.close"); } },
       adminAlert: async () => undefined,
-      errorMessage: (e: unknown) => String(e),
-      errorDetail: (e: unknown) => String(e)
+      errorMessage: (e: unknown) => requiredText(e),
+      errorDetail: (e: unknown) => requiredText(e)
     }
   };
 }
@@ -31,7 +32,7 @@ function fakeTimers(opts: { fireMs?: number[] } = {}) {
   const fired: number[] = [];
   mock.method(globalThis, "setTimeout", (fn: (...args: unknown[]) => void, ms?: number) => {
     if (opts.fireMs && typeof ms === "number" && opts.fireMs.includes(ms)) {
-      Promise.resolve().then(() => { fired.push(ms); fn(); });
+      queueMicrotask(() => { fired.push(ms); fn(); });
     }
     return fakeTimer();
   });

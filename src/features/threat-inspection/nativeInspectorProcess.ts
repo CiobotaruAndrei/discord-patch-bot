@@ -5,6 +5,7 @@ import type { LogLevel, LoggerFunction } from "../../shared/logging.js";
 import type { InspectorMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import { spawn } from "node:child_process";
 import type { InspectionLimits, InspectionReport } from "./passiveArchiveInspection.js";
+import { errorMessage } from "../../shared/errors.js";
 
 interface InspectorStream {
   on(event: "data", listener: (chunk: Buffer) => void): unknown;
@@ -282,7 +283,7 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
         notify(state);
       }
     } catch (error) {
-      failActive(error instanceof Error ? error.message : String(error));
+      failActive(errorMessage(error));
       return;
     }
     while (onFrame) {
@@ -293,7 +294,7 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
         const broken = onBroken;
         onFrame = null;
         onBroken = null;
-        broken?.(error instanceof Error ? error.message : String(error));
+        broken?.(errorMessage(error));
         return;
       }
       if (!decoded) return;
@@ -350,19 +351,19 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
       spawned.stdout.on("data", pump);
       spawned.stderr.on("data", chunk => { log("INFO", String(chunk).trim()); });
       spawned.stdin.on?.("error", error => {
-        failActive(`eroare stdin inspector: ${error instanceof Error ? error.message : String(error)}`);
+        failActive(`eroare stdin inspector: ${errorMessage(error)}`);
       });
       spawned.on("error", error => { rejectStart(error); });
       spawned.on("exit", (code, signal) => {
         if (onBroken) {
           deps.metrics.processKilled();
           log("ERROR", "Procesul de inspectie a fost oprit in timpul unui job; verdictul ramane neconfirmat", { code, signal });
-          failActive(`procesul de inspectie s-a oprit (cod ${code}, semnal ${signal})`);
+          failActive(`procesul de inspectie s-a oprit (cod ${code ?? "-"}, semnal ${signal ?? "-"})`);
           return;
         }
         child = null;
         ready = null;
-        rejectStart(new Error(`procesul de inspectie a iesit inainte sa fie gata (cod ${code}, semnal ${signal})`));
+        rejectStart(new Error(`procesul de inspectie a iesit inainte sa fie gata (cod ${code ?? "-"}, semnal ${signal ?? "-"})`));
       });
     });
     return ready;
@@ -379,7 +380,7 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
       await start();
     } catch (error) {
       dispose();
-      return { report: null, sandboxed: false, failure: error instanceof Error ? error.message : String(error) };
+      return { report: null, sandboxed: false, failure: errorMessage(error) };
     }
     const spawned = child;
     if (!spawned) return { report: null, sandboxed, failure: "procesul de inspectie nu este pornit" };
@@ -419,7 +420,7 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
         spawned.stdin.write(encodeRequest(content, filename, mime, mode, limits));
         pump(Buffer.alloc(0));
       } catch (error) {
-        restart(error instanceof Error ? error.message : String(error));
+        restart(errorMessage(error));
       }
     });
   };

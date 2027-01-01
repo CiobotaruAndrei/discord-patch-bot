@@ -11,6 +11,7 @@ import { adProtectionEvents } from "../../app/lifecycle/gatewayEvents/adProtecti
 import { securityEvents } from "../../app/lifecycle/gatewayEvents/securityEvents.js";
 import type { AdMessage } from "../../features/ad-protection/adProtectionRuntime.js";
 import { itemAt } from "../itemAt.js";
+import { errorMessage } from "../../shared/errors.js";
 
 function harness() {
   const { client, emit } = recordingLifecycleClient();
@@ -31,8 +32,8 @@ function harness() {
     requestContext: { run: <T>(_store: { requestId: string }, cb: () => T) => cb() },
     games: [],
     crypto: { randomBytes: () => Buffer.from("abcdef") },
-    errorMessage: (err: unknown) => String(err),
-    errorDetail: (err: unknown) => String(err),
+    errorMessage: (err: unknown) => errorMessage(err),
+    errorDetail: (err: unknown) => errorMessage(err),
     eventModules: [securityEvents({
       handleGuildMemberAdd: async () => undefined,
       handleMessage: async message => { scanned.push(message.text); },

@@ -10,6 +10,7 @@ import { createFutureReleaseNotificationService } from "../../features/future-re
 import { createPlayerCountNotifier } from "../../features/player-count/playerCountNotifier.js";
 import { valueAt } from "../recordedValuePath.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 function recorder(matchedCount = 1) {
   const writes: Array<{ filter: unknown; update: unknown }> = [];
@@ -18,7 +19,7 @@ function recorder(matchedCount = 1) {
     writes,
     alerts,
     updateOne: async (filter: unknown, update: unknown) => { writes.push({ filter, update }); return { matchedCount, modifiedCount: matchedCount }; },
-    adminAlert: async (kind: string, _title: TextPerLanguage, body: unknown, guildId?: string) => { alerts.push({ kind, body: typeof body === "function" ? String(body()) : String(body), guildId }); }
+    adminAlert: async (kind: string, _title: TextPerLanguage, body: unknown, guildId?: string) => { alerts.push({ kind, body: typeof body === "function" ? requiredText(body()) : requiredText(body), guildId }); }
   };
 }
 

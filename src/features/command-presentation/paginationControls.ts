@@ -1,7 +1,7 @@
 "use strict";
 
 import type { LoggerFunction } from "../../shared/logging.js";
-import type { ComponentCollector, InteractionMessage } from "./paginationTypes.js";
+import type { ComponentCollector, InteractionMessage, MessageComponentInteraction } from "./paginationTypes.js";
 import type { NotificationMode } from "../guild-config/notificationSettingsTypes.js";
 import type { ActionRowComponent, ButtonComponent } from "./presentationContracts.js";
 import { errorMessage } from "../../shared/errors.js";
@@ -80,7 +80,7 @@ export function createPaginationControls({ crypto, ActionRowBuilder, ButtonBuild
       componentType: ComponentType.Button,
       time: Math.min(COLLECTOR_TIMEOUT_MS, INTERACTION_EDIT_WINDOW_MS)
     });
-    collector.on("collect", async (btn) => {
+    const turnPage = async (btn: MessageComponentInteraction): Promise<void> => {
       if (btn.user.id !== authorId) {
         await btn.reply({ content: tr`Doar autorul comenzii poate naviga!`, flags: MessageFlags.Ephemeral }).catch(() => null);
         return;
@@ -91,7 +91,10 @@ export function createPaginationControls({ crypto, ActionRowBuilder, ButtonBuild
       currentPage = Math.max(0, Math.min(totalPages - 1, currentPage));
       await btn.deferUpdate().catch(() => null);
       await updateMessage();
-    });
+    };
+    collector.on("collect", btn => turnPage(btn).catch((err: unknown) => {
+      logger("WARN", "PAGINATION", `Eroare la schimbarea paginii (prefix=${prefix})`, errorMessage(err));
+    }));
     collector.on("end", () => {
       ended = true;
       interactionMessage.edit({ components: [] }).catch((err: unknown) => {

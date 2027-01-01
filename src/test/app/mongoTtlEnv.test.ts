@@ -5,9 +5,10 @@ import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 
 import { z } from "zod";
 import { createEnv } from "../../shared/env.js";
+import { numberFrom } from "../../shared/plainValues.js";
 
 function clampingParseEnvNumber(name: string, defaultValue: number, limits: ParseEnvNumberLimits = {}): number {
-  const raw = Number(process.env[name]);
+  const raw = numberFrom(process.env[name]);
   if (!Number.isFinite(raw)) return defaultValue;
   const min = limits.min ?? -Infinity;
   const max = limits.max ?? Infinity;

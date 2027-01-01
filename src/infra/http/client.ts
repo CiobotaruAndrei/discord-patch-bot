@@ -35,8 +35,8 @@ const HTTP_MAX_REDIRECTS = 5;
 const DEFAULT_TIMEOUT_MS = 15_000;
 
 function assertSafeRedirect(options: { href?: string; protocol?: string; hostname?: string; host?: string }): void {
-  const href = options?.href
-    || (options?.protocol && (options.host || options.hostname) ? `${options.protocol}//${options.host || options.hostname}` : "");
+  const host = options?.host || options?.hostname;
+  const href = options?.href || (options?.protocol && host ? `${options.protocol}//${host}` : "");
   assertSafeExternalUrl(href, "HTTP redirect target");
 }
 

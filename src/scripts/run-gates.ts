@@ -1,6 +1,8 @@
 "use strict";
 
 import { spawn } from "node:child_process";
+import { textFrom } from "../shared/plainValues.js";
+import { errorMessage } from "../shared/errors.js";
 
 export interface GateSpec {
   name: string;
@@ -37,10 +39,10 @@ export function runGate(gate: GateSpec): Promise<GateOutcome> {
     const started = Date.now();
     const child = spawn(process.execPath, [gate.script, ...gate.args], { stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
-    child.stdout.on("data", (chunk: unknown) => { output += String(chunk); });
-    child.stderr.on("data", (chunk: unknown) => { output += String(chunk); });
+    child.stdout.on("data", (chunk: unknown) => { output += textFrom(chunk); });
+    child.stderr.on("data", (chunk: unknown) => { output += textFrom(chunk); });
     child.on("error", error => {
-      resolve({ name: gate.name, code: 1, output: `${output}${error instanceof Error ? error.message : String(error)}\n`, durationMs: Date.now() - started });
+      resolve({ name: gate.name, code: 1, output: `${output}${errorMessage(error)}\n`, durationMs: Date.now() - started });
     });
     child.on("close", code => {
       resolve({ name: gate.name, code: code ?? 1, output, durationMs: Date.now() - started });

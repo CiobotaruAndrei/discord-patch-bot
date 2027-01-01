@@ -1,6 +1,7 @@
 "use strict";
 
 import { Readable } from "node:stream";
+import { textFrom } from "../../shared/plainValues.js";
 
 export function discardBody(body: unknown): void {
   if (body instanceof Readable) body.destroy();
@@ -28,7 +29,7 @@ export function readLeadingBytes(body: unknown, limit: number, timeoutMs: number
     body.on("end", complete);
     body.on("data", (chunk: unknown) => {
       if (settled) return;
-      const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
+      const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(textFrom(chunk));
       const kept = bytes.subarray(0, limit - received);
       chunks.push(kept);
       received += kept.length;

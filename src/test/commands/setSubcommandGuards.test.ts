@@ -7,6 +7,7 @@ import installSetHandler from "../../features/guild-config/commands/setInteracti
 import installGameFilterHandlers from "../../features/guild-config/commands/gameFilterHandlers.js";
 import installRolePingHandlers from "../../features/subscriptions/commands/rolePingHandlers.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { requiredText } from "../requiredValues.js";
 
 
 function makeContext(replies: unknown[], mongoCalls: unknown[][]) {
@@ -72,7 +73,7 @@ test("/set with unknown sub returns an error instead of writing empty $set", asy
 
   assert.equal(mongoCalls.length, 0, "no Mongo write must happen for an unknown /set sub");
   assert.equal(replies.length, 1);
-  assert.match(String(replies[0]),
+  assert.match(requiredText(replies[0]),
     /Subcomanda `\/set future-feature` nu este recunoscuta/,
     "user should see a clear error naming the unknown sub");
 });
@@ -93,7 +94,7 @@ test("/set games with unknown sub replies to the user instead of leaving the int
 
   assert.equal(mongoCalls.length, 0, "no Mongo write must happen for an unknown /set games sub");
   assert.equal(replies.length, 1);
-  assert.match(String(replies[0]),
+  assert.match(requiredText(replies[0]),
     /Subcomanda `\/set games experimental` nu este recunoscuta/,
     "user should see a clear error naming the unknown sub");
 });
@@ -114,7 +115,7 @@ test("/set role with unknown sub does not silently target discountRoleId", async
 
   assert.equal(mongoCalls.length, 0, "no Mongo write must happen for an unknown /set role sub");
   assert.equal(replies.length, 1);
-  assert.match(String(replies[0]),
+  assert.match(requiredText(replies[0]),
     /Subcomanda `\/set role alerts` nu este recunoscuta/,
     "user should see a clear error naming the unknown sub");
 });
@@ -136,7 +137,7 @@ test("/set role with known sub still works (regression for the new guard)", asyn
   assert.equal(mongoCalls.length, 1, "set role updates must still write");
   assert.deepEqual(valueAt(mongoCalls, 0, 0), { _id: "guild-1" });
   assert.equal(valueAt(mongoCalls, 0, 1, "$set", "notificationRoleId"), "role-42");
-  assert.match(String(replies[0]), /Rol pentru update-uri:/);
+  assert.match(requiredText(replies[0]), /Rol pentru update-uri:/);
 });
 
 test("/set mode rejects unknown values", async () => {
@@ -149,7 +150,7 @@ test("/set mode rejects unknown values", async () => {
     []
   ), text => replies.push(text));
   assert.equal(mongoCalls.length, 0, "no write on unknown mode value");
-  assert.match(String(replies[0]), /accepta doar `compact` sau `detailed`/);
+  assert.match(requiredText(replies[0]), /accepta doar `compact` sau `detailed`/);
 });
 
 test("/set mindiscount rejects out-of-range integers", async () => {
@@ -163,7 +164,7 @@ test("/set mindiscount rejects out-of-range integers", async () => {
       makeSetInteraction({ group: null, sub: "mindiscount", integer: () => value }),
       []
     ), text => replies.push(text));
-    assert.match(String(replies[0]), /intreg intre 0 si 100/, `value=${value} trebuie respinsa`);
+    assert.match(requiredText(replies[0]), /intreg intre 0 si 100/, `value=${value} trebuie respinsa`);
   }
   assert.equal(mongoCalls.length, 0, "no write on invalid mindiscount");
 
@@ -185,7 +186,7 @@ test("/set maxprice rejects out-of-range integers", async () => {
       makeSetInteraction({ group: null, sub: "maxprice", integer: () => value }),
       []
     ), text => replies.push(text));
-    assert.match(String(replies[0]), /intreg intre 0 si 10000/, `value=${value} trebuie respinsa`);
+    assert.match(requiredText(replies[0]), /intreg intre 0 si 10000/, `value=${value} trebuie respinsa`);
   }
   assert.equal(mongoCalls.length, 0, "no write on invalid maxprice");
 });
@@ -201,7 +202,7 @@ test("/set currency rejects unsupported codes", async () => {
       makeSetInteraction({ group: null, sub: "currency", text: () => value }),
       []
     ), text => replies.push(text));
-    assert.match(String(replies[0]), /USD, EUR, GBP, RON/, `value=${JSON.stringify(value)} trebuie respinsa`);
+    assert.match(requiredText(replies[0]), /USD, EUR, GBP, RON/, `value=${JSON.stringify(value)} trebuie respinsa`);
   }
   assert.equal(mongoCalls.length, 0, "no write on invalid currency");
 
@@ -224,7 +225,7 @@ test("/set free rejects invalid values instead of mis-reporting them", async () 
       makeSetInteraction({ group: null, sub: "free", text: () => value }),
       []
     ), text => replies.push(text));
-    assert.match(String(replies[0]), /`free` accepta doar `on` sau `off`/, `value=${JSON.stringify(value)} trebuie respinsa`);
+    assert.match(requiredText(replies[0]), /`free` accepta doar `on` sau `off`/, `value=${JSON.stringify(value)} trebuie respinsa`);
   }
   assert.equal(mongoCalls.length, 0, "no write on invalid free");
 
@@ -250,7 +251,7 @@ test("/set paid rejects invalid values instead of mis-reporting them", async () 
       makeSetInteraction({ group: null, sub: "paid", text: () => value }),
       []
     ), text => replies.push(text));
-    assert.match(String(replies[0]), /`paid` accepta doar `on` sau `off`/, `value=${JSON.stringify(value)} trebuie respinsa`);
+    assert.match(requiredText(replies[0]), /`paid` accepta doar `on` sau `off`/, `value=${JSON.stringify(value)} trebuie respinsa`);
   }
   assert.equal(mongoCalls.length, 0, "no write on invalid paid");
 

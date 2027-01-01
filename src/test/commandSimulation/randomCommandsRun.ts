@@ -7,6 +7,8 @@ import { SIMULATED_IDS } from "./simulatedGuild.js";
 import { resolveAttachment, resolveChannel, resolveRole, resolveUser, type OptionDefinition, type ResolvedOptions } from "./optionValues.js";
 import { romanianText } from "./romanianWords.js";
 import { itemAt } from "../itemAt.js";
+import { describeValue } from "../../shared/plainValues.js";
+import { requiredText } from "../requiredValues.js";
 
 interface RandomCommandsPlan {
   seed: number;
@@ -69,7 +71,7 @@ export async function runRandomCommands(simulation: CommandSimulation, plan: Ran
     const untranslated = plan.english && !privately ? romanianText(run.texts) : undefined;
     if (untranslated) problems.push(`text ramas in romana: ${untranslated}`);
     for (const problem of problems) {
-      const kind = `${action.split(" {")[0]} ${problem.replace(/\d+/g, "#").slice(0, 90)}`;
+      const kind = `${describeValue(action.split(" {")[0])} ${problem.replace(/\d+/g, "#").slice(0, 90)}`;
       if (!found.has(kind)) found.set(kind, `${action}: ${problem}`);
     }
     for (const { message } of run.activity.messages) storedIds.push(...JSON.stringify([message.content, recordsIn(message.embeds)]).match(STORED_ID) ?? []);
@@ -93,7 +95,7 @@ export async function runRandomCommands(simulation: CommandSimulation, plan: Ran
   async function pressButton(): Promise<void> {
     const { component, shownIn } = pick(buttons);
     const by = random() < 0.8 ? SIMULATED_IDS.owner : pick(simulation.guild.members).user.id;
-    inspect(`butonul ${String(component.custom_id)}`, await simulation.press(component, shownIn, { by }), false);
+    inspect(`butonul ${requiredText(component.custom_id)}`, await simulation.press(component, shownIn, { by }), false);
   }
 
   for (let action = 0; action < plan.actions; action += 1) {

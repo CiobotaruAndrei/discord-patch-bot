@@ -2,6 +2,7 @@ import type { OperationJournalDoc } from "../../shared/operationJournalEngine.js
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 import { withFields } from "../operationJournalTestModel.js";
+import { requiredNumber } from "../requiredValues.js";
 
 export type JournalFilter = Record<string, unknown>;
 export type JournalUpdate = Record<string, unknown>;
@@ -40,8 +41,8 @@ function applyUpdate(doc: OperationJournalDoc, update: Update, inserted: boolean
   const inc = recordOf(update.$inc);
   return {
     ...updated,
-    attempts: (doc.attempts ?? 0) + Number(inc.attempts ?? 0),
-    leaseVersion: (doc.leaseVersion ?? 0) + Number(inc.leaseVersion ?? 0)
+    attempts: (doc.attempts ?? 0) + requiredNumber(inc.attempts ?? 0),
+    leaseVersion: (doc.leaseVersion ?? 0) + requiredNumber(inc.leaseVersion ?? 0)
   };
 }
 

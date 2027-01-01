@@ -5,6 +5,7 @@ import { parseSnoozeDuration } from "../../features/command-snooze/commandSnooze
 import { valueAt } from "../recordedValuePath.js";
 import { showingRefusal } from "../shownReplyText.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 type UpdateCall = {
   filter: unknown;
@@ -70,7 +71,7 @@ test("/snooze salveaza comanda si durata in commandSnoozes", async () => {
   assert.deepEqual(itemAt(calls, 0).options, { upsert: true });
   const update = itemAt(calls, 0).update;
   assert.ok(valueAt(update, "$set", "commandSnoozes.latest__updates") instanceof Date);
-  assert.match(String(edits[0]), /\/latest updates.*pauza/);
+  assert.match(requiredText(edits[0]), /\/latest updates.*pauza/);
 });
 
 test("/unsnooze sterge pauza pentru comanda aleasa", async () => {
@@ -82,14 +83,14 @@ test("/unsnooze sterge pauza pentru comanda aleasa", async () => {
   assert.equal(valueAt(itemAt(calls, 0).filter, "_id"), "guild-1");
   assert.ok(valueAt(itemAt(calls, 0).filter, "commandSnoozes.latest__updates", "$gt") instanceof Date);
   assert.deepEqual(itemAt(calls, 0).update, { $unset: { "commandSnoozes.latest__updates": "" } });
-  assert.match(String(edits[0]), /nu mai este in pauza/);
+  assert.match(requiredText(edits[0]), /nu mai este in pauza/);
 });
 
 test("/unsnooze spune adevarul cand comanda nu era in pauza", async () => {
   const { runtime, edits } = makeContext(0);
   await runtime.handleSnoozeInteraction(makeInteraction("unsnooze", "/latest updates").interaction);
-  assert.match(String(edits[0]), /nu era in pauza/);
-  assert.doesNotMatch(String(edits[0]), /^OK/);
+  assert.match(requiredText(edits[0]), /nu era in pauza/);
+  assert.doesNotMatch(requiredText(edits[0]), /^OK/);
 });
 
 test("/snooze respinge comenzi inexistente sau comenzi de control", async () => {
@@ -101,8 +102,8 @@ test("/snooze respinge comenzi inexistente sau comenzi de control", async () => 
   await showingRefusal(runtime.handleSnoozeInteraction(control.interaction), text => control.replies.push(text));
 
   assert.equal(calls.length, 0);
-  assert.match(String(missing.replies[0]), /comanda existenta/);
-  assert.match(String(control.replies[0]), /nu poti pune pe pauza/);
+  assert.match(requiredText(missing.replies[0]), /comanda existenta/);
+  assert.match(requiredText(control.replies[0]), /nu poti pune pe pauza/);
 });
 
 test("/snooze accepta durata la singular in romana", () => {

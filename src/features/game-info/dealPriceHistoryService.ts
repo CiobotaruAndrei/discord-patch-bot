@@ -2,6 +2,7 @@ import { dateNow, timeNow } from "../../shared/clock.js";
 import { parseNumericPrice } from "../../shared/priceParsing.js";
 import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
+import { numberFrom } from "../../shared/plainValues.js";
 
 interface DailyPriceDoc {
   price?: unknown;
@@ -146,7 +147,7 @@ export function createDealPriceHistoryService(deps: DealPriceHistoryDeps) {
       { $sort: { fetchedAt: 1 } }
     ]);
     return days.flatMap(day => {
-      const price = Number(day.price);
+      const price = numberFrom(day.price);
       return day.fetchedAt instanceof Date && Number.isFinite(price) && price >= 0 ? [{ price, at: day.fetchedAt }] : [];
     });
   }

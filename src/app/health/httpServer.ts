@@ -10,6 +10,7 @@ import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { CommandCacheSizes } from "../../features/command-cache/commandCacheTypes.js";
 import { renderPrometheusMetrics } from "./metricsRegistry.js";
 import { errorMessage } from "../../shared/errors.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 interface MongooseLike {
   connection: { readyState: number };
@@ -62,8 +63,8 @@ interface CreateHttpServerDeps {
 }
 
 function timingSafeEqualStr(crypto: CryptoLike, a: unknown, b: unknown): boolean {
-  const bufA = Buffer.from(String(a || ""));
-  const bufB = Buffer.from(String(b || ""));
+  const bufA = Buffer.from(textFrom(a));
+  const bufB = Buffer.from(textFrom(b));
   if (bufA.length !== bufB.length) return false;
   try { return crypto.timingSafeEqual(bufA, bufB); } catch { return false; }
 }
@@ -140,7 +141,7 @@ function createHttpServer({
     res.end("Not Found");
     } catch (err) {
       recorders.handlerErrored();
-      logger("ERROR", "HTTP", `Handler HTTP a aruncat o eroare la ${req.method} ${req.url}`, errorMessage(err));
+      logger("ERROR", "HTTP", `Handler HTTP a aruncat o eroare la ${req.method ?? ""} ${req.url ?? ""}`, errorMessage(err));
       try {
         if (!res.headersSent) {
           res.writeHead(500, { "Content-Type": "text/plain" });

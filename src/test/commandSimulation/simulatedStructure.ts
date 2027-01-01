@@ -4,6 +4,7 @@ import { timeNow } from "../../shared/clock.js";
 import { listOf, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { afterProcessStops } from "./simulatedProcess.js";
 import { SIMULATED_IDS, simulatedMember, simulatedRole, simulatedUser, type SimulatedGuild, type SimulatedMember } from "./simulatedGuild.js";
+import { requiredNumber, requiredText } from "../requiredValues.js";
 
 type Payload = Record<string, unknown>;
 type Deliver = (type: string, data: Payload) => void;
@@ -50,7 +51,7 @@ const KEPT_ENTRIES = 300;
 const PERMANENT_MEMBERS: ReadonlySet<string> = new Set(Object.values(SIMULATED_IDS));
 
 const colorOf = (data: Payload): unknown => recordOf(data.colors).primary_color ?? data.color;
-const positionOf = (item: Payload): number => Number(item.position ?? 0);
+const positionOf = (item: Payload): number => requiredNumber(item.position ?? 0);
 const same = (left: unknown, right: unknown): boolean => JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
 
 function changesBetween(before: Payload, after: Payload): Payload[] {
@@ -110,7 +111,7 @@ export function createSimulatedStructure(guild: SimulatedGuild, nextId: () => st
   function overwriteRecords(by: string, channelId: string, before: readonly Payload[], after: readonly Payload[], reason: string | null): AuditRecord[] {
     const records: AuditRecord[] = [];
     const changed = (overwrite: Payload, type: AuditLogEvent, old: Payload | undefined): AuditRecord => ({
-      type, by, target: channelId, reason, options: { id: overwrite.id, type: String(overwrite.type), role_name: "rol" },
+      type, by, target: channelId, reason, options: { id: overwrite.id, type: requiredText(overwrite.type), role_name: "rol" },
       changes: changesBetween({ allow: old?.allow, deny: old?.deny }, { allow: overwrite.allow, deny: overwrite.deny })
     });
     for (const overwrite of after) {
@@ -124,7 +125,7 @@ export function createSimulatedStructure(guild: SimulatedGuild, nextId: () => st
     return records;
   }
 
-  const overwriteOf = (raw: Payload): Payload => ({ id: raw.id, type: Number(raw.type ?? 0), allow: String(raw.allow ?? "0"), deny: String(raw.deny ?? "0") });
+  const overwriteOf = (raw: Payload): Payload => ({ id: raw.id, type: requiredNumber(raw.type ?? 0), allow: requiredText(raw.allow ?? "0"), deny: requiredText(raw.deny ?? "0") });
 
   function editChannel(by: string, id: string, data: Payload, reason: string | null = null): Payload | null {
     const channel = channelById(id);
@@ -160,7 +161,7 @@ export function createSimulatedStructure(guild: SimulatedGuild, nextId: () => st
   }
 
   function createRole(by: string, data: Payload, reason: string | null = null, managed = false): Payload & { id: string } {
-    const [name, permissions] = [textOf(data.name, "new role"), String(data.permissions ?? "0")];
+    const [name, permissions] = [textOf(data.name, "new role"), requiredText(data.permissions ?? "0")];
     const role = { ...simulatedRole(nextId(), name, permissions, 1, managed), color: colorOf(data) ?? 0, hoist: data.hoist === true, mentionable: data.mentionable === true };
     const shifted = shiftFrom(guild.roles, 1, 1, role);
     guild.roles.push(role);
@@ -193,7 +194,7 @@ export function createSimulatedStructure(guild: SimulatedGuild, nextId: () => st
     }
     for (const move of moves) {
       if (move.position === undefined || move.position === null) continue;
-      const result = moveOne(items, textOf(move.id), Number(move.position));
+      const result = moveOne(items, textOf(move.id), requiredNumber(move.position));
       if (!result) continue;
       const { moved, before, shifted } = result;
       audited([{ type, by, target: textOf(moved.id), changes: [{ key: "position", old_value: before, new_value: moved.position }], reason }], () => {
@@ -230,7 +231,7 @@ export function createSimulatedStructure(guild: SimulatedGuild, nextId: () => st
       const lowest = Math.max(-1, ...guild.channels.map(positionOf));
       const channel = {
         topic: null, nsfw: false, rate_limit_per_user: 0, last_message_id: null, ...data, id: nextId(), type: typeof data.type === "number" ? data.type : 0,
-        guild_id: SIMULATED_IDS.guild, parent_id: data.parent_id ?? null, position: Number(data.position ?? lowest + 1), permission_overwrites: recordsIn(data.permission_overwrites).map(overwriteOf)
+        guild_id: SIMULATED_IDS.guild, parent_id: data.parent_id ?? null, position: requiredNumber(data.position ?? lowest + 1), permission_overwrites: recordsIn(data.permission_overwrites).map(overwriteOf)
       };
       guild.channels.push(channel);
       audited([{ type: AuditLogEvent.ChannelCreate, by, target: channel.id, changes: changesBetween({}, { name: textOf(recordOf(data).name), type: channel.type }), reason }], () => send("CHANNEL_CREATE", channel));
@@ -285,7 +286,7 @@ export function createSimulatedStructure(guild: SimulatedGuild, nextId: () => st
       if (changes.length > 0) records.push({ type: AuditLogEvent.MemberUpdate, by, target: id, changes, reason });
       if (Array.isArray(roles) && Array.isArray(member.roles)) {
         const [before, after] = [member.roles, roles.filter(roleId => roleId !== SIMULATED_IDS.guild)];
-        const named = (roleId: unknown): Payload => ({ id: roleId, name: roleById(String(roleId))?.name ?? "rol" });
+        const named = (roleId: unknown): Payload => ({ id: roleId, name: roleById(requiredText(roleId))?.name ?? "rol" });
         const added = after.filter(roleId => !before.includes(roleId)).map(named);
         const removed = before.filter(roleId => !after.includes(roleId)).map(named);
         const roleChanges = [...(added.length ? [{ key: "$add", new_value: added }] : []), ...(removed.length ? [{ key: "$remove", new_value: removed }] : [])];
@@ -316,7 +317,7 @@ export function createSimulatedStructure(guild: SimulatedGuild, nextId: () => st
       }));
     },
     administrates: id => id === SIMULATED_IDS.owner || guild.roles.some(role =>
-      listOf(memberById(id)?.roles).includes(role.id) && (BigInt(String(role.permissions)) & PermissionFlagsBits.Administrator) !== 0n),
+      listOf(memberById(id)?.roles).includes(role.id) && (BigInt(requiredText(role.permissions)) & PermissionFlagsBits.Administrator) !== 0n),
     webhooks: channelId => hooks.filter(hook => channelId === null || hook.channel_id === channelId),
     createWebhook(by, channelId, data, reason = null) {
       const id = nextId();

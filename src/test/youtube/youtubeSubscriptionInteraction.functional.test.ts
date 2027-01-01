@@ -4,6 +4,7 @@ import { createHarness, makeInteraction, HARNESS_RECENT_PUBLISHED_AT } from "../
 import { isRecentYouTubeVideo } from "../../features/youtube/youtubeDeliveryPolicy.js";
 import { showingRefusal } from "../shownReplyText.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 test("fixture-ul din harness ramane recent oricand ruleaza suita, nu doar in luna in care a fost scris", () => {
   const video = {
@@ -31,7 +32,7 @@ test("/youtube subscribe pastreaza nevazute videoclipurile recente si salveaza a
   assert.deepEqual(harness.seeded, [[]]);
   assert.equal(harness.writes.length, 1);
   assert.match(JSON.stringify(itemAt(harness.writes, 0).update), /youtubeChannels/);
-  assert.match(String(harness.replies[0]), /o luna/);
+  assert.match(requiredText(harness.replies[0]), /o luna/);
 });
 
 test("/youtube subscribe: limita atinsa CONCURENT => baseline-ul seen abia scris e curatat (rollback, R[Arh] #6)", async () => {
@@ -47,7 +48,7 @@ test("/youtube subscribe: limita atinsa CONCURENT => baseline-ul seen abia scris
 
   assert.equal(harness.seeded.length, 1, "baseline-ul seen a fost scris inainte de refuzul concurent");
   assert.deepEqual(harness.removed, ["UC1234567890123456789012"], "refuzul concurent curata baseline-ul seen abia scris (fara intrari orfane)");
-  assert.match(String(harness.replies[0]), /o comanda concurenta/);
+  assert.match(requiredText(harness.replies[0]), /o comanda concurenta/);
 });
 
 test("/youtube subscribe: salvarea abonarii arunca => baseline-ul seen e curatat si eroarea se propaga (R[Arh] #6)", async () => {
@@ -118,7 +119,7 @@ test("/youtube subscribe salveaza atomic si refuza la limita atinsa concurent (R
     findOneAndUpdate: async () => ({ youtubeChannels: Array.from({ length: 25 }, (_unused, index) => ({ channelId: `UC${index}` })) })
   });
   await showingRefusal(full.handler.handleYouTubeInteraction(makeInteraction({ subcommand: "subscribe", strings: { canal: "https://www.youtube.com/@x" } })), text => full.replies.push(text));
-  assert.match(String(full.replies.at(-1)), /limita/, "daca o comanda concurenta a umplut limita, subscribe raspunde eroare in loc sa adauge peste");
+  assert.match(requiredText(full.replies.at(-1)), /limita/, "daca o comanda concurenta a umplut limita, subscribe raspunde eroare in loc sa adauge peste");
 });
 
 test("/youtube unsubscribe invalideaza cache-ul chiar daca curatarea seen esueaza (R[Low] #4)", async () => {
@@ -129,5 +130,5 @@ test("/youtube unsubscribe invalideaza cache-ul chiar daca curatarea seen esueaz
     removeSeenChannel: async () => { throw new Error("colectia seen indisponibila"); }
   });
   await harness.handler.handleYouTubeInteraction(makeInteraction({ subcommand: "unsubscribe", strings: { canal: youtubeChannelId } }));
-  assert.match(String(harness.replies.at(-1)), /nu mai este urmarit/, "abonarea a fost scoasa, cleanup-ul seen e best-effort");
+  assert.match(requiredText(harness.replies.at(-1)), /nu mai este urmarit/, "abonarea a fost scoasa, cleanup-ul seen e best-effort");
 });

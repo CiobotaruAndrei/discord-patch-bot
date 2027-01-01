@@ -10,6 +10,7 @@ import mod from "../features/config-reset/commands/guildConfigurationAdminHandle
 import { createOperationJournalTestModel } from "./operationJournalTestModel.js";
 import { showingRefusal } from "./shownReplyText.js";
 import { itemAt } from "./itemAt.js";
+import { requiredText } from "./requiredValues.js";
 
 function makeHarness(permissionState = { viewChannel: true, sendMessages: true, embedLinks: true, readMessageHistory: true }, deadLetterCleanupFails = false) {
   const calls: Array<{ filter: Record<string, unknown>; update: Record<string, unknown>; options?: Record<string, unknown> | undefined }> = [];
@@ -34,7 +35,7 @@ function makeHarness(permissionState = { viewChannel: true, sendMessages: true, 
     },
     GuildYoutubeErrorModel: { deleteMany: async () => ({ deletedCount: 0 }) },
     GuildDeadLetterModel: { deleteMany: async (filter: Record<string, unknown>) => {
-      deadLetterDeletes.push(String(filter.guildId));
+      deadLetterDeletes.push(requiredText(filter.guildId));
       if (deadLetterCleanupFails) throw new Error("Mongo indisponibil la stergerea listei dead-letter");
       return { deletedCount: 1 };
     } },
@@ -95,8 +96,8 @@ test("/reset-config confirm:true reseteaza toate suprafetele de configurare", as
   assert.deepEqual(setDoc.youtubeTitleIncludeWords, []);
 
   assert.deepEqual(deadLetterDeletes, ["guild-1"], "reset-ul sterge si lista dead-letter din colectia separata, ca sa nu ramana orfana");
-  assert.match(String(replies[0]), /resetata la valorile implicite/);
-  assert.match(String(replies[0]), /Lista de notificari nelivrate a fost stearsa/);
+  assert.match(requiredText(replies[0]), /resetata la valorile implicite/);
+  assert.match(requiredText(replies[0]), /Lista de notificari nelivrate a fost stearsa/);
 });
 
 test("/reset-config anuleaza aprobarile active, ca sa nu reinvie cand protectiile sunt repornite", async () => {
@@ -107,7 +108,7 @@ test("/reset-config anuleaza aprobarile active, ca sa nu reinvie cand protectiil
     filter: { guildId: "guild-1", status: { $in: ["pending", "approved"] } },
     update: { $set: { status: "cancelled" } }
   })));
-  assert.match(String(replies[0]), /cererile de aprobare active au fost anulate/);
+  assert.match(requiredText(replies[0]), /cererile de aprobare active au fost anulate/);
 });
 
 test("/reset-config pastreaza avertismentele membrilor si reseteaza doar canalul si limita lor", async () => {
@@ -124,7 +125,7 @@ test("/reset-config pastreaza avertismentele membrilor si reseteaza doar canalul
   assert.deepEqual(after.moderationWarnings, before.moderationWarnings);
   assert.equal(after.moderationWarnBanLimit, 0);
   assert.equal(after.warningChannelId, null);
-  assert.match(String(replies[0]), /Avertismentele membrilor raman/);
+  assert.match(requiredText(replies[0]), /Avertismentele membrilor raman/);
 });
 
 test("/reset-config confirm:true: daca stergerea listei dead-letter esueaza, operatia ramane recuperabila si nu raporteaza succes", async () => {
@@ -146,7 +147,7 @@ test("/reset-config refuza operatia fara confirm:true (nu sterge lista dead-lett
   assert.deepEqual(deadLetterDeletes, [], "fara confirm nu se sterge nimic");
 
   assert.equal(calls.length, 0);
-  assert.match(String(replies[0]), /anulata/);
+  assert.match(requiredText(replies[0]), /anulata/);
 });
 
 test("/admin-alerts set verifica permisiunile si salveaza canalul", async () => {
@@ -155,7 +156,7 @@ test("/admin-alerts set verifica permisiunile si salveaza canalul", async () => 
   await handler.handleGuildConfigurationAdmin(interaction("admin-alerts", "set", { channelId: "bot-logs" }));
 
   assert.deepEqual(itemAt(calls, 0).update, { $set: { adminAlertChannelId: "bot-logs" } });
-  assert.match(String(replies[0]), /bot-logs/);
+  assert.match(requiredText(replies[0]), /bot-logs/);
 });
 
 test("/admin-alerts set refuza canalul fara Embed Links", async () => {
@@ -169,7 +170,7 @@ test("/admin-alerts set refuza canalul fara Embed Links", async () => {
   await showingRefusal(handler.handleGuildConfigurationAdmin(interaction("admin-alerts", "set", { channelId: "bot-logs" })), text => replies.push(text));
 
   assert.equal(calls.length, 0);
-  assert.match(String(replies[0]), /Embed Links/);
+  assert.match(requiredText(replies[0]), /Embed Links/);
 });
 
 test("/admin-alerts set refuza canalul fara View Channel (R[Medium] #2)", async () => {
@@ -183,7 +184,7 @@ test("/admin-alerts set refuza canalul fara View Channel (R[Medium] #2)", async 
   await showingRefusal(handler.handleGuildConfigurationAdmin(interaction("admin-alerts", "set", { channelId: "bot-logs" })), text => replies.push(text));
 
   assert.equal(calls.length, 0, "fara View Channel nu se salveaza canalul de alerte");
-  assert.match(String(replies[0]), /View Channel/, "mesajul listeaza permisiunea lipsa View Channel (livrarea reala o cere)");
+  assert.match(requiredText(replies[0]), /View Channel/, "mesajul listeaza permisiunea lipsa View Channel (livrarea reala o cere)");
 });
 
 test("/reset-config scrie resetul pe guild si intrarea de audit reset_config in colectia guildAuditLogs (R6 #7 + #6 audit split)", async () => {
@@ -194,5 +195,5 @@ test("/reset-config scrie resetul pe guild si intrarea de audit reset_config in 
   assert.ok(valueAt(update, "$set"), "reset-ul ramane in $set");
   assert.equal(valueAt(update, "$push"), undefined, "auditul nu mai e $push pe documentul guild");
   assert.equal(auditDocs.length, 1);
-  assert.match(String(itemAt(auditDocs, 0).action), /reset_config/);
+  assert.match(requiredText(itemAt(auditDocs, 0).action), /reset_config/);
 });

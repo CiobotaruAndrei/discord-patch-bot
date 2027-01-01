@@ -1,6 +1,7 @@
 import { isRecord, recordOf } from "../shared/unknownValues.js";
 import type { ModerationCaseModelLike } from "../features/moderation/moderationCaseRepository.js";
 import { itemAt } from "./itemAt.js";
+import { requiredNumber } from "./requiredValues.js";
 
 type Doc = Record<string, unknown>;
 
@@ -19,8 +20,8 @@ function matches(record: Doc, filter: Doc): boolean {
     if (expected.$type === "date" && !(actual instanceof Date)) return false;
     if ("$ne" in expected && comparable(actual) === comparable(expected.$ne)) return false;
     if (Array.isArray(expected.$in) && !expected.$in.includes(actual)) return false;
-    if ("$gt" in expected && !(Number(comparable(actual)) > Number(comparable(expected.$gt)))) return false;
-    if ("$lte" in expected && !(Number(comparable(actual)) <= Number(comparable(expected.$lte)))) return false;
+    if ("$gt" in expected && !(requiredNumber(comparable(actual)) > requiredNumber(comparable(expected.$gt)))) return false;
+    if ("$lte" in expected && !(requiredNumber(comparable(actual)) <= requiredNumber(comparable(expected.$lte)))) return false;
     return true;
   });
 }
@@ -35,7 +36,7 @@ export function moderationCaseStore(records: Doc[] = []): ModerationCaseStore {
           lean: async () => {
             const [field, direction] = itemAt(Object.entries(spec), 0);
             return records.filter(record => matches(record, filter))
-              .sort((left, right) => direction * (Number(comparable(left[field])) - Number(comparable(right[field]))))
+              .sort((left, right) => direction * (requiredNumber(comparable(left[field])) - requiredNumber(comparable(right[field]))))
               .slice(0, count);
           }
         })

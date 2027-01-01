@@ -37,11 +37,10 @@ test("un client discord.js-like satisface structural LifecycleEventClient, iar l
   const { client, emit } = recordingLifecycleClient();
 
   const replies: unknown[] = [];
-  client.on("interactionCreate", async (interaction: LifecycleDiscordInteraction) => {
-    if (interaction.isRepliable()) {
-      replies.push(await interaction.reply({ content: "pong" }));
-    }
-  });
+  const answer = async (interaction: LifecycleDiscordInteraction): Promise<void> => {
+    if (interaction.isRepliable()) replies.push(await interaction.reply({ content: "pong" }));
+  };
+  client.on("interactionCreate", interaction => answer(interaction).catch(assert.fail));
   client.on("guildCreate", (guild: LifecycleDiscordGuild) => {
     replies.push(guild.id);
   });

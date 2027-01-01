@@ -12,6 +12,7 @@ import { approvedPermissionChange, correctDelegation, delegationAlertSubject, re
 import { auditEventsFor, mayHaveCaused, startedFrom } from "../resource-state/changeEvidence.js";
 import { captureSnapshot, diffSnapshot } from "../resource-state/resourceState.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 export function createChannelDelegationRuntime(deps: PermissionDelegationRuntimeDeps, observer: SensitiveActionObserver) {
   const now = deps.now ?? timeNow;
@@ -92,7 +93,7 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
     await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guild.id, {
       userId: actorId,
       action: "observed-bot-webhook-change",
-      details: `channelId=${channel.id}; auditEntryId=${String(match.entryId)}`
+      details: `channelId=${channel.id}; auditEntryId=${textFrom(match.entryId)}`
     }));
     if (shouldSendIndividualAlert(observation)) {
       await deps.adminAlert(

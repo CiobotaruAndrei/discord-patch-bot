@@ -16,6 +16,7 @@ type OutboxModelMock = OutboxRuntimeDeps["NotificationOutboxModel"];
 type OutboxSentModelMock = OutboxRuntimeDeps["NotificationOutboxSentModel"];
 import type { OutboxDeliveryClient } from "../../features/notification-outbox/outboxDelivery.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 
 
@@ -106,7 +107,7 @@ test("E2E outbox: cron -> enqueue -> drain -> delivery -> markSent -> job sters"
   await resolved.channel.send({ embeds: [{ title: "Patch 1.2", footer: { text: "joc" } }] });
 
   assert.equal(await store.NotificationOutboxModel.countDocuments(), 1, "send-ul a pus un job in coada");
-  const dedupeKey = String(itemAt(store.jobs, 0).dedupeKey);
+  const dedupeKey = requiredText(itemAt(store.jobs, 0).dedupeKey);
   assert.match(dedupeKey, /^[0-9a-f]{64}$/, "jobul are dedupeKey SHA-256");
 
   const delivered: unknown[] = [];

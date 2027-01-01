@@ -8,6 +8,7 @@ import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogR
 import { frozenAt, parseAuditDateRange } from "../../features/admin-records/auditLogDateRange.js";
 import installAuditLog from "../../features/admin-records/commands/auditLogInteractionHandler.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 function makeAuditModel(seed: GuildAuditLogRecord[]) {
   const docs = [...seed];
@@ -133,7 +134,7 @@ test("/bot-log handler trimite payload cu allowedMentions golit (NO_MENTIONS), n
   const payload = itemAt(payloads, 0);
   assert.equal(typeof payload.content, "string", "se trimite un payload-obiect, nu un string brut");
   assert.deepEqual(payload.allowedMentions, { parse: [] }, "allowedMentions blocheaza orice mentiune din continutul persistat");
-  assert.doesNotMatch(String(payload.content), /<@everyone>/, "mentiunea injectata in rezultat e escapata in continut");
+  assert.doesNotMatch(requiredText(payload.content), /<@everyone>/, "mentiunea injectata in rezultat e escapata in continut");
 });
 
 test("/bot-log older filtreaza pe luna si finalizeaza imediat un lot exact de 25", async () => {
@@ -173,7 +174,7 @@ test("/bot-log older filtreaza pe luna si finalizeaza imediat un lot exact de 25
     followUp: async payload => payload
   });
 
-  const text = String(valueAt(replies, 0, "content") ?? replies[0]);
+  const text = requiredText(valueAt(replies, 0, "content") ?? replies[0]);
   assert.match(text, /Interval 2025-08/);
   assert.match(text, /Bot log \(25\)/);
   assert.match(text, /Livrare finalizata/);
@@ -234,7 +235,7 @@ function makeAutomaticDeliveryHarness(count: number, failFollowUp = false, kind:
 }
 
 const batchStarts = (payloads: Array<Record<string, unknown>>): Array<Record<string, unknown>> =>
-  payloads.filter(payload => String(payload.content).startsWith("Interval "));
+  payloads.filter(payload => requiredText(payload.content).startsWith("Interval "));
 const batchCount = (payloads: Array<Record<string, unknown>>): number => batchStarts(payloads).length;
 const lastBatch = (payloads: Array<Record<string, unknown>>): Record<string, unknown> | undefined => batchStarts(payloads).at(-1);
 
@@ -247,9 +248,9 @@ for (const count of [10, 25, 26, 60]) {
     for (const payload of suite.payloads) {
       assert.equal(payload.flags, 64, "fiecare lot ramane ephemeral");
       assert.deepEqual(payload.allowedMentions, { parse: [] });
-      assert.doesNotMatch(String(payload.content), /Bot log \((?:2[6-9]|[3-9]\d)\)/, "niciun lot nu depaseste 25 de intrari");
+      assert.doesNotMatch(requiredText(payload.content), /Bot log \((?:2[6-9]|[3-9]\d)\)/, "niciun lot nu depaseste 25 de intrari");
     }
-    assert.match(String(lastBatch(suite.payloads)?.content), /Livrare finalizata/);
+    assert.match(requiredText(lastBatch(suite.payloads)?.content), /Livrare finalizata/);
   });
 }
 
@@ -258,9 +259,9 @@ test("/server-log older foloseste aceeasi livrare automata in loturi", async () 
   await suite.handler.handleAuditLogInteraction(suite.interaction);
   await suite.runScheduled();
   assert.equal(batchCount(suite.payloads), 2);
-  assert.match(String(suite.payloads[0]?.content), /Server log \(25\)/);
-  assert.match(String(lastBatch(suite.payloads)?.content), /Server log \(1\)/);
-  assert.match(String(lastBatch(suite.payloads)?.content), /Livrare finalizata/);
+  assert.match(requiredText(suite.payloads[0]?.content), /Server log \(25\)/);
+  assert.match(requiredText(lastBatch(suite.payloads)?.content), /Server log \(1\)/);
+  assert.match(requiredText(lastBatch(suite.payloads)?.content), /Livrare finalizata/);
 });
 
 test("livrarea automata se opreste la 175 de intrari si recomanda un interval mai mic", async () => {
@@ -268,7 +269,7 @@ test("livrarea automata se opreste la 175 de intrari si recomanda un interval ma
   await suite.handler.handleAuditLogInteraction(suite.interaction);
   await suite.runScheduled();
   assert.equal(batchCount(suite.payloads), 7);
-  assert.match(String(lastBatch(suite.payloads)?.content), /oprita dupa 175 intrari.*interval mai mic/i);
+  assert.match(requiredText(lastBatch(suite.payloads)?.content), /oprita dupa 175 intrari.*interval mai mic/i);
 });
 
 test("livrarea automata poate fi anulata inainte de urmatorul lot", async () => {
@@ -295,9 +296,9 @@ test("/bot-log older si recent arata fiecare intrare, chiar cand detaliile lungi
   await older.handler.handleAuditLogInteraction(older.interaction);
   await older.runScheduled();
   const shown = (payloads: Array<Record<string, unknown>>): Set<string> =>
-    new Set(payloads.flatMap(payload => [...String(payload.content).matchAll(/<@(user-\d+)>/g)].map(match => itemAt(match, 1))));
+    new Set(payloads.flatMap(payload => [...requiredText(payload.content).matchAll(/<@(user-\d+)>/g)].map(match => itemAt(match, 1))));
   assert.equal(shown(older.payloads).size, 60);
-  assert.ok(older.payloads.every(payload => String(payload.content).length <= 2000));
+  assert.ok(older.payloads.every(payload => requiredText(payload.content).length <= 2000));
 
   const recent = makeAutomaticDeliveryHarness(25, false, "server", "detaliu ".repeat(40));
   await recent.handler.handleAuditLogInteraction({
@@ -319,5 +320,5 @@ test("/server-log older nu livreaza intrari de dupa momentul comenzii", async ()
   const suite = makeAutomaticDeliveryHarness(3, false, "server", "", "2999-01");
   await suite.handler.handleAuditLogInteraction(suite.interaction);
   await suite.runScheduled();
-  assert.match(String(suite.payloads[0]?.content), /Nu exista schimbari importante/);
+  assert.match(requiredText(suite.payloads[0]?.content), /Nu exista schimbari importante/);
 });

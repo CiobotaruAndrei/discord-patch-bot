@@ -10,6 +10,7 @@ import type { GuildSettings } from "../../features/guild-config/guildSettingsTyp
 import installFutureRelease from "../../features/future-release/commands/futureReleaseInteractionHandler.js";
 import { showingRefusal } from "../shownReplyText.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 type MongoCall = {
   filter: Record<string, unknown>;
@@ -95,14 +96,14 @@ test("/future-release add salveaza jocul cu data si pretul de preorder", async (
   assert.ok(Array.isArray(itemAt(calls, 0).update), "update-ul e un aggregation pipeline atomic");
   assert.match(JSON.stringify(itemAt(calls, 0).update), /futureReleaseGames/);
   assert.match(JSON.stringify(itemAt(calls, 0).update), /silksong/);
-  assert.match(String(replies[0]), /silksong` a fost adaugat/);
+  assert.match(requiredText(replies[0]), /silksong` a fost adaugat/);
 });
 
 test("/future-release list afiseaza canalul cand modulul e activ", async () => {
   const games = [{ gameName: "silksong", addedBy: "admin", addedAt: new Date() }];
   const { handler, replies, deferModes } = makeHarness({ _id: "guild-1", futureReleaseGames: games, futureReleaseSubscribed: true, futureReleaseChannelId: "chan-9" });
   await handler.handleFutureRelease(makeInteraction("list"));
-  const content = String(valueAt(replies[0], "content") ?? replies[0]);
+  const content = requiredText(valueAt(replies[0], "content") ?? replies[0]);
   assert.match(content, /ON in <#chan-9>/);
   assert.deepEqual(deferModes, [false], "listarea publica nu este ephemeral");
 });
@@ -111,7 +112,7 @@ test("/future-release list semnaleaza canal lipsa cand modulul e activ fara cana
   const games = [{ gameName: "silksong", addedBy: "admin", addedAt: new Date() }];
   const { handler, replies } = makeHarness({ _id: "guild-1", futureReleaseGames: games, futureReleaseSubscribed: true });
   await handler.handleFutureRelease(makeInteraction("list"));
-  const content = String(valueAt(replies[0], "content") ?? replies[0]);
+  const content = requiredText(valueAt(replies[0], "content") ?? replies[0]);
   assert.doesNotMatch(content, /<#undefined>/, "nu afiseaza canal invalid");
   assert.match(content, /canalul lipseste/);
   assert.match(content, /\/future-release start/);
@@ -121,7 +122,7 @@ test("/future-release list arata OFF cand modulul e oprit", async () => {
   const games = [{ gameName: "silksong", addedBy: "admin", addedAt: new Date() }];
   const { handler, replies } = makeHarness({ _id: "guild-1", futureReleaseGames: games });
   await handler.handleFutureRelease(makeInteraction("list"));
-  const content = String(valueAt(replies[0], "content") ?? replies[0]);
+  const content = requiredText(valueAt(replies[0], "content") ?? replies[0]);
   assert.match(content, /Notificari: OFF/);
 });
 
@@ -136,7 +137,7 @@ test("/future-release add refuza al 21-lea joc nou", async () => {
   await showingRefusal(handler.handleFutureRelease(makeInteraction("add", { game: "game-21" })), text => replies.push(text));
 
   assert.deepEqual(calls, []);
-  assert.match(String(replies[0]), /maxim 20/);
+  assert.match(requiredText(replies[0]), /maxim 20/);
 });
 
 test("/future-release start salveaza canalul curent si activarea", async () => {
@@ -150,7 +151,7 @@ test("/future-release start salveaza canalul curent si activarea", async () => {
   assert.match(update, /futureReleaseChannelId/);
   assert.match(update, /futureReleaseActivationId/);
   assert.match(update, /futureReleaseGames/);
-  assert.match(String(replies[0]), /future-release este activ/);
+  assert.match(requiredText(replies[0]), /future-release este activ/);
   assert.deepEqual(deferModes, [true], "operatia admin ramane ephemeral");
 });
 
@@ -167,14 +168,14 @@ test("/future-release stop opreste modulul si curata activarea", async () => {
     },
     $unset: { futureReleaseActivationId: "" }
   });
-  assert.match(String(replies[0]), /oprite/);
+  assert.match(requiredText(replies[0]), /oprite/);
 });
 
 test("/future-release add pe un joc existent schimba doar ce a fost scris", async () => {
   const games = [{ gameName: "silksong", addedBy: "admin", addedAt: new Date(), releaseDate: "2027-02-01", preorderPrice: "19.99 EUR" }];
   const { handler, calls, replies } = makeHarness({ _id: "guild-1", futureReleaseGames: games });
   await handler.handleFutureRelease(makeInteraction("add", { game: "Silksong", preorderPrice: "24.99 EUR" }));
-  assert.match(String(replies[0]), /era deja in lista future-release; am actualizat/);
+  assert.match(requiredText(replies[0]), /era deja in lista future-release; am actualizat/);
   const record = recordFromPipeline(itemAt(calls, 0).update);
   assert.equal(record.releaseDate, "2027-02-01");
   assert.equal(record.preorderPrice, "24.99 EUR");
@@ -184,11 +185,11 @@ test("/future-release add spune cand data scrisa nu poate porni alertele", async
   const exact = makeHarness({ _id: "guild-1", futureReleaseGames: [] });
   await exact.handler.handleFutureRelease(makeInteraction("add", { game: "Silksong", releaseDate: "25.12.2026" }));
   assert.equal(recordFromPipeline(itemAt(exact.calls, 0).update).manualReleaseDate, "25.12.2026");
-  assert.doesNotMatch(String(exact.replies[0]), /zi exacta/);
+  assert.doesNotMatch(requiredText(exact.replies[0]), /zi exacta/);
 
   const vague = makeHarness({ _id: "guild-1", futureReleaseGames: [] });
   await vague.handler.handleFutureRelease(makeInteraction("add", { game: "Silksong", releaseDate: "2026" }));
-  assert.match(String(vague.replies[0]), /zi exacta/);
+  assert.match(requiredText(vague.replies[0]), /zi exacta/);
 });
 
 test("/future-release add spune ce joc a gasit pe Steam si il urmareste pe acela", async () => {
@@ -201,7 +202,7 @@ test("/future-release add spune ce joc a gasit pe Steam si il urmareste pe acela
   for (const { steam, reply, appId } of cases) {
     const { handler, calls, replies } = makeHarness({ _id: "guild-1" }, steam);
     await handler.handleFutureRelease(makeInteraction("add", { game: "joc nou" }));
-    assert.match(String(replies.at(-1)), reply);
+    assert.match(requiredText(replies.at(-1)), reply);
     assert.equal(recordFromPipeline(itemAt(calls, 0).update).sourceAppId, appId);
   }
 });

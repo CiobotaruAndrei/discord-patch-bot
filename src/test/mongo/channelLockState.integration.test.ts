@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 
 import { testMongoModels } from "../mongoModelsTestKit.js";
 import { setLockedChannelPermissionState } from "../../features/channel-lock/lockedChannelsRepository.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 const { GuildSecurityModel } = testMongoModels();
@@ -18,7 +19,7 @@ async function storedLocks(guildId: string): Promise<{ ids: string[]; states: st
   const guild = await GuildSecurityModel.findById(guildId).lean();
   return {
     ids: (guild?.lockedChannelIds ?? []).map(String),
-    states: (guild?.lockedChannelPermissions ?? []).map(entry => `${entry.channelId}:${entry.sendMessages}`)
+    states: (guild?.lockedChannelPermissions ?? []).map(entry => `${describeValue(entry.channelId)}:${describeValue(entry.sendMessages)}`)
   };
 }
 

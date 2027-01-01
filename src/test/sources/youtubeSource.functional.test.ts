@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { load as cheerioLoad } from "cheerio";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 
 
@@ -29,7 +30,7 @@ test("YouTube source rezolva @handle si normalizeaza identitatea canalului", asy
         data: `<html><head><meta itemprop="channelId" content="${channelId}"><meta property="og:title" content="Canal Test"></head></html>`
       };
     },
-    safeCheerioLoad: html => cheerioLoad(String(html))
+    safeCheerioLoad: html => cheerioLoad(requiredText(html))
   });
   const resolved = await source.resolveYouTubeChannel("@canal-test");
   assert.equal(requested[0], "https://www.youtube.com/@canal-test");
@@ -43,7 +44,7 @@ test("YouTube source rezolva @handle si normalizeaza identitatea canalului", asy
 test("YouTube source parseaza feed-ul oficial si construieste thumbnail stabil", async () => {
   const source = createYouTubeSource({
     httpReq: async () => ({ data: feedXml }),
-    safeCheerioLoad: html => cheerioLoad(String(html))
+    safeCheerioLoad: html => cheerioLoad(requiredText(html))
   });
   const videos = await source.fetchYouTubeFeed({
     channelId,
@@ -63,7 +64,7 @@ test("YouTube metadata detecteaza durata, Shorts, live si premiere", async () =>
   ];
   const source = createYouTubeSource({
     httpReq: async () => ({ data: pages.shift() || "" }),
-    safeCheerioLoad: html => cheerioLoad(String(html))
+    safeCheerioLoad: html => cheerioLoad(requiredText(html))
   });
   const video = {
     videoId: "abcdefghijk",
@@ -118,7 +119,7 @@ test("un Short mai lung de un minut ramane Short, dupa linkul din feed", async (
   const pages = [feedXml.replace("watch?v=abcdefghijk", "shorts/abcdefghijk"), `{"lengthSeconds":"150"}`];
   const source = createYouTubeSource({
     httpReq: async () => ({ data: pages.shift() || "" }),
-    safeCheerioLoad: html => cheerioLoad(String(html))
+    safeCheerioLoad: html => cheerioLoad(requiredText(html))
   });
   const video = itemAt(await source.fetchYouTubeFeed({ channelId, channelName: "Canal Test" }), 0);
   const metadata = await source.fetchYouTubeVideoMetadata(video);
@@ -132,7 +133,7 @@ test("YouTube source citeste canalul si dintr-o pagina mult mai mare decat limit
     + `<link rel="canonical" href="https://www.youtube.com/channel/${channelId}"><meta property="og:title" content="Canal Mare"></head></html>`;
   const source = createYouTubeSource({
     httpReq: async (_method, _url, options) => { requested.push(options?.largeBody); return { data: page }; },
-    safeCheerioLoad: html => cheerioLoad(String(html).slice(0, 500_000))
+    safeCheerioLoad: html => cheerioLoad(requiredText(html).slice(0, 500_000))
   });
   const resolved = await source.resolveYouTubeChannel("@canal-mare");
   assert.deepEqual({ id: resolved.channelId, name: resolved.channelName }, { id: channelId, name: "Canal Mare" });
@@ -142,7 +143,7 @@ test("YouTube source citeste canalul si dintr-o pagina mult mai mare decat limit
 test("un canal YouTube inexistent primeste un mesaj clar, iar alte erori raman neschimbate", async () => {
   const sourceFailingWith = (error: Error) => createYouTubeSource({
     httpReq: async () => { throw error; },
-    safeCheerioLoad: html => cheerioLoad(String(html))
+    safeCheerioLoad: html => cheerioLoad(requiredText(html))
   });
   await assert.rejects(
     sourceFailingWith(Object.assign(new Error("Request failed with status code 404"), { response: { status: 404 } })).resolveYouTubeChannel("@nu-exista"),
@@ -159,7 +160,7 @@ test("YouTube metadata deosebeste premiera de live dupa campurile din pagina rea
   ];
   const source = createYouTubeSource({
     httpReq: async () => ({ data: pages.shift() || "" }),
-    safeCheerioLoad: html => cheerioLoad(String(html))
+    safeCheerioLoad: html => cheerioLoad(requiredText(html))
   });
   const video = {
     videoId: "abcdefghijk", channelId, channelName: "Canal Test", title: "Video",

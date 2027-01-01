@@ -10,6 +10,8 @@ import { valueAt } from "../recordedValuePath.js";
 import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
 import { numberOrNull } from "../../shared/unknownValues.js";
 import type { LifecycleDiscordInteraction } from "../../app/lifecycle/lifecycleContracts.js";
+import { errorMessage } from "../../shared/errors.js";
+import { requiredText } from "../requiredValues.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
@@ -37,8 +39,8 @@ function makeHarness(handleInteraction: (interaction: unknown) => Promise<unknow
     requestContext: { run: <T>(_store: { requestId: string }, cb: () => T) => cb() },
     games: [],
     crypto: { randomBytes: () => Buffer.from("abcdef") },
-    errorMessage: (err: unknown) => String(err),
-    errorDetail: (err: unknown) => String(err),
+    errorMessage: (err: unknown) => errorMessage(err),
+    errorDetail: (err: unknown) => errorMessage(err),
     startHousekeeping: () => undefined,
     scheduleNextCron: () => undefined
   });
@@ -80,7 +82,7 @@ test("interactionCreate: eroare top-level => raspuns ephemeral generic catre use
   assert.equal(calls.reply, 1, "userul primeste un raspuns ephemeral cand handler-ul arunca");
   assert.equal(calls.followUp, 0);
   assert.equal(payloadFlags(calls.lastPayload), 64, "flag-ul ephemeral (MessageFlags.Ephemeral = 64)");
-  assert.match(String(valueAt(calls.lastPayload, "content")), /eroare/i);
+  assert.match(requiredText(valueAt(calls.lastPayload, "content")), /eroare/i);
 });
 
 test("interactionCreate: eroare cand interactiunea e deja deferred => followUp, nu reply", async () => {
@@ -140,8 +142,8 @@ test("interactionCreate in timpul shutdown-ului: raspuns ephemeral explicit, com
     requestContext: { run: <T>(_store: { requestId: string }, cb: () => T) => cb() },
     games: [],
     crypto: { randomBytes: () => Buffer.from("abcdef") },
-    errorMessage: (err: unknown) => String(err),
-    errorDetail: (err: unknown) => String(err),
+    errorMessage: (err: unknown) => errorMessage(err),
+    errorDetail: (err: unknown) => errorMessage(err),
     isShuttingDown: () => shuttingDown
   });
   const fire = async (interaction: Record<string, unknown>) => { await emit("interactionCreate", moduleContext<LifecycleDiscordInteraction>(interaction)); };
@@ -153,5 +155,5 @@ test("interactionCreate in timpul shutdown-ului: raspuns ephemeral explicit, com
   assert.equal(started, 0, "o comanda pornita acum ar fi taiata de inchiderea dependintelor");
   assert.equal(calls.reply, 1, "userul nu ramane fara raspuns pana la expirarea interactiunii");
   assert.equal(payloadFlags(calls.lastPayload), 64);
-  assert.match(String(valueAt(calls.lastPayload, "content")), /reporneste/);
+  assert.match(requiredText(valueAt(calls.lastPayload, "content")), /reporneste/);
 });

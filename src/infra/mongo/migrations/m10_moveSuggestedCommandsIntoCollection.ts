@@ -1,5 +1,6 @@
 import { recordsIn } from "../../../shared/unknownValues.js";
 import type { Migration } from "./migrationTypes.js";
+import { textFrom } from "../../../shared/plainValues.js";
 
 const m10_moveSuggestedCommandsIntoCollection: Migration = {
   id: 10,
@@ -15,14 +16,14 @@ const m10_moveSuggestedCommandsIntoCollection: Migration = {
       const guildId = String(guild._id);
       const ops: Array<{ updateOne: { filter: Record<string, unknown>; update: Record<string, unknown>; upsert: boolean } }> = [];
       for (const entry of recordsIn(guild.suggestedCommands)) {
-        const commandName = String(entry.commandName || "");
+        const commandName = textFrom(entry.commandName);
         if (!commandName) continue;
         const doc = {
           guildId,
           commandName,
-          description: String(entry.description || ""),
-          createdBy: String(entry.createdBy || ""),
-          createdAt: entry.createdAt instanceof Date ? entry.createdAt : new Date(String(entry.createdAt || 0))
+          description: textFrom(entry.description),
+          createdBy: textFrom(entry.createdBy),
+          createdAt: entry.createdAt instanceof Date ? entry.createdAt : new Date(textFrom(entry.createdAt || 0))
         };
         ops.push({ updateOne: { filter: { guildId, commandName }, update: { $setOnInsert: doc }, upsert: true } });
       }

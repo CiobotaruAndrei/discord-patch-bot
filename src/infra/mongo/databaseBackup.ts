@@ -8,6 +8,7 @@ import { pipeline } from "node:stream/promises";
 import { createGunzip, createGzip } from "node:zlib";
 import mongoose from "mongoose";
 import { isRecord, recordOf, textOf } from "../../shared/unknownValues.js";
+import { numberFrom, textFrom } from "../../shared/plainValues.js";
 
 const { EJSON } = mongoose.mongo.BSON;
 const FORMAT_VERSION = 1;
@@ -47,8 +48,8 @@ function backupFileName(createdAt: Date): string {
 }
 
 function backupDate(name: string): Date | null {
-  const match = FILE_PATTERN.exec(name);
-  return match ? new Date(`${match[1]}T${match[2]}:${match[3]}:${match[4]}Z`) : null;
+  const [, day, hour, minute, second] = FILE_PATTERN.exec(name) ?? [];
+  return day && hour && minute && second ? new Date(`${day}T${hour}:${minute}:${second}Z`) : null;
 }
 
 export async function listBackups(directory: string): Promise<Array<{ file: string; createdAt: Date }>> {
@@ -134,7 +135,7 @@ async function* linesOf(file: string): AsyncGenerator<string> {
   let rest = "";
   const chunks: AsyncIterable<unknown> = text;
   for await (const chunk of chunks) {
-    const parts = `${rest}${String(chunk)}`.split("\n");
+    const parts = `${rest}${textFrom(chunk)}`.split("\n");
     rest = parts.pop() ?? "";
     yield* parts;
   }
@@ -142,7 +143,7 @@ async function* linesOf(file: string): AsyncGenerator<string> {
 }
 
 function countsOf(value: unknown): Record<string, number> {
-  return Object.fromEntries(Object.entries(recordOf(value)).map(([name, count]) => [name, Number(count)]));
+  return Object.fromEntries(Object.entries(recordOf(value)).map(([name, count]) => [name, numberFrom(count)]));
 }
 
 async function* readBackup(file: string): AsyncGenerator<BackupRecord> {
@@ -151,7 +152,7 @@ async function* readBackup(file: string): AsyncGenerator<BackupRecord> {
     const entry: unknown = EJSON.parse(line, { relaxed: false });
     const record = recordOf(entry);
     if (!headerSeen) {
-      if (Number(record.format) !== FORMAT_VERSION) throw new Error("Fisierul nu este o copie a bazei de date facuta de bot sau are alt format");
+      if (numberFrom(record.format) !== FORMAT_VERSION) throw new Error("Fisierul nu este o copie a bazei de date facuta de bot sau are alt format");
       headerSeen = true;
       yield { type: "header", createdAt: new Date(textOf(record.createdAt)) };
     } else if (isRecord(record.document)) {

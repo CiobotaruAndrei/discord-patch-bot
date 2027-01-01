@@ -5,7 +5,8 @@ import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 
 import installSimpleHandlers from "../../features/bot-status/commands/simpleCommandsHandler.js";
-
+import { requiredText } from "../requiredValues.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 function makeInteraction(opts: {
   command?: string;
@@ -59,9 +60,9 @@ test("/games replies with formatted game list when short", async () => {
   ]);
   assert.equal(replies.length, 1);
   assert.equal(followUps.length, 0, "lista scurta nu necesita follow-up");
-  assert.match(String(replies[0]), /Jocuri urmarite/);
-  assert.match(String(replies[0]), /Counter-Strike 2.*cs2.*Alias.*cs/);
-  assert.match(String(replies[0]), /Fortnite/);
+  assert.match(requiredText(replies[0]), /Jocuri urmarite/);
+  assert.match(requiredText(replies[0]), /Counter-Strike 2.*cs2.*Alias.*cs/);
+  assert.match(requiredText(replies[0]), /Fortnite/);
 });
 
 test("/games paginates via followUp when content exceeds COMMAND_OUTPUT_MAX_CHARS", async () => {
@@ -83,7 +84,7 @@ test("/games segmenteaza o linie de joc supradimensionata, fara sa depaseasca bu
   const { interaction, replies, followUps } = makeInteraction({ command: "games" });
   const aliases = Array.from({ length: 25 }, (_unused, index) => `aliasfoartelung${index}` + "x".repeat(20));
   await context.handleInteraction(interaction, [{ key: "cs2", name: "Counter-Strike 2", aliases }]);
-  const all = [...replies, ...followUps].map(String);
+  const all = [...replies, ...followUps].map(textFrom);
   assert.ok(all.length >= 2, "linia unui joc supradimensionata e impartita in mai multe mesaje");
   for (const message of all) {
     assert.ok(message.length <= 200, `fiecare mesaj respecta bugetul Discord (a fost ${message.length})`);

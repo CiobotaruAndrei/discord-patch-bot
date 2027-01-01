@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { createYouTubeRepository } from "../../features/youtube/youtubeRepository.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 type RepositoryDeps = Parameters<typeof createYouTubeRepository>[0];
 
 const noopYoutubeErrorModel = {
@@ -84,7 +85,7 @@ test("YouTube repository scrie erorile in colectia dedicata si dezactiveaza cana
   assert.match(JSON.stringify(itemAt(writes, 2).update), /youtubeNotificationsEnabled/);
   assert.equal(errorDocs.length, 2, "ambele erori ajung ca documente in colectia guildYoutubeErrors");
   assert.equal(itemAt(errorDocs, 0).guildId, "g1");
-  assert.match(String(itemAt(errorDocs, 0).message), /feed indisponibil/);
+  assert.match(requiredText(itemAt(errorDocs, 0).message), /feed indisponibil/);
   assert.equal(itemAt(errorDocs, 1).channelName, "Canal Discord notificari");
 });
 

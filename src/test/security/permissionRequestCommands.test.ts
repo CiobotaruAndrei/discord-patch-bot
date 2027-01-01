@@ -15,6 +15,8 @@ import { permissionRequestStore } from "./permissionRequestStore.js";
 import { requestedDurationLabel, validateRestrictionIsSubset } from "../../features/moderation-guard/approvalSubsetPolicy.js";
 import type { PermissionRequestRecord } from "../../features/moderation-guard/permissionRequestTypes.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 function interaction(overrides: Record<string, unknown> = {}) {
   const replies: Record<string, unknown>[] = [];
@@ -49,7 +51,7 @@ test("/permission-request refuza un tip necunoscut inainte sa scrie ceva", async
 
   await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), moduleContext<Parameters<typeof handler.handle>[1]>({}));
 
-  assert.match(String(call.replies[0]?.content), /nu este valid/);
+  assert.match(requiredText(call.replies[0]?.content), /nu este valid/);
   assert.equal(model.records.length, 0, "o cerere cu tip invalid nu ajunge in colectie");
 });
 
@@ -60,7 +62,7 @@ test("/permission-request cere ID de bot valid pentru bot-add", async () => {
 
   await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), moduleContext<Parameters<typeof handler.handle>[1]>({}));
 
-  assert.match(String(call.replies[0]?.content), /17-20 cifre/);
+  assert.match(requiredText(call.replies[0]?.content), /17-20 cifre/);
   assert.equal(model.records.length, 0);
 });
 
@@ -71,7 +73,7 @@ test("/permission-request refuza cand canalul de aprobare nu e configurat", asyn
 
   await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), moduleContext<Parameters<typeof handler.handle>[1]>({}));
 
-  assert.match(String(call.replies[0]?.content), /nu este configurat/);
+  assert.match(requiredText(call.replies[0]?.content), /nu este configurat/);
   assert.equal(model.records.length, 0, "fara canal, cererea nu se salveaza degeaba");
 });
 
@@ -94,7 +96,7 @@ test("/permission-request salveaza cererea si o trimite in canalul configurat", 
   assert.equal(itemAt(model.records, 0).type, "webhook");
   assert.equal(itemAt(model.records, 0).status, "pending");
   assert.ok(sent[0]?.components, "mesajul poarta butoanele Aproba/Respinge");
-  assert.match(String(call.replies[0]?.content), /trimisa proprietarului/);
+  assert.match(requiredText(call.replies[0]?.content), /trimisa proprietarului/);
 });
 
 test("un non-owner nu poate decide o cerere", async () => {
@@ -106,7 +108,7 @@ test("un non-owner nu poate decide o cerere", async () => {
 
   await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), moduleContext<Parameters<typeof handler.handle>[1]>({}));
 
-  assert.match(String(call.replies[0]?.content), /Doar proprietarul/);
+  assert.match(requiredText(call.replies[0]?.content), /Doar proprietarul/);
   assert.equal(itemAt(model.records, 0).status, "pending", "cererea ramane neatinsa");
 });
 
@@ -121,7 +123,7 @@ test("respingerea de catre owner marcheaza cererea si nu lasa butoanele active",
 
   assert.equal(itemAt(model.records, 0).status, "rejected");
   assert.deepEqual(call.replies[0]?.components, [], "butoanele dispar dupa decizie");
-  assert.match(String(call.replies[0]?.content), /Respinsa/);
+  assert.match(requiredText(call.replies[0]?.content), /Respinsa/);
 });
 
 test("/permission-requests list e vizibila doar ownerului", async () => {
@@ -131,7 +133,7 @@ test("/permission-requests list e vizibila doar ownerului", async () => {
 
   await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), moduleContext<Parameters<typeof handler.handle>[1]>({}));
 
-  assert.match(String(call.replies[0]?.content), /Doar proprietarul/);
+  assert.match(requiredText(call.replies[0]?.content), /Doar proprietarul/);
 });
 
 test("o largire din formular ajunge la validare, nu e taiata tacut (review PR #998)", () => {
@@ -185,7 +187,7 @@ test("valabilitatea ceruta in afara limitelor este refuzata, nu micsorata in tac
   assert.equal(parseRequestedValidity("30d"), 30 * 86_400_000);
   assert.equal(parseRequestedValidity("45d"), null);
   assert.equal(parseRequestedValidity("30s"), null);
-  assert.match(String(unreadableRestriction({ duration: "45d" })), /intre 1 minut si 30 de zile/);
+  assert.match(requiredText(unreadableRestriction({ duration: "45d" })), /intre 1 minut si 30 de zile/);
   assert.equal(parseRequestedValidity("maine"), null);
 });
 
@@ -399,13 +401,13 @@ test("raspunsul dupa aprobare chiar include rezumatul cerut-vs-aprobat (review P
     moduleContext<Parameters<typeof handler.handle>[1]>({})
   );
 
-  const content = String(call.replies[0]?.content ?? "");
+  const content = textFrom(call.replies[0]?.content);
   assert.match(content, /Cerut -> aprobat/, "helperul era chemat, dar rezultatul nu ajungea in mesajul catre owner");
   assert.match(content, /cantitate: 10/);
 });
 
 function shownModalInputs(modal: unknown): string[] {
-  return listOf(valueAt(modal, "components")).map(row => String(valueAt(row, "components", 0, "custom_id")));
+  return listOf(valueAt(modal, "components")).map(row => requiredText(valueAt(row, "components", 0, "custom_id")));
 }
 
 async function approveWithModal(model: ReturnType<typeof permissionRequestStore>, fields: Record<string, string>) {
@@ -455,7 +457,7 @@ test("solicitantul afla in privat ce i s-a aprobat si pana cand, iar un buton ve
       guild: { id: "g1", ownerId: "owner-1", members: { fetch: async () => ({ id: "u1", send: async (payload: { content: string }) => { notices.push(payload.content); } }) } }
     });
     await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), []);
-    return String(call.replies[0]?.content);
+    return requiredText(call.replies[0]?.content);
   };
 
   assert.match(await press(), /Aprobata.*Notificare directa trimisa/s);
@@ -564,7 +566,7 @@ test("cererea si decizia sunt confirmate la Discord inainte de baza de date si d
     ...later,
     isButton: () => true,
     isChatInputCommand: () => false,
-    customId: `permission-request:reject:${String(itemAt(model.records, 0)._id)}`,
+    customId: `permission-request:reject:${requiredText(itemAt(model.records, 0)._id)}`,
     user: { id: "owner-1" },
     guild: { id: "g1", ownerId: "owner-1", members: { fetch: async () => ({ id: "u1", send: async () => { steps.push("mesaj privat"); } }) } }
   });

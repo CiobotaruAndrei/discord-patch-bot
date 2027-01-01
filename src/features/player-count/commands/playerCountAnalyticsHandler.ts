@@ -23,6 +23,7 @@ import { currentLanguage, tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { refusal } from "../../../shared/commandReply.js";
 import { discordTime } from "../../../shared/discordMoment.js";
+import { textFrom } from "../../../shared/plainValues.js";
 
 const PERIODS = ["24h", "7d", "30d"] as const;
 
@@ -75,7 +76,7 @@ function resolveGame(interaction: DiscordInteraction, games: readonly GameConfig
 }
 
 function timeZoneOrUtc(value: unknown): string {
-  const timezone = String(value || "UTC");
+  const timezone = textFrom(value || "UTC");
   try {
     new Intl.DateTimeFormat("ro-RO", { timeZone: timezone }).format(dateNow());
     return timezone;
@@ -91,7 +92,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
     const period = memberOf(PERIODS, optionsOf(interaction, "player-count trend").text("period")) ?? "24h";
     const to = dateNow();
     const from = new Date(to.getTime() - periodMs(period));
-    const points = await deps.readPlayerCountHistory([String(resolved.game.appId)], from);
+    const points = await deps.readPlayerCountHistory([textFrom(resolved.game.appId)], from);
     const stats = calculatePlayerCountStats(points, { from, to });
     if (!stats) return deps.safeEdit(interaction, tr`Nu exista suficiente date pentru **${resolved.game.name}** in perioada ${period}.`);
     return deps.safeEdit(interaction, {
@@ -113,7 +114,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
   async function milestone(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const resolved = resolveGame(interaction, games, deps);
     if (!resolved.game) throw refusal(resolved.error);
-    const appId = String(resolved.game.appId);
+    const appId = textFrom(resolved.game.appId);
     const [records, snapshots] = await Promise.all([
       deps.readPlayerCountRecords([appId]),
       deps.readPlayerCountSnapshots([appId])
@@ -137,10 +138,10 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
   async function gainers(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const period = memberOf(PERIODS, optionsOf(interaction, "player-count gainers").text("period")) ?? "24h";
     const candidates = games.filter(game => Boolean(game.appId));
-    const endpoints = await deps.readPlayerCountEndpoints(candidates.map(game => String(game.appId)), new Date(timeNow() - periodMs(period)));
+    const endpoints = await deps.readPlayerCountEndpoints(candidates.map(game => textFrom(game.appId)), new Date(timeNow() - periodMs(period)));
     const seen = new Set<string>();
     const rows = candidates.flatMap(game => {
-      const appId = String(game.appId);
+      const appId = textFrom(game.appId);
       const range = endpoints.get(appId);
       if (!range || seen.has(appId)) return [];
       seen.add(appId);
@@ -164,7 +165,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
     const resolved = resolveGame(interaction, games, deps);
     if (!resolved.game) throw refusal(resolved.error);
     const period = memberOf(PERIODS, optionsOf(interaction, "player-count peak-time").text("period")) ?? "7d";
-    const points = await deps.readPlayerCountHistory([String(resolved.game.appId)], new Date(timeNow() - periodMs(period)));
+    const points = await deps.readPlayerCountHistory([textFrom(resolved.game.appId)], new Date(timeNow() - periodMs(period)));
     if (points.length < 6) return deps.safeEdit(interaction, tr`Nu exista suficiente date pentru intervalele de varf ale jocului **${resolved.game.name}**.`);
     const settings = interaction.guild?.id ? await deps.getGuildSettings(interaction.guild.id) : null;
     const timezone = timeZoneOrUtc(settings?.timezone);

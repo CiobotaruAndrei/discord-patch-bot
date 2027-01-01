@@ -6,6 +6,7 @@ import path from "node:path";
 
 import { loadModule, loadModulesUnder, stringLiteralsIn, comparisonUpperBounds, calls, namedObjectProperties, typeReferenceTexts } from "./sourceStructureQueries.js";
 import { itemAt } from "../itemAt.js";
+import { requiredNumber } from "../requiredValues.js";
 
 const repoRoot = path.resolve(process.cwd(), "..");
 const CONTEXT_DOC = path.join(repoRoot, "docs", "architecture", "CONTEXT_REPO_CLEAN.md");
@@ -24,14 +25,14 @@ function declaredNumberBefore(text: string, marker: string): number | null {
   if (at < 0) return null;
   const slice = text.slice(Math.max(0, at - 20), at);
   const match = /(\d+)\s*$/.exec(slice);
-  return match ? Number(match[1]) : null;
+  return match ? requiredNumber(match[1]) : null;
 }
 
 function declaredNumberAfter(text: string, marker: string): number | null {
   const at = text.indexOf(marker);
   if (at < 0) return null;
   const match = /(\d+)/.exec(text.slice(at, at + 200));
-  return match ? Number(match[1]) : null;
+  return match ? requiredNumber(match[1]) : null;
 }
 
 test("lista de gate-uri migrate din documentatie e aceeasi cu cea din cod", () => {

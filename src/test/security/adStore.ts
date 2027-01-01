@@ -1,5 +1,6 @@
 import { isRecord, listOf, recordOf } from "../../shared/unknownValues.js";
 import type { AdRequestModelLike } from "../../features/ad-protection/adProtectionRepository.js";
+import { requiredNumber } from "../requiredValues.js";
 
 type Doc = Record<string, unknown>;
 
@@ -87,7 +88,7 @@ export function adStore(records: Doc[] = []): AdStore {
       }
       for (const [key, delta] of Object.entries(recordOf(update.$inc))) {
         const current = existing[key];
-        existing[key] = (typeof current === "number" ? current : 0) + Number(delta);
+        existing[key] = (typeof current === "number" ? current : 0) + requiredNumber(delta);
       }
       if (isRecord(update.$push)) applyPush(existing, update.$push);
       if (isRecord(update.$set)) applySet(existing, update.$set, filter);

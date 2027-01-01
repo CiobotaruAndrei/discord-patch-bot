@@ -1,7 +1,9 @@
 "use strict";
 
-import { isRecord, recordOf } from "../../shared/unknownValues.js";
+import { recordOf } from "../../shared/unknownValues.js";
 import type { HttpRequestOptions } from "../../sources/httpRequestTypes.js";
+import { textFrom } from "../../shared/plainValues.js";
+import { errorMessage } from "../../shared/errors.js";
 
 interface ProxyClientDeps {
   proxyTemplates: readonly string[];
@@ -21,12 +23,12 @@ export function createProxyClient({ proxyTemplates, httpReq, assertSafeTarget }:
       try {
         const res = await httpReq("GET", proxyUrl, options);
         if (template.includes("allorigins")) {
-          return String(recordOf(res.data).contents || "");
+          return textFrom(recordOf(res.data).contents);
         }
         return typeof res.data === "string" ? res.data : JSON.stringify(res.data);
       } catch (err) { lastErr = err; }
     }
-    const lastMessage = isRecord(lastErr) && "message" in lastErr ? String(lastErr.message) : String(lastErr);
+    const lastMessage = errorMessage(lastErr);
     throw new Error(`Proxy fallback epuizat: ${lastMessage}`);
   }
 

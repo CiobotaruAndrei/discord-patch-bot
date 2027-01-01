@@ -9,6 +9,7 @@ import { createGuildLanguages } from "../../shared/language/guildLanguage.js";
 import type { RaidGuildPort } from "../../features/anti-raid/antiRaidIntervention.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 const T0 = Date.parse("2026-08-01T12:00:00.000Z");
 
@@ -1015,7 +1016,7 @@ test("antiRaidRuntime: cursa concurenta la open() ataseaza actorii si resursele 
         }
         const doc = recordOf(update);
         const push = recordOf(doc.$push);
-        if (push.raidCreatedChannelIds) recordedResources.push(String(push.raidCreatedChannelIds));
+        if (push.raidCreatedChannelIds) recordedResources.push(requiredText(push.raidCreatedChannelIds));
         if (push.participants) addedParticipants.push("p");
         return { matchedCount: 1, modifiedCount: 1 };
       }

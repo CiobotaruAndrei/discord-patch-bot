@@ -9,6 +9,7 @@ import { buildEndingDealsEmbed, findExternalStores } from "../../features/game-i
 import { parseDealEnd } from "../../domain/deals/dealEndDate.js";
 import { makeDealInfo } from "../typedTestBuilders.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
+import { requiredText } from "../requiredValues.js";
 
 test("potrivirea titlului claseaza exact peste titlurile mai lungi si peste potrivirile aproximative", () => {
   assert.deepEqual(matchGameTitle("Elden Ring", "ELDEN RING"), { rank: 3, extraTokens: 0 });
@@ -75,7 +76,7 @@ test("ending deals exclude ofertele expirate, trateaza data fara ora ca sfarsitu
   const enriched: string[] = [];
   const embed = await buildEndingDealsEmbed(
     {
-      enrichDealData: async deal => { enriched.push(String(deal.id)); return deal; },
+      enrichDealData: async deal => { enriched.push(requiredText(deal.id)); return deal; },
       formatPrice: value => `${value} EUR`
     },
     [
