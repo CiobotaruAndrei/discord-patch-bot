@@ -74,7 +74,7 @@ export function createUnfinishedCommandSettlement(deps: UnfinishedCommandsDeps, 
   const executorTable = new Map(Object.entries(executors));
   const finished = finishedIn(deps.OperationJournalModel);
   const unlessFinished = (execute: OperationExecutor): OperationExecutor => async (payload, operationId) => {
-    if (!finished.delete(operationId)) await execute(payload, operationId);
+    if (!finished.has(operationId)) await execute(payload, operationId);
   };
   const recovery = createOperationRecovery({
     ...createIntentJournal(deps),

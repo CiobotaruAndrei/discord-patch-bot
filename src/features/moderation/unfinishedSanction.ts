@@ -62,8 +62,10 @@ export function createUnfinishedSanctionSettlement(deps: UnfinishedSanctionDeps)
   async function tookEffect(guild: unknown, record: ModerationCase, banReasonBefore: string | null): Promise<boolean> {
     if (record.sanction === "ban") {
       const reason = await banReasonInForce(guild, record.userId);
-      if (reason === null || reason === banReasonBefore) return false;
-      if (record.banReason === null) await deps.cases.rememberBanReason(record._id, reason);
+      if (reason === null) return false;
+      if (record.banReason !== null) return true;
+      if (reason === banReasonBefore) return false;
+      await deps.cases.rememberBanReason(record._id, reason);
       return true;
     }
     if (record.sanction !== "kick") return true;

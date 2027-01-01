@@ -152,6 +152,15 @@ real("banul neaplicat peste unul vechi nu scurteaza banul vechi", async guildId 
   }
 });
 
+real("un ban confirmat ramane inregistrat si cand motivul este acelasi cu al banului dinainte", async guildId => {
+  const appliedAt = new Date();
+  await cases.open({ _id: guildId, guildId, guildName: "Serverul meu", userId: "u1", sanction: "ban", reason: "", appliedAt, expiresAt: null, warningId: null });
+  await cases.rememberBanReason(guildId, "spam");
+  await interrupted(guildId, { sanction: "ban", reason: "spam", appliedAt, banReasonBefore: "spam" });
+  await discord(guildId, {}, true).settle();
+  assert.equal((await cases.sanctionsOf("u1", 100)).filter(record => record.guildId === guildId).length, 1);
+});
+
 real("contestatia acceptata isi termina ridicarea si anunta membrul", async guildId => {
   const lifted: unknown[] = [];
   const appliedAt = new Date();
@@ -189,7 +198,12 @@ real("o comanda terminata, care nu s-a putut nota ca terminata, nu este desfacut
   });
   mock.restoreAll();
   assert.equal(answer, "banat");
-  await OperationJournalModel.updateMany({}, { $set: { lockedUntil: new Date(0), updatedAt: new Date(Date.now() - 5 * MINUTE_MS) } });
+  const waited = () => OperationJournalModel.updateMany({}, { $set: { lockedUntil: new Date(0), updatedAt: new Date(Date.now() - 5 * MINUTE_MS) } });
+  await waited();
+  mock.method(OperationJournalModel, "updateOne", async () => { throw new Error("Mongo indisponibil"); });
+  await discord(guildId, {}, true).settle().catch(() => null);
+  mock.restoreAll();
+  await waited();
   assert.equal((await discord(guildId, {}, true).settle()).recovered, 1);
   assert.equal((await cases.sanctionsOf("u1", 100)).filter(record => record.guildId === guildId).length, 1);
 });
