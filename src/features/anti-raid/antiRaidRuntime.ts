@@ -4,7 +4,7 @@ import { createFailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { ANTI_RAID_THRESHOLD_KEYS } from "./antiRaidThresholds.js";
-import { createRaidDetector, signalsFromMessage, structureSignal } from "./antiRaidDetection.js";
+import { LATE_SIGNAL_MS, createRaidDetector, signalsFromMessage, structureSignal } from "./antiRaidDetection.js";
 
 import type { StructureSurface } from "./antiRaidDetection.js";
 import { createRaidIncidentRepository } from "./antiRaidIncidentRepository.js";
@@ -39,6 +39,7 @@ interface StructureChangeInput {
   surface?: StructureSurface;
   action?: string;
   approvalChecked?: boolean;
+  at?: number;
 }
 
 export type ObserveOutcome =
@@ -197,7 +198,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   const creations = new Map<string, StructureCreation[]>();
 
   function rememberCreation(guildId: string, creation: StructureCreation, windowMs: number): void {
-    const recent = (creations.get(guildId) ?? []).filter(entry => creation.at - entry.at <= windowMs);
+    const recent = (creations.get(guildId) ?? []).filter(entry => now() - entry.at <= windowMs + LATE_SIGNAL_MS);
     creations.set(guildId, [...recent, creation].slice(-MAX_TRACKED_CREATIONS));
   }
 
@@ -332,9 +333,10 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     rememberActor(guildId, actorId, bot);
     const detector = detectorFor(guildId, mode);
     const surface = change.surface ?? "channel";
-    const verdict = detector.observe(structureSignal(actorId, bot, resourceId, now(), surface));
+    const at = change.at ?? now();
+    const verdict = detector.observe(structureSignal(actorId, bot, resourceId, at, surface));
     if ((change.action ?? "create") === "create") {
-      rememberCreation(guildId, { actorId, resourceId, surface, at: now() }, mode.thresholds.structureWindowMs);
+      rememberCreation(guildId, { actorId, resourceId, surface, at }, mode.thresholds.structureWindowMs);
     }
     if (!verdict.triggered) {
       const running = await activeForCurrentMode(guildId, mode);

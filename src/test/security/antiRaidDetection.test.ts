@@ -211,6 +211,36 @@ test("reset sterge starea, ca dupa rezolvarea unui incident sa nu se declanseze 
   assert.equal(engine.size(), 1);
 });
 
+test("schimbarile aflate in alta ordine sunt numarate dupa momentul lor, fara sa largeasca fereastra", () => {
+  const order = (...seconds: number[]) => {
+    const engine = detector();
+    return seconds.map(second => engine.observe(structureSignal("mod-1", false, `c${second}`, T0 + second * 1_000)).triggered);
+  };
+
+  assert.deepEqual(order(10, 0, 5), [false, false, true]);
+  assert.deepEqual(order(19, 10, 0), [false, false, true]);
+  assert.deepEqual(order(30, 0, 15), [false, false, false], "trei schimbari in 30 de secunde nu sunt un raid");
+});
+
+test("o schimbare aflata dupa ce fereastra a trecut se aduna cu cele de langa ea", () => {
+  const engine = detector();
+  for (const second of [0, 1]) engine.observe(structureSignal("mod-1", false, `c${second}`, T0 + second * 1_000));
+  assert.equal(engine.observeAll(message({ actorId: "altul", at: T0 + 25_000 }), T0 + 25_000).triggered, false);
+
+  const verdict = engine.observe(structureSignal("mod-1", false, "c2", T0 + 2_000));
+
+  assert.deepEqual([verdict.triggered, verdict.actorIds], [true, ["mod-1"]]);
+});
+
+test("doi autori care lucreaza impreuna sunt recunoscuti si cand schimbarile unuia se afla mai tarziu", () => {
+  const engine = detector({ coordinatedActors: 2 });
+  engine.observe(structureSignal("u2", false, "b1", T0 + 1_000));
+  engine.observe(structureSignal("u2", false, "b2", T0 + 3_000));
+  const verdicts = [0, 1_000, 2_000].map((after, index) => engine.observe(structureSignal("u1", false, `a${index}`, T0 + after)));
+
+  assert.deepEqual([verdicts[2]?.actorIds, verdicts[2]?.coordinated], [["u1", "u2"], true]);
+});
+
 test("fiecare autor care trece singur pragul este prins, nu doar primul", () => {
   const engine = detector();
   engine.observeAll(message({ actorId: "u1", content: "", mentionCount: 5 }), T0);

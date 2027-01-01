@@ -23,6 +23,7 @@ interface WantedServer {
   hooks: Record<string, unknown>[];
 }
 
+const SHOWN_LOG_LINES = 80;
 const SLOWEST_ANSWER_MS = 15;
 const { owner, guild: guildId } = SIMULATED_IDS;
 const MINUTE = 60_000;
@@ -299,6 +300,7 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
       if (chance(0.06)) { const name = fresh("pastrat"); if (!guardStarted && kept.length === 0) { kept.push(name); createChannel(bystander, name)(); } }
     }
     await guarded.settled();
+    steps.push(`atacatori ${attackers.join(" si ")}`);
     const incident = await incidents.findOne({ stage: { $ne: "resolved" } });
     if (!incident && (!guardStarted || spammers.length > 0)) found.push("raidul nu a fost detectat");
     if (incident && !await checkUntilClosed()) found.push("incidentul nu s-a inchis singur");
@@ -325,7 +327,7 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
   simulation.delayAnswers(() => Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * SLOWEST_ANSWER_MS));
   for (let round = 1; round <= plan.raids && found.length === 0; round += 1) {
     await raid();
-    if (found.length > 0) found.unshift(`raidul ${round} (${[guardStarted ? "cu moderation-guard" : "fara moderation-guard", ...steps].join(", ")})`, ...simulation.logged.slice(0, 6), await lastIncident());
+    if (found.length > 0) found.unshift(`raidul ${round} (${[guardStarted ? "cu moderation-guard" : "fara moderation-guard", ...steps].join(", ")})`, ...simulation.logged.slice(0, SHOWN_LOG_LINES), await lastIncident());
   }
   await guarded.finished();
   return found;

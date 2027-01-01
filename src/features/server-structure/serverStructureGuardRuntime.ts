@@ -33,6 +33,7 @@ export interface StructureGuardGuild extends StructureRollbackPort, SanctionServ
   id: string;
   ownerId: string | null;
   selfBotId?: string | null;
+  changedAt: number;
   findStructureActor(kind: StructureChangeKind, resourceId: string): Promise<FoundAuthor | null>;
 }
 
@@ -54,7 +55,7 @@ export interface ServerStructureGuardDeps {
   signalAntiRaid: (
     guildId: string,
     resourceId: string,
-    change: { surface: StructureSurface; action: string; actorId: string | null; approvalChecked: boolean }
+    change: { surface: StructureSurface; action: string; actorId: string | null; approvalChecked: boolean; at: number }
   ) => Promise<unknown>;
   isProtectedResource: (guildId: string, resourceId: string) => Promise<boolean>;
   reportRaidActor: ReportRaidActor;
@@ -236,7 +237,7 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
 
     if (managedByIntegration) {
       await deps.signalAntiRaid(guild.id, resourceId, {
-        surface: "role", action: STRUCTURE_ACTIONS[kind], actorId, approvalChecked: true
+        surface: "role", action: STRUCTURE_ACTIONS[kind], actorId, approvalChecked: true, at: guild.changedAt
       }).catch(failures.instead("signalAntiRaid", undefined, guild.id));
       return { kind: "integration-role", actorId };
     }
@@ -247,7 +248,8 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
       surface: kind === "roleCreate" || kind === "roleDelete" ? "role" : "channel",
       action: STRUCTURE_ACTIONS[kind],
       actorId,
-      approvalChecked: mode !== "off" && Boolean(actorId)
+      approvalChecked: mode !== "off" && Boolean(actorId),
+      at: guild.changedAt
     }).catch(failures.instead("signalAntiRaid", undefined, guild.id));
 
     if (mode === "off" || creationRefused) return { kind: "signalled", actorId, rollback: null };
