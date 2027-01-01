@@ -67,7 +67,7 @@ export interface ProtectedResourceRuntimeDeps {
   ProtectedResourceModel: ProtectedResourceModelLike;
   guard: ProtectedResourceGuardGate;
   publish(guildId: string, body: string): Promise<unknown>;
-  signalAntiRaid: (guildId: string, resourceId: string, change: { surface: "channel" | "role"; actorId: string | null }) => Promise<unknown>;
+  signalAntiRaid: (guildId: string, resourceId: string, change: { surface: "channel" | "role"; actorId: string | null; at: number }) => Promise<unknown>;
   reportRaidActor: ReportRaidActor;
   rememberPermitted: RememberPermittedChange;
   rememberRecreated: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
@@ -461,9 +461,9 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     return null;
   }
 
-  async function signalDeletion(guildId: string, record: ProtectedResourceRecord, actorId: string | null): Promise<void> {
+  async function signalDeletion(guild: ProtectedResourceGuild, record: ProtectedResourceRecord, actorId: string | null): Promise<void> {
     const surface = record.type === "role" ? "role" : "channel";
-    await deps.signalAntiRaid(guildId, record.resourceId, { surface, actorId }).catch(failures.instead("signalAntiRaid", undefined, guildId));
+    await deps.signalAntiRaid(guild.id, record.resourceId, { surface, actorId, at: guild.eventTime ?? now() }).catch(failures.instead("signalAntiRaid", undefined, guild.id));
   }
 
   async function reviewDelete(guild: ProtectedResourceGuild, resourceId: string): Promise<EnforcementOutcome> {
@@ -481,7 +481,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
           await repository.remove(guild.id, resourceId).catch(failures.instead("repository.remove", false, guild.id));
           return decision.outcome;
         }
-        await signalDeletion(guild.id, record, decision.actorId);
+        await signalDeletion(guild, record, decision.actorId);
         await escalateRefusedInRaid(deps.reportRaidActor, guild.id, decision, "protected-resource", failures);
         await repository.markDeletedDuringRaid(guild.id, resourceId, new Date(now())).catch(failures.instead("repository.markDeletedDuringRaid", false, guild.id));
         return { kind: "raid-active", corrected: false, restored: false };
@@ -497,7 +497,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       return decision.outcome;
     }
 
-    if (!guild.reviewsMissedChange) await signalDeletion(guild.id, record, decision.actorId);
+    if (!guild.reviewsMissedChange) await signalDeletion(guild, record, decision.actorId);
 
     if (!decision.actorId) {
       await (await sanction(guild, decision, record, ["delete"]))(false, null);

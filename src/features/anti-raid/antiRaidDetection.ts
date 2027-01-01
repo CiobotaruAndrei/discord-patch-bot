@@ -104,6 +104,7 @@ interface DetectorOptions {
 const DEFAULT_MAX_SIGNALS = 2_000;
 export const MAX_CLUSTER_SCAN = 64;
 const MIN_COORDINATED_SIGNALS = 2;
+export const LATE_SIGNAL_MS = 15_000;
 
 export function createRaidDetector(options: DetectorOptions) {
   const signals: RaidSignal[] = [];
@@ -112,7 +113,7 @@ export function createRaidDetector(options: DetectorOptions) {
   const longestWindowMs = longestDetectionWindowMs(thresholds);
 
   function prune(now: number): void {
-    const cutoff = now - longestWindowMs;
+    const cutoff = now - longestWindowMs - LATE_SIGNAL_MS;
     let removable = 0;
     while (removable < signals.length && signals[removable].at < cutoff) removable += 1;
     if (removable > 0) signals.splice(0, removable);
@@ -138,11 +139,15 @@ export function createRaidDetector(options: DetectorOptions) {
     return [];
   }
 
+  function isWithin(signal: RaidSignal, now: number, windowMs: number): boolean {
+    return signal.at <= now && now - signal.at <= windowMs;
+  }
+
   function breaching(kind: SpamKind, now: number): RaidSignal[] {
     const { count, windowMs } = windowFor(kind, thresholds);
     const buckets = new Map<string, RaidSignal[]>();
     for (const signal of signals) {
-      if (signal.kind !== kind || now - signal.at > windowMs) continue;
+      if (signal.kind !== kind || !isWithin(signal, now, windowMs)) continue;
       const bucket = buckets.get(signal.actorId);
       if (bucket) bucket.push(signal); else buckets.set(signal.actorId, [signal]);
     }
@@ -173,7 +178,7 @@ export function createRaidDetector(options: DetectorOptions) {
 
     const contributions = new Map<string, { count: number; weight: number }>();
     for (const signal of signals) {
-      if (!kinds.includes(signal.kind) || now - signal.at > thresholds.coordinatedWindowMs) continue;
+      if (!kinds.includes(signal.kind) || !isWithin(signal, now, thresholds.coordinatedWindowMs)) continue;
       const current = contributions.get(signal.actorId) ?? { count: 0, weight: 0 };
       contributions.set(signal.actorId, { count: current.count + 1, weight: current.weight + signal.weight });
     }
@@ -193,16 +198,28 @@ export function createRaidDetector(options: DetectorOptions) {
     };
   }
 
-  function observe(signal: RaidSignal): RaidDetectionVerdict {
-    signals.push(signal);
-    prune(signal.at);
-    return evaluate(signal.at);
+  function insert(signal: RaidSignal): void {
+    signals.splice(signals.findLastIndex(known => known.at <= signal.at) + 1, 0, signal);
+  }
+
+  function laterMoments(batch: readonly RaidSignal[], now: number): number[] {
+    const later = signals.filter(signal => signal.at > now && batch.some(observed =>
+      observed.kind === signal.kind && isWithin(observed, signal.at, Math.max(windowFor(signal.kind, thresholds).windowMs, thresholds.coordinatedWindowMs))));
+    return [...new Set(later.map(signal => signal.at))].reverse();
   }
 
   function observeAll(batch: readonly RaidSignal[], now: number): RaidDetectionVerdict {
-    for (const signal of batch) signals.push(signal);
-    prune(now);
+    for (const signal of batch) insert(signal);
+    prune(Math.max(now, signals.at(-1)?.at ?? now));
+    for (const moment of laterMoments(batch, now)) {
+      const verdict = evaluate(moment);
+      if (batch.some(signal => verdict.actorIds.includes(signal.actorId))) return verdict;
+    }
     return evaluate(now);
+  }
+
+  function observe(signal: RaidSignal): RaidDetectionVerdict {
+    return observeAll([signal], signal.at);
   }
 
   function forgetActors(actorIds: readonly string[]): void {

@@ -40,6 +40,7 @@ function harness(options: {
 } = {}) {
   const logs: string[] = [];
   const signals: Array<{ guildId: string; resourceId: string }> = [];
+  const signalledAt: number[] = [];
   const removedRoles: string[] = [];
   const published: string[] = [];
   const remembered: string[][] = [];
@@ -62,7 +63,7 @@ function harness(options: {
     },
     publish: async (_guildId, message) => { published.push(message); },
     recordAudit: async (_guildId, entry) => { audits.push({ action: entry.action, details: entry.details }); },
-    signalAntiRaid: async (guildId, resourceId) => { signals.push({ guildId, resourceId }); },
+    signalAntiRaid: async (guildId, resourceId, { at }) => { signals.push({ guildId, resourceId }); signalledAt.push(at); },
     isProtectedResource: async (_guildId, resourceId) => options.protectedIds?.includes(resourceId) ?? false,
     rememberRecreated: async (...entry) => { remembered.push(entry); },
     logger: (_level, _scope, message) => { logs.push(message); }
@@ -77,6 +78,7 @@ function harness(options: {
     ownerId: options.ownerId === undefined ? "owner-1" : options.ownerId,
     botHighestRolePosition: 10,
     everyoneRoleId: "everyone",
+    changedAt: NOW - 8_000,
     findStructureActor: async () => authoredBy(options.actorId === undefined ? "mod-1" : options.actorId),
     resolveActor: async () => ({
       roles: [{ id: "role-mod", name: "Moderator", position: 5, managed: false, elevated: true }],
@@ -99,7 +101,7 @@ function harness(options: {
   });
 
   return {
-    runtime: createServerStructureGuardRuntime(deps), guild, signals, removedRoles, published, audits, approvals,
+    runtime: createServerStructureGuardRuntime(deps), guild, signals, signalledAt, removedRoles, published, audits, approvals,
     removedResources, recreated, live, remembered, logs
   };
 }
@@ -184,6 +186,7 @@ test("o aprobare pentru alta resursa nu acopera modificarea", async () => {
 
   assert.equal(outcome.kind, "sanctioned");
   assert.deepEqual(setup.signals, [{ guildId: "g1", resourceId: "chan-7" }]);
+  assert.deepEqual(setup.signalledAt, [NOW - 8_000], "anti-raid numara dupa momentul schimbarii, nu dupa cat a durat aflarea autorului");
   assert.equal(approvals.records[0].status, "approved", "aprobarea pentru alta resursa ramane neconsumata");
 });
 

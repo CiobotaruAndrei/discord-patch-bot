@@ -241,6 +241,25 @@ test("din doua timeout-uri simultane, raspunde cel al carui termen a ramas", asy
   assert.deepEqual(suite.observeCalls.map(call => call.actorId), ["mod-2"]);
 });
 
+test("protectiile primesc ora ban-ului, nu ora la care s-a aflat autorul", async () => {
+  let clock = 100_000;
+  const moments: number[] = [];
+  const runtime = createServerEventLogRuntime({
+    logger: () => undefined,
+    GuildAuditLogModel: harness().model,
+    now: () => clock,
+    sleep: async () => undefined,
+    observeBotAction: async (_guildId, _actorId, _auditId, _kind, at) => { moments.push(at.getTime()); },
+    observeMassModeration: async event => { moments.push(event.at); }
+  });
+  const entry = { ...audit("ban-1", "mod-1", "u1"), createdTimestamp: clock };
+  const guild = { id: "g1", fetchAuditLogs: async () => { clock = 108_000; return { entries: [entry] }; } };
+
+  await runtime.handleGuildBanAdd({ guild, user: { id: "u1" } });
+
+  assert.deepEqual(moments, [100_000, 100_000]);
+});
+
 test("un val de ban-uri rapide cu Audit Log lent isi pastreaza toti autorii", async () => {
   let clock = 100_000;
   const targets = Array.from({ length: 30 }, (_, index) => `u${index}`);

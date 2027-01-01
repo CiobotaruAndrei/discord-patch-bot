@@ -475,6 +475,21 @@ test("fara aprobare, aceleasi trei modificari deschid incidentul (F-36)", async 
   assert.equal(outcome.kind, "opened");
 });
 
+test("un atacator al carui nume se afla tarziu nu scapa, iar tot ce a creat este trecut in incident", async () => {
+  const setup = harness();
+  const change = (resourceId: string, at: number) =>
+    setup.runtime.observeStructureChange("g1", resourceId, { id: "mod-1", bot: false }, { surface: "channel", action: "create", at });
+
+  await change("c1", T0);
+  setup.advance(18_000);
+  await change("c2", T0 + 9_000);
+  setup.advance(9_000);
+  const outcome = await change("c3", T0 + 18_000);
+
+  assert.equal(outcome.kind, "opened", "schimbarile au fost facute in 18 secunde, chiar daca autorul ultimei s-a aflat dupa 27");
+  assert.deepEqual((await setup.incidents.active("g1"))?.raidCreatedChannelIds, ["c1", "c2", "c3"]);
+});
+
 test("doua canale si un rol nu declanseaza un raid fals prin runtime (F-36)", async () => {
   const setup = harness();
 

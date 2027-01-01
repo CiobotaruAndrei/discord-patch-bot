@@ -65,6 +65,7 @@ function harness(options: {
   const removedRoles: string[][] = [];
   const consumeRequests: string[][] = [];
   const signals: Array<string | null> = [];
+  const signalledAt: number[] = [];
   const remembered: string[][] = [];
   const permitted: PermittedChange[] = [];
   const model = protectedResourceStore();
@@ -90,7 +91,7 @@ function harness(options: {
       }
     },
     publish: async (_guildId, body) => { published.push(body); return undefined; },
-    signalAntiRaid: async (_guildId, _resourceId, change) => { signals.push(change.actorId); },
+    signalAntiRaid: async (_guildId, _resourceId, change) => { signals.push(change.actorId); signalledAt.push(change.at); },
     reportRaidActor: async (_guildId, actorId) => { escalated.push(actorId); },
     rememberRecreated: async (...entry) => { remembered.push(entry); },
     rememberPermitted: async (_guildId, change) => { permitted.push(change); },
@@ -102,6 +103,7 @@ function harness(options: {
     id: "g1",
     ownerId: options.ownerId ?? "owner-1",
     selfBotId: "self-bot",
+    eventTime: NOW - 8_000,
     everyoneRoleId: "everyone",
     botHighestRolePosition: 50,
     resolveActor: async actorId => ({
@@ -118,7 +120,7 @@ function harness(options: {
     recreateRole: async () => { recreated.push("role"); return { roleId: options.recreatedId === undefined ? "rol-nou" : options.recreatedId, positioned: options.rolePositioned ?? true }; }
   };
 
-  return { runtime, guild, repository, model, published, restored, restoredSnapshots, recreated, removedRoles, consumeRequests, signals, remembered, permitted, logs, escalated };
+  return { runtime, guild, repository, model, published, restored, restoredSnapshots, recreated, removedRoles, consumeRequests, signals, remembered, permitted, logs, escalated, signalledAt };
 }
 
 async function protect(harnessed: ReturnType<typeof harness>, type: "channel" | "role" = "channel") {
@@ -674,7 +676,7 @@ test("numai stergerea neaprobata a unei resurse protejate ajunge semnal anti-rai
   const refused = harness();
   await protect(refused);
   await refused.runtime.handleResourceDelete(refused.guild, "c1");
-  assert.deepEqual(refused.signals, ["mod-1"]);
+  assert.deepEqual([refused.signals, refused.signalledAt], [["mod-1"], [NOW - 8_000]]);
   assert.deepEqual(refused.remembered, [["g1", "c1", "canal-nou"]]);
 
   const approved = harness({ approvedActions: ["delete"] });

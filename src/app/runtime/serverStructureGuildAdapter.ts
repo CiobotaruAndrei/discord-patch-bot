@@ -43,6 +43,7 @@ export function adaptStructureGuardGuild(
     id,
     ownerId: identifierAt(guild, "ownerId"),
     selfBotId,
+    changedAt: eventTime,
     get botHighestRolePosition() { return botHighestRolePosition(guild); },
     everyoneRoleId: everyoneRoleId(guild) ?? "",
     async findStructureActor(kind, resourceId) {

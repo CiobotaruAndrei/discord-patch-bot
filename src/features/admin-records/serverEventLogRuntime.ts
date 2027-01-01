@@ -44,7 +44,7 @@ export interface ServerEventLogDeps {
   sleep?: (milliseconds: number) => Promise<void>;
   memberRemoveDelayMs?: number;
   observeBotAction: (guildId: string, actorId: string, auditEntryId: string, kind: string, at: Date) => Promise<unknown>;
-  observeMassModeration: (input: { guild: AuditGuild; actorId: string; auditId: string; targetId: string; action: "kick" | "ban"; reason: string | null }) => Promise<unknown>;
+  observeMassModeration: (input: { guild: AuditGuild; actorId: string; auditId: string; targetId: string; action: "kick" | "ban"; at: number; reason: string | null }) => Promise<unknown>;
 }
 
 function labelResource(resource: NamedResource): string {
@@ -104,7 +104,7 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     source: GuildRef,
     types: readonly AuditLogEvent[],
     expectedTargetId: string,
-    eventTime = now(),
+    eventTime: number,
     expected: Parameters<typeof mayHaveSet>[1] | null = null
   ): Promise<AuditEntry | null> {
     const guild = source?.guild;
@@ -124,10 +124,11 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     actorId: string,
     affectedId: string,
     details: string,
+    at: number,
     auditId = ""
   ): Promise<void> {
     if (!id) return;
-    const bucket = Math.floor(now() / 5_000);
+    const bucket = Math.floor(at / 5_000);
     const operationId = auditId
       ? `server-event:${id}:audit:${auditId}`
       : `server-event:${id}:${action}:${affectedId || "none"}:${bucket}`;
@@ -144,7 +145,7 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     }
     if (actorId && auditId) {
       try {
-        await deps.observeBotAction(id, actorId, String(auditId), action, new Date(now()));
+        await deps.observeBotAction(id, actorId, String(auditId), action, new Date(at));
       } catch (error) {
         deps.logger("WARN", "SERVER_EVENT_LOG", `Nu am putut corela evenimentul ${action} cu profilul botului monitorizat`, error);
       }
@@ -154,10 +155,11 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
   async function recordResourceEvent(source: NamedResource & GuildRef, type: AuditLogEvent, action: string, resourceKind: string): Promise<void> {
     const id = guildId(source);
     const affectedId = targetId(source);
-    const audit = await findAuditEntry(source, [type], affectedId);
+    const at = now();
+    const audit = await findAuditEntry(source, [type], affectedId, at);
     const actorId = audit?.executorId ?? "";
     const suffix = resourceKind === "channel" ? `; tip=${source?.type ?? "?"}` : "";
-    await record(id, action, actorId, affectedId, `${resourceKind}=${labelResource(source)}; actor=${actorLabel(audit)}${suffix}`, audit?.id ?? "");
+    await record(id, action, actorId, affectedId, `${resourceKind}=${labelResource(source)}; actor=${actorLabel(audit)}${suffix}`, at, audit?.id ?? "");
   }
 
   async function recordModerationEvent(
@@ -168,13 +170,14 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
   ): Promise<void> {
     const id = guildId(source);
     const affectedId = targetId(source);
-    if (remember) rememberModeration(id, affectedId, { action: "server-ban-added", actorId: "", auditId: "", at: now() });
-    const audit = await findAuditEntry(source, [type], affectedId);
+    const at = now();
+    if (remember) rememberModeration(id, affectedId, { action: "server-ban-added", actorId: "", auditId: "", at });
+    const audit = await findAuditEntry(source, [type], affectedId, at);
     const actorId = audit?.executorId ?? "";
     if (remember) rememberModeration(id, affectedId, { action: "server-ban-added", actorId, auditId: audit?.id ?? "", at: now() });
-    await record(id, action, actorId, affectedId, `actor=${actorLabel(audit)}; tinta=${labelUser(source.user)}`, audit?.id ?? "");
+    await record(id, action, actorId, affectedId, `actor=${actorLabel(audit)}; tinta=${labelUser(source.user)}`, at, audit?.id ?? "");
     if (action === "server-ban-added") {
-      await reportMassModeration(source, actorId, audit?.id ?? "", affectedId, "ban", audit?.reason ?? null);
+      await reportMassModeration(source, actorId, audit?.id ?? "", affectedId, "ban", at, audit?.reason ?? null);
     }
   }
 
@@ -184,11 +187,12 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     auditId: string,
     affectedId: string,
     action: "kick" | "ban",
+    at: number,
     reason: string | null
   ): Promise<void> {
     const guild = member?.guild;
     if (!guild || !actorId) return;
-    await deps.observeMassModeration({ guild, actorId, auditId, targetId: affectedId, action, reason }).catch((error: unknown) => {
+    await deps.observeMassModeration({ guild, actorId, auditId, targetId: affectedId, action, at, reason }).catch((error: unknown) => {
       deps.logger("ERROR", "SERVER_EVENT_LOG", `Protectia moderation-mass nu a putut numara un ${action}`, { guildId: guildId(member), actorId, targetId: affectedId, error: errorMessage(error) });
     });
   }
@@ -207,11 +211,11 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
       const action = kind === "ban" ? "server-ban-added" : "server-member-kicked";
       const actorId = audit.executorId ?? "";
       rememberModeration(id, affectedId, { action, actorId, auditId: audit.id ?? "", at: now() });
-      await record(id, action, actorId, affectedId, `actor=${actorLabel(audit)}; tinta=${labelUser(member.user)}`, audit.id ?? "");
-      await reportMassModeration(member, actorId, audit.id ?? "", affectedId, kind, audit.reason);
+      await record(id, action, actorId, affectedId, `actor=${actorLabel(audit)}; tinta=${labelUser(member.user)}`, removedAt, audit.id ?? "");
+      await reportMassModeration(member, actorId, audit.id ?? "", affectedId, kind, removedAt, audit.reason);
       return;
     }
-    await record(id, "server-member-left", "", affectedId, `actor=necunoscut; tinta=${labelUser(member.user)}`);
+    await record(id, "server-member-left", "", affectedId, `actor=necunoscut; tinta=${labelUser(member.user)}`, removedAt);
   }
 
   async function handleGuildMemberTimeout(previous: TimeoutMemberRef, next: TimeoutMemberRef): Promise<void> {
@@ -220,13 +224,14 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     if (!id || !affectedId) return;
     const before = timeoutUntilMs(previous);
     const after = timeoutUntilMs(next);
-    if (!(after > now()) || after <= before) return;
-    const audit = await findAuditEntry(next, [AuditLogEvent.MemberUpdate], affectedId, now(), new Map([
+    const at = now();
+    if (!(after > at) || after <= before) return;
+    const audit = await findAuditEntry(next, [AuditLogEvent.MemberUpdate], affectedId, at, new Map([
       ["communication_disabled_until", value => Math.abs(new Date(textOf(value)).getTime() - after) <= TIMEOUT_ROUNDING_MS]
     ]));
     if (!audit) return;
     const actorId = audit.executorId ?? "";
-    await record(id, "server-member-timeout", actorId, affectedId, `actor=${actorLabel(audit)}; tinta=${labelUser(next?.user)}; pana la ${new Date(after).toISOString()}`, audit.id ?? "");
+    await record(id, "server-member-timeout", actorId, affectedId, `actor=${actorLabel(audit)}; tinta=${labelUser(next?.user)}; pana la ${new Date(after).toISOString()}`, at, audit.id ?? "");
   }
 
   return Object.freeze({
@@ -240,7 +245,7 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     handleRoleDelete: (role: NamedResource & GuildRef) =>
       recordResourceEvent(role, AuditLogEvent.RoleDelete, "server-role-deleted", "role"),
     handleGuildMemberAdd: (member: { user?: EventUser } & GuildRef) =>
-      record(guildId(member), "server-member-joined", "", targetId(member), `actor=necunoscut; tinta=${labelUser(member.user)}`),
+      record(guildId(member), "server-member-joined", "", targetId(member), `actor=necunoscut; tinta=${labelUser(member.user)}`, now()),
     handleGuildBanAdd: (ban: { user?: EventUser } & GuildRef) =>
       recordModerationEvent(ban, AuditLogEvent.MemberBanAdd, "server-ban-added", true),
     handleGuildBanRemove: (ban: { user?: EventUser } & GuildRef) =>

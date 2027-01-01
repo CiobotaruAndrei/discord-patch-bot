@@ -75,6 +75,19 @@ test("evenimentele duplicate sunt ignorate dupa restart pe baza cheii persistate
   assert.equal(result.duplicate, true);
 });
 
+test("o actiune aflata tarziu nu largeste minutul in care se numara rafala", async () => {
+  const at = new Date("2026-07-18T10:00:00.000Z");
+  const actions = (seconds: number[]) => ({ ...observation(at, 1), recentEvents: seconds.map(second => ({ key: `e${second}`, kind: "role-permissions", at: new Date(at.getTime() + second * 1_000), confirmed: true })) });
+  const count = async (seconds: number[]) => (await recordBotObservationEvent({
+    findOne: async () => ({ botObservations: [actions(seconds)] }),
+    findOneAndUpdate: async () => null,
+    updateOne: async () => ({ modifiedCount: 1 })
+  }, "guild-1", "bot-1", { key: "noua", kind: "role-permissions", at, confirmed: true })).recentCount;
+
+  assert.equal(await count([0, 10, 20, 30, 55]), 5);
+  assert.equal(await count([-50, -40, 0, 30, 40]), 3, "actiunile se intind pe 90 de secunde");
+});
+
 test("cinci actiuni intr-un minut revendica o singura alerta agregata", async () => {
   const at = new Date("2026-07-18T10:00:00.000Z");
   let call = 0;

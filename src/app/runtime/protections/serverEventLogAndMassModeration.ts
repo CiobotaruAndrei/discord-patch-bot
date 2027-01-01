@@ -31,9 +31,9 @@ export function startServerEventLogAndMassModeration(context: ProtectionContext)
     logger,
     observeBotAction: (guildId, actorId, auditEntryId, kind, at) =>
       observeConfirmedBotAction(mongo.GuildModel, moderationGuardAlert, guildId, actorId, auditEntryId, kind, at),
-    observeMassModeration: async ({ guild, actorId, auditId, targetId, action, reason }) => {
+    observeMassModeration: async ({ guild, actorId, auditId, targetId, action, at, reason }) => {
       const adapted = adaptMassModerationGuild(guild);
-      return adapted ? massModeration.handleModerationAction(adapted, actorId, { auditId, targetId, action, reason }) : undefined;
+      return adapted ? massModeration.handleModerationAction(adapted, actorId, { auditId, targetId, action, at, reason }) : undefined;
     }
   }));
 }
