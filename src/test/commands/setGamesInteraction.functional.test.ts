@@ -24,7 +24,6 @@ function buildContext() {
   const calls: UpdateCall[] = [];
   const replies: unknown[] = [];
   const deps: Parameters<typeof installGameFilterHandlers.createGameFilterInteractionHandlers>[0] = {
-    MessageFlags: { Ephemeral: 64 },
     logger: () => undefined,
     GuildModel: {
       updateOne: async (filter: unknown, update: unknown, options?: unknown) => {

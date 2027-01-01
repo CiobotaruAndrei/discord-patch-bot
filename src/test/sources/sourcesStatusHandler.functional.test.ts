@@ -79,7 +79,6 @@ test("/sources status incarca snapshot-urile si raspunde ephemeral", async () =>
   const edits: unknown[] = [];
   const handler = mod.createSourcesStatusHandler({
     loadSourceHealth: async () => [],
-    logger: () => undefined,
     enforceCooldown: async () => true,
     startCommandLog: () => () => undefined,
     safeDefer: async (_interaction, ephemeral) => {
@@ -91,8 +90,7 @@ test("/sources status incarca snapshot-urile si raspunde ephemeral", async () =>
     },
     loadFetchSnapshot: async () => ({ payload: [], fetchedAt: new Date() }),
     loadDealsFetchSnapshots: async () => [],
-    loadSourceActivity: async () => ({}),
-    MessageFlags: { Ephemeral: 64 }
+    loadSourceActivity: async () => ({})
   });
 
   await handler.handleSourcesStatus({
@@ -113,7 +111,6 @@ test("/sources status incarca snapshot-urile si raspunde ephemeral", async () =>
 test("/sources status spune ca starea nu a putut fi citita, nu ca lipsesc datele", async () => {
   const outcomes: string[] = [];
   const handler = mod.createSourcesStatusHandler({
-    logger: () => undefined,
     enforceCooldown: async () => true,
     startCommandLog: () => outcome => { outcomes.push(outcome ?? ""); },
     safeDefer: async () => undefined,
@@ -121,8 +118,7 @@ test("/sources status spune ca starea nu a putut fi citita, nu ca lipsesc datele
     loadFetchSnapshot: async () => null,
     loadDealsFetchSnapshots: async () => [],
     loadSourceActivity: async () => ({}),
-    loadSourceHealth: async () => { throw new Error("baza de date nu raspunde"); },
-    MessageFlags: { Ephemeral: 64 }
+    loadSourceHealth: async () => { throw new Error("baza de date nu raspunde"); }
   });
 
   await assert.rejects(() => handler.handleSourcesStatus({

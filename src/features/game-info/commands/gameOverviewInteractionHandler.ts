@@ -39,7 +39,6 @@ interface GameOverviewDeps extends CommandReplies<unknown>, CommandCooldown, Gui
   formatPrice(value: PriceValue, currencyCode?: string | null): string;
   fetchGameDlcs: SteamDlcSource["fetchGameDlcs"];
   DEFAULT_CURRENCY: string;
-  MessageFlags: { Ephemeral: number };
 }
 
 function unavailable(reason = tr`Indisponibil`): string {

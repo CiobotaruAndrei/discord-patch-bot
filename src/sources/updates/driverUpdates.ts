@@ -4,7 +4,7 @@ import type { GameConfig } from "../../config/configTypes.js";
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import type { NormalizedUpdate, PatchUpdate } from "../sourceTypes.js";
 import { errorMessage } from "../../shared/errors.js";
-import type { HttpReq, RssParserLike } from "./updateHelpers.js";
+import type { RssParserLike } from "./updateHelpers.js";
 import { newestDriverRelease, newestVersion } from "./newsFeedSelection.js";
 
 interface DriverFeed {
@@ -26,7 +26,6 @@ function googleNewsUrl(query: string): string {
 
 interface DriverUpdatesDeps {
   fetchWithProxy: (targetUrl: string, options?: HttpRequestOptions) => Promise<string>;
-  httpReq: HttpReq;
   conditionalGet: ConditionalGet;
   rssParser: RssParserLike;
   logger: LoggerFunction;

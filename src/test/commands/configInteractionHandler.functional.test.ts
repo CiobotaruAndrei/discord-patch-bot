@@ -68,7 +68,6 @@ test("buildConfigEmbed arata canalul salvat chiar cand notificarile sunt oprite,
 test("/config citeste guild settings si raspunde ephemeral cu embed", async () => {
   const edits: unknown[] = [];
   const handler = mod.createConfigInteractionHandler({
-    logger: () => undefined,
     enforceCooldown: async () => true,
     startCommandLog: () => () => undefined,
     safeDefer: async (_interaction, ephemeral) => {
@@ -84,8 +83,7 @@ test("/config citeste guild settings si raspunde ephemeral cu embed", async () =
       discountsSubscribed: false,
       enabledGames: []
     }),
-    DEFAULT_CURRENCY: "USD",
-    MessageFlags: { Ephemeral: 64 }
+    DEFAULT_CURRENCY: "USD"
   });
 
   await handler.handleConfigInteraction({

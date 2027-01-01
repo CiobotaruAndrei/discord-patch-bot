@@ -86,8 +86,7 @@ function makeHarness(initialSuggestions: GuildSuggestedCommandRecord[] = [], adm
     safeEdit: async (_interaction, payload) => { replies.push(payload); return payload; },
     enforceCooldown: async () => cooldownAllowed,
     requireGuildAdmin: async () => adminAllowed,
-    logger: () => undefined,
-    MessageFlags: { Ephemeral: 64 }
+    logger: () => undefined
   });
   return { handler, replies, auditDocs, suggestionDocs: docs };
 }

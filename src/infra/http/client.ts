@@ -29,7 +29,6 @@ import { requestSourceLabel } from "./requestSourceLabel.js";
 import { discardBody, readLeadingBytes } from "./leadingBytes.js";
 
 type CheerioModule = typeof import("cheerio");
-type CryptoModule = typeof import("crypto");
 type ContentNormalization = ReturnType<typeof createContentNormalization>;
 
 const HTTP_MAX_REDIRECTS = 5;
@@ -44,7 +43,6 @@ function assertSafeRedirect(options: { href?: string; protocol?: string; hostnam
 interface HttpClientDeps {
   axios: AxiosStatic;
   cheerio: CheerioModule;
-  crypto: CryptoModule;
   dnsLookup?: DnsLookup;
   env: RuntimeEnv;
   logger: LoggerFunction;

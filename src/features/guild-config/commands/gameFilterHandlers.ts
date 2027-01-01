@@ -32,7 +32,6 @@ type DiscordInteraction = ChatInputInteraction<SubcommandOption & OptionalSubcom
 type GameFilterInteractionDeps = CommandReplies<InteractionPayload> & GuildSettingsReader & {
   GuildModel: GuildWriteModel;
   logger: LoggerFunction;
-  MessageFlags: { Ephemeral: number };
 };
 
 type GameFilterContext = GameFilterInteractionDeps;

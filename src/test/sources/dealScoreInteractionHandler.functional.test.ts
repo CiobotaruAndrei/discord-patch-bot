@@ -46,8 +46,7 @@ function makeHarness(settings: GuildSettings | null, deals: DealInfo[] | null, h
     readDealPriceHistory: async () => history,
     getGuildSettings: async () => settings,
     formatPrice: (value: PriceValue, currencyCode?: string | null) => `${currencyCode || "USD"} ${value}`,
-    DEFAULT_CURRENCY: "USD",
-    MessageFlags: { Ephemeral: 64 }
+    DEFAULT_CURRENCY: "USD"
   });
   return { handler, replies, logs };
 }

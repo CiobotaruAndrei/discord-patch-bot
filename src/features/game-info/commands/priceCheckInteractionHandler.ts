@@ -36,7 +36,6 @@ interface PriceCheckDeps extends CommandReplies<unknown>, CommandCooldown, Comma
   fetchDeals(opts: { currency: string }): Promise<DealInfo[]>;
   formatPrice(value: PriceValue, currencyCode?: string | null): string;
   DEFAULT_CURRENCY: string;
-  MessageFlags: { Ephemeral: number };
 }
 
 type PriceCheckContext = PriceCheckDeps;

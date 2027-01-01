@@ -1,5 +1,4 @@
 import { inertRuntimeModels } from "../app/inertRuntimeModels.js";
-import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -46,7 +45,6 @@ async function server() {
     PermissionRequestModel: inertRuntimeModels().PermissionRequestModel,
     AdRequestModel: inertRuntimeModels().AdRequestModel,
     AdAttemptModel: inertRuntimeModels().AdAttemptModel,
-    OperationJournalModel: createOperationJournalTestModel(),
     captureRaidBaseline: async () => true,
     captureWebhookBaseline: async () => true,
     GuildModel: {
@@ -60,8 +58,7 @@ async function server() {
     getGuildSettings: settings,
     safeDefer: async () => undefined,
     safeEdit: async (_interaction, payload) => { replies.push(textOf(valueAt(payload, "content"))); return payload; },
-    checkChannelPermissions: async () => null,
-    formatUserError: (_err, fallback) => fallback
+    checkChannelPermissions: async () => null
   });
   const run = (commandName: "lock-channel" | "unlock-channel") => handler.handle({
     commandName,

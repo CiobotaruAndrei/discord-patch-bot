@@ -33,8 +33,7 @@ test("game overview pastreaza rezultatele utile cand sursele independente esueaz
     getCurrencyConfig: () => ({ cc: "RO" }),
     formatPrice: (value: PriceValue) => String(value),
     fetchGameDlcs: async () => ({ status: "unavailable" }),
-    DEFAULT_CURRENCY: "EUR",
-    MessageFlags: { Ephemeral: 64 }
+    DEFAULT_CURRENCY: "EUR"
   });
   await overview.handle({
     commandName: "game",
@@ -85,8 +84,7 @@ test("game overview foloseste istoricul de preturi pentru Deal score cand exista
     getCurrencyConfig: () => ({ cc: "RO" }),
     formatPrice: (value: PriceValue) => `${value} EUR`,
     fetchGameDlcs: async () => ({ status: "parse-error" }),
-    DEFAULT_CURRENCY: "EUR",
-    MessageFlags: { Ephemeral: 64 }
+    DEFAULT_CURRENCY: "EUR"
   });
   await overview.handle({
     commandName: "game",

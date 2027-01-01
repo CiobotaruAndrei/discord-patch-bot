@@ -71,7 +71,6 @@ function makeHarness(settings: GuildSettings | null, steam: SteamPorts = {}) {
     canSendEmbeds: () => true,
     listMissingChannelPerms: () => [],
     missingChannelPermsMessage: () => "lipsesc permisiuni",
-    checkChannelPermissions: async () => ({ sendMessages: true, embedLinks: true, readMessageHistory: true }),
     makeActivationId: () => "activation-1",
     logger: () => undefined,
     findSteamGame: async () => null,

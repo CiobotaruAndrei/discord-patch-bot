@@ -9,7 +9,6 @@ import type { PermissionRequestModelLike } from "../moderation-guard/permissionR
 import type { RaidIncidentModelLike } from "../anti-raid/antiRaidIncidentRepository.js";
 import type { AdRequestModelLike, AdAttemptModelLike } from "../ad-protection/adProtectionRepository.js";
 import type { ChannelLockRecoveryModelLike } from "../channel-lock/channelLockRecoveryRepository.js";
-import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
 import type { GuildSettingsLike } from "./securitySettingsContracts.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 
@@ -74,7 +73,6 @@ export type SecurityDeps = CommandReplies<unknown> & {
     sendMessages: boolean;
     embedLinks: boolean;
   } | null>;
-  formatUserError: (err: unknown, fallback: string) => string;
   logger: LoggerFunction;
   NewAccountAlertDeliveryModel: NewAccountAlertDeliveryModelLike;
   ChannelLockRecoveryModel: Pick<ChannelLockRecoveryModelLike, "updateOne">;
@@ -82,7 +80,6 @@ export type SecurityDeps = CommandReplies<unknown> & {
   RaidIncidentModel: RaidIncidentModelLike;
   AdRequestModel: AdRequestModelLike;
   AdAttemptModel: AdAttemptModelLike;
-  OperationJournalModel: OperationJournalModelLike;
   captureRaidBaseline: (guildId: string) => Promise<boolean>;
   captureWebhookBaseline: (guildId: string) => Promise<boolean>;
 };

@@ -11,7 +11,7 @@ import { buildModerationCommandDefinitions } from "./moderationCommandDefinition
 import { limitCommandOptions } from "./commandOptionLimits.js";
 import { addEnglishLocalizations } from "./slashLocalizations.js";
 
-interface SlashCommandContext {
+interface SlashCommandDefinitionsDeps {
   SlashCommandBuilder: typeof import("discord.js").SlashCommandBuilder;
   PermissionsBitField: PermissionsBitFieldLike;
   Routes: {
@@ -26,12 +26,7 @@ interface SlashCommandContext {
   SUPPORTED_CURRENCIES: CurrencyRegistry;
   logger: LoggerFunction;
   env: { DISCORD_DEV_GUILD_ID?: string };
-  CURRENCY_CHOICES: SlashChoice[];
-  buildSlashCommandDefinitions: () => SlashCommandJson[];
-  registerSlashCommands: (token: string, clientId: string) => Promise<void>;
 }
-
-type SlashCommandDefinitionsDeps = Pick<SlashCommandContext, "SlashCommandBuilder" | "PermissionsBitField" | "Routes" | "REST" | "SUPPORTED_CURRENCIES" | "logger" | "env">;
 
 interface SlashCommandDefinitions {
   CURRENCY_CHOICES: SlashChoice[];

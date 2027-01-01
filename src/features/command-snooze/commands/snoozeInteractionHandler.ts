@@ -30,7 +30,6 @@ type DiscordInteraction = ChatInputInteraction<StringOption, PartialInteractionG
 
 type SnoozeInteractionDeps = CommandReplies<InteractionPayload> & {
   GuildModel: GuildWriteModel;
-  MessageFlags: { Ephemeral: number };
 };
 
 type SnoozeContext = SnoozeInteractionDeps & {

@@ -56,8 +56,7 @@ function makeHarness(settings: GuildSettings | null, adminAllowed = true, cooldo
     safeEdit: async (_interaction, payload) => { replies.push(payload); return payload; },
     enforceCooldown: async () => cooldownAllowed,
     requireGuildAdmin: async () => adminAllowed,
-    logger: () => undefined,
-    MessageFlags: { Ephemeral: 64 }
+    logger: () => undefined
   });
   return { handler, calls, replies, auditDocs };
 }

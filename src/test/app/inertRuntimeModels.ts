@@ -55,7 +55,6 @@ export function inertRuntimeModels(): InertModels {
     sendOperatorReport: async () => undefined,
     GuildModel: inertModel,
     GuildModerationModel: inertModel,
-    GuildSecurityModel: inertModel,
     GuildAuditLogModel: inertModel,
     PermissionRequestModel: inertModel,
     ProtectedResourceModel: inertModel,

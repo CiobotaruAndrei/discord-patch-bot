@@ -17,7 +17,6 @@ import type { YouTubeVideo } from "../../../sources/youtube/youtubeTypes.js";
 import type { NotificationDiscordClient } from "../../notification-delivery/outboundChannel.js";
 import type { ResolvedYouTubeChannel } from "../../../sources/youtube/youtubeSource.js";
 import type { YouTubeConfigGuildModel } from "../youtubeGuildConfigRepository.js";
-import type { OperationJournalModelLike } from "../../../shared/operationJournalEngine.js";
 import type { YoutubeErrorModelLike } from "../youtubeErrorsRepository.js";
 
 export type InteractionPayload = string | { content?: string; embeds?: object[]; flags?: number };
@@ -41,7 +40,6 @@ export interface ChannelPermissions {
 
 export interface YouTubeInteractionDeps extends CommandReplies<InteractionPayload>, GuildSettingsReader {
   GuildModel: YouTubeConfigGuildModel;
-  OperationJournalModel: OperationJournalModelLike;
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "find">;
   resolveYouTubeChannel(input: string): Promise<ResolvedYouTubeChannel>;
   fetchYouTubeFeed(channel: ResolvedYouTubeChannel): Promise<YouTubeVideo[]>;

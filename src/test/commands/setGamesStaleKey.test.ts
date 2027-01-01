@@ -19,7 +19,6 @@ type HandlerDeps = Parameters<typeof installGameFilterHandlers.createGameFilterI
 
 function makeContext(replies: unknown[], mongoCalls: unknown[][], modifiedCount = 1): HandlerDeps {
   return {
-    MessageFlags: { Ephemeral: 64 },
     logger: () => undefined,
     GuildModel: {
       updateOne: async (...args: unknown[]) => {

@@ -38,7 +38,6 @@ interface WatchlistGameSuggestionDeps extends CommandReplies<InteractionPayload>
   GuildAuditLogModel: Parameters<typeof recordBotAuditEntry>[0];
   requireGuildAdmin: RequireGuildAdmin;
   logger: LoggerFunction;
-  MessageFlags: { Ephemeral: number };
 }
 
 type WatchlistGameSuggestionContext = Omit<WatchlistGameSuggestionDeps, "requireGuildAdmin"> & {

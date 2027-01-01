@@ -128,7 +128,6 @@ export interface GatewayMongoContext extends MongoContextLike, ModerationMongoMo
   AuditEntryClaimModel: AuditEntryClaimModelLike;
   ChangeReviewModel: ChangeReviewModelLike;
   UnfinishedSanctionModel: UnfinishedSanctionModelLike;
-  GuildSecurityModel: { updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown> };
   RaidIncidentModel: RaidIncidentModelLike;
   AdRequestModel: AdRequestModelLike;
   AdAttemptModel: AdAttemptModelLike;

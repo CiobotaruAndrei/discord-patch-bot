@@ -42,7 +42,6 @@ export interface MongoModelsContext {
   ONE_DAY_MS: number;
   env: MongoModelEnv;
   guildSettingsBus: GuildSettingsEventBus;
-  [key: string]: unknown;
 }
 
 function buildMongoModelsFrom(context: MongoModelsContext) {

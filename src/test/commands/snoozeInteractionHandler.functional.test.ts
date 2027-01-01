@@ -17,7 +17,6 @@ function makeContext(modifiedCount = 1) {
   const replies: unknown[] = [];
   const edits: unknown[] = [];
   const runtime = snoozeInteractions.createSnoozeInteractionHandler({
-    MessageFlags: { Ephemeral: 64 },
     GuildModel: {
       updateOne: async (filter: unknown, update: unknown, options?: unknown) => {
         calls.push({ filter, update, options });
