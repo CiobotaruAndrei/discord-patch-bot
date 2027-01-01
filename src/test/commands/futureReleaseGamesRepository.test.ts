@@ -90,7 +90,7 @@ test("startFutureReleaseNotifications: $set subscribe/canal/activare cu upsert (
   assert.equal(valueAt(stage, "$set", "futureReleaseInitializing"), true);
   assert.equal(valueAt(stage, "$set", "futureReleaseActivationId"), "act-abc");
   assert.ok(valueAt(stage, "$set", "futureReleaseGames"), "pornirea reseteaza baseline-ul jocurilor in aceeasi scriere atomica");
-  assert.deepEqual(model.calls[0].options, { upsert: true });
+  assert.deepEqual(model.calls[0].options, { upsert: true, comment: "repeatable" });
 });
 
 test("stopFutureReleaseNotifications: $set unsubscribe + $unset activationId, fara upsert", async () => {
