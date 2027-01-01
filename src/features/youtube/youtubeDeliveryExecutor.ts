@@ -88,9 +88,8 @@ export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps)
       const queued = await resolved.channel.alreadyQueued(destinationItems.map(announcementOf));
       const chunks = packYouTubeDeliveries(destinationItems.filter(item => !queued.has(announcementOf(item))), guild.youtubeMessageTemplate);
       for (const item of destinationItems) if (queued.has(announcementOf(item))) reached(item, destinationId);
-      for (let index = 0; index < chunks.length; index++) {
+      for (const [index, chunk] of chunks.entries()) {
         if (shouldAbort()) break;
-        const chunk = chunks[index];
         try {
           await resolved.channel.send(
             {

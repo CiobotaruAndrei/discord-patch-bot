@@ -74,10 +74,8 @@ function createListingUpdates(deps: ListingUpdatesDeps) {
       }
       throw new Error("Nu am găsit ancore valide.");
     }
-    const TRY_LIMIT = Math.min(3, ranked.length);
     let lastErr: unknown = null;
-    for (let i = 0; i < TRY_LIMIT; i++) {
-      const candidate = ranked[i];
+    for (const [i, candidate] of ranked.entries()) {
       const articleUrl = candidate.href;
       try {
         const articleRes = await httpReq("GET", articleUrl, requestOptionsFor("listing-article"));
@@ -97,12 +95,12 @@ function createListingUpdates(deps: ListingUpdatesDeps) {
         });
       } catch (err) {
         lastErr = err;
-        logger("WARN", "FETCH_UPDATES", `Articol indisponibil pentru ${game.key} (candidat ${i + 1}/${TRY_LIMIT}): ${articleUrl}`, errorMessage(err));
+        logger("WARN", "FETCH_UPDATES", `Articol indisponibil pentru ${game.key} (candidat ${i + 1}/${ranked.length}): ${articleUrl}`, errorMessage(err));
       }
     }
 
     throw new Error(
-      `Niciun articol nu a raspuns din primii ${TRY_LIMIT} candidati pentru ${game.key}: ${errorMessage(lastErr)}`
+      `Niciun articol nu a raspuns din primii ${ranked.length} candidati pentru ${game.key}: ${errorMessage(lastErr)}`
     );
   }
 

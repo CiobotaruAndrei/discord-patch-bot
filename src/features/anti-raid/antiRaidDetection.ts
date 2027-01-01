@@ -114,9 +114,8 @@ export function createRaidDetector(options: DetectorOptions) {
 
   function prune(now: number): void {
     const cutoff = now - longestWindowMs - LATE_SIGNAL_MS;
-    let removable = 0;
-    while (removable < signals.length && signals[removable].at < cutoff) removable += 1;
-    if (removable > 0) signals.splice(0, removable);
+    const firstKept = signals.findIndex(signal => signal.at >= cutoff);
+    signals.splice(0, firstKept < 0 ? signals.length : firstKept);
     if (signals.length > maxSignals) signals.splice(0, signals.length - maxSignals);
   }
 
@@ -124,15 +123,15 @@ export function createRaidDetector(options: DetectorOptions) {
     const recent = actorSignals.length > MAX_CLUSTER_SCAN
       ? actorSignals.slice(actorSignals.length - MAX_CLUSTER_SCAN)
       : actorSignals;
-    const parsed = recent.map(signal => parseFingerprint(signal.fingerprint));
+    const candidates = recent.map(signal => ({ signal, parsed: parseFingerprint(signal.fingerprint) }));
 
-    for (let anchor = 0; anchor < recent.length; anchor += 1) {
+    for (const anchor of candidates) {
       let total = 0;
       const cluster: RaidSignal[] = [];
-      for (let index = 0; index < recent.length; index += 1) {
-        if (!parsedNearIdentical(parsed[anchor], parsed[index])) continue;
-        cluster.push(recent[index]);
-        total += recent[index].weight;
+      for (const { signal, parsed } of candidates) {
+        if (!parsedNearIdentical(anchor.parsed, parsed)) continue;
+        cluster.push(signal);
+        total += signal.weight;
       }
       if (total >= count) return cluster;
     }

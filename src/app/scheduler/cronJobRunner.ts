@@ -39,10 +39,9 @@ export function startCronJobs(checks: readonly PeriodicCheck[], run: (check: Per
 }
 
 export async function runCronJobs(jobs: CronJob[]): Promise<CronJobFailure[]> {
-  const settled = await Promise.allSettled(jobs.map(job => job.run));
-  const failures: CronJobFailure[] = [];
-  settled.forEach((result, index) => {
-    if (result.status === "rejected") failures.push({ label: jobs[index].label, reason: result.reason });
-  });
-  return failures;
+  const failures = await Promise.all(jobs.map(async ({ label, run }): Promise<CronJobFailure[]> => {
+    const [result] = await Promise.allSettled([run]);
+    return result.status === "rejected" ? [{ label, reason: result.reason }] : [];
+  }));
+  return failures.flat();
 }

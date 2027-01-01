@@ -72,14 +72,14 @@ function placedItems(items: readonly Record<string, unknown>[]): PlacedItem[] {
 
 function movesToOrder(live: readonly PlacedItem[], orderedIds: readonly string[]): PlacedItem[] {
   const present = new Set(live.map(item => item.id));
-  const wanted = orderedIds.filter(id => present.has(id));
-  const known = new Set(wanted);
+  const known = new Set(orderedIds.filter(id => present.has(id)));
+  const wanted = [...known];
   let next = 0;
-  const arranged = live.map(item => known.has(item.id) ? wanted[next++] : item.id);
-  if (arranged.every((id, index) => id === live[index].id)) return [];
+  const arranged = live.map(item => ({ item, id: known.has(item.id) ? wanted[next++] ?? item.id : item.id }));
+  if (arranged.every(({ id, item }) => id === item.id)) return [];
   let last = Number.NEGATIVE_INFINITY;
-  return arranged.map((id, index) => {
-    last = Math.max(last + 1, live[index].position);
+  return arranged.map(({ id, item }) => {
+    last = Math.max(last + 1, item.position);
     return { id, position: last };
   });
 }

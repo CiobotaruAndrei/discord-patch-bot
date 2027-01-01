@@ -29,8 +29,8 @@ interface GuildNotificationCycle<Candidate> {
   onPrepareFailure?: (candidate: Candidate, err: unknown) => void | Promise<void>;
   onSendFailure?: (failed: readonly Candidate[], err: unknown) => void;
   transientPolicy?: TransientFailurePolicy;
-  messageTemplate?: string | null;
-  roleId?: string | null;
+  messageTemplate?: string | null | undefined;
+  roleId?: string | null | undefined;
   persist?: (outcome: CycleOutcome<Candidate>) => Promise<void>;
 }
 

@@ -51,7 +51,7 @@ function dependencyMembers(node: ts.Node): ts.TypeElement[] {
 
 function requiresTrue(node: ts.Node): boolean {
   if (!ts.isTypeAliasDeclaration(node) || node.typeParameters?.length !== 1) return false;
-  const constraint = node.typeParameters[0].constraint;
+  const constraint = node.typeParameters[0]?.constraint;
   return constraint !== undefined && ts.isLiteralTypeNode(constraint) && constraint.literal.kind === ts.SyntaxKind.TrueKeyword;
 }
 

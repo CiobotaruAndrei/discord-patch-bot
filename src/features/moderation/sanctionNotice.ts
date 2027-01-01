@@ -35,7 +35,7 @@ type NoticePayload = {
 
 interface SanctionNoticeDeps {
   cases: ModerationCaseRepository;
-  guild: { id: string; name?: string };
+  guild: { id: string; name?: string | undefined };
   userId: string;
   sendPrivately(payload: NoticePayload): Promise<unknown>;
   currentBanReason(): Promise<string | null>;

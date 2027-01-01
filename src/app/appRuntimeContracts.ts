@@ -150,7 +150,7 @@ export interface MongooseLike {
   connect(uri: string, opts: { maxPoolSize: number; monitorCommands: boolean }): Promise<unknown>;
   connection: {
     getClient(): MongoCommandEvents;
-    db?: BackupSource;
+    db?: BackupSource | undefined;
     readyState: number;
     close(): Promise<void>;
     on(event: "connected" | "disconnected" | "reconnected", listener: () => unknown): unknown;

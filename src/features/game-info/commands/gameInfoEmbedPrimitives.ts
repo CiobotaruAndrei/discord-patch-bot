@@ -78,7 +78,7 @@ export function requirementValue(details: SteamAppDetailsSummary, key: "minimum"
 export function extractInstallSize(details: SteamAppDetailsSummary, load: SafeCheerioLoad): string | null {
   const text = [requirementValue(details, "minimum", load), requirementValue(details, "recommended", load)].join("\n");
   const match = /(?:Storage|Hard Drive|Hard Disk Space):\s*([^;\n]*?\d\s*(?:GB|MB|TB)\b)/i.exec(text);
-  return match ? match[1].trim() : null;
+  return match?.[1]?.trim() ?? null;
 }
 
 function categoryDescriptions(details: SteamAppDetailsSummary): string[] {

@@ -8,6 +8,7 @@ import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogR
 import attachAdminCommandAccess from "../../features/admin-access/commands/adminCommandAccessHandler.js";
 import globalAccessCode from "../../features/admin-access/globalAccessCode.js";
 import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
+import { memberOf, recordOf } from "../../shared/unknownValues.js";
 import { showingRefusal } from "../shownReplyText.js";
 
 type StoredAccess = {
@@ -16,6 +17,12 @@ type StoredAccess = {
   updatedBy: string;
   updatedAt: Date;
 } | null;
+
+function storedAccessOf(value: unknown): StoredAccess {
+  const { mode, roleId, updatedBy, updatedAt } = recordOf(value);
+  const known = memberOf(["role", "role-or-higher"], mode);
+  return known && typeof roleId === "string" && typeof updatedBy === "string" && updatedAt instanceof Date ? { mode: known, roleId, updatedBy, updatedAt } : null;
+}
 
 type TestInteraction = {
   commandName: string;
@@ -61,18 +68,14 @@ function makeHarness(initial: StoredAccess = null, scopedInitial: Record<string,
     GuildModel: {
       updateOne: async (filter: object, update: object, options?: object) => {
         updateCalls.push({ filter, update, options });
-        const set = (update as { $set?: Record<string, StoredAccess | undefined> }).$set;
-        if (set && "adminCommandAccess" in set) stored = set.adminCommandAccess ?? null;
-        if (set) {
-          for (const [key, value] of Object.entries(set)) {
-            if (key.startsWith("adminCommandAccessByCommand.")) scoped[key.slice("adminCommandAccessByCommand.".length)] = value ?? null;
-          }
+        const { $set, $unset } = recordOf(update);
+        const set = recordOf($set);
+        if ("adminCommandAccess" in set) stored = storedAccessOf(set.adminCommandAccess);
+        for (const [key, value] of Object.entries(set)) {
+          if (key.startsWith("adminCommandAccessByCommand.")) scoped[key.slice("adminCommandAccessByCommand.".length)] = storedAccessOf(value);
         }
-        const unset = (update as { $unset?: Record<string, string> }).$unset;
-        if (unset) {
-          for (const key of Object.keys(unset)) {
-            if (key.startsWith("adminCommandAccessByCommand.")) delete scoped[key.slice("adminCommandAccessByCommand.".length)];
-          }
+        for (const key of Object.keys(recordOf($unset))) {
+          if (key.startsWith("adminCommandAccessByCommand.")) delete scoped[key.slice("adminCommandAccessByCommand.".length)];
         }
         return { modifiedCount: 1 };
       },

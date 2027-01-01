@@ -48,9 +48,10 @@ export interface DealPriceHistorySummary {
 const HOUR_MS = 60 * 60_000;
 const RECENT_MEDIAN_WINDOW_MS = 90 * 24 * HOUR_MS;
 
-function medianOf(sorted: readonly number[]): number {
+function medianOf(sorted: readonly number[]): number | null {
   const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle];
+  const [upper, lower] = [sorted[middle], sorted.length % 2 === 0 ? sorted[middle - 1] : sorted[middle]];
+  return lower === undefined || upper === undefined ? null : (lower + upper) / 2;
 }
 
 function numericPrice(value: PriceValue | undefined): number | null {
@@ -84,7 +85,7 @@ export function summarizeDealPriceHistory(points: readonly DealPricePoint[]): De
   const recentMedian = medianOf(valid.filter(point => newestAt - point.at.getTime() <= RECENT_MEDIAN_WINDOW_MS).map(point => point.price));
   return {
     sampleCount: prices.length,
-    historicalMin: prices[0],
+    historicalMin: prices[0] ?? null,
     recentMedian,
     confidence: prices.length >= 12 ? "high" : prices.length >= 3 ? "medium" : "low"
   };

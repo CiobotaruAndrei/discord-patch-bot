@@ -1,3 +1,4 @@
+import { firstPart } from "./firstPart.js";
 import { isRecord } from "./unknownValues.js";
 
 export type SliceUpdate = Record<string, unknown> | Record<string, unknown>[];
@@ -12,7 +13,7 @@ export interface PlannedSliceWrite {
   domain: string | null;
   filter: Record<string, unknown>;
   update: SliceUpdate;
-  options?: WriteOptions;
+  options?: WriteOptions | undefined;
 }
 
 interface SplitUpdate {
@@ -38,7 +39,7 @@ function isPipeline(update: SliceUpdate) {
 }
 
 function rootOf(path: string): string {
-  return path.split(".")[0];
+  return firstPart(path, ".");
 }
 
 function plainRecord(value: unknown): Record<string, unknown> | null {
@@ -168,7 +169,7 @@ export function planGuildWrite(
   if (writes.length > 1 && (conditions.length > 0 || options?.arrayFilters)) {
     throw new UnroutableSliceWriteError("o scriere conditionata nu poate fi atomica peste mai multe colectii");
   }
-  const owner = slices.find(slice => slice.domain === writes[0].domain);
+  const owner = slices.find(slice => slice.domain === writes[0]?.domain);
   const foreign = conditions.filter(root => owner ? !owner.fields.includes(root) : slices.some(slice => slice.fields.includes(root)));
   if (foreign.length > 0) {
     throw new UnroutableSliceWriteError(`conditia foloseste campuri din alta colectie (${foreign.join(", ")})`);

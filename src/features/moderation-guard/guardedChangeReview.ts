@@ -20,7 +20,7 @@ export type ReportRaidActor = (guildId: string, actorId: string, surface: string
 type GuardMode = "unreadable" | "off" | "raid" | "on";
 
 interface TrustedAuthors {
-  ownerId?: string | null;
+  ownerId?: string | null | undefined;
   selfBotId?: string | null;
 }
 

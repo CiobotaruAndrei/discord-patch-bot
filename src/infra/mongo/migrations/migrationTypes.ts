@@ -25,7 +25,7 @@ interface MigrationCollectionLike {
 }
 
 interface MigrationConnectionLike {
-  db?: object | null;
+  db?: object | null | undefined;
   collection(name: string): MigrationCollectionLike;
 }
 

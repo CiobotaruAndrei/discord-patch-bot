@@ -1,7 +1,7 @@
 export interface RuntimeIdentityEnv {
-  MONGO_URI?: string;
-  DISCORD_TOKEN?: string;
-  DISCORD_CLIENT_ID?: string;
+  MONGO_URI?: string | undefined;
+  DISCORD_TOKEN?: string | undefined;
+  DISCORD_CLIENT_ID?: string | undefined;
   REDIS_URL: string | undefined;
   BOT_ROLE: "all" | "web" | "worker";
   DISCORD_DEV_GUILD_ID: string;

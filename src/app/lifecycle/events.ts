@@ -46,8 +46,8 @@ interface RegisterDiscordEventsDeps {
   errorMessage: ErrorFormatter;
   errorDetail: ErrorFormatter;
   startHousekeeping: () => void;
-  scheduleNextCron?: () => void;
-  startOutboxWorker?: () => void;
+  scheduleNextCron?: (() => void) | undefined;
+  startOutboxWorker?: (() => void) | undefined;
   role: BotRole;
   moderationLifecycleRuntime: ModerationLifecycleGatewayRuntime;
   eventModules: readonly GatewayEventModule[];

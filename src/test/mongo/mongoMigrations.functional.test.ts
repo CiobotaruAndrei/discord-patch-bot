@@ -44,7 +44,7 @@ interface FakeMigrationOverrides {
 type MigrationContext = Parameters<typeof createMigrations>[0];
 type MigrationCollection = ReturnType<MigrationContext["mongoose"]["connection"]["collection"]>;
 
-function fakeCollection(impl: object): MigrationCollection {
+function fakeCollection(impl: Partial<MigrationCollection>): MigrationCollection {
   return {
     async updateMany() { return {}; },
     async updateOne() { return {}; },
@@ -201,11 +201,12 @@ function createFakeMigrationContext(overrides: FakeMigrationOverrides = {}) {
         }
       };
     },
-    async updateOne(filter: { _id?: string }, update: { $set?: Partial<Omit<GuildDoc, "_id">>; $unset?: Record<string, string> }) {
-      const doc = guilds.find(guild => guild._id === filter._id);
-      if (doc && update.$set) Object.assign(doc, update.$set);
-      if (doc && update.$unset) {
-        for (const key of Object.keys(update.$unset)) Reflect.deleteProperty(doc, key);
+    async updateOne(filter: object, update: object) {
+      const doc = guilds.find(guild => guild._id === recordOf(filter)._id);
+      const { $unset, ...other } = recordOf(update);
+      assert.deepEqual(other, {}, "documentul de baza doar pierde campuri in migrari");
+      if (doc) {
+        for (const key of Object.keys(recordOf($unset))) Reflect.deleteProperty(doc, key);
       }
       return { modifiedCount: doc ? 1 : 0 };
     }
@@ -223,42 +224,42 @@ function createFakeMigrationContext(overrides: FakeMigrationOverrides = {}) {
 
   const seenDiscountBulkOps: unknown[] = [];
   const guildSeenDiscountCollection = {
-    async bulkWrite(ops: unknown[]) {
+    async bulkWrite(ops: readonly unknown[]) {
       seenDiscountBulkOps.push(...ops);
       return { upsertedCount: ops.length };
     }
   };
   const seenUpdateBulkOps: unknown[] = [];
   const guildSeenUpdateCollection = {
-    async bulkWrite(ops: unknown[]) {
+    async bulkWrite(ops: readonly unknown[]) {
       seenUpdateBulkOps.push(...ops);
       return { upsertedCount: ops.length };
     }
   };
   const auditBulkOps: unknown[] = [];
   const guildAuditLogCollection = {
-    async bulkWrite(ops: unknown[]) {
+    async bulkWrite(ops: readonly unknown[]) {
       auditBulkOps.push(...ops);
       return { upsertedCount: ops.length };
     }
   };
   const backupBulkOps: unknown[] = [];
   const guildConfigBackupCollection = {
-    async bulkWrite(ops: unknown[]) {
+    async bulkWrite(ops: readonly unknown[]) {
       backupBulkOps.push(...ops);
       return { upsertedCount: ops.length };
     }
   };
   const suggestedBulkOps: unknown[] = [];
   const guildSuggestedCommandCollection = {
-    async bulkWrite(ops: unknown[]) {
+    async bulkWrite(ops: readonly unknown[]) {
       suggestedBulkOps.push(...ops);
       return { upsertedCount: ops.length };
     }
   };
   const youtubeErrorBulkOps: unknown[] = [];
   const guildYoutubeErrorCollection = {
-    async bulkWrite(ops: unknown[]) {
+    async bulkWrite(ops: readonly unknown[]) {
       youtubeErrorBulkOps.push(...ops);
       return { upsertedCount: ops.length };
     }
@@ -293,7 +294,7 @@ function createFakeMigrationContext(overrides: FakeMigrationOverrides = {}) {
   };
   const deadLetterBulkOps: unknown[] = [];
   const guildDeadLetterCollection = {
-    async bulkWrite(ops: unknown[]) {
+    async bulkWrite(ops: readonly unknown[]) {
       deadLetterBulkOps.push(...ops);
       return { upsertedCount: ops.length };
     }
@@ -322,12 +323,12 @@ function createFakeMigrationContext(overrides: FakeMigrationOverrides = {}) {
       if (name === "guildYoutubeErrors") return fakeCollection(guildYoutubeErrorCollection);
       if (name === "guildDeadLetters") return fakeCollection(guildDeadLetterCollection);
       if (name === "guildModeration") return fakeCollection(guildModerationCollection);
-      if (name === "guildFutureReleaseState") return fakeCollection([]);
+      if (name === "guildFutureReleaseState") return fakeCollection({});
       if (name === "guildYoutubeState") return fakeCollection(guildYoutubeStateCollection);
       if (name === "guildSecurity") return fakeCollection(guildSecurityCollection);
       if (name === "guildPlayerCountWatch") return fakeCollection(guildPlayerCountWatchCollection);
-      if (name === "notificationOutbox") return fakeCollection([]);
-      if (name === "guildSeenDlc" || name === "guildSeenYoutube" || name === "operationJournal" || name === "reviewTrendSnapshots") return fakeCollection([]);
+      if (name === "notificationOutbox") return fakeCollection({});
+      if (name === "guildSeenDlc" || name === "guildSeenYoutube" || name === "operationJournal" || name === "reviewTrendSnapshots") return fakeCollection({});
       throw new Error(`Unexpected collection ${name}`);
     }
   };

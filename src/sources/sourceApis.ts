@@ -10,38 +10,38 @@ export interface SteamGame {
 }
 
 export interface SteamAppDetailsSummary {
-  type?: string;
-  name?: string;
-  header_image?: string;
-  is_free?: boolean;
+  type?: string | undefined;
+  name?: string | undefined;
+  header_image?: string | undefined;
+  is_free?: boolean | undefined;
   platforms?: {
-    windows?: boolean;
-    mac?: boolean;
-    linux?: boolean;
-  };
+    windows?: boolean | undefined;
+    mac?: boolean | undefined;
+    linux?: boolean | undefined;
+  } | undefined;
   categories?: Array<{
-    id?: number;
-    description?: string;
-  }>;
+    id?: number | undefined;
+    description?: string | undefined;
+  }> | undefined;
   genres?: Array<{
-    id?: string;
-    description?: string;
-  }>;
+    id?: string | undefined;
+    description?: string | undefined;
+  }> | undefined;
   pc_requirements?: {
-    minimum?: string;
-    recommended?: string;
-  } | string | readonly string[] | null;
+    minimum?: string | undefined;
+    recommended?: string | undefined;
+  } | string | readonly string[] | null | undefined;
   price_overview?: {
     initial: number;
     final: number;
     discount_percent: number;
-    currency?: string;
-    final_formatted?: string;
-  } | null;
+    currency?: string | undefined;
+    final_formatted?: string | undefined;
+  } | null | undefined;
   release_date?: {
-    coming_soon?: boolean;
-    date?: string;
-  };
+    coming_soon?: boolean | undefined;
+    date?: string | undefined;
+  } | undefined;
 }
 
 export interface SteamCurrentPlayersSummary {

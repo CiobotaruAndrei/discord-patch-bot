@@ -7,7 +7,7 @@ export interface IncomingAttachment {
   name: string | null;
   url: string;
   contentType: string | null;
-  size?: number;
+  size?: number | undefined;
 }
 
 export interface IncomingMessage {

@@ -201,7 +201,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
       },
       onPrepareFailure: requeueOrDeadLetter,
       onSendFailure: (failed, err) => {
-        for (let j = failed.length - 1; j >= 0; j--) requeueOrDeadLetter(failed[j], err);
+        for (const selection of failed.toReversed()) requeueOrDeadLetter(selection, err);
       },
       messageTemplate: guild.updateMessageTemplate,
       roleId: guild.notificationRoleId,
@@ -248,7 +248,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
         const allNull = results.length > 0 && results.every(result => result.latest == null);
         const realErrors = results.filter(result => result.latest == null && result.error && result.error !== "abort");
         if (allNull && realErrors.length > 0) {
-          throw new Error(`Toate cele ${results.length} jocuri au intors latest: null (${realErrors.length} cu erori reale); fetch esuat complet, snapshot-ul nu se persista (prima eroare: ${realErrors[0].error})`);
+          throw new Error(`Toate cele ${results.length} jocuri au intors latest: null (${realErrors.length} cu erori reale); fetch esuat complet, snapshot-ul nu se persista (prima eroare: ${realErrors[0]?.error})`);
         }
         return results;
       },

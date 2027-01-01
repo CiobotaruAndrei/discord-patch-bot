@@ -4,10 +4,11 @@ import net from "net";
 
 type DnsLookup = net.LookupFunction;
 
-function parseIPv4(hostname: string): number[] | null {
-  const parts = hostname.split(".").map(part => Number(part));
-  if (parts.length !== 4 || parts.some(part => !Number.isInteger(part) || part < 0 || part > 255)) return null;
-  return parts;
+function parseIPv4(hostname: string): [number, number, number, number] | null {
+  const [a, b, c, d, ...extra] = hostname.split(".").map(part => Number(part));
+  if (a === undefined || b === undefined || c === undefined || d === undefined || extra.length > 0) return null;
+  if ([a, b, c, d].some(part => !Number.isInteger(part) || part < 0 || part > 255)) return null;
+  return [a, b, c, d];
 }
 
 function isPrivateIPv4(hostname: string): boolean {
@@ -42,8 +43,8 @@ function parseIPv6Hextets(hostname: string): number[] | null {
     const low = ((ipv4Parts[2] << 8) | ipv4Parts[3]).toString(16);
     working = `${working.slice(0, lastColon + 1)}${high}:${low}`;
   }
-  const halves = working.split("::");
-  if (halves.length > 2) return null;
+  const [head = "", tail, ...extra] = working.split("::");
+  if (extra.length > 0) return null;
   const parsePart = (part: string): number[] | null => {
     if (!part) return [];
     const tokens = part.split(":");
@@ -54,12 +55,12 @@ function parseIPv6Hextets(hostname: string): number[] | null {
     }
     return values;
   };
-  const left = parsePart(halves[0]);
+  const left = parsePart(head);
   if (!left) return null;
-  if (halves.length === 1) {
+  if (tail === undefined) {
     return left.length === 8 ? left : null;
   }
-  const right = parsePart(halves[1]);
+  const right = parsePart(tail);
   if (!right) return null;
   const missing = 8 - (left.length + right.length);
   if (missing <= 0) return null;
@@ -74,6 +75,7 @@ function isPrivateIPv6(hostname: string): boolean {
   const hextets = parseIPv6Hextets(hostname);
   if (!hextets) return true;
   const [h0, h1, h2, h3, h4, h5, h6, h7] = hextets;
+  if (h0 === undefined || h1 === undefined || h2 === undefined || h6 === undefined || h7 === undefined) return true;
   const isZeroPrefix5 = h0 === 0 && h1 === 0 && h2 === 0 && h3 === 0 && h4 === 0;
   if (isZeroPrefix5 && h5 === 0) return true;
   if (isZeroPrefix5 && h5 === 0xffff) {

@@ -13,10 +13,11 @@ const USAGE = "Folosire: npm run db:restore -- <fisier.ndjson.gz> [--verify | --
 export function parseRestoreRequest(args: readonly string[]): RestoreRequest {
   const files = args.filter(arg => !arg.startsWith("--"));
   const flags = args.filter(arg => arg.startsWith("--"));
-  if (files.length !== 1 || flags.length > 1) throw new Error(USAGE);
+  const [file] = files;
+  if (file === undefined || files.length > 1 || flags.length > 1) throw new Error(USAGE);
   const [flag] = flags;
   if (flag !== undefined && flag !== "--verify" && flag !== "--replace") throw new Error(USAGE);
-  return { file: files[0], mode: flag === "--verify" ? "verify" : flag === "--replace" ? "replace" : "restore" };
+  return { file, mode: flag === "--verify" ? "verify" : flag === "--replace" ? "replace" : "restore" };
 }
 
 function describe(summary: BackupSummary): string {

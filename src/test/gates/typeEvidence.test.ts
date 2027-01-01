@@ -28,6 +28,12 @@ const CAUGHT: Record<string, { category: keyof Omit<TypeEvidence, "files" | "dis
   "non-null": { category: "nonNull", code: "export const read = (deal: Deal | null) => deal!.id;" },
   "reflect-set": { category: "writes", code: "export const write = (deal: Deal) => Reflect.set(deal, 'id', 1);" },
   "object-assign": { category: "writes", code: "export const write = (deal: Deal, patch: { id: number }) => Object.assign(deal, patch);" },
+  "object-as-optional-shape": { category: "assertions", code: "export const read = (value: object) => value as { price?: number };" },
+  "record-as-optional-shape": { category: "assertions", code: "export const read = (row: Record<string, unknown>) => row as { price?: number };" },
+  "object-into-optional-shape": { category: "indexLosses", code: "export function read(value: object): { price?: number } { return value; }" },
+  "assign-any-key": { category: "writes", code: "export const write = (deal: Deal, patch: Record<string, unknown>) => Object.assign(deal, patch);" },
+  "assign-computed-key": { category: "writes", code: "export const write = (deal: Deal, key: string) => Object.assign(deal, { [key]: 1 });" },
+  "spread-computed-key": { category: "writes", code: "export const write = (deal: Deal, key: 'id' | 'price'): Deal => ({ ...deal, [key]: 1 });" },
   "directive": { category: "directives", code: `// @ts-${"ignore"}\nexport const id: string = 1;` }
 };
 
@@ -40,6 +46,9 @@ const ALLOWED: Record<string, string> = {
   "to-string": "export const text = String(load());",
   "typed-map": "export const deals = new Map<string, Deal>();",
   "proven-assign": "export const write = (deal: Deal) => Object.assign(deal, { price: 3 });",
+  "literal-computed-key": "export const write = (deal: Deal): Deal => ({ ...deal, ['price']: 1 });",
+  "record-computed-key": "export const write = (key: string): Record<string, number> => ({ [key]: 1 });",
+  "checked-key-write": "export function write(deal: Deal, key: 'price', value: number): void { deal[key] = value; }",
   "unknown-index": "export function read(row: Record<string, unknown>): { price?: unknown } { return row; }",
   "unknown-async-return": "export async function read(): Promise<unknown> { return load(); }"
 };

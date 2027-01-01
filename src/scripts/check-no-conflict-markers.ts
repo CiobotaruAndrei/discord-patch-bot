@@ -29,8 +29,7 @@ function conflictLines(content: string): number[] {
   const lines = content.split("\n");
   const hits: number[] = [];
   let sawStart = false;
-  for (let index = 0; index < lines.length; index += 1) {
-    const line = lines[index];
+  for (const [index, line] of lines.entries()) {
     if (line.startsWith("<<<<<<< ")) { sawStart = true; hits.push(index + 1); continue; }
     if (!sawStart) continue;
     if (line === "=======" || line.startsWith(">>>>>>> ")) hits.push(index + 1);

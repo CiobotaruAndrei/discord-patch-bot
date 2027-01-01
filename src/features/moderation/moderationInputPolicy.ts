@@ -5,7 +5,7 @@ export interface DirectAttachment {
   name?: string | null;
   url?: string;
   contentType?: string | null;
-  size?: number;
+  size?: number | undefined;
 }
 
 import { containsExternalLink, validateUserText } from "../../shared/userTextPolicy.js";

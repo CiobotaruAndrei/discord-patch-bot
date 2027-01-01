@@ -27,13 +27,13 @@ export interface ResolvedYouTubeChannel {
 }
 
 interface YouTubeFeedItem {
-  title?: string;
-  link?: string;
-  pubDate?: string;
-  isoDate?: string;
-  id?: string;
-  guid?: string;
-  author?: string;
+  title?: string | undefined;
+  link?: string | undefined;
+  pubDate?: string | undefined;
+  isoDate?: string | undefined;
+  id?: string | undefined;
+  guid?: string | undefined;
+  author?: string | undefined;
 }
 
 const CHANNEL_ID_PATTERN = /^UC[a-zA-Z0-9_-]{22}$/;

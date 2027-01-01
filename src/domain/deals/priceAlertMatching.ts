@@ -2,7 +2,7 @@ import { isSameGameOrEdition, normalizeGameTitle } from "../../shared/gameTitleM
 import { comparableDealPrice, type PricedDeal } from "./comparablePrice.js";
 
 interface ListedDeal extends PricedDeal {
-  title?: string;
+  title?: string | undefined;
   appId?: string;
   steamAppID?: string | number | null;
 }

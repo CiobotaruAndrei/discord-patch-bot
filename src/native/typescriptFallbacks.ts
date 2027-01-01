@@ -29,9 +29,9 @@ function extractDateScoreFallback(url: unknown): number {
     dateAt.lastIndex = start;
     const m = dateAt.exec(u);
     if (!m) continue;
-    const year = parseInt(m[1], 10);
-    const month = parseInt(m[2], 10);
-    const day = parseInt(m[3], 10);
+    const year = Number(m[1]);
+    const month = Number(m[2]);
+    const day = Number(m[3]);
     if (!(year >= 2000 && year <= 2100 && month >= 1 && month <= 12 && day >= 1 && day <= 31)) continue;
     const t = Date.UTC(year, month - 1, day);
     if (Number.isNaN(t)) continue;

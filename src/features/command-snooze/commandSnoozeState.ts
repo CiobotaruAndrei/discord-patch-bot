@@ -1,5 +1,6 @@
 "use strict";
 
+import { firstPart } from "../../shared/firstPart.js";
 import { timeNow } from "../../shared/clock.js";
 import { DAY_MS, parseDuration } from "../../shared/durationText.js";
 import { tr } from "../../shared/language/botLanguage.js";
@@ -41,7 +42,7 @@ export function commandPathToSnoozeKey(value: string): string {
 export function commandCanBeSnoozed(value: string): boolean {
   const normalized = normalizeCommandPath(value);
   if (!normalized) return false;
-  const topLevel = normalized.split(" ")[0];
+  const topLevel = firstPart(normalized, " ");
   return !CONTROL_COMMANDS.has(topLevel);
 }
 
@@ -70,7 +71,7 @@ export function readCommandSnoozeUntil(store: CommandSnoozeStore | null | undefi
   const normalized = normalizeCommandPath(commandPath);
   if (!normalized) return null;
   const exact = toValidDate(readSnoozeValue(store, commandPathToSnoozeKey(normalized)));
-  const topLevel = normalized.split(" ")[0];
+  const topLevel = firstPart(normalized, " ");
   const command = toValidDate(readSnoozeValue(store, commandPathToSnoozeKey(topLevel)));
   const candidates = [exact, command].filter(date => date instanceof Date);
   if (candidates.length === 0) return null;

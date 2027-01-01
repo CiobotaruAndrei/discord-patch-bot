@@ -23,13 +23,8 @@ function extractReleaseNotes(changelog: string, tag: string): string {
     ].join("\n");
   }
 
-  let endIndex = lines.length;
-  for (let index = headingIndex + 1; index < lines.length; index += 1) {
-    if (/^##\s+(\[[^\]]+\]|v?\d+\.\d+\.\d+)/.test(lines[index].trim())) {
-      endIndex = index;
-      break;
-    }
-  }
+  const nextHeading = lines.findIndex((line, index) => index > headingIndex && /^##\s+(\[[^\]]+\]|v?\d+\.\d+\.\d+)/.test(line.trim()));
+  const endIndex = nextHeading < 0 ? lines.length : nextHeading;
 
   return lines.slice(headingIndex, endIndex).join("\n").trim();
 }

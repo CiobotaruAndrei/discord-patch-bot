@@ -32,7 +32,7 @@ export interface AdAttemptRecord {
   userId: string;
   strikes: number;
   totalDeleted: number;
-  totalDetected?: number;
+  totalDetected?: number | undefined;
   totalWarns: number;
   lastAttemptAt: Date | null;
   lastChannelId: string | null;
@@ -77,8 +77,8 @@ export function normalizeAdText(text: string): string {
 }
 
 interface AdAttachmentIdentity {
-  name?: string | null;
-  size?: number | null;
+  name?: string | null | undefined;
+  size?: number | null | undefined;
   hash?: string | null;
 }
 

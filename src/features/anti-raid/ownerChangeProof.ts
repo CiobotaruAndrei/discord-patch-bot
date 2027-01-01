@@ -1,3 +1,4 @@
+import { overwritesById } from "../resource-state/permissionChange.js";
 import { type FailureLog } from "../../shared/failureLog.js";
 import { AuditLogEvent } from "discord.js";
 
@@ -44,13 +45,19 @@ function newValue(entry: AuditEntry, key: string): { value: unknown } | null {
   return newValueOf(entry, key) ?? (colors ? { value: recordOf(colors.value).primary_color } : null);
 }
 
+function withField<Field extends ScalarField>(state: ProtectedResourceSnapshot, field: Field, value: ProtectedResourceSnapshot[Field]): ProtectedResourceSnapshot {
+  const next = { ...state };
+  next[field] = value;
+  return next;
+}
+
 function scalarPart(field: ScalarField, after: ProtectedResourceSnapshot): ChangePart {
   return {
     provenBy(entry) {
       const set = newValue(entry, AUDIT_KEYS[field]);
       return set !== null && sameAuditValue(set.value, after[field]);
     },
-    keep: state => ({ ...state, [field]: after[field] })
+    keep: state => withField(state, field, after[field])
   };
 }
 
@@ -71,7 +78,7 @@ function overwritePart(id: string, before: ProtectedOverwrite | undefined, after
 
 function changedParts(kind: "channel" | "role", before: ProtectedResourceSnapshot, after: ProtectedResourceSnapshot): ChangePart[] {
   const fields = kind === "channel" ? CHANNEL_FIELDS : ROLE_FIELDS;
-  const [previous, next] = [before, after].map(state => new Map(state.overwrites.map(entry => [entry.id, entry])));
+  const [previous, next] = [overwritesById(before.overwrites), overwritesById(after.overwrites)];
   const overwriteIds = [...new Set([...previous.keys(), ...next.keys()])].filter(id => {
     const [old, current] = [previous.get(id), next.get(id)];
     return old?.allow !== current?.allow || old?.deny !== current?.deny;

@@ -37,9 +37,9 @@ function ledToOverwrite(entry: AuditEntry, after: ProtectedResourceSnapshot | nu
   const previous = before ? overwriteIn(before) : null;
   if (previous !== null && previous?.allow === current?.allow && previous?.deny === current?.deny) return false;
   if (entry.type === AuditLogEvent.ChannelOverwriteDelete || !current) return entry.type === AuditLogEvent.ChannelOverwriteDelete && !current;
-  return [["allow", current.allow], ["deny", current.deny]].every(([key, value]) => {
+  return (["allow", "deny"] as const).every(key => {
     const set = newValueOf(entry, key);
-    return !set || set.value === undefined || sameAuditValue(set.value, value);
+    return !set || set.value === undefined || sameAuditValue(set.value, current[key]);
   });
 }
 

@@ -55,9 +55,9 @@ export function parseReleaseTimestamp(value: string | null | undefined): number 
   const yearFirst = YEAR_FIRST.exec(text);
   if (yearFirst) return dayStart(Number(yearFirst[1]), Number(yearFirst[2]), Number(yearFirst[3]));
   const dayThenMonth = DAY_THEN_MONTH_NAME.exec(text);
-  if (dayThenMonth) return dayStart(Number(dayThenMonth[3]), monthNumber(dayThenMonth[2]), Number(dayThenMonth[1]));
+  if (dayThenMonth) return dayStart(Number(dayThenMonth[3]), monthNumber(dayThenMonth[2] ?? ""), Number(dayThenMonth[1]));
   const monthThenDay = MONTH_NAME_THEN_DAY.exec(text);
-  return monthThenDay ? dayStart(Number(monthThenDay[3]), monthNumber(monthThenDay[1]), Number(monthThenDay[2])) : null;
+  return monthThenDay ? dayStart(Number(monthThenDay[3]), monthNumber(monthThenDay[1] ?? ""), Number(monthThenDay[2])) : null;
 }
 
 function daysUntil(releaseTs: number, now: number): number {

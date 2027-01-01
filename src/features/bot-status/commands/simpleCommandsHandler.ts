@@ -10,7 +10,7 @@ import type { CommandHandler } from "../../command-routing/commandHandler.js";
 
 import { tr } from "../../../shared/language/botLanguage.js";
 
-type GameConfig = { key: string; name: string; aliases?: readonly string[] } & Record<string, unknown>;
+type GameConfig = { key: string; name: string; aliases?: readonly string[] | undefined } & Record<string, unknown>;
 type DiscordInteraction = BaseChatInputInteraction & AlwaysReplies & AlwaysFollowsUp;
 
 type SimpleCommandsDeps = {
@@ -51,9 +51,10 @@ function createSimpleCommandsHandler(deps: SimpleCommandsDeps) {
       currentMsg += line + "\n";
     }
     if (currentMsg.trim()) messages.push(currentMsg);
-    if (!messages.length) return interaction.reply(tr`Nu sunt jocuri configurate.`);
-    await interaction.reply(messages[0]);
-    for (let i = 1; i < messages.length; i++) await interaction.followUp(messages[i]).catch(() => null);
+    const [first, ...rest] = messages;
+    const answered = await interaction.reply(first ?? tr`Nu sunt jocuri configurate.`);
+    for (const message of rest) await interaction.followUp(message).catch(() => null);
+    return answered;
   }
 
   return { handlePingInteraction, handleGamesInteraction };

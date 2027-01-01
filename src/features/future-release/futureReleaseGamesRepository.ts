@@ -24,7 +24,7 @@ const PENDING_BASELINE = {
   lastCheckedAt: null
 };
 
-export function restoredFutureReleaseActivation(snapshot: Record<string, unknown>, activationId: string): Record<string, unknown> | null {
+export function restoredFutureReleaseActivation(snapshot: Record<string, unknown>, activationId: string) {
   if (snapshot.futureReleaseSubscribed !== true || !snapshot.futureReleaseChannelId) return null;
   const games = Array.isArray(snapshot.futureReleaseGames) ? snapshot.futureReleaseGames.filter(isRecord) : [];
   return {
@@ -166,9 +166,9 @@ interface FutureReleaseStateUpdate {
   notifiedThresholdDays: number[];
   preorderSeen: boolean;
   observedPreorderPrice: string | null;
-  sourceAppId?: string;
-  releaseDate?: string | null;
-  preorderPrice?: string | null;
+  sourceAppId?: string | undefined;
+  releaseDate?: string | null | undefined;
+  preorderPrice?: string | null | undefined;
 }
 
 function literalOr(value: string | null | undefined, existingField: string): string | { $literal: string } {

@@ -26,9 +26,9 @@ export type StartSubscriptionOutcome =
   | { status: "baseline-failed"; error: unknown; keptChannelId?: string };
 
 type ActiveSubscriptionState = {
-  subscribed?: boolean | null;
-  channelId?: string | null;
-  initializing?: boolean | null;
+  subscribed?: boolean | null | undefined;
+  channelId?: string | null | undefined;
+  initializing?: boolean | null | undefined;
 };
 
 export function activeSubscriptionChannel(state: ActiveSubscriptionState): string | null {

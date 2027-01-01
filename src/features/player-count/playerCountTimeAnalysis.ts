@@ -54,8 +54,9 @@ export function calculatePlayerCountStats(
   const valid = source
     .filter(point => Number.isFinite(point.playerCount) && Number.isFinite(point.fetchedAt.getTime()))
     .sort((left, right) => left.fetchedAt.getTime() - right.fetchedAt.getTime());
-  if (valid.length < 2) return null;
-  const window = requestedWindow ?? { from: valid[0].fetchedAt, to: valid.at(-1)?.fetchedAt ?? valid[0].fetchedAt };
+  const [oldest, newest] = [valid[0], valid.at(-1)];
+  if (!oldest || !newest || valid.length < 2) return null;
+  const window = requestedWindow ?? { from: oldest.fetchedAt, to: newest.fetchedAt };
   const from = window.from.getTime();
   const to = window.to.getTime();
   const points = valid.filter(point => {
@@ -65,7 +66,8 @@ export function calculatePlayerCountStats(
   if (points.length < 2) return null;
   const counts = points.map(point => point.playerCount);
   const maximum = Math.max(...counts);
-  const peakPoint = points.find(point => point.playerCount === maximum) ?? points[0];
+  const peakPoint = points.find(point => point.playerCount === maximum);
+  if (!peakPoint) return null;
   return {
     minimum: Math.min(...counts),
     maximum,

@@ -16,10 +16,10 @@ interface LimitableOption {
   max_length?: number;
   channel_types?: readonly number[];
   choices?: readonly unknown[];
-  options?: readonly LimitableOption[];
+  options?: readonly LimitableOption[] | undefined;
 }
 
-export function limitCommandOptions<Node extends { options?: readonly LimitableOption[] }>(node: Node): Node {
+export function limitCommandOptions<Node extends { options?: readonly LimitableOption[] | undefined }>(node: Node): Node {
   for (const option of node.options ?? []) {
     if (option.type === ApplicationCommandOptionType.String && !option.choices?.length) option.max_length ??= DEFAULT_TEXT_LENGTH;
     if (option.type === ApplicationCommandOptionType.Channel) option.channel_types ??= WRITABLE_CHANNEL_TYPES;

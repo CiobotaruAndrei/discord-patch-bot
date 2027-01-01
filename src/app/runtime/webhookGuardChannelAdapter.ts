@@ -64,7 +64,7 @@ export async function readGuildWebhookBaseline(guild: unknown, failures: Failure
 }
 
 interface WebhookReviewScope {
-  tracker?: ChangeTracker;
+  tracker?: ChangeTracker | undefined;
   missed?: MissedChangeSearch;
 }
 

@@ -39,7 +39,7 @@ export function createGuildSettings({ env, GuildModel, guildSettingsBus, guildSl
     ]);
     if (!guild && owned.every(document => !document)) return null;
     const settings: GuildSettings & Record<string, unknown> = { ...guild, _id: guildId };
-    for (const [index, { fields }] of guildSlices.entries()) Object.assign(settings, sliceOf(fields, owned[index]));
+    for (const [index, { fields }] of guildSlices.entries()) Object.assign(settings, sliceOf(fields, owned[index] ?? null));
     return settings;
   }
 

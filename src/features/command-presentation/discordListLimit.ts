@@ -23,7 +23,7 @@ export function clampJoinedList(items: string[], maxChars: number, options: Clam
     used += additional;
   }
   if (!kept.length) {
-    return items.length ? items[0].slice(0, maxChars) : "";
+    return items[0]?.slice(0, maxChars) ?? "";
   }
   const hidden = items.length - kept.length;
   return `${kept.join(separator)}${separator}${overflowLabel(hidden)}`;

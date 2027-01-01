@@ -100,9 +100,10 @@ export async function listConfigBackups(model: Pick<ConfigBackupModelLike, "find
 }
 
 export async function findNewestConfigBackup(model: Pick<ConfigBackupModelLike, "find">, guildId: string): Promise<ConfigBackupRecord | null> {
-  const docs = await model.find({ guildId }).sort({ createdAt: -1 }).skip(0).limit(1).lean();
-  return docs.length > 0 ? toBackupRecord(docs[0]) : null;
+  const [newest] = await model.find({ guildId }).sort({ createdAt: -1 }).skip(0).limit(1).lean();
+  return newest ? toBackupRecord(newest) : null;
 }
+
 export async function saveConfigBackupRecord(
   model: Pick<ConfigBackupModelLike, "updateOne" | "find" | "deleteOne">,
   guildId: string,

@@ -13,7 +13,7 @@ export interface BotRiskRoleLike {
 }
 
 interface BotRiskInput {
-  createdTimestamp?: number;
+  createdTimestamp?: number | undefined;
   verifiedBot?: boolean;
   approved?: boolean;
   roles?: readonly BotRiskRoleLike[];

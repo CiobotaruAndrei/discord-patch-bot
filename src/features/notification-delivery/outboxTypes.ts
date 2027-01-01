@@ -95,7 +95,7 @@ export interface DrainOutboxOptions {
   workerId?: string;
   now?: Date;
   maxAgeMs?: number;
-  shouldAbort?: () => boolean;
+  shouldAbort?: (() => boolean) | undefined;
 }
 
 export interface DrainOutboxResult {
@@ -125,10 +125,10 @@ export interface EnqueueOutboxJobInput {
   channelId: string;
   kind: OutboxKind;
   payload: OutboxMessagePayload;
-  itemKey?: string;
-  announces?: readonly string[];
-  manual?: boolean;
-  availableAt?: Date;
+  itemKey?: string | undefined;
+  announces?: readonly string[] | undefined;
+  manual?: boolean | undefined;
+  availableAt?: Date | undefined;
 }
 
 export type EnqueueOutcome = "queued" | "already-sent";

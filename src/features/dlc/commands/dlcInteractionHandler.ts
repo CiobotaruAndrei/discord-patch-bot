@@ -49,7 +49,7 @@ type DlcDeclaredKeysDeps = CommandReplies<unknown, InteractionMessage | null> & 
   getGuildSettings: (guildId: string) => Promise<{ currency?: string } | null>;
   DEFAULT_CURRENCY: string;
   findSteamGame: SteamSourceApi["findSteamGame"];
-  fetchSteamPriceDetails: (appId: string | number, currencyCode: string) => Promise<{ header_image?: string } | null>;
+  fetchSteamPriceDetails: (appId: string | number, currencyCode: string) => Promise<{ header_image?: string | undefined } | null>;
   getCurrencyConfig: (code?: string) => CurrencyConfig;
   fetchGameDlcs: SteamDlcSource["fetchGameDlcs"];
   cache: { dlc: ExpiringMemory<DlcCacheEntry> };
@@ -80,7 +80,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
     DLC_ITEMS_PER_PAGE, truncate, EmbedBuilder, COLORS, handlePagination,
   } = deps;
 
-  async function handleDlcInteraction(interaction: DiscordInteraction, games: readonly GameConfig[] = []): Promise<unknown> {
+  async function handleDlcInteraction(interaction: DiscordInteraction, games: readonly GameConfig[] = []): Promise<void> {
     const gameName = optionsOf(interaction, "dlc").text("joc");
     if (!(await enforceCooldown(interaction, "dlc"))) return;
     const endLog = startCommandLog(interaction, "dlc", { query: gameName });
@@ -104,7 +104,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
       let dlcData = cache.dlc.get(cacheKey) ?? null;
       if (dlcData === null) {
         const title = String(bestMatch.name || "");
-        let gameDetails: { header_image?: string } | null = null;
+        let gameDetails: { header_image?: string | undefined } | null = null;
         try { gameDetails = await fetchSteamPriceDetails(bestMatch.id, currency); }
         catch (err: unknown) { logger("WARN", "DLC_SEARCH", `Nu am putut prelua header_image pentru ${bestMatch.id}`, errorMessage(err)); }
         const thumbUrl = gameDetails?.header_image || `https://cdn.akamai.steamstatic.com/steam/apps/${bestMatch.id}/header.jpg`;

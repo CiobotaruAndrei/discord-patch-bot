@@ -65,8 +65,9 @@ export async function deliverAuditBatches(
     const reachedBudget = page.hasMore && batchNumber >= deps.maxBatches;
     const status = batchStatusLine(batchNumber, page.visibleCount, page.hasMore, reachedBudget, offset - initialOffset + page.visibleCount);
     const messages = paginateTextLines([deps.header, status, ...page.lines]);
-    if (initial) await deps.sendInitial(messages[0]);
-    const followUps = initial ? messages.slice(1) : messages;
+    const [first = "", ...rest] = messages;
+    if (initial) await deps.sendInitial(first);
+    const followUps = initial ? rest : messages;
     if (followUps.length && !deps.sendFollowUp) {
       deps.onStopped("no-follow-up", batchNumber);
       return;

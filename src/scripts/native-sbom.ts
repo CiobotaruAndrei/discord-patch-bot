@@ -70,9 +70,9 @@ export function findUnclassifiedNativeCrates(
 export function parseLockVersions(lockText: string): Map<string, string> {
   const versions = new Map<string, string>();
   for (const block of lockText.split("[[package]]")) {
-    const name = /name\s*=\s*"([^"]+)"/.exec(block);
-    const version = /version\s*=\s*"([^"]+)"/.exec(block);
-    if (name && version) versions.set(name[1], version[1]);
+    const name = /name\s*=\s*"([^"]+)"/.exec(block)?.[1];
+    const version = /version\s*=\s*"([^"]+)"/.exec(block)?.[1];
+    if (name && version) versions.set(name, version);
   }
   return versions;
 }

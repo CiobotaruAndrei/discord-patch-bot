@@ -51,7 +51,7 @@ export async function sendYouTubePages(
   emptyMessage: string
 ): Promise<unknown> {
   const pages = paginateTextLines(lines.length ? lines : [emptyMessage]);
-  const first = await safeEdit({ content: pages[0] });
+  const first = await safeEdit({ content: pages[0] ?? "" });
   for (const page of pages.slice(1)) {
     if (interaction.followUp) await interaction.followUp({ content: page, flags: ephemeralFlag });
   }

@@ -134,7 +134,7 @@ export async function selectBestDeal(
     }
     return { deal, scored: scoreDeal(deal, currency, history) };
   }));
-  return candidates.sort((left, right) => right.scored.score - left.scored.score)[0];
+  return candidates.sort((left, right) => right.scored.score - left.scored.score)[0] ?? null;
 }
 
 function createDealScoreInteractionHandler(deps: DealScoreDeps) {

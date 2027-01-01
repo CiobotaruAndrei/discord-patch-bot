@@ -176,8 +176,7 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
     const isQueued = (item: TriggeredPriceAlert): boolean => queued.has(announcedPriceAlert(item.alert));
     for (const item of triggered.filter(isQueued)) await markTriggered(guildId, item);
     const chunks = splitIntoChunks(triggered.filter(item => !isQueued(item)), 10);
-    for (let index = 0; index < chunks.length; index++) {
-      const chunk = chunks[index];
+    for (const [index, chunk] of chunks.entries()) {
       const payload: Record<string, unknown> = { embeds: chunk.map(item => item.embed) };
       if (index === 0 && guild.discountRoleId) {
         payload.content = `<@&${guild.discountRoleId}>`;

@@ -7,7 +7,7 @@ export interface RateLimitBucket {
 
 export interface RateLimitRequest {
   headers: IncomingMessage["headers"];
-  socket?: { remoteAddress?: string };
+  socket?: { remoteAddress?: string | undefined };
 }
 
 export interface RateLimiter {

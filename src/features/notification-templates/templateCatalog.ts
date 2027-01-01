@@ -29,6 +29,6 @@ export function templateSpecFor(value: unknown): NotificationTemplateSpec | null
 }
 
 export function invalidTemplatePlaceholders(text: string, allowed: readonly string[]): string[] {
-  const found = Array.from(text.matchAll(/\{([^{}]+)\}/g), match => match[1]);
+  const found = Array.from(text.matchAll(/\{([^{}]+)\}/g), ([, name = ""]) => name);
   return Array.from(new Set(found.filter(name => !allowed.includes(name))));
 }

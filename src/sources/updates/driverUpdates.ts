@@ -79,7 +79,7 @@ function createDriverUpdates(deps: DriverUpdatesDeps) {
     if (!pageUrl) throw new Error(`Eșec Intel (${game.key}): jocul nu are pagina oficiala configurata.`);
     try {
       return await conditionalGet(pageUrl, raw => {
-        const versions = Array.from(String(raw || "").matchAll(INTEL_PAGE_VERSION), match => match[1]);
+        const versions = Array.from(String(raw || "").matchAll(INTEL_PAGE_VERSION), ([, version = ""]) => version);
         const newest = newestVersion(versions);
         if (!newest) throw new Error(`pagina oficiala Intel (${game.key}) nu expune versiunea in HTML static.`);
         return normalizeUpdate({

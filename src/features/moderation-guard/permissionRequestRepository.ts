@@ -69,7 +69,7 @@ interface CreatePermissionRequestInput extends PermissionRequestScope {
   type: PermissionRequestType;
   requesterId: string;
   reason: string;
-  ttlMs?: number;
+  ttlMs?: number | undefined;
 }
 
 const RETURNED_APPROVAL = { $set: { status: "approved", usedAt: null, claimBatchId: null }, $unset: { spentOn: "" } };

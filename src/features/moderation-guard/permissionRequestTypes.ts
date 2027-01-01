@@ -29,7 +29,7 @@ export interface PermissionRequestScope {
   action: string;
   resourceKind?: string | null;
   amount?: number | null;
-  permissions?: string[];
+  permissions?: string[] | undefined;
   botId?: string | null;
   approvedBotId?: string | null;
 }
@@ -44,7 +44,7 @@ export interface PermissionRequestRecord extends PermissionRequestScope {
   approvedTarget?: string | null;
   approvedAction?: string | null;
   approvedAmount?: number | null;
-  approvedPermissions?: string[];
+  approvedPermissions?: string[] | undefined;
   ownerId?: string | null;
   requestedAt: Date;
   respondedAt?: Date | null;

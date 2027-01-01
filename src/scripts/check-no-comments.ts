@@ -1,3 +1,4 @@
+import { firstPart } from "../shared/firstPart.js";
 import { pathToFileURL as __pathToFileURL } from "node:url";
 
 import fs from "fs";
@@ -111,7 +112,7 @@ function findCommentsRust(text: string): FoundComment[] {
         if (text[j] === "\n") line++;
         j++;
       }
-      out.push({ line: startLine, text: text.slice(i, Math.min(j, n)).split("\n")[0].trim() });
+      out.push({ line: startLine, text: firstPart(text.slice(i, Math.min(j, n)), "\n").trim() });
       i = j;
       continue;
     }

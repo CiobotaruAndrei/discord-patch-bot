@@ -4,21 +4,21 @@ import type { GameConfig } from "../config/configTypes.js";
 export type AbortPredicate = (() => boolean) | null;
 
 export interface PatchUpdate {
-  id?: string;
-  title?: string;
+  id?: string | undefined;
+  title?: string | undefined;
   url?: string;
-  link?: string;
+  link?: string | undefined;
   summary?: string;
   excerpt?: string;
   content?: string;
   fullText?: string;
   publishedAt?: string | Date;
   date?: string | Date;
-  timestamp?: string | Date;
+  timestamp?: string | Date | undefined;
   author?: string;
   aliasIds?: readonly string[];
   image?: string | null;
-  thumbnail?: string | null;
+  thumbnail?: string | null | undefined;
   [key: string]: unknown;
 }
 
@@ -35,12 +35,12 @@ export interface NormalizedUpdate {
 }
 
 export interface EmbeddableUpdate {
-  title?: string;
-  link?: string;
+  title?: string | undefined;
+  link?: string | undefined;
   excerpt?: string;
   image?: unknown;
   thumbnail?: unknown;
-  timestamp?: string | Date;
+  timestamp?: string | Date | undefined;
 }
 
 export type SourceFetchOutcome = "ok" | "no-update" | "transient-error" | "permanent-error" | "schema-drift" | "rate-limited";
@@ -54,14 +54,14 @@ export interface FetchResult {
 
 export interface DealInfo {
   id?: string;
-  title?: string;
+  title?: string | undefined;
   url?: string;
   link?: string;
   store?: string;
   appId?: string;
   steamAppID?: string | number | null;
   normalPrice?: PriceValue;
-  salePrice?: PriceValue;
+  salePrice?: PriceValue | undefined;
   savings?: PriceValue;
   discountPercent?: number;
   popularityScore?: number;
@@ -71,10 +71,10 @@ export interface DealInfo {
   convertedPrice?: { amount: number; currency: string };
   image?: string | null;
   thumbnail?: string | null;
-  endsAt?: string | Date | null;
-  endDateStr?: string | null;
-  extraDetails?: string;
-  enriched?: boolean;
+  endsAt?: string | Date | null | undefined;
+  endDateStr?: string | null | undefined;
+  extraDetails?: string | undefined;
+  enriched?: boolean | undefined;
   partialStoreFeed?: boolean;
   lowestSeen?: { price: number; isCurrent: boolean; days: number };
 }
@@ -102,9 +102,9 @@ export interface DlcCacheEntry {
 
 export interface SteamSearchItem {
   id?: string | number;
-  name?: string;
-  type?: string;
-  tiny_image?: string;
+  name?: string | undefined;
+  type?: string | undefined;
+  tiny_image?: string | undefined;
   price?: unknown;
   [key: string]: unknown;
 }

@@ -162,10 +162,11 @@ function buildHttpClientFrom(target: HttpClientDeps) {
     const hasExplicitUA = Object.keys(callerHeaders).some(
       k => k.toLowerCase() === "user-agent"
     );
+    const userAgent = USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)];
     const mergedHeaders = hasExplicitUA
       ? { ...callerHeaders }
       : {
-          "User-Agent": USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)],
+          ...(userAgent === undefined ? {} : { "User-Agent": userAgent }),
           ...callerHeaders
         };
 

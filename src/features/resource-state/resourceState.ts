@@ -120,13 +120,8 @@ export function withUntrackedFields(protectedState: ProtectedResourceSnapshot, l
 }
 
 function overwritesDiffer(previous: readonly ProtectedOverwrite[], current: readonly ProtectedOverwrite[]): boolean {
-  if (previous.length !== current.length) return true;
-  for (let index = 0; index < previous.length; index += 1) {
-    const before = previous[index];
+  return previous.length !== current.length || previous.some((before, index) => {
     const after = current[index];
-    if (before.id !== after.id || before.type !== after.type || before.allow !== after.allow || before.deny !== after.deny) {
-      return true;
-    }
-  }
-  return false;
+    return before.id !== after?.id || before.type !== after.type || before.allow !== after.allow || before.deny !== after.deny;
+  });
 }

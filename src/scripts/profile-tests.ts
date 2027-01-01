@@ -25,7 +25,7 @@ export function summarizeProfile(profiles: readonly FileProfile[], top = 20): Pr
   const sorted = [...profiles].sort((a, b) => b.totalMs - a.totalMs);
   const byLinger = [...profiles].filter(entry => entry.lingerMs >= LINGER_THRESHOLD_MS).sort((a, b) => b.lingerMs - a.lingerMs);
   const middle = [...profiles].sort((a, b) => a.totalMs - b.totalMs);
-  const medianMs = middle.length === 0 ? 0 : middle[Math.floor(middle.length / 2)].totalMs;
+  const medianMs = middle[Math.floor(middle.length / 2)]?.totalMs ?? 0;
   return {
     slowest: sorted.slice(0, top),
     lingering: byLinger,
@@ -79,12 +79,9 @@ function profileFile(file: string): Promise<FileProfile> {
 async function profileTests(root = "dist/test"): Promise<FileProfile[]> {
   const files = collectTestFiles(root);
   const profiles: FileProfile[] = [];
-  let index = 0;
+  const queue = files.values();
   const lane = async (): Promise<void> => {
-    while (index < files.length) {
-      const file = files[index++];
-      profiles.push(await profileFile(file));
-    }
+    for (const file of queue) profiles.push(await profileFile(file));
   };
   await Promise.all(Array.from({ length: LANES }, () => lane()));
   return profiles;

@@ -9,7 +9,7 @@ import { steamStoreUrl } from "../../sources/steam/steamStoreLinks.js";
 interface DlcGameRef {
   key: string;
   name: string;
-  appId?: string | number | null;
+  appId?: string | number | null | undefined;
 }
 
 export interface DlcCandidate {

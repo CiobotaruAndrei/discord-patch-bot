@@ -18,7 +18,7 @@ interface CreateScheduledTaskRunnerDeps {
   onResult?(result: ScheduledTaskResult): void;
   setIntervalFn?: typeof setInterval;
   clearIntervalFn?: typeof clearInterval;
-  shutdownTimeoutMs?: number;
+  shutdownTimeoutMs?: number | undefined;
 }
 
 export function createScheduledTaskRunner(deps: CreateScheduledTaskRunnerDeps): ScheduledTaskRunner {

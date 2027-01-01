@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PermissionFlagsBits } from "discord.js";
 import { valueAt } from "../recordedValuePath.js";
-import { textOf } from "../../shared/unknownValues.js";
+import { recordOf, textOf, textOrNull } from "../../shared/unknownValues.js";
 
 import securityInteractionHandler from "../../features/protection-settings/commands/securityInteractionHandler.js";
 import { permissionRequestStore } from "../security/permissionRequestStore.js";
@@ -110,8 +110,8 @@ test("/start new-account-alerts: un membru deja alertat (claim esueaza) NU e re-
     checkChannelPermissions: async () => ({ viewChannel: true, sendMessages: true, embedLinks: true }),
     NewAccountAlertDeliveryModel: {
       findOneAndUpdate: async (_filter: Record<string, object | string | object[]>, update: Record<string, object>) => {
-        const set = (update.$set ?? {}) as { userId?: string; claimToken?: string };
-        return delivered.has(String(set.userId)) ? { claimToken: "already-delivered-token" } : { claimToken: set.claimToken ?? null };
+        const set = recordOf(update.$set);
+        return delivered.has(String(set.userId)) ? { claimToken: "already-delivered-token" } : { claimToken: textOrNull(set.claimToken) };
       },
       updateOne: async (filter: Record<string, string>) => {
         const userId = String(filter._id ?? "").split(":")[1];

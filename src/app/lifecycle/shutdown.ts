@@ -57,8 +57,8 @@ interface CreateShutdownControllerDeps {
   ingress: Pick<IngressActivityTracker, "activeCount" | "activeLabels" | "waitForIdle">;
   releaseDbLock(jobName: string, token: string): Promise<unknown>;
   stopBudgetMs?: number;
-  cronController?: Pick<CronController, "stop">;
-  outboxWorker?: { stop(): void | Promise<void> };
+  cronController?: Pick<CronController, "stop"> | undefined;
+  outboxWorker?: { stop(): void | Promise<void> } | undefined;
   housekeeping: HousekeepingLike;
   stopOperationJournalRecovery: () => Promise<void>;
   backgroundTasks: readonly { name: string; stop(): void | Promise<void> }[];

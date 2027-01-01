@@ -1,3 +1,5 @@
+import { firstPart } from "./firstPart.js";
+
 const TRAILING_PUNCTUATION = new Set(".,;:!?'\"*|]}`");
 
 const MASKED_LINK_OPENING = "](";
@@ -17,7 +19,7 @@ function unmatchedClosingParenthesis(value: string): number {
 function withoutTrailingPunctuation(address: string): string {
   let link = address;
   while (link.length > 0) {
-    const last = link[link.length - 1];
+    const last = link.charAt(link.length - 1);
     if (!TRAILING_PUNCTUATION.has(last) && !(last === ")" && unmatchedClosingParenthesis(link) >= 0)) break;
     link = link.slice(0, -1);
   }
@@ -27,7 +29,7 @@ function withoutTrailingPunctuation(address: string): string {
 function linkedPart(matched: string, textBefore: string): string {
   let link = matched;
   for (const markup of WRAPPING_MARKUP) {
-    if (textBefore.endsWith(markup)) link = link.split(markup, 1)[0];
+    if (textBefore.endsWith(markup)) link = firstPart(link, markup);
   }
   const maskedLinkEnd = textBefore.endsWith(MASKED_LINK_OPENING) ? unmatchedClosingParenthesis(link) : -1;
   return withoutTrailingPunctuation(maskedLinkEnd >= 0 ? link.slice(0, maskedLinkEnd) : link);
