@@ -22,14 +22,21 @@ interface SecurityInput {
   amount?: number;
   settings?: Record<string, unknown>;
   interactionChannel?: unknown;
+  text?: string;
+  recovery?: Record<string, unknown>;
 }
 
 async function runSecurity(input: SecurityInput) {
   const writes: unknown[] = [];
   const replies: string[] = [];
+  const forgotten: unknown[] = [];
   const handler = securityModule.buildCommandHandler(moduleContext({
     logger: () => undefined,
     RaidIncidentModel: { findOne: () => ({ sort: () => ({ lean: async () => null }) }) },
+    ChannelLockRecoveryModel: {
+      find: () => ({ sort: () => ({ limit: () => ({ lean: async () => input.recovery ? [input.recovery] : [] }) }) }),
+      deleteOne: async (filter: unknown) => { forgotten.push(filter); return { deletedCount: 1 }; }
+    },
     GuildModel: { updateOne: async (_filter: unknown, update: unknown) => { writes.push(update); return { matchedCount: 1, modifiedCount: 1 }; } },
     getGuildSettings: async () => input.settings ?? {},
     safeDefer: async () => undefined,
@@ -45,14 +52,14 @@ async function runSecurity(input: SecurityInput) {
     options: {
       getSubcommand: () => input.sub ?? "",
       getInteger: () => input.amount ?? null,
-      getString: () => null,
+      getString: () => input.text ?? null,
       getBoolean: () => null,
       getChannel: () => input.channel ?? null,
       getAttachment: () => null
     },
     isChatInputCommand: () => true
   }), []);
-  return { writes, replies };
+  return { writes, replies, forgotten };
 }
 
 test("fiecare comanda /set de canal de securitate salveaza campul ei", async () => {
@@ -85,6 +92,21 @@ test("/unlock-channel pune la loc exact permisiunea Send Messages salvata la blo
     });
     assert.deepEqual(edits, [{ SendMessages: expected }]);
   }
+});
+
+test("/lock-channel reluat dupa o incercare esuata tine minte permisiunea initiala si opreste deblocarea automata", async () => {
+  const { writes, forgotten } = await runSecurity({
+    commandName: "lock-channel", text: "mentenanta", settings: {},
+    recovery: { _id: "g1:c1", guildId: "g1", channelId: "c1", command: "lock-channel", previousState: "inherit", divergedState: "deny", desiredState: "inherit", desiredLocked: false },
+    channel: {
+      id: "c1",
+      permissionOverwrites: { cache: { get: () => ({ allow: { has: () => false }, deny: { has: () => true } }) }, edit: async () => undefined },
+      permissionsFor: () => ({ has: () => true }),
+      send: async () => undefined
+    }
+  });
+  assert.match(JSON.stringify(writes), /"sendMessages":"inherit"/, "altfel /unlock-channel ar lasa canalul blocat");
+  assert.deepEqual(forgotten, [{ _id: "g1:c1" }], "altfel recuperarea ar debloca singura canalul");
 });
 
 test("/purge-amount cere exact numarul indicat si spune cate mesaje au fost omise", async () => {
