@@ -23,12 +23,12 @@ interface SteamPriceOverview {
   initial: number;
   final: number;
   discount_percent: number;
-  currency?: string;
+  currency?: string | undefined;
 }
 
 interface SteamAppDetails {
   type?: string;
-  price_overview?: SteamPriceOverview | null;
+  price_overview?: SteamPriceOverview | null | undefined;
   is_free?: boolean;
   name?: string;
   header_image?: string;

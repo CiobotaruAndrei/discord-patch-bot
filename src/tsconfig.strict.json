@@ -5,5 +5,5 @@
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true
   },
-  "include": ["app/**/*.ts", "config/**/*.ts", "domain/**/*.ts", "features/**/*.ts", "infra/**/*.ts", "native/**/*.ts", "scripts/**/*.ts", "shared/**/*.ts", "sources/**/*.ts", "shared/**/*.d.ts"]
+  "include": ["app/**/*.ts", "config/**/*.ts", "domain/**/*.ts", "features/**/*.ts", "infra/**/*.ts", "native/**/*.ts", "scripts/**/*.ts", "shared/**/*.ts", "sources/**/*.ts", "vendor/**/*.ts"]
 }

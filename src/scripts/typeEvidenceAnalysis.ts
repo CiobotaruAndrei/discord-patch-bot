@@ -467,7 +467,7 @@ function createEvidenceReader(project: Project, checker: Checker) {
       const value = usedValue(node);
       if (!value) return null;
       const type = typeOf(value);
-      if (!type) return null;
+      if (!type || !(hasStringIndexAnyOrUnknown(type) || isShapeless(type))) return null;
       const slot = isReturned(value) ? returnTypeOf(value) : checker.getContextualType(value);
       return slot && losesIndex(type, slot) ? `${checker.typeToString(type)} -> ${checker.typeToString(slot)}` : null;
     },
