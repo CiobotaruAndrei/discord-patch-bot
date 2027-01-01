@@ -12,7 +12,8 @@ import { findModerationRecordsForUser, getModerationState } from "./moderationSt
 import type { SanctionIntent, Silence } from "./sanctionIntent.js";
 import { saveMute, saveTimeout } from "./sanctionRepository.js";
 
-const SAME_END_TOLERANCE_MS = 60_000;
+const LATEST_START_MS = 60_000;
+const DISCORD_ROUNDING_MS = 1_000;
 
 interface UnfinishedSanctionDeps {
   cases: ModerationCaseRepository;
@@ -44,8 +45,13 @@ export function createUnfinishedSanctionSettlement(deps: UnfinishedSanctionDeps)
   async function settleSilence(guild: unknown, intent: SanctionIntent, kind: Silence): Promise<boolean> {
     const { guildId, userId, username, moderatorId, appliedAt, expiresAt, previous } = intent;
     const until = numberOrNull(fieldAt(await memberOf(guild, userId), "communicationDisabledUntilTimestamp")) ?? 0;
-    const inForce = (end: Date | null | undefined): boolean => until > timeNow() && Math.abs((end?.getTime() ?? 0) - until) <= SAME_END_TOLERANCE_MS;
+    const inForce = (end: Date | null | undefined): boolean => {
+      const startedLater = until - (end?.getTime() ?? 0);
+      return until > timeNow() && startedLater >= -DISCORD_ROUNDING_MS && startedLater <= LATEST_START_MS;
+    };
     const reason = intent.reason ?? undefined;
+    const { timeout, mute } = await findModerationRecordsForUser(deps.GuildModel, guildId, userId);
+    if ([timeout, mute].some(record => record !== null && record.appliedAt.getTime() > appliedAt.getTime())) return false;
     if (!inForce(expiresAt)) return previous !== null && inForce(previous.record.expiresAt) && saveSilence(guildId, previous.kind, previous.record);
     const saved = await saveSilence(guildId, kind, { userId, username, moderatorId, appliedAt, expiresAt, ...(reason === undefined ? {} : { reason }) });
     if ((await deps.cases.openedAt(guildId, userId, appliedAt)).length > 0) return saved;

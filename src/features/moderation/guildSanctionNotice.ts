@@ -12,7 +12,7 @@ interface GuildSanctionNoticeDeps {
   logger: LoggerFunction;
 }
 
-export async function readBanReason(guild: unknown, userId: string): Promise<string | null> {
+async function readBanReason(guild: unknown, userId: string): Promise<string | null> {
   const fetchBan = asyncMethodOf(fieldAt(guild, "bans"), "fetch");
   return fetchBan ? textOf(fieldAt(await fetchBan({ user: userId, force: true }), "reason")) : null;
 }

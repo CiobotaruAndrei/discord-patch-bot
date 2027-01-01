@@ -7,6 +7,7 @@ import { createModerationCaseRepository } from "../../features/moderation/modera
 import { createModerationStore } from "../../features/moderation/moderationStore.js";
 import { getModerationState } from "../../features/moderation/moderationStateReader.js";
 import { sanctionIntentOf, type SanctionStep } from "../../features/moderation/sanctionIntent.js";
+import { saveMute } from "../../features/moderation/sanctionRepository.js";
 import { addWarning } from "../../features/moderation/warningRepository.js";
 import { createCommandIntents } from "../../shared/unfinishedCommands.js";
 import { createOperationJournal } from "../../shared/operationJournalEngine.js";
@@ -83,6 +84,37 @@ real("timeout-ul care nu a ajuns pe Discord nu intra in lista, iar cel vechi ram
   await settle();
   const state = await getModerationState(store, guildId);
   assert.deepEqual([state.moderationTimeouts.length, state.moderationMutes.map(record => record.expiresAt?.getTime())], [0, [before.expiresAt.getTime()]]);
+  assert.deepEqual(messages, []);
+});
+
+real("timeout-ul neaplicat, cerut la cateva secunde dupa un mute la fel de lung, lasa mute-ul", async guildId => {
+  const appliedAt = new Date();
+  const before = { userId: "u1", username: "ana", moderatorId: "m1", appliedAt: new Date(appliedAt.getTime() - 5_000), expiresAt: new Date(appliedAt.getTime() + 60 * MINUTE_MS - 5_000) };
+  await saveMute(store, guildId, before);
+  await interrupted(guildId, { sanction: "timeout", reason: "spam", appliedAt, expiresAt: new Date(appliedAt.getTime() + 60 * MINUTE_MS), previous: { kind: "mute", record: before } });
+  await discord(guildId, { communicationDisabledUntilTimestamp: before.expiresAt.getTime() + 300 }).settle();
+  const state = await getModerationState(store, guildId);
+  assert.deepEqual([state.moderationTimeouts.length, state.moderationMutes.length], [0, 1]);
+});
+
+real("mute-ul pus la loc dupa o ridicare esuata revine in lista cu moderatorul lui", async guildId => {
+  const now = Date.now();
+  const before = { userId: "u1", username: "ana", moderatorId: "m2", appliedAt: new Date(now - MINUTE_MS), expiresAt: new Date(now + 60 * MINUTE_MS) };
+  await interrupted(guildId, { sanction: "mute", reason: undefined, appliedAt: new Date(now), previous: { kind: "mute", record: before } });
+  const { messages, settle } = discord(guildId, { communicationDisabledUntilTimestamp: before.expiresAt.getTime() + 300 });
+  await settle();
+  assert.deepEqual((await getModerationState(store, guildId)).moderationMutes.map(record => record.moderatorId), ["m2"]);
+  assert.deepEqual(messages, []);
+});
+
+real("o comanda veche, neterminata, nu inlocuieste sanctiunea data dupa ea", async guildId => {
+  const appliedAt = new Date(Date.now() - MINUTE_MS);
+  const newer = { userId: "u1", username: "ana", moderatorId: "m2", appliedAt: new Date(), expiresAt: new Date(appliedAt.getTime() + 60 * MINUTE_MS) };
+  const { messages, settle } = discord(guildId, { communicationDisabledUntilTimestamp: newer.expiresAt.getTime() });
+  await saveMute(store, guildId, newer);
+  await interrupted(guildId, { sanction: "mute", reason: "spam", appliedAt, expiresAt: newer.expiresAt });
+  await settle();
+  assert.deepEqual((await getModerationState(store, guildId)).moderationMutes.map(record => record.moderatorId), ["m2"]);
   assert.deepEqual(messages, []);
 });
 

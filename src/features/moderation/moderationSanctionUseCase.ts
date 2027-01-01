@@ -205,18 +205,26 @@ async function liftSanction(
   if (!active && !unrecordedTimeout) return { kind: "no-active-sanction", asked };
   if (!target.canTimeout) return { kind: "discord-action-unavailable", action: "remove-timeout" };
 
-  await target.timeout(null, attributeReason(undefined, moderatorId));
-  if (!active) return { kind: "sanction-removed" };
+  const reason = attributeReason(undefined, moderatorId);
+  if (!active) {
+    await target.timeout(null, reason);
+    return { kind: "sanction-removed" };
+  }
+  const undone: { restoreState: TimeoutRestoreState | null } = { restoreState: null };
+  const lift = { sanction: asked, reason: undefined, appliedAt: new Date(deps.now()), previous: { kind: asked, record: active } };
   try {
-    await deps.removeSanction(SANCTION_FIELD[asked]);
-  } catch {
-    let restoreState: TimeoutRestoreState;
-    try {
-      restoreState = await restoreTimeout(target, active, deps.now());
-    } catch {
-      restoreState = "failed";
-    }
-    return { kind: "sanction-remove-partial", asked, restoreState };
+    await deps.recorded(lift, async () => {
+      await target.timeout(null, reason);
+      try {
+        await deps.removeSanction(SANCTION_FIELD[asked]);
+      } catch (error: unknown) {
+        undone.restoreState = await restoreTimeout(target, active, deps.now()).catch(() => "failed" as const);
+        throw error;
+      }
+    });
+  } catch (error: unknown) {
+    if (!undone.restoreState) throw error;
+    return { kind: "sanction-remove-partial", asked, restoreState: undone.restoreState };
   }
   return { kind: "sanction-removed" };
 }
