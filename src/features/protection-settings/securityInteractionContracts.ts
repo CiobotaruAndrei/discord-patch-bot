@@ -77,7 +77,7 @@ export type SecurityDeps = CommandReplies<unknown> & {
   formatUserError: (err: unknown, fallback: string) => string;
   logger: LoggerFunction;
   NewAccountAlertDeliveryModel: NewAccountAlertDeliveryModelLike;
-  ChannelLockRecoveryModel: Pick<ChannelLockRecoveryModelLike, "updateOne">;
+  ChannelLockRecoveryModel: Pick<ChannelLockRecoveryModelLike, "updateOne" | "find" | "deleteOne">;
   PermissionRequestModel: PermissionRequestModelLike;
   RaidIncidentModel: RaidIncidentModelLike;
   AdRequestModel: AdRequestModelLike;

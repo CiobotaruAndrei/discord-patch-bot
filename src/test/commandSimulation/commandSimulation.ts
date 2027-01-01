@@ -15,7 +15,7 @@ import { trackCollectorWork } from "./collectorWork.js";
 import { runCronJobs, startCronJobs } from "../../app/scheduler/cronJobRunner.js";
 import { visibleTexts } from "./discordPayloadLimits.js";
 import { createSimulatedMessages, type SimulatedMessages } from "./simulatedMessages.js";
-import { SIMULATED_IDS, createSimulatedGuild, type SimulatedGuild } from "./simulatedGuild.js";
+import { SIMULATED_IDS, createSimulatedGuild, simulatedUser, type SimulatedGuild } from "./simulatedGuild.js";
 import { accelerateTime, startSimulatedProtections, type SimulatedProtections } from "./simulatedProtections.js";
 import type { SourceRegistryApi } from "../../sources/sourceRegistryFactory.js";
 import type { SourceCondition } from "./simulatedSources.js";
@@ -61,7 +61,7 @@ export interface CommandSimulation {
   press(component: Payload, shownIn: RecordedMessage, options?: RunOptions): Promise<SimulatedRun>;
   runPeriodicChecks(shouldAbort?: () => boolean): Promise<Pick<SimulatedRun, "activity" | "problems" | "logged">>;
   passTime(milliseconds: number): void;
-  liftExpiredBans(): Promise<void>;
+  sweepModeration(): Promise<void>;
   bannedUsers(): readonly string[];
   delayAnswers(choose: () => number): void;
   failRequests(choose: ((path: string) => SimulatedFailure | null) | null): void;
@@ -178,7 +178,10 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     raidIntervention: interventions
   });
   const { createExpiredBanRuntime } = await import("../../features/moderation/expiredBanRuntime.js");
+  const { createModerationLifecycleRuntime } = await import("../../features/moderation/moderationLifecycleRuntime.js");
+  const { createModerationStore } = await import("../../features/moderation/moderationStore.js");
   const expiredBans = createExpiredBanRuntime(runtimeMongo);
+  const moderationLifecycle = createModerationLifecycleRuntime(createModerationStore(runtimeMongo.GuildModel, runtimeMongo.GuildModerationModel), runtimeMongo.logger);
   const { games } = await loadConfig();
   const collectorWork = trackCollectorWork();
   let handled: Promise<unknown> = Promise.resolve();
@@ -187,8 +190,9 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   });
 
   function interactionPayload(data: Payload, { by = SIMULATED_IDS.owner, privately = false }: RunOptions): Payload {
-    const member = guild.members.find(candidate => candidate.user.id === by) ?? guild.members[0];
-    const place = privately ? { user: member.user } : { guild_id: SIMULATED_IDS.guild, member, guild_locale: "ro" };
+    const present = guild.members.find(candidate => candidate.user.id === by);
+    const member = present ?? guild.members[0];
+    const place = privately ? { user: present?.user ?? simulatedUser(by, "plecat") } : { guild_id: SIMULATED_IDS.guild, member, guild_locale: "ro" };
     return {
       id: nextId(), application_id: SIMULATED_IDS.bot, token: `simulare${nextId()}`, version: 1, channel_id: SIMULATED_IDS.channel,
       channel: guild.channels.find(channel => channel.id === SIMULATED_IDS.channel), locale: "ro", entitlements: [], authorizing_integration_owners: {}, app_permissions: "8", ...place, ...data
@@ -272,7 +276,12 @@ export async function startCommandSimulation(sources: SourceCondition = "working
       }, options);
     },
     passTime: milliseconds => { passTime?.(milliseconds); },
-    liftExpiredBans: () => expiredBans.liftExpired(client),
+    async sweepModeration() {
+      logged.length = 0;
+      await expiredBans.liftExpired(client);
+      await moderationLifecycle.cleanupExpired();
+      await moderationLifecycle.reconcileClient(client);
+    },
     bannedUsers: api.bannedUsers,
     delayAnswers: api.delayAnswers,
     forgetCachedSettings: () => { mongoContext.guildCache.invalidateGuildCache(SIMULATED_IDS.guild); },

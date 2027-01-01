@@ -1,5 +1,12 @@
 # Changelog
 
+- **Un ban temporar se ridica la termen si dupa un al doilea `/ban` care a esuat.** Cand baza de date cadea in timpul celei de-a doua comenzi, ramanea o inregistrare fara ban in spate; botul o lua drept cel mai nou ban si nu il mai ridica niciodata pe primul. Acum stergerea ei se reia in fundal pana cand baza de date raspunde.
+- **Un membru revenit pe server nu mai scapa de o sanctiune noua.** Daca i se accepta contestatia unui timeout si primea in acelasi minut altul cu aceeasi durata, iesirea si revenirea pe server il ridicau si pe cel nou.
+- **`Accepta` la o contestatie poate fi apasat din nou daca botul s-a oprit la mijloc.** Contestatia aparea acceptata, dar sanctiunea ramanea, iar a doua apasare raspundea doar ca este deja decisa.
+- **Un `/timeout` sau `/mute` care esueaza lasa si lista ca inainte.** Pe Discord revenea sanctiunea veche, dar `/timeout list` o putea arata pe cea anulata.
+- **Un `/lock-channel` reluat dupa o eroare ramane blocat.** Botul programa pentru incercarea esuata revenirea canalului si o facea si dupa ce a doua comanda reusea, deci deblocarea venea singura in cateva minute; iar `/unlock-channel` putea lasa canalul inchis, fiindca retinea blocarea esuata drept stare initiala.
+- **Un canal redeschis dupa o eroare nu mai apare blocat.** Cand se pierdea raspunsul bazei de date, permisiunea revenea pe Discord, dar canalul ramanea notat ca blocat si `/lock-channel` raspundea ca este deja blocat.
+- **O simulare noua amesteca sanctiuni, contestatii, expirari si reveniri** (`randomSanctions.ts`), cu baza de date sau Discord cazute la mijlocul comenzii, si compara dupa fiecare pas serverul si listele cu starea corecta. Ea a gasit problemele de la sanctiuni.
 - **Un atacator nu mai scapa de anti-raid cand Discord intarzie sa spuna cine a facut schimbarea.** Trei canale sau roluri schimbate in 20 de secunde erau numarate dupa momentul in care botul afla autorul, care putea veni si dupa 8 secunde, deci pareau mai rare si raidul nu pornea pentru el. Acum conteaza ora schimbarii, in orice ordine s-ar afla autorii; fereastra de 20 de secunde ramane aceeasi.
 - **Limita de ban-uri si kick-uri in masa si alerta pentru un bot monitorizat numara si ele dupa ora actiunii.** Trei ban-uri date in aproape 5 minute puteau trece nesanctionate daca Discord spunea tarziu cine l-a dat pe ultimul.
 - **`ws` 8.23.4 si `js-yaml` 4.3.3** inchid doua probleme publicate in `ws`, prin care conexiunea cu Discord putea fi blocata, si una in `js-yaml`, folosit doar la dezvoltare.

@@ -8,6 +8,7 @@ export type OutageKind = "baza de date" | "erori Discord" | "limitari Discord" |
 
 export interface SimulatedOutages {
   during(kind: OutageKind, work: () => Promise<unknown>): Promise<void>;
+  pause(): void;
 }
 
 const DATABASE_OPERATIONS = ["findOne", "find", "updateOne", "updateMany", "findOneAndUpdate", "deleteMany", "insertOne", "deleteOne", "bulkWrite"] as const;
@@ -70,7 +71,14 @@ export function createSimulatedOutages(
     ? { status: 429, code: 0, message: "You are being rate limited.", retryAfterSeconds: RETRY_AFTER_SECONDS }
     : null;
 
+  function pause(): void {
+    databaseLost = false;
+    operationsLeft = null;
+    failRequests(null);
+  }
+
   return {
+    pause,
     async during(kind, work) {
       databaseLost = kind === "baza de date";
       if (kind === "oprire brusca") {
@@ -80,9 +88,7 @@ export function createSimulatedOutages(
       try {
         await work();
       } finally {
-        databaseLost = false;
-        operationsLeft = null;
-        failRequests(null);
+        pause();
       }
     }
   };

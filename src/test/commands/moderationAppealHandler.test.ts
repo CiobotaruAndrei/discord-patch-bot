@@ -200,6 +200,18 @@ test("daca Discord nu ridica sanctiunea, contestatia ramane deschisa", async () 
   assert.deepEqual(h.privately, []);
 });
 
+test("o acceptare intrerupta inainte de ridicarea sanctiunii poate fi reluata", async () => {
+  const h = harness(caseRecord({ appealStatus: "accepted", appealDecidedBy: "m1" }));
+  await h.press("moderation-appeal:accept:c1", "m1");
+  assert.equal(h.effects.length, 1, "altfel contestatia apare acceptata, iar banul ramane pentru totdeauna");
+  assert.equal(h.privately.length, 1);
+
+  const finished = harness(caseRecord({ appealStatus: "accepted", appealDecidedBy: "m1" }), { removeBan: async () => { throw Object.assign(new Error("Unknown Ban"), { code: 10026 }); } });
+  await finished.press("moderation-appeal:accept:c1", "m2");
+  assert.match(finished.replies[0], /deja decisa/);
+  assert.deepEqual(finished.privately, []);
+});
+
 test("acceptarea ridica doar sanctiunea contestata, nu una mai noua", async () => {
   const active = { userId: "u1", username: "Ana", moderatorId: "m1", appliedAt: APPLIED, expiresAt: EXPIRES };
   const same = harness(caseRecord({ sanction: "timeout", expiresAt: EXPIRES, appealStatus: "pending" }), { state: { moderationTimeouts: [active] } });

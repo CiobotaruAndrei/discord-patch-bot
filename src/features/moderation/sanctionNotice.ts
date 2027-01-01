@@ -8,7 +8,10 @@ import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { tr } from "../../shared/language/botLanguage.js";
 import { APPEAL_BUTTONS } from "../command-routing/buttonIds.js";
 import type { CaseSanction, ModerationCaseRepository } from "./moderationCaseRepository.js";
+import { waitWithoutKeepingAlive } from "../../shared/wait.js";
 import { discordTime } from "../../shared/discordMoment.js";
+
+const CASE_RETRY_PAUSES_MS: readonly number[] = [1_000, 5_000, 30_000, 2 * 60_000, 10 * 60_000, 30 * 60_000];
 
 export interface AnnouncedSanction {
   sanction: CaseSanction;
@@ -37,6 +40,7 @@ interface SanctionNoticeDeps {
   sendPrivately(payload: NoticePayload): Promise<unknown>;
   currentBanReason(): Promise<string | null>;
   logger: LoggerFunction;
+  wait?(milliseconds: number): Promise<void>;
 }
 
 function headline(sanction: AnnouncedSanction, guildName: string): string {
@@ -79,6 +83,22 @@ export function createSanctionNotice(deps: SanctionNoticeDeps) {
 
   function warn(message: string, error: unknown): void {
     deps.logger("WARN", "MODERATION_CASE", message, errorDetail(error));
+  }
+
+  async function retryCaseWrite(message: string, write: () => Promise<void>): Promise<void> {
+    const wait = deps.wait ?? waitWithoutKeepingAlive;
+    for (const pauseMs of CASE_RETRY_PAUSES_MS) {
+      await wait(pauseMs);
+      const saved = await write().then(() => true, (error: unknown) => { warn(message, error); return false; });
+      if (saved) return;
+    }
+  }
+
+  async function settleCase(message: string, write: () => Promise<void>): Promise<void> {
+    await write().catch((error: unknown) => {
+      warn(message, error);
+      void retryCaseWrite(message, write);
+    });
   }
 
   async function openCase(sanction: AnnouncedSanction): Promise<string> {
@@ -124,12 +144,12 @@ export function createSanctionNotice(deps: SanctionNoticeDeps) {
       await act();
     } catch (error: unknown) {
       await notice.withdraw().catch((failure: unknown) => warn("Mesajul despre o sanctiune neaplicata nu a putut fi retras", failure));
-      if (caseId) await deps.cases.discard(caseId).catch((failure: unknown) => warn("Inregistrarea unei sanctiuni neaplicate nu a putut fi stearsa", failure));
+      if (caseId) await settleCase("Inregistrarea unei sanctiuni neaplicate nu a putut fi stearsa", () => deps.cases.discard(caseId));
       throw error;
     }
     if (caseId && sanction.sanction === "ban") {
       await deps.currentBanReason()
-        .then(async reason => { if (reason !== null) await deps.cases.rememberBanReason(caseId, reason); })
+        .then(async reason => { if (reason !== null) await settleCase("Motivul ban-ului nu a putut fi retinut", () => deps.cases.rememberBanReason(caseId, reason)); })
         .catch((failure: unknown) => warn("Motivul ban-ului nu a putut fi retinut", failure));
     }
     return { told: notice.delivered, canAppeal: caseId !== null };
