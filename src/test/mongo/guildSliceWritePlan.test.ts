@@ -7,6 +7,7 @@ import { runPlannedUpdates } from "../../shared/guildDomainSliceStore.js";
 import { routeGuildSliceWrites } from "../../infra/mongo/sliceRoutedGuildModel.js";
 import { MODERATION_FIELDS } from "../../shared/guildModerationFields.js";
 import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
+import { valueAt } from "../recordedValuePath.js";
 import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 
@@ -134,7 +135,7 @@ test("modelul rutat lasa neatinse restul metodelor si scrierile obisnuite", asyn
   routed.findOne({ _id: "g" });
   routed.findOne({ _id: "g", "botObservations.botId": "b" });
   const updated = routed.findOneAndUpdate({ _id: "g" }, { $set: { newAccountAlertChannelId: "canal-6" } });
-  assert.ok(updated && typeof updated === "object" && "lean" in updated, "apelantii care cheama .lean() continua sa functioneze");
+  assert.equal(typeof valueAt(updated, "lean"), "function", "apelantii care cheama .lean() continua sa functioneze");
   await updated;
 
   assert.deepEqual(calls, ["guild.updateOne", "security.updateOne", "guild.findOne", "security.findOne", "security.findOneAndUpdate"]);

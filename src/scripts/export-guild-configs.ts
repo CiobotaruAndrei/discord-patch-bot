@@ -2,7 +2,6 @@ import { pathToFileURL as __pathToFileURL } from "node:url";
 import { createGuildSettingsEventBus } from "../infra/mongo/guildSettingsEventBus.js";
 import { guildSliceDefinitions } from "../infra/mongo/guildSliceDefinitions.js";
 import { sliceOf } from "../shared/guildDomainSliceStore.js";
-"use strict";
 
 import { buildConfigSnapshot } from "../features/config-backup/configBackupRepository.js";
 

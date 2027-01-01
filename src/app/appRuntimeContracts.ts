@@ -3,7 +3,6 @@ import type { UntrustedContentInspection } from "../features/threat-inspection/u
 import type { LoggerFunction } from "../shared/logging.js";
 import type { TextPerLanguage } from "../shared/language/botLanguage.js";
 import type { MongoCommandEvents } from "../infra/mongo/commandTimings.js";
-"use strict";
 
 import type { IngressActivityTracker } from "./lifecycle/ingressActivityTracker.js";
 import type { GuildSettingsEventBus } from "../infra/mongo/guildSettingsEventBus.js";

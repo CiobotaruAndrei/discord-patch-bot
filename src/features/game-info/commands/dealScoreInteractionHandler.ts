@@ -124,7 +124,7 @@ export async function selectBestDeal(
     port.logger("WARN", "DEAL_PRICE_HISTORY", "Snapshot-urile curente nu au putut fi salvate", error);
   });
   const candidates = await Promise.all(matches.map(async deal => {
-    let history: DealPriceHistorySummary | null = summarizeDealPriceHistory([]);
+    let history: DealPriceHistorySummary | null;
     try {
       const points = await port.readDealPriceHistory(deal, currency, new Date(timeNow() - 365 * 86_400_000));
       history = summarizeDealPriceHistory(points);

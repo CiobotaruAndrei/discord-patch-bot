@@ -3,7 +3,6 @@ import { pathToFileURL as __pathToFileURL } from "node:url";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { isOneOf } from "../shared/unknownValues.js";
-"use strict";
 
 type Layer = "app" | "features" | "domain" | "infra" | "sources" | "shared" | "config" | "native";
 
@@ -60,7 +59,6 @@ const FORBIDDEN_LAYER_EDGES: ReadonlyArray<{ from: Layer; to: Layer; rule: strin
   { from: "native", to: "infra", rule: "native e bridge izolat: fara dependinte spre infra" },
   { from: "native", to: "domain", rule: "native e bridge izolat: fara dependinte spre domain" }
 ];
-
 
 function toPosix(relPath: string): string {
   return relPath.split(path.sep).join("/");

@@ -1,6 +1,5 @@
 import { pathToFileURL as __pathToFileURL } from "node:url";
 import { createGuildSettingsEventBus } from "../infra/mongo/guildSettingsEventBus.js";
-"use strict";
 
 import type { MongoModelsContext } from "../infra/mongo/models.js";
 import type * as Mongoose from "mongoose";
@@ -23,8 +22,6 @@ export interface DbIndexReport {
   undocumented: string[];
   pass: boolean;
 }
-
-
 
 export function collectDeclaredIndexes(mongoose: typeof Mongoose, attachMongoModels: { buildFrom: (context: MongoModelsContext) => Record<string, unknown> }): DeclaredIndex[] {
   try {

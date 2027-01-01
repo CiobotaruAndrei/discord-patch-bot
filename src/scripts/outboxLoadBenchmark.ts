@@ -1,5 +1,4 @@
 import { pathToFileURL as __pathToFileURL } from "node:url";
-"use strict";
 
 import { createOutboxRuntime, DeliverResult } from "../features/notification-outbox/notificationOutbox.js";
 import { strictEnvInt } from "./benchmarkEnv.js";
