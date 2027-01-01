@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 
@@ -178,6 +178,20 @@ real("o comanda terminata nu este reluata, iar jurnalul operatiilor interne nu a
   const internal = createOperationJournal({ JournalModel: OperationJournalModel, logger, executors: {}, schemaVersions: {} });
   assert.equal((await internal.recoverPending({ olderThanMs: 0, limit: 10 })).scanned, 0);
   assert.equal((await settle()).scanned, 1);
+});
+
+real("o comanda terminata, care nu s-a putut nota ca terminata, nu este desfacuta", async guildId => {
+  const appliedAt = new Date();
+  await cases.open({ _id: guildId, guildId, guildName: "Serverul meu", userId: "u1", sanction: "ban", reason: "", appliedAt, expiresAt: null, warningId: null });
+  const answer = await recorded("sanction", sanctionIntentOf({ guildId, userId: "u1", username: "ana", moderatorId: "m1" }, { sanction: "ban", reason: "spam", appliedAt, banReasonBefore: "spam" }), async () => {
+    mock.method(OperationJournalModel, "updateOne", async () => { throw new Error("Mongo indisponibil"); });
+    return "banat";
+  });
+  mock.restoreAll();
+  assert.equal(answer, "banat");
+  await OperationJournalModel.updateMany({}, { $set: { lockedUntil: new Date(0), updatedAt: new Date(Date.now() - 5 * MINUTE_MS) } });
+  assert.equal((await discord(guildId, {}, true).settle()).recovered, 1);
+  assert.equal((await cases.sanctionsOf("u1", 100)).filter(record => record.guildId === guildId).length, 1);
 });
 
 test("daca intentia nu poate fi notata, comanda se executa oricum", async () => {

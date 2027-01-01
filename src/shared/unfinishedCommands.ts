@@ -20,6 +20,13 @@ const LEASE_MS = 60_000;
 const SETTLE_AFTER_MS = 30_000;
 const SETTLE_LIMIT = 100;
 const MAX_ATTEMPTS = 300;
+const finishedButNotMarked = new WeakMap<OperationJournalModelLike, Set<string>>();
+
+function finishedIn(model: OperationJournalModelLike): Set<string> {
+  const known = finishedButNotMarked.get(model) ?? new Set<string>();
+  finishedButNotMarked.set(model, known);
+  return known;
+}
 
 function createIntentJournal({ OperationJournalModel, logger }: UnfinishedCommandsDeps) {
   const schemaVersionFor = (): number => INTENT_SCHEMA_VERSION;
@@ -30,6 +37,7 @@ function createIntentJournal({ OperationJournalModel, logger }: UnfinishedComman
 export function createCommandIntents(deps: UnfinishedCommandsDeps) {
   const failures = createFailureLog(deps.logger, "OP_JOURNAL");
   const { store, execution } = createIntentJournal(deps);
+  const finished = finishedIn(deps.OperationJournalModel);
 
   async function open(kind: DiscordCommandKind, intent: unknown) {
     const key = `${kind}:${randomUUID()}`;
@@ -44,7 +52,10 @@ export function createCommandIntents(deps: UnfinishedCommandsDeps) {
     const heartbeat = execution.startHeartbeat(entry);
     try {
       const result = await work();
-      await store.markTerminal(entry, "done").catch(failures.instead("markTerminal", undefined));
+      await store.markTerminal(entry, "done").catch((error: unknown) => {
+        finished.add(entry._id);
+        failures.note("markTerminal", error);
+      });
       return result;
     } catch (error: unknown) {
       await store.releaseAfterFailure(entry, error).catch(failures.instead("releaseAfterFailure", undefined));
@@ -57,10 +68,17 @@ export function createCommandIntents(deps: UnfinishedCommandsDeps) {
 
 export function createUnfinishedCommandSettlement(deps: UnfinishedCommandsDeps, executors: Readonly<Record<string, OperationExecutor>>): () => Promise<RecoverPendingResult> {
   const executorTable = new Map(Object.entries(executors));
+  const finished = finishedIn(deps.OperationJournalModel);
+  const unlessFinished = (execute: OperationExecutor): OperationExecutor => async (payload, operationId) => {
+    if (!finished.delete(operationId)) await execute(payload, operationId);
+  };
   const recovery = createOperationRecovery({
     ...createIntentJournal(deps),
     maxAttempts: MAX_ATTEMPTS,
-    executorFor: kind => executorTable.get(kind)
+    executorFor: kind => {
+      const execute = executorTable.get(kind);
+      return execute && unlessFinished(execute);
+    }
   });
   return () => recovery.recoverPending({ olderThanMs: SETTLE_AFTER_MS, limit: SETTLE_LIMIT });
 }
