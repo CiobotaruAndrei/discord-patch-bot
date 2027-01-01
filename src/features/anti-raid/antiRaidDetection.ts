@@ -204,7 +204,7 @@ export function createRaidDetector(options: DetectorOptions) {
 
   function laterMoments(batch: readonly RaidSignal[], now: number): number[] {
     const later = signals.filter(signal => signal.at > now && batch.some(observed =>
-      observed.kind === signal.kind && isWithin(observed, signal.at, windowFor(signal.kind, thresholds).windowMs)));
+      observed.kind === signal.kind && isWithin(observed, signal.at, Math.max(windowFor(signal.kind, thresholds).windowMs, thresholds.coordinatedWindowMs))));
     return [...new Set(later.map(signal => signal.at))].reverse();
   }
 

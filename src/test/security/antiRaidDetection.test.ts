@@ -241,6 +241,19 @@ test("doi autori care lucreaza impreuna sunt recunoscuti si cand schimbarile unu
   assert.deepEqual([verdicts[2]?.actorIds, verdicts[2]?.coordinated], [["u1", "u2"], true]);
 });
 
+test("un complice aflat tarziu este prins si cand fereastra de coordonare o depaseste pe cea individuala", () => {
+  const late = (individualWindow: number, signalsOf: (actorId: string, at: number) => ReturnType<typeof message>) => {
+    const engine = detector({ identicalWindowMs: individualWindow, structureWindowMs: individualWindow, coordinatedWindowMs: 15_000, coordinatedActors: 2 });
+    for (const second of [12, 13, 14]) engine.observeAll(signalsOf("u1", T0 + second * 1_000), T0 + second * 1_000);
+    return [0, 1].map(second => engine.observeAll(signalsOf("u2", T0 + second * 1_000), T0 + second * 1_000)).at(-1);
+  };
+
+  for (const signalsOf of [
+    (actorId: string, at: number) => message({ actorId, at, content: "reclama" }),
+    (actorId: string, at: number) => [structureSignal(actorId, false, `c${at}`, at)]
+  ]) assert.deepEqual(late(10_000, signalsOf)?.actorIds, ["u1", "u2"]);
+});
+
 test("fiecare autor care trece singur pragul este prins, nu doar primul", () => {
   const engine = detector();
   engine.observeAll(message({ actorId: "u1", content: "", mentionCount: 5 }), T0);
