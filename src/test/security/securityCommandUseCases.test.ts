@@ -25,6 +25,7 @@ function lockDeps(overrides: Partial<ChannelLockDeps> = {}): { deps: ChannelLock
     persistState: async (previous, locked) => { log.push(`persist:${previous}:${locked}`); },
     revertOverwrite: async locked => { log.push(`revert-overwrite:${locked}`); return true; },
     recordDivergence: async () => { log.push("record-divergence"); return true; },
+    reportUnsavedRevert: () => false,
     forgetDivergence: async () => { log.push("forget-divergence"); },
     sendNotice: async reason => {
       log.push(`notice:${reason ?? ""}`);

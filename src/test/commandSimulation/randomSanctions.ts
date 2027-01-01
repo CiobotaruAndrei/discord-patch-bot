@@ -121,9 +121,15 @@ export async function runRandomSanctions(simulation: CommandSimulation, { seed, 
     return created;
   }
 
+  function apply(expected: ExpectedMember, { silenced, banned, warnings }: Partial<SanctionState>): void {
+    if (silenced !== undefined) expected.silenced = silenced;
+    if (banned !== undefined) expected.banned = banned;
+    if (warnings) expected.warnings = warnings;
+  }
+
   function change(expected: ExpectedMember, next: Partial<SanctionState>): void {
     if (failed) unfinished = { expected, attempted: next };
-    else Object.assign(expected, next);
+    else apply(expected, next);
   }
 
   function silencedUntil({ member }: ExpectedMember): number {

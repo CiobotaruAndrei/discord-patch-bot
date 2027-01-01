@@ -133,6 +133,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
             desiredState: command === "lock-channel" ? discordState : "deny",
             desiredLocked: command !== "lock-channel"
           }),
+        reportUnsavedRevert: createFailureLog(target.logger, "LOCK_CHANNEL").instead("setLockedChannelPermissionState", false, guildId),
         forgetDivergence: async () => unfinished && closeChannelLockRecovery(target.ChannelLockRecoveryModel, createFailureLog(target.logger, "LOCK_CHANNEL"), guildId, channelId),
         sendNotice: async reason => {
           const send = channel.send;

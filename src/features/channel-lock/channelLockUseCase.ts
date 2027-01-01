@@ -40,6 +40,7 @@ export type ChannelLockDeps = {
   revertOverwrite: (locked: boolean) => Promise<boolean>;
   recordDivergence: (previous: LockedChannelPermissionState) => Promise<boolean>;
   forgetDivergence: () => Promise<unknown>;
+  reportUnsavedRevert: (error: unknown) => false;
   sendNotice: (reason: string | null) => Promise<() => Promise<void>>;
 };
 
@@ -86,7 +87,7 @@ export async function applyChannelLock(input: ChannelLockInput, deps: ChannelLoc
       await deps.persistState(previous, locking);
     } catch (error: unknown) {
       const discordReverted = await deps.revertOverwrite(!locking);
-      const recordReverted = discordReverted && await deps.persistState(previous, !locking).then(() => true, () => false);
+      const recordReverted = discordReverted && await deps.persistState(previous, !locking).then(() => true, deps.reportUnsavedRevert);
       if (recordReverted) throw error;
       const recoveryScheduled = await deps.recordDivergence(previous);
       if (discordReverted) throw error;
