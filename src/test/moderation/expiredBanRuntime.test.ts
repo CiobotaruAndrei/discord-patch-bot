@@ -55,6 +55,24 @@ test("un ban dat ulterior nu este ridicat de termenul celui vechi", async () => 
   assert.deepEqual(manual.removed, []);
 });
 
+test("un al doilea /ban care a esuat nu anuleaza termenul primului", async () => {
+  const unfinished = banCase({ _id: "c2", banReason: null, expiresAt: null, liftAt: null, appliedAt: new Date("2026-12-25T12:00:00Z") });
+  const { removed, run } = harness([banCase(), unfinished]);
+  await run();
+  assert.deepEqual(removed, ["u1"], "altfel banul temporar ramane permanent");
+
+  const planned = harness([banCase({ liftAt: new Date("2027-01-10T12:00:00Z") }), { ...unfinished, expiresAt: PAST, liftAt: PAST }]);
+  await planned.run();
+  assert.deepEqual(planned.removed, [], "termenul comenzii esuate nu scurteaza banul in vigoare");
+});
+
+test("un ban nou al carui motiv nu a putut fi retinut se ridica la termen, desi unul vechi avea acelasi motiv", async () => {
+  const finished = banCase({ _id: "c0", liftAt: null, appliedAt: new Date("2026-12-01T12:00:00Z"), expiresAt: new Date("2026-12-02T12:00:00Z") });
+  const { removed, run } = harness([finished, banCase({ banReason: null })]);
+  await run();
+  assert.deepEqual(removed, ["u1"]);
+});
+
 test("cineva debanat deja nu produce alerta", async () => {
   const { store, alerts, run } = harness([banCase()], { remove: async () => { throw Object.assign(new Error("Unknown Ban"), { code: 10026 }); } });
   await run();

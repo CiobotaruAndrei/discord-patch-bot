@@ -7,7 +7,10 @@ import { moderationCaseStore } from "../moderationCaseStore.js";
 const NOW = Date.parse("2026-12-28T10:00:00Z");
 const EXPIRES = NOW + 3_600_000;
 
-async function comeBack(options: { until?: number | null; appealStatus?: string; sanction?: string; fails?: boolean } = {}) {
+const newerRecord = { userId: "u1", username: "Ana", moderatorId: "m1", appliedAt: new Date(NOW - 30_000), expiresAt: new Date(EXPIRES + 30_000), reason: "din nou" };
+const noDocument = { findOne: async () => null, findOneAndUpdate: async () => null, updateOne: async () => ({ modifiedCount: 0 }) };
+
+async function comeBack(options: { until?: number | null; appealStatus?: string; sanction?: string; fails?: boolean; newer?: "timeout" | "mute" } = {}) {
   const lifted: unknown[] = [];
   const alerts: string[] = [];
   const runtime = createReturningMemberTimeoutRuntime({
@@ -15,6 +18,8 @@ async function comeBack(options: { until?: number | null; appealStatus?: string;
       _id: "c1", guildId: "g1", guildName: "Server", userId: "u1", sanction: options.sanction ?? "timeout", reason: "",
       appliedAt: new Date(NOW - 60_000), expiresAt: new Date(EXPIRES), appealStatus: options.appealStatus ?? "accepted"
     }]),
+    GuildModel: noDocument,
+    GuildModerationModel: { ...noDocument, findOne: async () => options.newer ? { [options.newer === "mute" ? "moderationMutes" : "moderationTimeouts"]: [newerRecord] } : null },
     logger: () => undefined,
     adminAlert: async kind => { alerts.push(kind); },
     now: () => NOW
@@ -41,6 +46,11 @@ test("ramane timeout-ul necontestat, respins sau dat ulterior", async () => {
   assert.deepEqual((await comeBack({ appealStatus: "pending" })).lifted, []);
   assert.deepEqual((await comeBack({ until: EXPIRES + 600_000 })).lifted, []);
   assert.deepEqual((await comeBack({ until: null })).lifted, []);
+});
+
+test("ramane o sanctiune noua, data la cateva secunde dupa cea contestata si cu aceeasi durata", async () => {
+  assert.deepEqual((await comeBack({ newer: "timeout", until: EXPIRES + 30_000 })).lifted, []);
+  assert.deepEqual((await comeBack({ newer: "mute", until: EXPIRES + 30_000 })).lifted, []);
 });
 
 test("adminii afla cand timeout-ul contestat nu poate fi ridicat", async () => {

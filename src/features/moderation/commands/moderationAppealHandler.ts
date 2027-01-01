@@ -190,14 +190,19 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
     return adminPermissionGuard.hasConfiguredAdminRole(interaction, resolveAdminCommandAccessForScope(access, SANCTION_COMMANDS[record.sanction]));
   }
 
+  async function wasAcceptedWithoutLift(record: ModerationCase, decision: AppealDecision): Promise<boolean> {
+    if (decision !== "accepted" || record.sanction === "kick") return false;
+    return (await cases.read(record._id))?.appealStatus === "accepted";
+  }
+
   async function decideAppeal(interaction: AppealInteraction, guild: ModerationGuild, record: ModerationCase, decision: AppealDecision): Promise<unknown> {
     const moderatorId = interaction.user?.id ?? "";
     if (!(await mayDecide(interaction, record))) return interaction.reply(ephemeral(tr`Doar un moderator care poate folosi \`${displayAdminCommandAccessScope(SANCTION_COMMANDS[record.sanction])}\` decide contestatiile.`));
     if (moderatorId === record.userId) return interaction.reply(ephemeral(tr`Nu poti decide propria contestatie.`));
     await interaction.deferUpdate?.();
-    if (!(await cases.decideAppeal(guild.id, record._id, decision, moderatorId))) {
-      return interaction.followUp?.(ephemeral(tr`Contestatia a fost deja decisa.`));
-    }
+    const alreadyDecided = (): Promise<unknown> | undefined => interaction.followUp?.(ephemeral(tr`Contestatia a fost deja decisa.`));
+    const decidedNow = await cases.decideAppeal(guild.id, record._id, decision, moderatorId);
+    if (!decidedNow && !(await wasAcceptedWithoutLift(record, decision))) return alreadyDecided();
     let lift: AppealLift | null = null;
     if (decision === "accepted") {
       try {
@@ -206,6 +211,7 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
         await cases.reopenAppeal(record._id);
         throw commandFailure(error, tr`Sanctiunea nu a putut fi ridicata, deci contestatia ramane deschisa. Verifica permisiunile botului si reincearca.`);
       }
+      if (!decidedNow && lift === "inactive") return alreadyDecided();
     }
     const notified = await Promise.resolve(interaction.client?.users.send(record.userId, {
       content: appealDecisionNotice(record, decision, lift, guild.name ?? guild.id), allowedMentions: { parse: [] }

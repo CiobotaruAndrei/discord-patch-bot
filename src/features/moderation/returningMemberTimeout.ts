@@ -7,11 +7,16 @@ import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { numberOrNull } from "../../shared/unknownValues.js";
 import { createModerationCaseRepository, type ModerationCaseModelLike } from "./moderationCaseRepository.js";
+import type { ModerationGuildModel } from "./moderationModel.js";
+import { findModerationRecordsForUser } from "./moderationStateReader.js";
+import { createModerationStore } from "./moderationStore.js";
 
 const SAME_TIMEOUT_TOLERANCE_MS = 60_000;
 
 interface ReturningMemberTimeoutDeps {
   ModerationCaseModel: ModerationCaseModelLike;
+  GuildModel: ModerationGuildModel;
+  GuildModerationModel: ModerationGuildModel;
   logger: LoggerFunction;
   adminAlert(kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string): Promise<unknown>;
   now?(): number;
@@ -24,6 +29,7 @@ export interface ReturningMemberTimeoutRuntime {
 export function createReturningMemberTimeoutRuntime(deps: ReturningMemberTimeoutDeps): ReturningMemberTimeoutRuntime {
   const failures = createFailureLog(deps.logger, "MODERATION_APPEAL");
   const cases = createModerationCaseRepository(deps.ModerationCaseModel);
+  const sanctions = createModerationStore(deps.GuildModel, deps.GuildModerationModel);
   const now = deps.now ?? timeNow;
 
   async function handleGuildMemberAdd(member: unknown): Promise<void> {
@@ -34,6 +40,8 @@ export function createReturningMemberTimeoutRuntime(deps: ReturningMemberTimeout
     try {
       const accepted = await cases.acceptedTimeoutsOf(guildId, userId, new Date(now()));
       if (!accepted.some(record => Math.abs((record.expiresAt?.getTime() ?? 0) - until) <= SAME_TIMEOUT_TOLERANCE_MS)) return;
+      const active = await findModerationRecordsForUser(sanctions, guildId, userId);
+      if (active.timeout || active.mute) return;
       const timeout = asyncMethodOf(member, "timeout");
       if (!timeout) throw new Error("Botul nu poate ridica timeout-ul acestui membru.");
       await timeout(null, tr`Contestatie acceptata`);

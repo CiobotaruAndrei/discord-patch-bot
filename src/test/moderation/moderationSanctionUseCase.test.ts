@@ -85,7 +85,7 @@ test("timeout: daca persistenta cade, sanctiunea aplicata pe Discord e ridicata 
   );
   assert.deepEqual(
     recorder.steps,
-    ["resolve-target", "timeout:60000", "timeout:null"],
+    ["resolve-target", "timeout:60000", "timeout:null", "remove-sanction"],
     "fara compensare, utilizatorul ar ramane cu timeout pe Discord si fara inregistrare"
   );
 });
@@ -93,10 +93,12 @@ test("timeout: daca persistenta cade, sanctiunea aplicata pe Discord e ridicata 
 test("timeout: daca persistenta cade, sanctiunea dinainte revine cu timpul ramas", async () => {
   const recorder: Recorder = { steps: [] };
   const active = { userId: "u1", username: "Ana", moderatorId: "m1", appliedAt: new Date(NOW - 1000), expiresAt: new Date(NOW + 120_000), reason: "spam" };
+  const saves: unknown[] = [];
   await assert.rejects(() => applyModerationCommand(input(), deps(recorder, {
-    saveSanction: async () => { throw new Error("Mongo picat"); },
+    saveSanction: async (command, record) => { saves.push([command, record.expiresAt]); if (saves.length === 1) throw new Error("Mongo picat"); },
     findSanctionsForUser: async () => ({ timeout: null, mute: active })
   })), /Mongo picat/);
+  assert.deepEqual(saves[1], ["mute", active.expiresAt], "daca scrierea a ajuns totusi in baza, lista ar arata sanctiunea anulata");
   assert.deepEqual(recorder.steps, ["resolve-target", "timeout:60000", "timeout:120000"], "o sanctiune noua nesalvata nu o anuleaza pe cea veche");
 });
 

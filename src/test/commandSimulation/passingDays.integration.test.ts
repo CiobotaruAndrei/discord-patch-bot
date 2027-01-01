@@ -55,7 +55,7 @@ test("zilele trec: rezumatul vine o data pe zi, banul temporar si pauza unei com
     }
 
     const daysPassed = (timeNow() - startedAt) / (24 * HOUR_MS);
-    await running.liftExpiredBans();
+    await running.sweepModeration();
     assert.deepEqual(running.bannedUsers(), daysPassed < BANNED_DAYS ? [SIMULATED_IDS.target] : [], `banul dupa ${daysPassed.toFixed(2)} zile`);
     const { texts } = await run("latest updates");
     assert.equal(texts.some(text => text.includes("pauza")), daysPassed < PAUSED_DAYS, `pauza dupa ${daysPassed.toFixed(2)} zile: ${texts.join(" / ").slice(0, 200)}`);
