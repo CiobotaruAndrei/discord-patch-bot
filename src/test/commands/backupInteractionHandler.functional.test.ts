@@ -17,11 +17,12 @@ import type {
 } from "../../features/config-backup/backupResourceRestoreRuntime.js";
 import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { itemAt } from "../itemAt.js";
 
 type MongoCall = {
   filter: Record<string, unknown>;
   update: Record<string, unknown> | Array<Record<string, unknown>>;
-  options?: Record<string, unknown>;
+  options?: Record<string, unknown> | undefined;
 };
 
 function makeResourceManager(kind: "channel" | "role", ids: string[]): BackupDiscordResourceManager {
@@ -202,12 +203,12 @@ test("/backup add salveaza backup-ul in colectia guildConfigBackups si auditul s
 
   assert.equal(calls.length, 0, "salvarea nu mai scrie pe documentul guild");
   assert.equal(backupDocs.length, 1, "backup-ul e un document in colectia dedicata");
-  assert.equal(backupDocs[0].guildId, "guild-1");
-  assert.equal(backupDocs[0].name, "prod-backup");
-  assert.equal((backupDocs[0].snapshot ?? {}).subscribed, true);
+  assert.equal(itemAt(backupDocs, 0).guildId, "guild-1");
+  assert.equal(itemAt(backupDocs, 0).name, "prod-backup");
+  assert.equal((itemAt(backupDocs, 0).snapshot ?? {}).subscribed, true);
   assert.equal(auditDocs.length, 1, "auditul server-log e un document in colectia guildAuditLogs");
-  assert.equal(auditDocs[0].kind, "server");
-  assert.match(String(auditDocs[0].action), /backup_add/);
+  assert.equal(itemAt(auditDocs, 0).kind, "server");
+  assert.match(String(itemAt(auditDocs, 0).action), /backup_add/);
   assert.match(String(replies[0]), /prod-backup/);
 });
 
@@ -228,7 +229,7 @@ test("/backup add lasa in afara protectiile, limita de warn-uri si accesul admin
 
   await handler.handleBackupInteraction(makeInteraction("add", { name: "prod" }));
 
-  const saved = Object.keys(backupDocs[0].snapshot ?? {});
+  const saved = Object.keys(itemAt(backupDocs, 0).snapshot ?? {});
   assert.ok(saved.includes("subscribed"));
   assert.deepEqual(saved.filter(key => key !== "subscribed" && key in stored), []);
   assert.match(String(replies[0]), /anti-raid.*limita de warn-uri si regulile de acces admin nu intra in backup/);
@@ -240,11 +241,11 @@ test("/backup load cu confirmare restaureaza snapshot-ul pe guild si scrie serve
   await handler.handleBackupInteraction(makeInteraction("load", { name: "prod", confirm: true }));
 
   assert.equal(calls.length, 1, "restore-ul = un singur updateOne pe documentul guild");
-  const restore = calls[0].update;
+  const restore = itemAt(calls, 0).update;
   assert.deepEqual(valueAt(restore, "$set"), { subscribed: true, discountChannelId: "deals-channel", updatesBaselinedGames: [], pendingUpdates: {} });
   assert.equal(valueAt(restore, "$unset", "youtubeChannelRoutes"), "", "restore-ul curata si cheile absente din snapshot");
   assert.equal(valueAt(restore, "$push"), undefined, "auditul nu mai e $push pe documentul guild");
-  assert.match(String(auditDocs[0].action), /backup_load/);
+  assert.match(String(itemAt(auditDocs, 0).action), /backup_load/);
   assert.match(String(replies[0]), /incarcat/);
   assert.match(String(replies[0]), /au ramas neschimbate/);
 });
@@ -315,15 +316,15 @@ test("/backup load creeaza o singura resursa pentru ID-ul partajat si remapeaza 
   const roles = [...guild.roles.cache.values()];
   assert.equal(channels.length, 1, "ID-ul comun este creat o singura data");
   assert.equal(roles.length, 1);
-  const update = calls[0].update;
+  const update = itemAt(calls, 0).update;
   const set = "$set" in update ? update.$set : undefined;
   assert.ok(set && typeof set === "object" && isRecord(set));
-  assert.equal(set.discountChannelId, channels[0].id);
+  assert.equal(set.discountChannelId, itemAt(channels, 0).id);
   const routes = set.youtubeChannelRoutes;
   assert.ok(Array.isArray(routes));
   const route = routes[0];
   assert.ok(route && typeof route === "object" && "discordChannelIds" in route);
-  assert.deepEqual(route.discordChannelIds, [channels[0].id, channels[0].id]);
+  assert.deepEqual(route.discordChannelIds, [itemAt(channels, 0).id, itemAt(channels, 0).id]);
   assert.match(JSON.stringify(replies.at(-1)), /Resurse Discord create: 2/);
 });
 
@@ -334,7 +335,7 @@ test("/backup delete sterge documentul din colectia guildConfigBackups si scrie 
 
   assert.equal(calls.length, 0, "delete-ul nu atinge documentul guild");
   assert.equal(backupDocs.length, 0, "documentul de backup e sters din colectia dedicata");
-  assert.match(String(auditDocs[0].action), /backup_delete/);
+  assert.match(String(itemAt(auditDocs, 0).action), /backup_delete/);
   assert.match(String(replies[0]), /sters/);
 });
 
@@ -376,10 +377,10 @@ test("/add backup (verb in fata) ruteaza la handleAdd si scrie in colectia guild
   const verb = { ...makeInteraction("backup", { name: "Prod Backup" }), commandName: "add" };
   await handler.handleBackupInteraction(verb);
   assert.equal(backupDocs.length, 1, "/add backup deriva actiunea add din commandName si salveaza in colectia dedicata");
-  assert.equal(backupDocs[0].name, "prod-backup");
+  assert.equal(itemAt(backupDocs, 0).name, "prod-backup");
   assert.equal(auditDocs.length, 1, "auditul server-log e un document in colectia guildAuditLogs");
-  assert.equal(auditDocs[0].kind, "server");
-  assert.match(String(auditDocs[0].action), /backup_add/);
+  assert.equal(itemAt(auditDocs, 0).kind, "server");
+  assert.match(String(itemAt(auditDocs, 0).action), /backup_add/);
   assert.match(String(replies[0]), /prod-backup/);
 });
 

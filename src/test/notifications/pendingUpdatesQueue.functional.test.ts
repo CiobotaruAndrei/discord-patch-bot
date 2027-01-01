@@ -72,7 +72,7 @@ test("buildPendingUpdatesQueue scoate pendingUpdates cu attempts >= MAX_ATTEMPTS
   );
   const queue = result.pendingByGame.get("cs2");
   assert.equal(queue?.length, 1);
-  assert.equal(queue?.[0].id, "u2");
+  assert.equal(queue?.[0]?.id, "u2");
 });
 
 test("buildPendingUpdatesQueue limiteaza queue per game la PENDING_UPDATES_PER_GAME_LIMIT", () => {
@@ -87,7 +87,7 @@ test("buildPendingUpdatesQueue limiteaza queue per game la PENDING_UPDATES_PER_G
   const queue = result.pendingByGame.get("cs2");
   assert.equal(queue?.length, 5, "doar ultimele 5 trebuie pastrate");
 
-  assert.equal(queue?.[0].id, "u10");
+  assert.equal(queue?.[0]?.id, "u10");
 });
 
 test("buildPendingUpdatesQueue adauga update-uri noi din latestResults", () => {
@@ -99,7 +99,7 @@ test("buildPendingUpdatesQueue adauga update-uri noi din latestResults", () => {
   });
   const queue = result.pendingByGame.get("cs2");
   assert.equal(queue?.length, 1);
-  assert.equal(queue?.[0].id, "u-fresh");
+  assert.equal(queue?.[0]?.id, "u-fresh");
 });
 
 test("buildPendingUpdatesQueue NU adauga update-uri deja in queue (dedupe)", () => {

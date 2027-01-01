@@ -4,6 +4,7 @@ import { createOutboxRuntime, OutboxJob, DeliverResult } from "../../features/no
 import { makeRuntime, type OutboxModelMock, type OutboxSentModelMock } from "../outboxTestKit.js";
 import { valueAt } from "../recordedValuePath.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
+import { itemAt } from "../itemAt.js";
 
 test("drainOutbox: claim atomic prin lease (lockedUntil/lockedBy) inainte de livrare", async () => {
   const job: OutboxJob = { _id: "j1", guildId: "g1", channelId: "c1", kind: "update", payload: {}, attempts: 0 };
@@ -15,7 +16,7 @@ test("drainOutbox: claim atomic prin lease (lockedUntil/lockedBy) inainte de liv
     maxAttempts: 5, backoffMs: 1000, limit: 50, workerId: "worker-7"
   });
   assert.ok(claims.length >= 1, "jobul este revendicat printr-un findOneAndUpdate");
-  const claimUpdate = claims[0].update;
+  const claimUpdate = itemAt(claims, 0).update;
   assert.ok(valueAt(claimUpdate, "$set", "lockedUntil") instanceof Date, "lease seteaza lockedUntil");
   assert.equal(valueAt(claimUpdate, "$set", "lockedBy"), "worker-7", "lease seteaza lockedBy");
   assert.equal(valueAt(claimUpdate, "$inc", "deliveries"), 1, "claim-ul incrementeaza contorul de livrari (detectie recovery)");
@@ -31,7 +32,7 @@ test("drainOutbox: lease-ul foloseste now-ul injectat (lockedUntil = now + lease
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 50, now, leaseMs: 90_000
   });
-  const claimUpdate = claims[0].update;
+  const claimUpdate = itemAt(claims, 0).update;
   assert.equal(Number(valueAt(claimUpdate, "$set", "lockedUntil")), now.getTime() + 90_000,
     "lockedUntil deriva din now-ul injectat, nu din Date.now()");
 });
@@ -83,7 +84,7 @@ test("drainOutbox: eroarea de verificare a abonarii amana jobul fara livrare fai
   assert.equal(result.retried, 1);
   assert.equal(result.droppedUnsubscribed, 0);
   assert.equal(deleted.length, 0, "jobul ramane in coada pentru retry");
-  const retryUpdate = updated[0].update;
+  const retryUpdate = itemAt(updated, 0).update;
   assert.equal(valueAt(retryUpdate, "$set", "attempts"), 1);
   assert.ok(valueAt(retryUpdate, "$set", "availableAt") instanceof Date);
   assert.equal(valueAt(retryUpdate, "$unset", "lockedUntil"), "");
@@ -128,7 +129,7 @@ test("drainOutbox: eroare permanenta -> dead-letter + sters", async () => {
   assert.equal(result.queued, 0);
   assert.deepEqual(finalized(), [{ id: "j1", status: "dead-lettered" }]);
   assert.equal(deadLetters.length, 1);
-  assert.equal(deadLetters[0].reason, "permanent");
+  assert.equal(itemAt(deadLetters, 0).reason, "permanent");
 });
 
 test("drainOutbox: esec tranzitoriu sub max -> reincercare cu backoff + release lease", async () => {
@@ -145,7 +146,7 @@ test("drainOutbox: esec tranzitoriu sub max -> reincercare cu backoff + release 
   assert.equal(result.queued, 1);
   assert.equal(deleted.length, 0);
   assert.equal(updated.length, 1);
-  const update = updated[0].update;
+  const update = itemAt(updated, 0).update;
   assert.equal(valueAt(update, "$set", "attempts"), 2);
   const delay = Number(valueAt(update, "$set", "availableAt")) - 10_000;
   const base = 1000 * 2;
@@ -188,7 +189,7 @@ test("drainOutbox: backoff-ul este plafonat (cap) chiar la attempts/backoff mari
     recordDeadLetter: async () => undefined,
     maxAttempts: 50, backoffMs: 1_000_000, limit: 50, now
   });
-  const update = updated[0].update;
+  const update = itemAt(updated, 0).update;
   const delay = Number(valueAt(update, "$set", "availableAt"));
   const capMs = 30 * 60 * 1000;
   assert.ok(delay <= capMs * 1.5, `backoff plafonat la <= ${capMs * 1.5}ms (cu jitter), a fost ${delay}`);
@@ -208,7 +209,7 @@ test("drainOutbox: mesaj refuzat de Discord la max attempts -> dead-letter + ste
   assert.equal(result.queued, 0);
   assert.deepEqual(finalized(), [{ id: "j1", status: "dead-lettered" }]);
   assert.equal(updated.length, 1, "singura scriere e finalizarea terminala (fara retry)");
-  assert.equal(deadLetters[0].reason, "max-attempts");
+  assert.equal(itemAt(deadLetters, 0).reason, "max-attempts");
 });
 
 test("drainOutbox: strict mode (deliver ok:false + recoveryFailed) -> numara recoveryFailures + reprogrameaza", async () => {
@@ -273,10 +274,10 @@ test("drainOutbox: esecul de marcare in istoric opreste drain-ul curent dupa job
   assert.equal(result.markSentFailures, 1, "esecul de marcare in istoricul de dedupe e numarat");
   assert.deepEqual(finalizedTerminal, [{ id: "j1", status: "delivered" }], "jobul livrat e finalizat chiar daca marcarea a esuat (nu se re-livreaza -> fara duplicat)");
   assert.equal(deadLetters.length, 1, "esecul de marcare lasa un audit dead-letter, nu doar un counter tacut");
-  assert.equal(deadLetters[0].reason, "delivered-marksent-failed", "motivul distinge cazul (mesaj livrat, marker de dedupe nepersistat)");
-  assert.equal(deadLetters[0].job._id, "j1");
-  assert.equal(deadLetters[0].job.channelId, "c1", "jobul dus la dead-letter poarta channelId -> audit recuperabil");
-  assert.equal(deadLetters[0].job.dedupeKey, "k1", "jobul dus la dead-letter poarta dedupeKey -> reconciliere posibila");
+  assert.equal(itemAt(deadLetters, 0).reason, "delivered-marksent-failed", "motivul distinge cazul (mesaj livrat, marker de dedupe nepersistat)");
+  assert.equal(itemAt(deadLetters, 0).job._id, "j1");
+  assert.equal(itemAt(deadLetters, 0).job.channelId, "c1", "jobul dus la dead-letter poarta channelId -> audit recuperabil");
+  assert.equal(itemAt(deadLetters, 0).job.dedupeKey, "k1", "jobul dus la dead-letter poarta dedupeKey -> reconciliere posibila");
 });
 test("drain: payload nelivrabil e mutat in dead-letter cu motivul invalid-payload, fara sa apeleze deliver, iar drenarea continua (R[Arh] #5)", async () => {
   const invalidJob: OutboxJob = { _id: "j-invalid", guildId: "g1", channelId: "c1", kind: "update", payload: "payload-corupt", attempts: 0 };

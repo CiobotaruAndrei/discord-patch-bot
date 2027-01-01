@@ -36,7 +36,7 @@ export function protectedResourceStore(records: Doc[] = []): ProtectedResourceSt
         return { matchedCount: 0, modifiedCount: 0 };
       }
       for (const [path, value] of Object.entries(isRecord(update.$set) ? update.$set : {})) {
-        const [field, nested] = path.split(".");
+        const [field = "", nested] = path.split(".");
         existing[field] = nested ? { ...recordOf(existing[field]), [nested]: value } : value;
       }
       return { matchedCount: 1, modifiedCount: 1 };

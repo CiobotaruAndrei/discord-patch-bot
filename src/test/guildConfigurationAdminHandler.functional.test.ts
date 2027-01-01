@@ -9,9 +9,10 @@ import { valueAt } from "./recordedValuePath.js";
 import mod from "../features/config-reset/commands/guildConfigurationAdminHandler.js";
 import { createOperationJournalTestModel } from "./operationJournalTestModel.js";
 import { showingRefusal } from "./shownReplyText.js";
+import { itemAt } from "./itemAt.js";
 
 function makeHarness(permissionState = { viewChannel: true, sendMessages: true, embedLinks: true, readMessageHistory: true }, deadLetterCleanupFails = false) {
-  const calls: Array<{ filter: Record<string, unknown>; update: Record<string, unknown>; options?: Record<string, unknown> }> = [];
+  const calls: Array<{ filter: Record<string, unknown>; update: Record<string, unknown>; options?: Record<string, unknown> | undefined }> = [];
   const replies: unknown[] = [];
   const deadLetterDeletes: string[] = [];
   const auditDocs: GuildAuditLogRecord[] = [];
@@ -81,7 +82,7 @@ test("/reset-config confirm:true reseteaza toate suprafetele de configurare", as
   await handler.handleGuildConfigurationAdmin(interaction("reset-config", "set", { confirm: true }));
   assert.deepEqual(watch.records().map(entry => entry.guildId), ["guild-2"], "cifrele player-count ale serverului dispar, ale altui server raman");
 
-  const setDoc = recordOf(calls[0].update.$set);
+  const setDoc = recordOf(itemAt(calls, 0).update.$set);
   assert.equal(setDoc.subscribed, false);
   assert.equal(setDoc.discountsSubscribed, false);
   assert.equal(setDoc.currency, "USD");
@@ -119,7 +120,7 @@ test("/reset-config pastreaza avertismentele membrilor si reseteaza doar canalul
     moderationWarnBanLimit: 3,
     warningChannelId: "warns"
   };
-  const after = { ...before, ...recordOf(calls[0].update.$set) };
+  const after = { ...before, ...recordOf(itemAt(calls, 0).update.$set) };
   assert.deepEqual(after.moderationWarnings, before.moderationWarnings);
   assert.equal(after.moderationWarnBanLimit, 0);
   assert.equal(after.warningChannelId, null);
@@ -153,7 +154,7 @@ test("/admin-alerts set verifica permisiunile si salveaza canalul", async () => 
 
   await handler.handleGuildConfigurationAdmin(interaction("admin-alerts", "set", { channelId: "bot-logs" }));
 
-  assert.deepEqual(calls[0].update, { $set: { adminAlertChannelId: "bot-logs" } });
+  assert.deepEqual(itemAt(calls, 0).update, { $set: { adminAlertChannelId: "bot-logs" } });
   assert.match(String(replies[0]), /bot-logs/);
 });
 
@@ -189,9 +190,9 @@ test("/reset-config scrie resetul pe guild si intrarea de audit reset_config in 
   const { handler, calls, auditDocs } = makeHarness();
   await handler.handleGuildConfigurationAdmin(interaction("reset-config", "set", { confirm: true }));
   assert.equal(calls.length, 1, "reset = un singur updateOne pe documentul guild");
-  const update = calls[0].update;
+  const update = itemAt(calls, 0).update;
   assert.ok(valueAt(update, "$set"), "reset-ul ramane in $set");
   assert.equal(valueAt(update, "$push"), undefined, "auditul nu mai e $push pe documentul guild");
   assert.equal(auditDocs.length, 1);
-  assert.match(String(auditDocs[0].action), /reset_config/);
+  assert.match(String(itemAt(auditDocs, 0).action), /reset_config/);
 });

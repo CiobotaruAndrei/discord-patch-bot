@@ -9,6 +9,7 @@ import type { DealInfo } from "../../sources/sourceTypes.js";
 
 import subscriptionInteractionsModule from "../../features/subscriptions/commands/subscriptionNotificationHandlers.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { itemAt } from "../itemAt.js";
 const subscriptionInteractions = subscriptionInteractionsModule;
 
 type MongoCall = unknown[];
@@ -69,8 +70,8 @@ test("subscription interaction factory handles /start updates with explicit deps
   await handlers.handleStartInteraction(makeStartInteraction(), [{ key: "cs2", name: "CS2" }]);
 
   assert.equal(replies.at(-1), "OK: Update-uri automate activate.");
-  const firstFilter = operations[0][0];
-  const firstUpdate = operations[0][1];
+  const firstFilter = itemAt(operations, 0)[0];
+  const firstUpdate = itemAt(operations, 0)[1];
   assert.equal(valueAt(firstFilter, "_id"), "guild-1");
   assert.equal(valueAt(firstUpdate, "$set", "notificationChannelId"), "channel-1");
   const seedCall = operations.find(op => Array.isArray(op) && op[0] === "seedUpdates");

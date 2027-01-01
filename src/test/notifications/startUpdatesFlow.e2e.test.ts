@@ -25,6 +25,7 @@ type FlowDeps = NotificationsRuntimeDeps & Omit<Parameters<typeof attachInteract
 import attachInteractions from "../../features/subscriptions/commands/subscriptionNotificationHandlers.js";
 import attachNotifications from "../../features/notifications/index.js";
 import type { NotificationsRuntimeDeps } from "../../features/notifications/notificationRuntimeContracts.js";
+import { itemAt } from "../itemAt.js";
 
 const games: Game[] = [
   { key: "cs2", name: "Counter-Strike 2" },
@@ -87,7 +88,7 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
     decodePendingDiscountSnapshot,
     getLatestForAllGames: async () => {
       latestCallCount += 1;
-      return [{ game: games[0], latest: latestCallCount === 1 ? oldUpdate : newUpdate, error: null }];
+      return [{ game: itemAt(games, 0), latest: latestCallCount === 1 ? oldUpdate : newUpdate, error: null }];
     },
     fetchSteamAppPrices: async () => [],
     fetchDeals: async () => [],
@@ -188,8 +189,8 @@ test("/start updates baseline plus cron sends only the next unseen update", asyn
 
   assert.deepEqual(replies, ["OK: Update-uri automate activate."]);
   assert.equal(sentPayloads.length, 1);
-  assert.equal(sentPayloads[0].embeds?.[0]?.title, "New patch");
-  assert.equal(sentPayloads[0].embeds?.[0]?.link, "https://example.test/new");
+  assert.equal(itemAt(sentPayloads, 0).embeds?.[0]?.title, "New patch");
+  assert.equal(itemAt(sentPayloads, 0).embeds?.[0]?.link, "https://example.test/new");
   assert.ok(seenUpdateStore.keys().has("guild-1|cs2|old-update"), "baseline-ul de la /start e seed-uit in colectia dedicata");
   assert.ok(seenUpdateStore.keys().has("guild-1|cs2|new-update"), "update-ul nou trimis de cron e claim-uit in colectia dedicata");
   assert.deepEqual(guild.pendingUpdates, {});

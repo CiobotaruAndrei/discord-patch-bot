@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { SystemTimes } from "../infra/mongo/systemState.js";
 
 import { createSystemState } from "../infra/mongo/systemState.js";
+import { itemAt } from "./itemAt.js";
 type SystemStateContext = Parameters<typeof createSystemState>[0];
 
 type SystemTimesKey = keyof SystemTimes;
@@ -36,7 +37,7 @@ test("saveSystemTime writes a single dot-path field, not the whole executionTime
   await runtime.saveSystemTime("single", 4321);
 
   assert.equal(writes.length, 1);
-  const setDoc = writes[0].$set;
+  const setDoc = itemAt(writes, 0).$set;
   assert.ok(setDoc, "expected a $set operator");
   assert.equal(setDoc["executionTimes.single"], 4321,
     "must target the dot-path so other keys are untouched");
@@ -66,8 +67,8 @@ test("saveSystemTime accepts the three real keys", async () => {
   await runtime.saveSystemTime("reduceri", 10000);
 
   assert.equal(writes.length, 3);
-  assert.equal(writes[0].$set["executionTimes.all"], 35000);
-  assert.equal(writes[1].$set["executionTimes.single"], 2000);
-  assert.equal(writes[2].$set["executionTimes.reduceri"], 10000);
+  assert.equal(itemAt(writes, 0).$set["executionTimes.all"], 35000);
+  assert.equal(itemAt(writes, 1).$set["executionTimes.single"], 2000);
+  assert.equal(itemAt(writes, 2).$set["executionTimes.reduceri"], 10000);
 });
 

@@ -38,7 +38,7 @@ test("dealsEmbeds: buildBestDealsEmbed sorteaza dupa scor si filtreaza dupa buge
     (value, cur) => `${value} ${cur}`
   );
   assert.equal(embed.fields?.length, 1);
-  assert.ok(String(embed.fields?.[0].name).includes("Ieftin bun"));
+  assert.ok(String(embed.fields?.[0]?.name).includes("Ieftin bun"));
 });
 
 const steamDetails: SteamAppDetailsSummary = {
@@ -49,12 +49,12 @@ const steamDetails: SteamAppDetailsSummary = {
 
 test("comparisonEmbeds: crossplay detectat, co-op enumera modurile, platforms listeaza platformele Steam", () => {
   const crossplay = comparison.buildCrossplayEmbed("q", 1, steamDetails);
-  assert.ok(String(crossplay.fields?.[0].value).includes("Detectat"));
+  assert.ok(String(crossplay.fields?.[0]?.value).includes("Detectat"));
   const coop = comparison.buildCoopEmbed("q", 1, steamDetails);
   assert.ok(String(coop.description).includes("Online co-op"));
   const platforms = comparison.buildPlatformsEmbed("q", 1, steamDetails, ["Epic"]);
-  assert.ok(String(platforms.fields?.[0].value).includes("Windows"));
-  assert.ok(String(platforms.fields?.[0].value).includes("Linux"));
+  assert.ok(String(platforms.fields?.[0]?.value).includes("Windows"));
+  assert.ok(String(platforms.fields?.[0]?.value).includes("Linux"));
 });
 
 test("playerCountEmbeds: buildTopActiveGamesEmbed sorteaza descrescator si omite jocurile fara date", () => {
@@ -63,7 +63,7 @@ test("playerCountEmbeds: buildTopActiveGamesEmbed sorteaza descrescator si omite
     { game: { key: "b", name: "B" }, players: { appId: "2", playerCount: 500, success: true } },
     { game: { key: "c", name: "C" }, players: { appId: "3", playerCount: 0, success: false } }
   ]);
-  assert.ok(String(embed.fields?.[0].name).includes("B"));
+  assert.ok(String(embed.fields?.[0]?.name).includes("B"));
   assert.ok(String(embed.description).includes("1 joc(uri) nu au putut fi verificate"));
 });
 

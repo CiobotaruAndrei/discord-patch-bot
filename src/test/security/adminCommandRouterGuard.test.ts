@@ -7,6 +7,7 @@ import { adminCommandGuard, attachAccessCodeModal, buildGuardedHandleInteraction
 import type { TestGame, TestInteraction } from "../adminGuardTestKit.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { valueAt } from "../recordedValuePath.js";
+import { itemAt } from "../itemAt.js";
 
 const NO_SECRETS = { GuildModel: inertModel, GuildAuditLogModel: inertRuntimeModels().GuildAuditLogModel, adminAlert: async () => undefined, env: { BOT_SENSITIVE_USER_IDS: [] } };
 
@@ -56,7 +57,7 @@ test("admin command guard delegates protected commands for admins", async () => 
   const { interaction } = makeInteraction(true);
   const guard = adminCommandGuard.createAdminCommandGuard({ requireGuildAdmin: async () => true }, NO_SECRETS);
 
-  const result = await guard.handleAdminProtectedCommand(asGuardInteraction(interaction), [moduleContext<Parameters<typeof guard.handleAdminProtectedCommand>[1][number]>({ key: "cs2" })], async (_handledInteraction, games) => games[0].key);
+  const result = await guard.handleAdminProtectedCommand(asGuardInteraction(interaction), [moduleContext<Parameters<typeof guard.handleAdminProtectedCommand>[1][number]>({ key: "cs2" })], async (_handledInteraction, games) => itemAt(games, 0).key);
 
   assert.equal(result, "cs2");
 });

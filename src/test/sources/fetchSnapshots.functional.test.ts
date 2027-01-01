@@ -11,6 +11,7 @@ import { createDiscountNotificationService } from "../../features/discount-notif
 import { makeDiscountDeps, makeUpdateDeps } from "../notificationServiceTestKit.js";
 import { createFetchSnapshots } from "../../infra/mongo/fetchSnapshots.js";
 import type { GameConfig } from "../../config/configTypes.js";
+import { itemAt } from "../itemAt.js";
 
 type UpdateDeps = Parameters<typeof createUpdateNotificationService>[0];
 type DiscountDeps = Parameters<typeof createDiscountNotificationService>[0];
@@ -89,8 +90,8 @@ test("fetchSnapshots: documentele raw cu fetchedAt invalid sunt ignorate", async
   assert.equal(await repo.loadFetchSnapshot("updates"), null);
   const deals = await repo.loadDealsFetchSnapshots();
   assert.equal(deals.length, 1);
-  assert.equal(deals[0].currency, "EUR");
-  assert.deepEqual(deals[0].payload, [{ id: "d2" }]);
+  assert.equal(itemAt(deals, 0).currency, "EUR");
+  assert.deepEqual(itemAt(deals, 0).payload, [{ id: "d2" }]);
 });
 
 test("fetchSnapshots: o citire esuata nu este prezentata drept lipsa datelor", async () => {
@@ -126,8 +127,8 @@ test("UpdateService.checkForUpdates persista snapshot-ul 'updates' dupa fetch (l
   const svc = createUpdateNotificationService(makeUpdateDeps(deps).deps);
   await svc.checkForUpdates(noopDiscordClient, [{ key: "cs2", name: "CS2" }, { key: "fortnite", name: "Fortnite" }]);
   assert.equal(persistCalls.length, 1, "exact un snapshot persistat");
-  assert.equal(persistCalls[0].id, "updates");
-  assert.deepEqual(persistCalls[0].payload, [
+  assert.equal(itemAt(persistCalls, 0).id, "updates");
+  assert.deepEqual(itemAt(persistCalls, 0).payload, [
     { game: { key: "cs2", name: "CS2" }, latest: { id: "u-cs2", title: "", link: "", excerpt: "", fullText: "", image: null, thumbnail: null, timestamp: "" }, error: null },
     { game: { key: "fortnite", name: "Fortnite" }, latest: { id: "u-fortnite", title: "", link: "", excerpt: "", fullText: "", image: null, thumbnail: null, timestamp: "" }, error: null }
   ]);
@@ -159,8 +160,8 @@ test("DiscountService.checkForDiscounts persista snapshot-ul 'deals:<MONEDA>' du
   const svc = createDiscountNotificationService(makeDiscountDeps(deps).deps);
   await svc.checkForDiscounts(noopDiscordClient);
   assert.equal(persistCalls.length, 1, "exact un snapshot de reduceri persistat");
-  assert.equal(persistCalls[0].id, "deals:USD");
-  assert.deepEqual(persistCalls[0].payload, [{ id: "d1" }]);
+  assert.equal(itemAt(persistCalls, 0).id, "deals:USD");
+  assert.deepEqual(itemAt(persistCalls, 0).payload, [{ id: "d1" }]);
 });
 
 const runConcurrentSafe: RunConcurrent = async <T>(items: T[], _c: number, fn: (item: T, index: number) => unknown, opts?: ConcurrentRunOptions<T>) => {

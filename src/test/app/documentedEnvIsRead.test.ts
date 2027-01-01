@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { createEnv } from "../../shared/env.js";
 import { eachNode, loadModule } from "../gates/sourceStructureQueries.js";
+import { itemAt } from "../itemAt.js";
 
 const envExample = fs.readFileSync(path.join(process.cwd(), ".env.example"), "utf8");
 const REQUIRED = { MONGO_URI: "mongodb://localhost/test", DISCORD_TOKEN: "test-token", DISCORD_CLIENT_ID: "test-client" };
@@ -35,7 +36,7 @@ function namesReadByConfiguration(): Set<string> {
 const SET_BY_PLATFORM = new Set(["GIT_SHA"]);
 
 function documentedNames(): Set<string> {
-  return new Set([...envExample.matchAll(/^#?\s?([A-Z][A-Z0-9_]+)=/gm)].map(match => match[1]));
+  return new Set([...envExample.matchAll(/^#?\s?([A-Z][A-Z0-9_]+)=/gm)].map(match => itemAt(match, 1)));
 }
 
 test("fiecare variabila citita de bot este documentata in .env.example", () => {

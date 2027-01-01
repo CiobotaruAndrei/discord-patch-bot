@@ -26,27 +26,14 @@ test("fiecare validator static este in lista de gate-uri; unul nou trebuie clasi
   assert.ok(wired.includes("generate-command-reference.ts"), "verificarea referintei de comenzi ramane in lant");
 });
 
-test("compilatorul strict ruleaza in lista de gate-uri, peste tot codul din afara testelor", () => {
-  const gate = PROJECT_GATES.find(entry => entry.args.includes("tsconfig.strict.json"));
-  assert.ok(gate, "verificarea valorilor care pot lipsi nu are voie sa dispara din check");
-
+test("compilatorul verifica strict tot codul, inclusiv testele", () => {
   const root = path.resolve(import.meta.dirname, "../../..");
-  const { compilerOptions, include } = jsonRecord(fs.readFileSync(path.join(root, "tsconfig.strict.json"), "utf8"));
-  const { noUncheckedIndexedAccess, exactOptionalPropertyTypes } = recordOf(compilerOptions);
-  assert.deepEqual([noUncheckedIndexedAccess, exactOptionalPropertyTypes], [true, true]);
-
-  const sources = fs.readdirSync(root, { withFileTypes: true })
-    .filter(entry => entry.isDirectory() && !["dist", "node_modules", "test", "coverage"].includes(entry.name))
-    .filter(entry => fs.readdirSync(path.join(root, entry.name), { recursive: true }).some(file => /(?<!\.d)\.ts$/.test(String(file)) && !String(file).includes("node_modules")))
-    .map(entry => `${entry.name}/**/*.ts`);
-  const covered = textsIn(include);
-  assert.deepEqual(sources.filter(pattern => !covered.includes(pattern)), [], "un folder nou de cod trebuie verificat strict");
-});
-
-test("optiunile care opresc functiile fara raspuns raman pornite in tsconfig.json", () => {
-  const { compilerOptions } = jsonRecord(fs.readFileSync(path.resolve(import.meta.dirname, "../../../tsconfig.json"), "utf8"));
+  const { compilerOptions, include } = jsonRecord(fs.readFileSync(path.join(root, "tsconfig.json"), "utf8"));
   const options = recordOf(compilerOptions);
-  for (const option of ["strict", "noImplicitReturns", "noFallthroughCasesInSwitch", "noImplicitOverride"]) assert.equal(options[option], true, option);
+  for (const option of [
+    "strict", "noUncheckedIndexedAccess", "exactOptionalPropertyTypes", "noImplicitReturns", "noFallthroughCasesInSwitch", "noImplicitOverride"
+  ]) assert.equal(options[option], true, option);
+  assert.deepEqual(textsIn(include), ["**/*.ts", "**/*.d.ts"]);
 });
 
 test("un gate care pica isi raporteaza codul si iesirea, nu doar esecul", async () => {

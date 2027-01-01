@@ -8,6 +8,7 @@ import { inLanguage } from "../../shared/language/botLanguage.js";
 import { scannerText } from "../../shared/language/scannerText.js";
 import { romanianTextOf } from "./languageTexts.js";
 import { eachNode, loadModulesUnder } from "./sourceStructureQueries.js";
+import { itemAt } from "../itemAt.js";
 
 const NATIVE_ROOT = path.join(process.cwd(), "native", "core", "src");
 const OPERATOR_ONLY = /(isolatedInspection|nativeInspectorProcess|nativeInspectorRouting|untrustedContentInspection|reputationEngine|threatEngineMonitor|yaraRuleset|userTextPolicy|repeatedNotices)\.ts$/;
@@ -27,9 +28,9 @@ function nativeTexts(): { place: string; text: string }[] {
   return fs.readdirSync(NATIVE_ROOT)
     .filter(file => file.endsWith(".rs") && !OPERATOR_ONLY_NATIVE.has(file))
     .flatMap(file => {
-      const production = fs.readFileSync(path.join(NATIVE_ROOT, file), "utf8").split(/#\[cfg\((?:test|all\(test)/)[0];
+      const production = itemAt(fs.readFileSync(path.join(NATIVE_ROOT, file), "utf8").split(/#\[cfg\((?:test|all\(test)/), 0);
       return [...production.matchAll(/"((?:[^"\\\n]|\\[\s\S])*)"/g)]
-        .map(match => ({ place: file, text: match[1].replace(/\\\r?\n\s*/g, "") }))
+        .map(match => ({ place: file, text: itemAt(match, 1).replace(/\\\r?\n\s*/g, "") }))
         .filter(({ text }) => /[a-z]{3,} [a-z{(]/.test(text));
     });
 }

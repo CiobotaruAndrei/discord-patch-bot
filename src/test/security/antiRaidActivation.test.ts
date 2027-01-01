@@ -21,6 +21,7 @@ import { renderToggleProtectionOutcome } from "../../features/protection-setting
 import type { ToggleProtectionDeps, ToggleProtectionInput } from "../../features/protection-settings/toggleProtectionUseCase.js";
 import type { SecurityInteraction } from "../../features/protection-settings/securityInteractionContracts.js";
 import { shownReplyText } from "../shownReplyText.js";
+import { itemAt } from "../itemAt.js";
 
 function toggleDeps(overrides: Partial<ToggleProtectionDeps> = {}): ToggleProtectionDeps {
   return {
@@ -140,8 +141,8 @@ test("o valoare in afara limitelor e refuzata cu motiv, fara sa piarda valorile 
 
   assert.deepEqual(plan.applied, ["mention-count"]);
   assert.equal(plan.rejected.length, 1);
-  assert.equal(plan.rejected[0].key, "duplicate-message-count");
-  assert.match(plan.rejected[0].reason, /intre 2 si 50/);
+  assert.equal(itemAt(plan.rejected, 0).key, "duplicate-message-count");
+  assert.match(itemAt(plan.rejected, 0).reason, /intre 2 si 50/);
   assert.equal(plan.thresholds.mentionCount, 9, "valoarea valida se pastreaza");
 
   const message = shownReplyText(renderThresholdOutcome({ kind: "applied", applied: plan.applied, rejected: plan.rejected }));

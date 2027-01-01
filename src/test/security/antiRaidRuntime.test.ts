@@ -8,6 +8,7 @@ import { createGuildLanguages } from "../../shared/language/guildLanguage.js";
 
 import type { RaidGuildPort } from "../../features/anti-raid/antiRaidIntervention.js";
 import { recordOf } from "../../shared/unknownValues.js";
+import { itemAt } from "../itemAt.js";
 
 const T0 = Date.parse("2026-08-01T12:00:00.000Z");
 
@@ -121,7 +122,7 @@ test("trei mesaje identice deschid un incident, il blocheaza si sanctioneaza aut
   assert.match(outcome.kind === "opened" ? outcome.reason : "", /mesaje identice/);
   assert.deepEqual(setup.locked, ["c1"]);
   assert.deepEqual(setup.sanctions, [{ userId: "u1", step: "mute" }]);
-  assert.match(setup.published[0], /raid confirmat/);
+  assert.match(itemAt(setup.published, 0), /raid confirmat/);
 });
 
 test("al doilea val nu deschide un incident nou, ci alimenteaza pe cel activ", async () => {
@@ -827,9 +828,9 @@ test("simularea raporteaza in canalul de alerte ce ar fi blocat si pe cine ar fi
   await setup.runtime.sweep();
 
   assert.equal(setup.published.length, 1);
-  assert.match(setup.published[0], /simulare/);
-  assert.match(setup.published[0], /ar bloca <#c1>/);
-  assert.match(setup.published[0], /ar sanctiona <@u1>/);
+  assert.match(itemAt(setup.published, 0), /simulare/);
+  assert.match(itemAt(setup.published, 0), /ar bloca <#c1>/);
+  assert.match(itemAt(setup.published, 0), /ar sanctiona <@u1>/);
   assert.deepEqual(setup.locked, []);
   assert.deepEqual(setup.sanctions, []);
 });
@@ -847,7 +848,7 @@ test("un al doilea val in timpul restaurarii blocheaza din nou canalele si sanct
   const after = await setup.incidents.read(id);
   assert.deepEqual(setup.locked, ["c1"]);
   assert.equal(after?.lockedChannels.length, 1);
-  assert.equal(after?.lockedChannels[0].restoredAt, null, "canalul blocat din nou trebuie deblocat la final");
+  assert.equal(after?.lockedChannels[0]?.restoredAt, null, "canalul blocat din nou trebuie deblocat la final");
   assert.deepEqual(setup.sanctions, [{ userId: "u2", step: "mute" }]);
 });
 
@@ -870,7 +871,7 @@ test("mesajele obisnuite nu recitesc incidentul activ la fiecare mesaj, dar un r
   const findOne = setup.model.findOne.bind(setup.model);
   setup.model.findOne = filter => { reads += 1; return findOne(filter); };
   for (let index = 0; index < 20; index += 1) {
-    await setup.runtime.observeMessage("g1", message({ actorId: `u${index}`, content: `salut ${"abcdefghijklmnopqrst"[index].repeat(12)}` }));
+    await setup.runtime.observeMessage("g1", message({ actorId: `u${index}`, content: `salut ${itemAt([..."abcdefghijklmnopqrst"], index).repeat(12)}` }));
   }
   assert.equal(reads, 1);
 
@@ -956,7 +957,7 @@ test("un raid detectat fara baza de date anunta ownerul o singura data si pornes
 
   assert.deepEqual(outcome, { kind: "unrecorded" });
   assert.equal(setup.published.length, 1, "alerta nu se repeta la fiecare mesaj al raidului");
-  assert.match(setup.published[0], /baza de date nu a salvat incidentul.*<@u1>.*Intervino manual/);
+  assert.match(itemAt(setup.published, 0), /baza de date nu a salvat incidentul.*<@u1>.*Intervino manual/);
   assert.deepEqual(setup.locked, []);
 
   setup.model.updateOne = save;

@@ -14,7 +14,7 @@ class TestSchemaDriftError extends Error {
   source?: string;
   constructor(message: string, source?: string) {
     super(message);
-    this.source = source;
+    if (source !== undefined) this.source = source;
   }
 }
 

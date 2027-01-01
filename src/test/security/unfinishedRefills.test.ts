@@ -6,6 +6,7 @@ import { createStructureRestorer } from "../../app/runtime/structureRestorer.js"
 import { refillRecreatedCategory } from "../../features/resource-state/recreatedCategory.js";
 import { createUnfinishedRefills, type ReturnedChannels } from "../../features/resource-state/unfinishedRefills.js";
 import { silentFailures } from "../silentFailures.js";
+import { itemAt } from "../itemAt.js";
 
 const HOUR_MS = 60 * 60_000;
 
@@ -36,7 +37,7 @@ test("canalele care nu au putut fi puse la loc sunt incercate din nou, doar cele
   assert.deepEqual([await run.retry(), await run.retry(), await run.retry(), await run.retry()], [false, false, true, true]);
   assert.deepEqual(run.asked, [["c1", "c2"], ["c1", "c2"], ["c2"]]);
   assert.equal(run.published.length, 2);
-  assert.match(run.published[1], /<#c2>/);
+  assert.match(itemAt(run.published, 1), /<#c2>/);
 });
 
 test("o alerta netrimisa sau o eroare la o categorie nu pierde canalele ramase si nici celelalte categorii", async () => {

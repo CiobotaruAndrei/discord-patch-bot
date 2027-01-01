@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { evaluateEnvPreflight, REQUIRED_ENV_VARS } from "../../shared/envPreflight.js";
+import { itemAt } from "../itemAt.js";
 
 const FULL_ENV = {
   MONGO_URI: "mongodb://localhost:27017/bot",
@@ -32,20 +33,20 @@ test("evaluateEnvPreflight: codul global in clar fara hash => avertisment care r
   const report = evaluateEnvPreflight({ ...FULL_ENV, BOT_GLOBAL_ACCESS_CODE_HASH: undefined, BOT_GLOBAL_ACCESS_CODE: "secret" });
   assert.equal(report.ok, true, "avertismentele nu blocheaza");
   assert.equal(report.warnings.length, 1);
-  assert.match(report.warnings[0], /BOT_GLOBAL_ACCESS_CODE_HASH/);
+  assert.match(itemAt(report.warnings, 0), /BOT_GLOBAL_ACCESS_CODE_HASH/);
 });
 
 test("evaluateEnvPreflight: fara cod si fara hash => avertisment ca fallback-ul de cod global e dezactivat", () => {
   const report = evaluateEnvPreflight({ ...FULL_ENV, BOT_GLOBAL_ACCESS_CODE_HASH: undefined });
   assert.equal(report.warnings.length, 1);
-  assert.match(report.warnings[0], /dezactivat/);
+  assert.match(itemAt(report.warnings, 0), /dezactivat/);
 });
 
 test("evaluateEnvPreflight: NODE_ENV nesetat => avertisment informativ, nu esec", () => {
   const report = evaluateEnvPreflight({ ...FULL_ENV, NODE_ENV: undefined });
   assert.equal(report.ok, true);
   assert.equal(report.warnings.length, 1);
-  assert.match(report.warnings[0], /NODE_ENV/);
+  assert.match(itemAt(report.warnings, 0), /NODE_ENV/);
 });
 
 test("evaluateEnvPreflight: REDIS_URL nesetat => avertisment ca Redis e dezactivat, dar nu blocheaza boot-ul", () => {

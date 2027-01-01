@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import fs from "fs";
 import path from "path";
+import { itemAt } from "../itemAt.js";
 
 const srcRoot = process.cwd();
 const descriptors = fs.readFileSync(
@@ -60,12 +61,12 @@ test("ordinea de dispatch ramane o constrangere explicita, nu un accident de ase
   const { createCommandHandlerDescriptors } = await import("../../features/command-registry/commandHandlerDescriptors.js");
   const lista = createCommandHandlerDescriptors();
   assert.equal(
-    lista[0].id,
+    itemAt(lista, 0).id,
     "autocomplete",
     "autocomplete-ul trebuie sa ramana primul; altfel o comanda cu acelasi nume i-ar putea prelua interactiunile"
   );
   assert.equal(
-    lista[lista.length - 1].id,
+    itemAt(lista, lista.length - 1).id,
     "fallback",
     "fallback-ul e catch-all: mutat mai sus, ar inghiti interactiuni inainte sa ajunga la handler-ul lor. " +
       "Prima varianta a impartirii pe domenii a rupt exact asta, fiindca ordinea era implicita in lista plata"

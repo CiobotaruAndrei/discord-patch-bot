@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { itemAt } from "../itemAt.js";
 
 function makeOptions(opts: {
   group: string | null;
@@ -80,10 +81,10 @@ test("handles /set mode and writes notificationMode + confirms", async () => {
     []
   );
   assert.equal(updateCalls.length, 1);
-  const update = recordOf(valueAt(updateCalls[0].update, "$set"));
+  const update = recordOf(valueAt(itemAt(updateCalls, 0).update, "$set"));
   assert.equal(update.notificationMode, "detailed");
-  assert.deepEqual(updateCalls[0].filter, { _id: "guild-1" });
-  assert.match(replies[0], /Mod setat: \*\*detailed\*\*/);
+  assert.deepEqual(itemAt(updateCalls, 0).filter, { _id: "guild-1" });
+  assert.match(itemAt(replies, 0), /Mod setat: \*\*detailed\*\*/);
   assert.equal(delegateCalls.length, 0, "nu trebuie sa delegheze mai jos");
 });
 
@@ -94,7 +95,7 @@ test("handles /set mindiscount with valid 50 and rejects out-of-range", async ()
     []
   ), text => replies.push(text));
   assert.equal(updateCalls.length, 1);
-  const update = recordOf(valueAt(updateCalls[0].update, "$set"));
+  const update = recordOf(valueAt(itemAt(updateCalls, 0).update, "$set"));
   assert.equal(update.minDiscountPercent, 50);
   assert.deepEqual(update.pendingDiscounts, [], "filter change reseteaza pendingDiscounts");
 
@@ -103,7 +104,7 @@ test("handles /set mindiscount with valid 50 and rejects out-of-range", async ()
     []
   ), text => replies.push(text));
   assert.equal(updateCalls.length, 1, "nu trebuie scriere pe valoare invalida");
-  assert.match(replies[1], /intre 0 si 100/);
+  assert.match(itemAt(replies, 1), /intre 0 si 100/);
 });
 
 test("handles /set currency with USD and rejects unknown codes", async () => {
@@ -113,7 +114,7 @@ test("handles /set currency with USD and rejects unknown codes", async () => {
     []
   ), text => replies.push(text));
   assert.equal(updateCalls.length, 1);
-  const update = recordOf(valueAt(updateCalls[0].update, "$set"));
+  const update = recordOf(valueAt(itemAt(updateCalls, 0).update, "$set"));
   assert.equal(update.currency, "EUR");
 
   await showingRefusal(context.handleInteraction(
@@ -121,7 +122,7 @@ test("handles /set currency with USD and rejects unknown codes", async () => {
     []
   ), text => replies.push(text));
   assert.equal(updateCalls.length, 1, "nu trebuie scriere pe currency necunoscut");
-  assert.match(replies[1], /USD, EUR, GBP, RON/);
+  assert.match(itemAt(replies, 1), /USD, EUR, GBP, RON/);
 });
 
 test("handles /set stores with steam,epic + rejects unknown store", async () => {
@@ -131,7 +132,7 @@ test("handles /set stores with steam,epic + rejects unknown store", async () => 
     []
   ), text => replies.push(text));
   assert.equal(updateCalls.length, 1);
-  const update = recordOf(valueAt(updateCalls[0].update, "$set"));
+  const update = recordOf(valueAt(itemAt(updateCalls, 0).update, "$set"));
   assert.deepEqual(update.enabledStores, ["Steam", "Epic Games"]);
 
   await showingRefusal(context.handleInteraction(
@@ -139,7 +140,7 @@ test("handles /set stores with steam,epic + rejects unknown store", async () => 
     []
   ), text => replies.push(text));
   assert.equal(updateCalls.length, 1, "nu trebuie scriere pe store necunoscut");
-  assert.match(replies[1], /Store necunoscut/);
+  assert.match(itemAt(replies, 1), /Store necunoscut/);
 });
 
 test("unknown sub returns explicit reply without empty $set write", async () => {
@@ -149,7 +150,7 @@ test("unknown sub returns explicit reply without empty $set write", async () => 
     []
   ), text => replies.push(text));
   assert.equal(updateCalls.length, 0);
-  assert.match(replies[0], /nu este recunoscuta/);
+  assert.match(itemAt(replies, 0), /nu este recunoscuta/);
   assert.ok(logs.some(l => l.level === "WARN" && l.context === "SET_COMMAND"));
 });
 
@@ -179,7 +180,7 @@ test("delegates non-/set commands to next handler", async () => {
   );
   assert.equal(updateCalls.length, 0);
   assert.equal(delegateCalls.length, 1);
-  assert.equal(delegateCalls[0].commandName, "ping");
+  assert.equal(itemAt(delegateCalls, 0).commandName, "ping");
 });
 
 test("/set care nu poate salva da o eroare explicita", async () => {
@@ -197,20 +198,20 @@ test("/set currency cere linie de start noua doar cand valuta chiar se schimba, 
   for (const [current, expected] of [["USD", 0], ["EUR", undefined]] as const) {
     const { context, updateCalls } = makeContext({ guildSettings: { currency: current } });
     await context.handleInteraction(makeInteraction({ command: "set", group: null, sub: "currency", string: { value: "EUR" } }), []);
-    const update = recordOf(valueAt(updateCalls[0].update, "$set"));
+    const update = recordOf(valueAt(itemAt(updateCalls, 0).update, "$set"));
     assert.equal(update.seenHashVersionDiscounts, expected, current);
     assert.deepEqual(update.pendingDiscounts, []);
   }
   const { context, updateCalls } = makeContext({ guildSettings: { currency: "USD" } });
   await context.handleInteraction(makeInteraction({ command: "set", group: null, sub: "mode", string: { value: "compact" } }), []);
-  assert.equal(valueAt(updateCalls[0].update, "$set", "seenHashVersionDiscounts"), undefined);
+  assert.equal(valueAt(itemAt(updateCalls, 0).update, "$set", "seenHashVersionDiscounts"), undefined);
 });
 
 test("/set currency spune ca pretul maxim ramane acelasi numar in noua valuta", async () => {
   const confirmationFor = async (maxAbsolutePrice: number, currency: string): Promise<string> => {
     const { context, replies } = makeContext({ guildSettings: { currency: "EUR", maxAbsolutePrice } });
     await context.handleInteraction(makeInteraction({ command: "set", group: null, sub: "currency", string: { value: currency } }), []);
-    return replies[0];
+    return itemAt(replies, 0);
   };
   assert.match(await confirmationFor(20, "RON"), /inseamna 20 RON.*\/set maxprice/);
   assert.doesNotMatch(await confirmationFor(0, "RON"), /maxprice/, "fara limita nu exista ce sa fie corectat");
@@ -223,7 +224,7 @@ test("/set language salveaza limba si confirma direct in limba aleasa", async ()
     await showingRefusal(context.handleInteraction(makeInteraction({ command: "set", group: null, sub: "language", string: { value } }), []), text => replies.push(text));
   }
   assert.deepEqual(updateCalls.map(call => valueAt(call.update, "$set", "language")), ["en", "ro"]);
-  assert.match(replies[0], /English/);
-  assert.match(replies[1], /in romana/);
-  assert.match(replies[2], /accepta doar/);
+  assert.match(itemAt(replies, 0), /English/);
+  assert.match(itemAt(replies, 1), /in romana/);
+  assert.match(itemAt(replies, 2), /accepta doar/);
 });

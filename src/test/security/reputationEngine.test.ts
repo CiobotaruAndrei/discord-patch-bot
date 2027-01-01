@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 
 import { createReputationEngine, resolveReputationEngineStatus } from "../../features/threat-inspection/reputationEngine.js";
 import { valueAt } from "../recordedValuePath.js";
+import { itemAt } from "../itemAt.js";
 
 function configuredEngine(deps: Parameters<typeof createReputationEngine>[0]) {
   const engine = createReputationEngine(deps);
@@ -31,7 +32,7 @@ test("validare la boot: URL non-https si token prea scurt sunt respinse (audit, 
 });
 
 test("motor configurat cheama endpoint-ul cu token si intoarce verdictul normalizat (audit, #21)", async () => {
-  const calls: Array<{ method: string; url: string; options?: Record<string, unknown> }> = [];
+  const calls: Array<{ method: string; url: string; options?: Record<string, unknown> | undefined }> = [];
   const engine = createReputationEngine({
     logger: () => undefined,
     onDetails: () => undefined,
@@ -47,10 +48,10 @@ test("motor configurat cheama endpoint-ul cu token si intoarce verdictul normali
   const verdict = await engine(SCAN_INPUT);
 
   assert.equal(verdict, "malware");
-  assert.equal(calls[0].method, "POST");
-  assert.equal(calls[0].url, "https://rep.example/scan");
-  assert.equal(valueAt(calls[0].options, "headers", "Authorization"), "Bearer long-enough-token", "tokenul e trimis ca Bearer, nu logat");
-  assert.deepEqual(calls[0].options?.data, {
+  assert.equal(itemAt(calls, 0).method, "POST");
+  assert.equal(itemAt(calls, 0).url, "https://rep.example/scan");
+  assert.equal(valueAt(itemAt(calls, 0).options, "headers", "Authorization"), "Bearer long-enough-token", "tokenul e trimis ca Bearer, nu logat");
+  assert.deepEqual(itemAt(calls, 0).options?.data, {
     url: SCAN_INPUT.url,
     mime: SCAN_INPUT.mime,
     kind: SCAN_INPUT.kind,

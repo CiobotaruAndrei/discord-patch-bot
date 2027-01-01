@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import fs from "fs";
 import path from "path";
+import { itemAt } from "../itemAt.js";
 
 const srcRoot = process.cwd();
 const repoRoot = path.resolve(srcRoot, "..");
@@ -20,7 +21,7 @@ function collectCodeqlReferences(): ActionReference[] {
     if (!file.endsWith(".yml") && !file.endsWith(".yaml")) continue;
     const text = fs.readFileSync(path.join(workflowsDir, file), "utf8");
     for (const match of text.matchAll(/github\/(codeql-action\/[a-z-]+)@([0-9a-f]{40})/g)) {
-      references.push({ workflow: file, action: match[1], sha: match[2] });
+      references.push({ workflow: file, action: itemAt(match, 1), sha: itemAt(match, 2) });
     }
   }
   return references;
@@ -44,7 +45,7 @@ test("actiunile codeql-action sunt fixate pe commit, nu pe eticheta mobila", () 
     const text = fs.readFileSync(path.join(workflowsDir, file), "utf8");
     for (const match of text.matchAll(/github\/codeql-action\/[a-z-]+@(\S+)/g)) {
       assert.match(
-        match[1],
+        itemAt(match, 1),
         /^[0-9a-f]{40}$/,
         `${file} refera codeql-action printr-o eticheta mobila (${match[1]}); pinning-ul pe commit e cerinta de supply chain`
       );

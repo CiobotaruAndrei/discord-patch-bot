@@ -5,13 +5,14 @@ import assert from "node:assert/strict";
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { itemAt } from "../itemAt.js";
 
 const { findWeakeningTypes, collectWeakeningViolations, canUseWeakeningTypes, isBugCatchingRel } = mod;
 
 test("detecteaza dubla asertiune `as unknown as`", () => {
   const violations = findWeakeningTypes("const x = foo as unknown as Bar;");
   assert.equal(violations.length, 1);
-  assert.equal(violations[0].kind, "as unknown as");
+  assert.equal(itemAt(violations, 0).kind, "as unknown as");
 });
 
 test("detecteaza `as never`", () => {
@@ -59,7 +60,7 @@ test("gate-ul nu exclude toate testele, ci doar allowlist-ul explicit pentru tes
     fs.writeFileSync(tempFile, "const value: any = 1;\n");
     const violations = collectWeakeningViolations([tempFile]);
     assert.equal(violations.length, 1);
-    assert.equal(violations[0].kind, "any");
+    assert.equal(itemAt(violations, 0).kind, "any");
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });
   }

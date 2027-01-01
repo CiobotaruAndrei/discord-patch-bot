@@ -5,6 +5,7 @@ import { cleanupExpiredModeration, saveMute, saveTimeout } from "../../features/
 import { planSanctionRemovals } from "../../features/moderation/sanctionReconciliationPolicy.js";
 import { moderationRecords, warningRecords } from "../../features/moderation/moderationRecords.js";
 import { MAX_WARN_HISTORY, addWarning, removeWarning, removeWarningById } from "../../features/moderation/warningRepository.js";
+import { itemAt } from "../itemAt.js";
 
 test("addWarning plafoneaza atomic istoricul de warn-uri prin $slice, ca documentul guild-ului sa nu creasca nelimitat (audit 154 #6)", async () => {
   let captured: unknown = null;
@@ -26,7 +27,7 @@ test("addWarning plafoneaza atomic istoricul de warn-uri prin $slice, ca documen
 type UpdateCall = {
   filter: Record<string, unknown>;
   update: Record<string, unknown> | readonly Record<string, unknown>[];
-  options?: Record<string, unknown>;
+  options?: Record<string, unknown> | undefined;
 };
 
 test("timeout si mute se scriu atomic si se exclud reciproc", async () => {
@@ -55,12 +56,12 @@ test("timeout si mute se scriu atomic si se exclud reciproc", async () => {
   await saveMute(model, "guild-1", record);
 
   assert.equal(calls.length, 2);
-  assert.equal(Array.isArray(calls[0].update), true);
-  assert.deepEqual(calls[0].options, { upsert: true, comment: "repeatable" });
-  assert.match(JSON.stringify(calls[0].update), /moderationTimeouts/);
-  assert.match(JSON.stringify(calls[0].update), /moderationMutes/);
-  assert.match(JSON.stringify(calls[1].update), /moderationMutes/);
-  assert.match(JSON.stringify(calls[1].update), /moderationTimeouts/);
+  assert.equal(Array.isArray(itemAt(calls, 0).update), true);
+  assert.deepEqual(itemAt(calls, 0).options, { upsert: true, comment: "repeatable" });
+  assert.match(JSON.stringify(itemAt(calls, 0).update), /moderationTimeouts/);
+  assert.match(JSON.stringify(itemAt(calls, 0).update), /moderationMutes/);
+  assert.match(JSON.stringify(itemAt(calls, 1).update), /moderationMutes/);
+  assert.match(JSON.stringify(itemAt(calls, 1).update), /moderationTimeouts/);
 });
 
 test("remove-warn elimina un singur avertisment si raporteaza numarul ramas", async () => {
@@ -98,9 +99,9 @@ test("rollback-ul unui warn elimina exact avertismentul creat de operatia esuata
   const removed = await removeWarningById(model, "guild-1", "warning-2");
 
   assert.equal(removed, true);
-  assert.deepEqual(calls[0].filter, { _id: "guild-1", "moderationWarnings.warningId": "warning-2" });
-  assert.deepEqual(calls[0].update, { $pull: { moderationWarnings: { warningId: "warning-2" } } });
-  assert.deepEqual(calls[0].options, { returnDocument: "after" });
+  assert.deepEqual(itemAt(calls, 0).filter, { _id: "guild-1", "moderationWarnings.warningId": "warning-2" });
+  assert.deepEqual(itemAt(calls, 0).update, { $pull: { moderationWarnings: { warningId: "warning-2" } } });
+  assert.deepEqual(itemAt(calls, 0).options, { returnDocument: "after" });
 });
 
 test("cleanup-ul global sterge timeout-urile si mute-urile expirate", async () => {
@@ -122,9 +123,9 @@ test("cleanup-ul global sterge timeout-urile si mute-urile expirate", async () =
   await cleanupExpiredModeration(model, now);
 
   assert.equal(calls.length, 1);
-  assert.match(JSON.stringify(calls[0].filter), /moderationTimeouts/);
-  assert.match(JSON.stringify(calls[0].filter), /moderationMutes/);
-  assert.match(JSON.stringify(calls[0].update), /\$pull/);
+  assert.match(JSON.stringify(itemAt(calls, 0).filter), /moderationTimeouts/);
+  assert.match(JSON.stringify(itemAt(calls, 0).filter), /moderationMutes/);
+  assert.match(JSON.stringify(itemAt(calls, 0).update), /\$pull/);
 });
 
 test("reconcilierea scoate sanctiunile pe care Discord nu le mai are active si pastreaza restul", () => {

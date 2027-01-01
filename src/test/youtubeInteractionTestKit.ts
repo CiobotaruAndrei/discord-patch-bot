@@ -6,6 +6,7 @@ function channelRouteOf(value: unknown): { channelId: string; discordChannelIds:
   return { channelId: value.channelId, discordChannelIds: textsIn(value.discordChannelIds) };
 }
 import installYouTube from "../features/youtube/commands/youtubeInteractionHandler.js";
+import { itemAt } from "./itemAt.js";
 
 export const HARNESS_RECENT_PUBLISHED_AT = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
@@ -50,7 +51,7 @@ type HarnessOverrides = {
 export function createHarness(settingsOverrides: object = {}, overrides: HarnessOverrides = {}) {
   const findOneAndUpdateOverride = overrides.findOneAndUpdate;
   const replies: unknown[] = [];
-  const writes: Array<{ filter: object; update: object; options?: object }> = [];
+  const writes: Array<{ filter: object; update: object; options?: object | undefined }> = [];
   const seeded: string[][] = [];
   const removed: string[] = [];
   const invalidated: string[] = [];
@@ -94,7 +95,7 @@ export function createHarness(settingsOverrides: object = {}, overrides: Harness
         const routes = listOf(valueAt(settings, "youtubeChannelRoutes")).flatMap(route => channelRouteOf(route) ?? []);
         if (newRoute) {
           const existingRoute = routes.find(route => route.channelId === newRoute.channelId);
-          const discordId = newRoute.discordChannelIds[0];
+          const discordId = itemAt(newRoute.discordChannelIds, 0);
           if (existingRoute) {
             if (!existingRoute.discordChannelIds.includes(discordId) && existingRoute.discordChannelIds.length < 5) {
               existingRoute.discordChannelIds.push(discordId);

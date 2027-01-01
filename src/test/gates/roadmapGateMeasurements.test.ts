@@ -22,9 +22,8 @@ test("masuratorile care tin gate-urile din roadmap exista", () => {
 test("fiecare gate ramas deschis are o masuratoare, nu doar o mentiune in document", () => {
   const source = readMeasurements();
   for (const [gate, marker] of [
-    
     ["libheif", "gate_libheif_heic_si_avif_nu_pot_fi_decodate_dar_nu_mai_trec_tacut"]
-  ]) {
+  ] as const) {
     assert.ok(
       source.includes(marker),
       `gate-ul ${gate} nu mai are masuratoare; o librarie C/C++ nu se adauga pe baza unei presupuneri`

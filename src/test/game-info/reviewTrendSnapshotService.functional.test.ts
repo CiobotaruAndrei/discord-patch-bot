@@ -5,6 +5,7 @@ import {
   createReviewTrendSnapshotService,
   selectHistoricalReviewSnapshot
 } from "../../features/game-info/reviewTrendSnapshotService.js";
+import { entryAt, itemAt } from "../itemAt.js";
 
 const DAY = 86_400_000;
 
@@ -14,7 +15,8 @@ function createMemoryModel() {
     rows,
     model: {
       updateOne: async (filter: Record<string, string>, update: { $set?: Record<string, string | number | Date> }) => {
-        rows.set(filter._id, { _id: filter._id, ...(update.$set ?? {}) });
+        const id = entryAt(filter, "_id");
+        rows.set(id, { _id: id, ...(update.$set ?? {}) });
         return { acknowledged: true };
       },
       find: (filter: { appId?: { $eq?: string }; fetchedAt?: { $gte?: Date } }) => ({
@@ -41,7 +43,7 @@ test("review trend repository pastreaza un snapshot pe ora si il citeste cronolo
   await service.recordReviewTrendSnapshot("730", "cs2", { success: true, totalReviews: 110, qualityPercent: 82 }, new Date(at.getTime() + 20 * 60_000));
   const history = await service.readReviewTrendHistory("730", new Date(at.getTime() - DAY));
   assert.equal(history.length, 1);
-  assert.equal(history[0].totalReviews, 110);
+  assert.equal(itemAt(history, 0).totalReviews, 110);
 });
 
 test("refresh-ul periodic persista numai raspunsurile Steam valide", async () => {
@@ -71,5 +73,5 @@ test("selectia ferestrei istorice alege snapshot-ul cel mai apropiat de sapte zi
     at: new Date(now.getTime() - days * DAY)
   }));
   assert.equal(selectHistoricalReviewSnapshot(history, now)?.at.getTime(), now.getTime() - 7 * DAY);
-  assert.equal(selectHistoricalReviewSnapshot([history[0]], new Date(now.getTime() + 20 * DAY)), null);
+  assert.equal(selectHistoricalReviewSnapshot([itemAt(history, 0)], new Date(now.getTime() + 20 * DAY)), null);
 });

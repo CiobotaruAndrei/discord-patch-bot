@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import { createModerationCaseRepository, type NewModerationCase } from "../../features/moderation/moderationCaseRepository.js";
 import { createPersonalPriceAlertRepository } from "../../features/personal-alerts/personalPriceAlertRepository.js";
 import { testMongoModels } from "../mongoModelsTestKit.js";
+import { itemAt } from "../itemAt.js";
 
 const uri = process.env.MONGO_TEST_URI || "mongodb://127.0.0.1:27017";
 const DAY_MS = 86_400_000;
@@ -72,7 +73,7 @@ test("alertele personale se salveaza, se opresc si se reiau in baza de date real
     await save("u1", "Hades", 5);
     assert.equal((await alerts.active()).length, 3);
     assert.deepEqual([await alerts.remove("u2", "hades"), await alerts.remove("u1", "hades")], [false, true]);
-    const [first] = await alerts.ofUser("u1");
+    const first = itemAt(await alerts.ofUser("u1"), 0);
     await save("u1", "Portal", 2);
     await alerts.finish(first);
     assert.equal((await alerts.ofUser("u1")).length, 1, "o alerta schimbata intre timp nu este stearsa de livrarea celei vechi");

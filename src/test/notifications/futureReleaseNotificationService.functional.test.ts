@@ -5,12 +5,13 @@ import { createFutureReleaseNotificationService } from "../../features/future-re
 import { notificationKindForContext } from "../../shared/notificationKinds.js";
 import type { FutureReleaseGameEntry } from "../../features/guild-config/gameListSettingsTypes.js";
 import { noneQueued } from "../outboundChannelTestKit.js";
+import { itemAt } from "../itemAt.js";
 
 const NOW = new Date("2026-07-18T00:00:00.000Z");
 
 function harness(entry: FutureReleaseGameEntry, initializing = false, stillDeliverable: () => boolean = () => true, failedWrites = 0) {
   let failuresLeft = failedWrites;
-  const sends: Array<{ payload: Record<string, unknown>; context: string; itemKey?: string }> = [];
+  const sends: Array<{ payload: Record<string, unknown>; context: string; itemKey?: string | undefined }> = [];
   const checks: Array<Record<string, unknown>> = [];
   const writes: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> | Array<Record<string, unknown>> }> = [];
   const guild = {
@@ -42,7 +43,7 @@ function harness(entry: FutureReleaseGameEntry, initializing = false, stillDeliv
       channel: {
         id: "channel-1",
         alreadyQueued: noneQueued,
-        send: async (payload: Record<string, unknown>, meta?: { itemKey?: string }) => {
+        send: async (payload: Record<string, unknown>, meta?: { itemKey?: string | undefined }) => {
           sends.push({ payload, context, itemKey: meta?.itemKey });
         }
       }
@@ -70,8 +71,8 @@ test("future-release initializeaza baseline-ul fara notificari si inchide activa
   await service.checkForFutureReleases({ user: { id: "bot" }, channels: { fetch: async () => null } }, []);
   assert.equal(sends.length, 0);
   assert.equal(writes.length, 2);
-  assert.equal(writes[0].filter.futureReleaseActivationId, "activation-1");
-  assert.equal(writes[1].filter.futureReleaseInitializing, true);
+  assert.equal(itemAt(writes, 0).filter.futureReleaseActivationId, "activation-1");
+  assert.equal(itemAt(writes, 1).filter.futureReleaseInitializing, true);
 });
 
 test("future-release publica pragul si preorder-ul prin canalul outbox si persista starea", async () => {
@@ -87,10 +88,10 @@ test("future-release publica pragul si preorder-ul prin canalul outbox si persis
   await service.checkForFutureReleases({ user: { id: "bot" }, channels: { fetch: async () => null } }, []);
   assert.equal(sends.length, 2);
   assert.deepEqual(sends.map(sent => notificationKindForContext(sent.context)), ["future-release", "future-release"], "din context deduce coada tipul jobului");
-  assert.match(JSON.stringify(sends[0].payload), /lansare in 20 de zile/);
-  assert.match(JSON.stringify(sends[1].payload), /precomanda/);
+  assert.match(JSON.stringify(itemAt(sends, 0).payload), /lansare in 20 de zile/);
+  assert.match(JSON.stringify(itemAt(sends, 1).payload), /precomanda/);
   assert.equal(writes.length, 1);
-  assert.equal(writes[0].filter.futureReleaseActivationId, "activation-1");
+  assert.equal(itemAt(writes, 0).filter.futureReleaseActivationId, "activation-1");
 });
 
 test("future-release nu finalizeaza initializarea cand sursa live nu raspunde", async () => {

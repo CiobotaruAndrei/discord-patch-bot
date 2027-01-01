@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { createModerationLifecycleRuntime } from "../../features/moderation/moderationLifecycleRuntime.js";
+import { itemAt } from "../itemAt.js";
 
 test("lifecycle-ul curata doar sanctiunile expirate", async () => {
   const calls: Array<{ kind: string; filter: Record<string, unknown>; update: Record<string, unknown> | readonly Record<string, unknown>[] }> = [];
@@ -20,8 +21,8 @@ test("lifecycle-ul curata doar sanctiunile expirate", async () => {
 
   await runtime.cleanupExpired();
 
-  assert.equal(calls[0].kind, "many");
-  assert.match(JSON.stringify(calls[0].update), /expiresAt/);
+  assert.equal(itemAt(calls, 0).kind, "many");
+  assert.match(JSON.stringify(itemAt(calls, 0).update), /expiresAt/);
   assert.equal(calls.length, 1);
 });
 

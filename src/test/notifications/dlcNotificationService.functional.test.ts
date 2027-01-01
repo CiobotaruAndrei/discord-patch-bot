@@ -11,6 +11,7 @@ import type { NotificationDiscordClient, OutboundSendMeta } from "../../features
 import type { FetchGameDlcsOutcome } from "../../sources/steam/steamDlcSource.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { noneQueued } from "../outboundChannelTestKit.js";
+import { firstTwo, itemAt } from "../itemAt.js";
 
 const GAMES: GameConfig[] = [
   { key: "cs2", name: "CS2", appId: "730" },
@@ -69,7 +70,7 @@ function makeHarness(opts?: {
     resolveOutboundChannel: async () => ({ abort: false, channel }),
     canAnnounceDlc: async () => opts?.announceable ?? true,
     loadSeenDlcs: async () => (opts?.seenKeys ?? ["cs2:vechi"]).map(key => {
-      const [gameKey, dlcKey] = key.split(":");
+      const [gameKey, dlcKey] = firstTwo(key.split(":"));
       return { gameKey, dlcKey };
     }),
     seedSeenDlcs: async (guildId, entries) => { seeded.push({ guildId, entries }); },
@@ -96,7 +97,7 @@ test("checkForDlcs: preia DLC per joc cu moneda implicita si trimite embed-uri p
   assert.deepEqual(h.fetched, [{ appId: "730", currency: "RO" }, { appId: "570", currency: "RO" }]);
   assert.deepEqual(h.announced.sort(), ["cs2:111", "dota:222"]);
   assert.equal(h.sends.length, 1);
-  assert.equal((listOf(h.sends[0].payload.embeds)).length, 2);
+  assert.equal((listOf(itemAt(h.sends, 0).payload.embeds)).length, 2);
 });
 
 test("checkForDlcs: un server abonat fara linie de start o primeste in liniste, fara DLC-urile vechi", async () => {
@@ -105,7 +106,7 @@ test("checkForDlcs: un server abonat fara linie de start o primeste in liniste, 
   assert.equal(h.sends.length, 0);
   assert.equal(h.announced.length, 0);
   assert.equal(h.seeded.length, 1);
-  assert.equal(h.seeded[0].entries.length, 2);
+  assert.equal(itemAt(h.seeded, 0).entries.length, 2);
 });
 
 test("checkForDlcs: linia de start lasa deoparte jocul fara raspuns, ca DLC-urile lui vechi sa nu para noi mai tarziu", async () => {
@@ -143,7 +144,7 @@ test("seedBaselineDlc: marcheaza tot catalogul curent ca vazut fara sa trimita n
   await service.seedBaselineDlc("g1", GAMES);
   assert.equal(h.sends.length, 0);
   assert.equal(h.seeded.length, 1);
-  assert.deepEqual(h.seeded[0].entries.sort((a, b) => a.gameKey.localeCompare(b.gameKey)), [
+  assert.deepEqual(itemAt(h.seeded, 0).entries.sort((a, b) => a.gameKey.localeCompare(b.gameKey)), [
     { gameKey: "cs2", dlcKey: "111" },
     { gameKey: "dota", dlcKey: "222" }
   ]);
@@ -170,7 +171,7 @@ test("seedBaselineDlc: un joc fara raspuns nu blocheaza pornirea, iar DLC-urile 
     }
   });
   const service = createDlcNotificationService(h.deps);
-  assert.deepEqual(await service.seedBaselineDlc("g1", GAMES), [GAMES[0].name]);
+  assert.deepEqual(await service.seedBaselineDlc("g1", GAMES), [itemAt(GAMES, 0).name]);
   assert.deepEqual(h.seeded, [{ guildId: "g1", entries: [{ gameKey: "dota", dlcKey: "222" }] }]);
   assert.deepEqual(h.guildWrites, [{ dlcBaselineSeeded: true, dlcBaselinedGames: ["dota"] }]);
 
@@ -257,10 +258,10 @@ test("notificarile DLC arata pretul in valuta serverului si pastreaza pretul imp
     }
   });
   await service.checkForDlcs(CLIENT, GAMES);
-  const descriptions = listOf(h.sends[0].payload.embeds).map(embed => String(recordOf(embed).description));
+  const descriptions = listOf(itemAt(h.sends, 0).payload.embeds).map(embed => String(recordOf(embed).description));
   assert.deepEqual(asked, ["111:USD", "222:USD"]);
-  assert.match(descriptions[0], /Pret: \$5\.00 \(-50%\)/);
-  assert.match(descriptions[1], /Pret: \$2$/);
+  assert.match(itemAt(descriptions, 0), /Pret: \$5\.00 \(-50%\)/);
+  assert.match(itemAt(descriptions, 1), /Pret: \$2$/);
 });
 
 test("dlcNotificationService: un server cu dlcBaselineSeeded=true notifica primul DLC chiar daca seen e gol", async () => {
@@ -272,7 +273,7 @@ test("dlcNotificationService: un server cu dlcBaselineSeeded=true notifica primu
     },
     logger: () => undefined,
     runConcurrent: async (items, _c, worker) => {
-      for (let i = 0; i < items.length; i++) await worker(items[i], i);
+      for (let i = 0; i < items.length; i++) await worker(itemAt(items, i), i);
       return { processed: items.length, succeeded: items.length, failed: 0, errors: [] };
     },
     resolveOutboundChannel: async ({ channelId }) => ({

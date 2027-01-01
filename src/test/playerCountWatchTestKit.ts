@@ -1,6 +1,7 @@
 import type { PlayerCountWatchRecord } from "../features/player-count/playerCountWatchRepository.js";
 import { recordOf } from "../shared/unknownValues.js";
 import { valueAt } from "./recordedValuePath.js";
+import { itemAt } from "./itemAt.js";
 
 function watchRecord(value: unknown): PlayerCountWatchRecord {
   const raw = recordOf(value);
@@ -22,7 +23,7 @@ export function createPlayerCountWatchCollection(initial: readonly PlayerCountWa
       const index = records.findIndex(entry => entry.guildId === filter.guildId && entry.gameKey === filter.gameKey);
       const olderThan = valueAt(filter, "fetchedAt", "$lt");
       if (index >= 0 && olderThan instanceof Date) {
-        if (records[index].fetchedAt >= olderThan) throw Object.assign(new Error("E11000 duplicate key"), { code: 11000 });
+        if (itemAt(records, index).fetchedAt >= olderThan) throw Object.assign(new Error("E11000 duplicate key"), { code: 11000 });
         records[index] = watchRecord({ ...filter, ...recordOf(update.$set) });
         return { matchedCount: 1, upsertedCount: 0 };
       }

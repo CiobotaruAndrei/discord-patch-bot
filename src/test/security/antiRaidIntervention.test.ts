@@ -9,6 +9,7 @@ import { raidIncidentStore } from "./raidIncidentStore.js";
 
 import type { PurgeOutcome, RaidGuildPort, SanctionOutcome } from "../../features/anti-raid/antiRaidIntervention.js";
 import type { SanctionStep } from "../../features/anti-raid/antiRaidIncidentTypes.js";
+import { itemAt } from "../itemAt.js";
 
 const T0 = Date.parse("2026-08-01T12:00:00.000Z");
 
@@ -82,8 +83,8 @@ test("un incident suspectat e confirmat, anuntat si trece la lockdown", async ()
 
   const steps = await setup.intervention.advanceIncident(setup.guild, ["c1", "c2"]);
 
-  assert.match(setup.published[0], /raid confirmat/);
-  assert.match(setup.published[0], /mesaje identice/);
+  assert.match(itemAt(setup.published, 0), /raid confirmat/);
+  assert.match(itemAt(setup.published, 0), /mesaje identice/);
   assert.deepEqual(setup.locked, ["c1", "c2"]);
   assert.equal(steps.some(step => step.kind === "locked"), true);
   assert.equal((await setup.incidents.active("g1"))?.stage, "containment");
@@ -122,7 +123,7 @@ test("participantii umani primesc mute cu durata configurata, in ordinea confirm
 
   assert.deepEqual(setup.sanctions.map(entry => entry.userId), ["u1", "u2"]);
   assert.deepEqual(setup.sanctions.map(entry => entry.step), ["mute", "mute"]);
-  assert.equal(setup.sanctions[0].durationMs, DEFAULT_ANTI_RAID_THRESHOLDS.muteDurationMs);
+  assert.equal(itemAt(setup.sanctions, 0).durationMs, DEFAULT_ANTI_RAID_THRESHOLDS.muteDurationMs);
 });
 
 test("un bot participant primeste direct ban, fara mute sau timeout", async () => {
@@ -145,7 +146,7 @@ test("un mute reusit opreste escaladarea, deci nu se aplica si ban", async () =>
   await setup.intervention.advanceIncident(setup.guild, []);
 
   assert.deepEqual(setup.sanctions.map(entry => entry.step), ["mute"], "al doilea ciclu nu mai atinge un participant oprit");
-  assert.equal((await setup.incidents.read(id))?.participants[0].state, "stopped");
+  assert.equal((await setup.incidents.read(id))?.participants[0]?.state, "stopped");
 });
 
 test("o eroare temporara e reincercata inainte sa se treaca la treapta urmatoare", async () => {
@@ -183,7 +184,7 @@ test("o eroare permanenta nu se reincearca, iar escaladarea trece la treapta urm
 
   assert.deepEqual(setup.sanctions.map(entry => entry.step), ["mute", "timeout"]);
   const stored = await setup.incidents.read(id);
-  assert.deepEqual(stored?.participants[0].failedSteps, ["mute"]);
+  assert.deepEqual(stored?.participants[0]?.failedSteps, ["mute"]);
   assert.deepEqual(stored?.participants[0].appliedSteps, ["timeout"]);
 });
 
@@ -200,7 +201,7 @@ test("cand toate cele trei trepte esueaza, ownerul primeste alerta si lockdown-u
   assert.deepEqual(setup.sanctions.map(entry => entry.step), ["mute", "timeout", "ban"]);
   assert.equal(steps.some(step => step.kind === "escalation-exhausted"), true);
   assert.match(setup.ownerAlerts.at(-1) ?? "", /nu a putut fi oprit/);
-  assert.equal((await setup.incidents.read(id))?.participants[0].state, "failed");
+  assert.equal((await setup.incidents.read(id))?.participants[0]?.state, "failed");
   assert.equal((await setup.incidents.active("g1"))?.stage, "containment", "lockdown-ul nu se ridica singur dupa un esec");
 });
 
@@ -262,7 +263,7 @@ test("restaurarea asteapta perioada de siguranta si nu ridica lockdown-ul mai de
   clock = T0 + 10 * 60_000;
   const early = await setup.intervention.advanceIncident(setup.guild, []);
 
-  assert.equal(early[0].kind, "waiting");
+  assert.equal(itemAt(early, 0).kind, "waiting");
   assert.equal(setup.unlocked.length, 0, "lockdown-ul nu se ridica inainte de perioada de siguranta");
 });
 
@@ -297,7 +298,7 @@ test("o restaurare esuata e notata, iar incidentul nu pretinde ca s-a terminat c
 
   const stored = await setup.incidents.read(id);
   assert.match(stored?.errors.at(-1) ?? "", /Restaurarea canalului c1 a esuat/);
-  assert.equal(stored?.lockedChannels[0].restoredAt, null, "canalul ramane marcat ca blocat, ca ownerul sa stie ce a ramas");
+  assert.equal(stored?.lockedChannels[0]?.restoredAt, null, "canalul ramane marcat ca blocat, ca ownerul sa stie ce a ramas");
   assert.deepEqual(stored?.pendingActions, ["deblocare <#c1>"], "/anti-raid status trebuie sa arate ce a ramas de facut");
 });
 
@@ -308,11 +309,12 @@ test("in dry-run nu se blocheaza si nu se sanctioneaza nimic, doar se raporteaza
 
   const steps = await setup.intervention.advanceIncident(setup.guild, ["c1"]);
 
-  assert.equal(steps[0].kind, "dry-run");
+  assert.equal(itemAt(steps, 0).kind, "dry-run");
   assert.deepEqual(setup.locked, []);
   assert.deepEqual(setup.sanctions, []);
   assert.deepEqual(setup.published, [], "dry-run nu sperie serverul cu anunturi de raid");
-  assert.equal(steps[0].kind === "dry-run" && steps[0].wouldSanction.length, 1);
+  const step = itemAt(steps, 0);
+  assert.equal(step.kind === "dry-run" && step.wouldSanction.length, 1);
 });
 
 test("dupa force-stop, participantii deja inscrisi nu mai urca pe treapta urmatoare, dar cei prinsi ulterior sunt sanctionati", async () => {
@@ -413,7 +415,7 @@ test("un canal care nu poate fi blocat este anuntat o singura data si curatat la
   await setup.intervention.advanceIncident(setup.guild, []);
 
   assert.equal(setup.ownerAlerts.length, 1);
-  assert.match(setup.ownerAlerts[0], /<#c1> NU a putut fi blocat/);
+  assert.match(itemAt(setup.ownerAlerts, 0), /<#c1> NU a putut fi blocat/);
   assert.deepEqual(setup.purged, [{ channelIds: ["c1"], userIds: ["u1"] }]);
 });
 
@@ -442,12 +444,12 @@ test("cand Discord nu raspunde, sanctiunea ramane pe aceeasi treapta si se reia 
 
   await setup.intervention.advanceIncident(setup.guild, []);
   const waiting = await setup.incidents.read(id);
-  assert.equal(waiting?.participants[0].state === "stopped", false);
+  assert.equal(waiting?.participants[0]?.state === "stopped", false);
   assert.match(waiting?.errors.join("\n") ?? "", /mute pentru u1 se reincearca/);
 
   down = false;
   await setup.intervention.advanceIncident(setup.guild, []);
-  assert.deepEqual([new Set(setup.sanctions.map(entry => entry.step)), (await setup.incidents.read(id))?.participants[0].state], [new Set(["mute"]), "stopped"]);
+  assert.deepEqual([new Set(setup.sanctions.map(entry => entry.step)), (await setup.incidents.read(id))?.participants[0]?.state], [new Set(["mute"]), "stopped"]);
 });
 
 test("o curatare intrerupta de Discord se reia, nu trece drept terminata", async () => {

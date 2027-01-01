@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { sendEmbedBatch } from "../../features/notification-cycle/notificationBatchExecutor.js";
 import type { OutboundSendMeta } from "../../features/notification-delivery/outboundChannel.js";
 import { noneQueued } from "../outboundChannelTestKit.js";
+import { itemAt } from "../itemAt.js";
 
 type Entry = { id: string; embed: { title: string } };
 
@@ -48,10 +49,10 @@ test("sendEmbedBatch imparte pe chunk-uri de max N si pune content/mentiune doar
 
   assert.equal(harness.sends.length, 3, "25 embed-uri la max 10 per mesaj = 3 trimiteri");
   assert.deepEqual(harness.sends.map(send => listOf(send.payload.embeds).length), [10, 10, 5]);
-  assert.equal(harness.sends[0].payload.content, "<@&role-9>", "ping-ul de rol apare pe primul mesaj");
-  assert.deepEqual(harness.sends[0].payload.allowedMentions, { roles: ["role-9"] });
-  assert.equal(harness.sends[1].payload.content, undefined, "mesajele urmatoare nu repeta ping-ul");
-  assert.deepEqual(listOf(harness.sends[0].payload.embeds)[0], { title: "Titlu 0" });
+  assert.equal(itemAt(harness.sends, 0).payload.content, "<@&role-9>", "ping-ul de rol apare pe primul mesaj");
+  assert.deepEqual(itemAt(harness.sends, 0).payload.allowedMentions, { roles: ["role-9"] });
+  assert.equal(itemAt(harness.sends, 1).payload.content, undefined, "mesajele urmatoare nu repeta ping-ul");
+  assert.deepEqual(listOf(itemAt(harness.sends, 0).payload.embeds)[0], { title: "Titlu 0" });
   assert.deepEqual(harness.queued.map(ids => ids.length), [10, 10, 5]);
   assert.deepEqual(harness.announced[2], ["anunt-e20", "comun", "anunt-e21", "anunt-e22", "anunt-e23", "anunt-e24"], "fiecare mesaj spune exact ce anunta");
   assert.deepEqual(harness.transientCalls, []);
@@ -64,6 +65,6 @@ test("sendEmbedBatch la esec tranzitoriu nu confirma mesajul esuat si nici pe ce
   assert.equal(harness.sends.length, 2, "dupa esecul mesajului 2 nu se mai trimite mesajul 3");
   assert.deepEqual(harness.queued.map(ids => ids[0]), ["e0"], "doar primul mesaj a ajuns in coada");
   assert.equal(harness.transientCalls.length, 1);
-  assert.deepEqual(harness.transientCalls[0].failedIds.slice(0, 2), ["e10", "e11"]);
-  assert.equal(harness.transientCalls[0].failedIds.length, 15);
+  assert.deepEqual(itemAt(harness.transientCalls, 0).failedIds.slice(0, 2), ["e10", "e11"]);
+  assert.equal(itemAt(harness.transientCalls, 0).failedIds.length, 15);
 });

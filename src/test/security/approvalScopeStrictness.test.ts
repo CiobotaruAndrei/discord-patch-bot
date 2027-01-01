@@ -58,7 +58,7 @@ test("o incercare fara permisiuni ramane acoperita de o aprobare cu permisiuni (
 });
 
 test("o aprobare fara cantitate NU acopera o operatiune cantitativa (F-07)", () => {
-  const record = approval({ type: "moderation-mass", action: "ban", amount: undefined, approvedAmount: undefined });
+  const { amount: _amount, approvedAmount: _approvedAmount, ...record } = approval({ type: "moderation-mass", action: "ban" });
 
   assert.equal(
     scopeMatchesApproval(record, attempt({ action: "ban", amount: 7 })),

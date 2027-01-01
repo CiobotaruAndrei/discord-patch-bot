@@ -19,6 +19,7 @@ import type { PermittedChange } from "../../features/anti-raid/permittedChanges.
 import type { ProtectedResourceGuild } from "../../features/protected-resources/protectedResourceRuntime.js";
 import type { ProtectedResourceSnapshot } from "../../features/resource-state/resourceState.js";
 import type { SanctionRole } from "../../features/moderation-guard/elevatedRoleSanction.js";
+import { itemAt } from "../itemAt.js";
 
 const NOW = Date.parse("2026-08-01T12:00:00.000Z");
 
@@ -300,7 +301,7 @@ test("autorul neconfirmat prin Audit Log NU produce sanctiune si nu restaureaza 
   assert.equal(setup.removedRoles.length, 0, "specificatia interzice sanctionarea unei persoane alese la intamplare");
   assert.equal(setup.restored.length, 0, "fara autor confirmat nu se restaureaza orbeste");
   assert.equal(setup.published.length, 1, "tacerea ascundea incidentul: ownerul trebuie sa afle ca resursa a fost modificata");
-  assert.match(setup.published[0], /autorul nu a putut fi confirmat/i);
+  assert.match(itemAt(setup.published, 0), /autorul nu a putut fi confirmat/i);
   const record = await setup.repository.read("g1", "c1");
   assert.equal(record?.snapshot.name, "reguli", "snapshot-ul ramane referinta buna cat timp incidentul nu e atribuit");
   assert.ok(record?.ownerInterventionAt, "incidentul e marcat ca owner-intervention-required");
@@ -317,9 +318,9 @@ test("o modificare neautorizata e restaurata, autorul isi pierde rolurile si inc
   assert.deepEqual(outcome, { kind: "corrected", actions: ["rename"], restored: true, recreatedId: null });
   assert.deepEqual(setup.restored, ["c1"]);
   assert.deepEqual(setup.removedRoles, [["r-mod"]], "se elimina doar rolurile cu permisiuni ridicate");
-  assert.match(setup.published[0], /<@mod-1>/);
-  assert.match(setup.published[0], /Moderator/);
-  assert.match(setup.published[0], /redenumire/);
+  assert.match(itemAt(setup.published, 0), /<@mod-1>/);
+  assert.match(itemAt(setup.published, 0), /Moderator/);
+  assert.match(itemAt(setup.published, 0), /redenumire/);
 });
 
 test("un canal protejat sters este recreat din snapshot, cu ID nou legat de cel vechi", async () => {
@@ -333,7 +334,7 @@ test("un canal protejat sters este recreat din snapshot, cu ID nou legat de cel 
   const rebound = await setup.repository.read("g1", "canal-nou");
   assert.equal(rebound?.recreatedFromId, "c1");
   assert.equal(rebound?.snapshot.name, "reguli", "snapshot-ul trece la resursa recreata");
-  assert.match(setup.published[0], /nu pot fi recuperate/);
+  assert.match(itemAt(setup.published, 0), /nu pot fi recuperate/);
 });
 
 test("un rol sau o categorie cu ID nou nu face ca urmatoarea modificare aprobata sa para neautorizata", async () => {
@@ -380,7 +381,7 @@ test("cand recrearea esueaza, incidentul o spune in loc sa pretinda ca s-a resta
 
   assert.equal(outcome.kind, "corrected");
   assert.equal(outcome.kind === "corrected" && outcome.restored, false);
-  assert.match(setup.published[0], /NU a putut fi restaurata/);
+  assert.match(itemAt(setup.published, 0), /NU a putut fi restaurata/);
 });
 
 test("stergerea de catre owner scoate resursa din protectie fara sa o recreeze", async () => {
@@ -669,7 +670,7 @@ test("o modificare neverificata fiindca setarile nu pot fi citite ramane in log"
   assert.deepEqual(await setup.runtime.handleResourceUpdate(setup.guild, "c1", channelState({ name: "altul" })), { kind: "guard-unavailable" });
   assert.deepEqual(await setup.runtime.handleResourceDelete(setup.guild, "c1"), { kind: "guard-unavailable" });
   assert.equal(setup.logs.length, 2);
-  assert.match(setup.logs[0], /nu a fost verificata/);
+  assert.match(itemAt(setup.logs, 0), /nu a fost verificata/);
 });
 
 test("numai stergerea neaprobata a unei resurse protejate ajunge semnal anti-raid", async () => {

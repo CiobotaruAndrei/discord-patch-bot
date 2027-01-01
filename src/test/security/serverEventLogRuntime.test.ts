@@ -5,6 +5,7 @@ import { AuditLogEvent } from "discord.js";
 
 import { createServerEventLogRuntime } from "../../features/admin-records/serverEventLogRuntime.js";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
+import { itemAt } from "../itemAt.js";
 
 interface FakeAuditEntry {
   id: string;
@@ -114,15 +115,15 @@ test("ban si unban afiseaza moderatorul ca actor si membrul sanctionat ca tinta"
 test("member remove distinge kick-ul de plecarea voluntara si logheaza join-ul", async () => {
   const kicked = harness({ [AuditLogEvent.MemberKick]: [audit("kick-1", "mod-3", "u7")] });
   await kicked.runtime.handleGuildMemberRemove({ user: { id: "u7", tag: "removed" }, guild: kicked.guild });
-  assert.equal(kicked.records[0].action, "server-member-kicked");
-  assert.equal(kicked.records[0].actorId, "mod-3");
+  assert.equal(itemAt(kicked.records, 0).action, "server-member-kicked");
+  assert.equal(itemAt(kicked.records, 0).actorId, "mod-3");
 
   const voluntary = harness();
   await voluntary.runtime.handleGuildMemberAdd({ user: { id: "u8", tag: "new" }, guild: voluntary.guild });
   await voluntary.runtime.handleGuildMemberRemove({ user: { id: "u8", tag: "new" }, guild: voluntary.guild });
   assert.deepEqual(voluntary.records.map(record => record.action), ["server-member-joined", "server-member-left"]);
-  assert.equal(voluntary.records[1].actorId, "");
-  assert.equal(voluntary.records[1].targetId, "u8");
+  assert.equal(itemAt(voluntary.records, 1).actorId, "");
+  assert.equal(itemAt(voluntary.records, 1).targetId, "u8");
 });
 
 test("banul gateway si member remove corelat produc o singura intrare", async () => {
@@ -131,16 +132,16 @@ test("banul gateway si member remove corelat produc o singura intrare", async ()
   await suite.runtime.handleGuildBanAdd(ban);
   await suite.runtime.handleGuildMemberRemove(ban);
   assert.equal(suite.records.length, 1);
-  assert.equal(suite.records[0].action, "server-ban-added");
+  assert.equal(itemAt(suite.records, 0).action, "server-ban-added");
 });
 
 test("actorul ramane explicit necunoscut cand Audit Log este indisponibil", async () => {
   const suite = harness();
   const unavailableGuild = { id: "g1", fetchAuditLogs: async () => { throw new Error("forbidden"); } };
   await suite.runtime.handleGuildBanAdd({ user: { id: "u9", tag: "spammer" }, guild: unavailableGuild });
-  assert.equal(suite.records[0].actorId, "");
-  assert.equal(suite.records[0].targetId, "u9");
-  assert.match(suite.records[0].details ?? "", /actor=necunoscut/);
+  assert.equal(itemAt(suite.records, 0).actorId, "");
+  assert.equal(itemAt(suite.records, 0).targetId, "u9");
+  assert.match(itemAt(suite.records, 0).details ?? "", /actor=necunoscut/);
 });
 
 test("evenimentele de canal/ban/kick alimenteaza contextul de observatie a botului, cheiate pe audit entry ID (audit, #6)", async () => {
@@ -303,6 +304,6 @@ test("un ban pe care protectia moderation-mass nu il poate numara ramane in log"
   await runtime.handleGuildBanAdd({ user: { id: "u1" }, guild });
 
   assert.equal(logs.length, 1);
-  assert.match(logs[0].message, /moderation-mass nu a putut numara un ban/);
-  assert.deepEqual(logs[0].meta, { guildId: "g1", actorId: "mod-1", targetId: "u1", error: "mongo down" });
+  assert.match(itemAt(logs, 0).message, /moderation-mass nu a putut numara un ban/);
+  assert.deepEqual(itemAt(logs, 0).meta, { guildId: "g1", actorId: "mod-1", targetId: "u1", error: "mongo down" });
 });

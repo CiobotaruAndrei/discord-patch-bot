@@ -10,6 +10,7 @@ import {
   type ScheduledAuditBatch
 } from "../../features/admin-records/auditLogBatchDelivery.js";
 import { parseAuditDateRange } from "../../features/admin-records/auditLogDateRange.js";
+import { itemAt } from "../itemAt.js";
 
 type Harness = {
   sent: string[];
@@ -32,7 +33,7 @@ function harness(pages: AuditBatchPage[], overrides: Partial<AuditBatchDeliveryD
     maxBatches: 7,
     intervalMs: 1000,
     fetchPage: async () => {
-      const page = pages[Math.min(index, pages.length - 1)];
+      const page = itemAt(pages, Math.min(index, pages.length - 1));
       index += 1;
       return page;
     },
@@ -81,7 +82,7 @@ test("livrarea se opreste la bugetul de loturi si spune de ce", async () => {
   await state.runNext();
   await state.runNext();
   assert.equal(state.pendingCount(), 0, "dupa al treilea lot nu se mai programeaza nimic, desi mai sunt date");
-  const final = state.followUps[state.followUps.length - 1];
+  const final = itemAt(state.followUps, state.followUps.length - 1);
   assert.match(final, /Livrare oprita dupa 75 intrari/);
   assert.match(final, /Alege un interval mai mic/);
 });

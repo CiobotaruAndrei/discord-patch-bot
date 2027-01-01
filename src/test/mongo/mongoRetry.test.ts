@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 
 import { createMongoRetry } from "../../infra/mongo/mongoRetry.js";
+import { itemAt } from "../itemAt.js";
 
 function setup(retries: number, readyState = 1) {
   const connection = Object.assign(new EventEmitter<{ connected: []; error: [] }>(), { readyState });
@@ -34,7 +35,7 @@ test("o eroare trecatoare se reincearca, iar una definitiva nu", async () => {
   const transient = failing(1, networkError());
   assert.equal(await withMongoRetry(transient.run, { label: "proba" }), "gata");
   assert.equal(transient.attempts(), 2);
-  assert.match(logs[0], /Retry proba/);
+  assert.match(itemAt(logs, 0), /Retry proba/);
 
   const permanent = failing(1, new Error("document invalid"));
   await assert.rejects(withMongoRetry(permanent.run), /document invalid/);

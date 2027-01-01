@@ -11,6 +11,7 @@ import { createListingUpdates } from "../../sources/updates/listingUpdates.js";
 import attachDeals from "../../sources/deals/index.js";
 import attachSteam from "../../sources/steam/index.js";
 import { runConcurrent } from "../../shared/concurrentWork.js";
+import { itemAt } from "../itemAt.js";
 
 
 
@@ -19,7 +20,7 @@ class TestSchemaDriftError extends Error {
 
   constructor(message: string, source?: string) {
     super(message);
-    this.source = source;
+    if (source !== undefined) this.source = source;
   }
 }
 
@@ -143,7 +144,7 @@ test("deals source keeps fallback end date when Epic sends malformed promo date"
 
   const deals = await context.fetchDeals({ currency: "USD" });
   assert.equal(deals.length, 1);
-  assert.equal(deals[0].endDateStr, "Nespecificat");
+  assert.equal(itemAt(deals, 0).endDateStr, "Nespecificat");
 });
 
 test("steam source tolerates storesearch JSON without items array", async () => {

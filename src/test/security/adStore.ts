@@ -16,7 +16,7 @@ function elementIndex(list: unknown, expected: Doc): number {
 
 function applySet(record: Doc, set: Doc, filter: Doc): void {
   for (const [path, value] of Object.entries(set)) {
-    const [list, position, field] = path.split(".");
+    const [list = "", position, field = ""] = path.split(".");
     if (position !== "$") {
       record[path] = value;
       continue;

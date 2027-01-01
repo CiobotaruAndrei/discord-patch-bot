@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import fs from "node:fs";
 import path from "node:path";
+import { itemAt } from "../itemAt.js";
 
 const CARRIAGE_RETURN = String.fromCharCode(13);
 
@@ -12,7 +13,7 @@ const workflow = fs
   .join("");
 
 function jobNames(): string[] {
-  return [...workflow.matchAll(/^ {2}([a-z][a-z0-9_-]*):$/gm)].map(match => match[1]);
+  return [...workflow.matchAll(/^ {2}([a-z][a-z0-9_-]*):$/gm)].map(match => itemAt(match, 1));
 }
 
 function jobBlock(name: string): string {

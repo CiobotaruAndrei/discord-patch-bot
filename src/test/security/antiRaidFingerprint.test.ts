@@ -12,6 +12,7 @@ import { MAX_CLUSTER_SCAN, createRaidDetector, normalizeMessageText, signalsFrom
 import { DEFAULT_ANTI_RAID_THRESHOLDS } from "../../features/anti-raid/antiRaidThresholds.js";
 
 import type { RaidDetectionVerdict } from "../../features/anti-raid/antiRaidDetection.js";
+import { itemAt } from "../itemAt.js";
 
 function nearIdentical(left: string, right: string): boolean {
   return parsedNearIdentical(parseFingerprint(left), parseFingerprint(right));
@@ -116,7 +117,7 @@ test("detectorul prinde trei variante usor diferite ale aceluiasi mesaj (F-35)",
     signalsFromMessage({ actorId: "u1", bot: false, channelId: "c1", content, at: index * 100, mentionCount: 0, attachmentCount: 0 }),
     index * 100
   ));
-  const verdict = verdicts[verdicts.length - 1];
+  const verdict = itemAt(verdicts, verdicts.length - 1);
 
   assert.equal(verdict.triggered, true, "atacatorul varia cateva caractere si ocolea pragul de mesaje identice");
   assert.ok(verdict.kinds.includes("identical"));
@@ -134,7 +135,7 @@ test("detectorul NU declanseaza pe o conversatie obisnuita cu mesaje diferite (F
     signalsFromMessage({ actorId: "u1", bot: false, channelId: "c1", content, at: index * 100, mentionCount: 0, attachmentCount: 0 }),
     index * 100
   ));
-  const verdict = verdicts[verdicts.length - 1];
+  const verdict = itemAt(verdicts, verdicts.length - 1);
 
   assert.equal(verdict.triggered, false, "protectia impotriva falsurilor pozitive trebuie sa tina la nivel de detector, nu doar de amprenta");
 });
@@ -144,7 +145,7 @@ test("un mesaj scurt de patru cuvinte se grupeaza tot fuzzy (review PR #955)", (
   const prints = variants.map(print);
 
   for (let index = 1; index < prints.length; index += 1) {
-    const distance = smallestMatchingThreshold(prints[0], prints[index]);
+    const distance = smallestMatchingThreshold(itemAt(prints, 0), itemAt(prints, index));
     assert.ok(
       distance <= NEAR_IDENTICAL_MAX_DISTANCE,
       `amprenta pe cuvinte facea ca un mesaj de patru cuvinte sa sara peste prag; distanta masurata: ${distance}`
@@ -161,7 +162,7 @@ test("detectorul prinde trei variante ale unui mesaj scurt (review PR #955)", ()
     index * 100
   ));
 
-  assert.equal(verdicts[verdicts.length - 1].triggered, true);
+  assert.equal(itemAt(verdicts, verdicts.length - 1).triggered, true);
 });
 
 test("gruparea nu scaneaza toata fereastra, ci o coada marginita (review PR #955)", () => {

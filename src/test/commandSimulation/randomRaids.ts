@@ -8,6 +8,7 @@ import { seededRandom } from "./randomCommandsRun.js";
 import { runOwnerCommand } from "./runOwnerCommand.js";
 import { createSimulatedOutages, type OutageKind } from "./simulatedOutages.js";
 import { SIMULATED_IDS, simulatedMember } from "./simulatedGuild.js";
+import { itemAt } from "../itemAt.js";
 
 interface RandomRaidsPlan {
   seed: number;
@@ -43,7 +44,8 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
   assert.ok(protections);
   const guarded = protections;
   const random = seededRandom(plan.seed);
-  const pick = <Value>(items: readonly Value[]): Value => items[Math.floor(random() * items.length)];
+  const pick = <Value>(items: readonly Value[]): Value => itemAt(items, Math.floor(random() * items.length));
+  const pickIfAny = <Value>(items: readonly Value[]): Value | undefined => items.at(Math.floor(random() * items.length));
   const chance = (probability: number): boolean => random() < probability;
   const between = (low: number, high: number): number => low + Math.floor(random() * (high - low + 1));
   const found: string[] = [];
@@ -111,7 +113,7 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
   }
 
   const createChannel = (by: string, name = fresh(chance(0.8) ? "canal" : "voce")): Step => () => {
-    const parent = chance(0.7) ? pick(categories())?.id ?? null : null;
+    const parent = chance(0.7) ? pickIfAny(categories())?.id ?? null : null;
     const restricted = roles().filter(() => chance(0.2)).map(role => ({ id: role.id, type: 0, allow: VIEW_CHANNEL, deny: "0" }));
     structure.createChannel(by, {
       name, parent_id: parent, permission_overwrites: restricted,
@@ -124,18 +126,18 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
     if (by === owner) structure.editRole(by, role.id, { color: between(0, 1000) });
   };
   const on = (choose: () => Item | undefined, change: (item: Item) => void): Step => () => { const item = choose(); if (item) change(item); };
-  const createWebhook = (by: string): Step => on(() => pick(channels().filter(channel => channel.type !== VOICE)), channel => { structure.createWebhook(by, channel.id, { name: fresh("webhook") }); });
+  const createWebhook = (by: string): Step => on(() => pickIfAny(channels().filter(channel => channel.type !== VOICE)), channel => { structure.createWebhook(by, channel.id, { name: fresh("webhook") }); });
 
   function edits(by: string): readonly Step[] {
     return [
-      on(() => pick(channels()), channel => { structure.editChannel(by, channel.id, { name: fresh("canal") }); }),
-      on(() => pick(channels()), channel => { structure.editChannel(by, channel.id, { parent_id: pick([null, ...categories().map(category => category.id)]) }); }),
-      on(() => pick(channels().filter(channel => channel.type !== VOICE)), channel => { structure.editChannel(by, channel.id, { topic: fresh("descriere") }); }),
-      on(() => pick(channels()), channel => { structure.editOverwrite(by, channel.id, pick([guildId, ...roles().map(role => role.id)]), { type: 0, allow: "0", deny: SEND_MESSAGES }); }),
-      on(() => pick(channels()), channel => structure.moveChannels(by, [{ id: channel.id, position: between(0, guild.channels.length) }])),
-      on(() => pick(roles()), role => { structure.editRole(by, role.id, { name: fresh("rol"), permissions: pick(["0", SEND_MESSAGES]) }); }),
-      on(() => pick(roles()), role => structure.moveRoles(by, [{ id: role.id, position: between(1, roles().length) }])),
-      on(() => pick(structure.webhooks(null).filter(hook => textOf(hook.name).startsWith("webhook-")).flatMap(hook => ({ ...hook, id: textOf(hook.id) }))), hook => { structure.deleteWebhook(by, hook.id); }),
+      on(() => pickIfAny(channels()), channel => { structure.editChannel(by, channel.id, { name: fresh("canal") }); }),
+      on(() => pickIfAny(channels()), channel => { structure.editChannel(by, channel.id, { parent_id: pick([null, ...categories().map(category => category.id)]) }); }),
+      on(() => pickIfAny(channels().filter(channel => channel.type !== VOICE)), channel => { structure.editChannel(by, channel.id, { topic: fresh("descriere") }); }),
+      on(() => pickIfAny(channels()), channel => { structure.editOverwrite(by, channel.id, pick([guildId, ...roles().map(role => role.id)]), { type: 0, allow: "0", deny: SEND_MESSAGES }); }),
+      on(() => pickIfAny(channels()), channel => structure.moveChannels(by, [{ id: channel.id, position: between(0, guild.channels.length) }])),
+      on(() => pickIfAny(roles()), role => { structure.editRole(by, role.id, { name: fresh("rol"), permissions: pick(["0", SEND_MESSAGES]) }); }),
+      on(() => pickIfAny(roles()), role => structure.moveRoles(by, [{ id: role.id, position: between(1, roles().length) }])),
+      on(() => pickIfAny(structure.webhooks(null).filter(hook => textOf(hook.name).startsWith("webhook-")).flatMap(hook => ({ ...hook, id: textOf(hook.id) }))), hook => { structure.deleteWebhook(by, hook.id); }),
       createWebhook(by)
     ];
   }
@@ -146,7 +148,7 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
     while (roles().length < 4) createRole(owner)();
     while (structure.webhooks(null).length < 2) createWebhook(owner)();
     for (let change = between(0, 4); change > 0; change -= 1) {
-      pick([...edits(owner), createChannel(owner), createRole(owner), on(() => pick(channels()), channel => { structure.deleteChannel(owner, channel.id); })])();
+      pick([...edits(owner), createChannel(owner), createRole(owner), on(() => pickIfAny(channels()), channel => { structure.deleteChannel(owner, channel.id); })])();
       if (chance(0.5)) await guarded.settled();
     }
     await guarded.settled();
@@ -154,11 +156,11 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
 
   function permittedDuringRaid(wanted: WantedServer, approvedDeleter: string | null): Step | null {
     const live = (items: Item[], current: readonly Item[]): Item[] => ordinary(items).filter(item => current.some(candidate => candidate.id === item.id));
-    const channel = pick(live(wanted.channels, guild.channels));
-    const role = pick(live(wanted.roles, guild.roles));
-    const hook = pick(wanted.hooks.filter(item => structure.webhooks(null).some(candidate => candidate.id === item.id)));
+    const channel = pickIfAny(live(wanted.channels, guild.channels));
+    const role = pickIfAny(live(wanted.roles, guild.roles));
+    const hook = pickIfAny(wanted.hooks.filter(item => structure.webhooks(null).some(candidate => candidate.id === item.id)));
     const text = channel && channel.type !== VOICE && channel.type !== CATEGORY;
-    const forgetChannel = (): void => {
+    const forgetChannel = (channel: Item): void => {
       wanted.channels.splice(wanted.channels.indexOf(channel), 1);
       for (const child of wanted.channels) if (child.parent_id === channel.id) child.parent_id = null;
       wanted.hooks = wanted.hooks.filter(item => item.channel_id !== channel.id);
@@ -180,7 +182,7 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
           structure.editOverwrite(owner, channel.id, role.id, { type: 0, allow: VIEW_CHANNEL, deny: "0" });
         } : null,
       channel ? async () => {
-        forgetChannel();
+        forgetChannel(channel);
         const type = await protectedRecords.findOne({ resourceId: channel.id }) ? "protected-resource-change" : "server-structure";
         if (approvedDeleter) await guarded.approve(type, approvedDeleter, { target: channel.id, action: "delete" });
         structure.deleteChannel(approvedDeleter ?? owner, channel.id);
@@ -198,7 +200,8 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
   }
 
   async function protectSomething(): Promise<void> {
-    const [type, resource] = pick([["channel", pick(channels())], ["category", pick(categories())], ["role", pick(roles())]] as const);
+    const [type, resource] = pick([["channel", pickIfAny(channels())], ["category", pickIfAny(categories())], ["role", pickIfAny(roles())]] as const);
+    if (!resource) return;
     const known = await protectedRecords.findOne({ resourceId: resource.id });
     if (!known) await runOwnerCommand(simulation, "protected-resource", { action: "add", type, target: resource.id });
   }
@@ -216,7 +219,7 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
       if (channel) structure.deleteChannel(by, channel.id); else addChannel();
     };
     const deleteRole = (): void => {
-      const role = pick(roles());
+      const role = pickIfAny(roles());
       if (role) structure.deleteRole(by, role.id); else addRole();
     };
     const waves: readonly Step[][] = [[addChannel, deleteChannel], [addRole, deleteRole]];

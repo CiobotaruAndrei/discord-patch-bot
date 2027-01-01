@@ -25,6 +25,7 @@ type FlowDeps = NotificationsRuntimeDeps & Omit<Parameters<typeof attachInteract
 import attachInteractions from "../../features/subscriptions/commands/subscriptionNotificationHandlers.js";
 import attachNotifications from "../../features/notifications/index.js";
 import type { NotificationsRuntimeDeps } from "../../features/notifications/notificationRuntimeContracts.js";
+import { itemAt } from "../itemAt.js";
 
 const oldDeal: DealDoc = {
   id: "old-deal",
@@ -91,7 +92,7 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
     fetchSteamAppPrices: async () => [],
     fetchDeals: async () => {
       fetchDealsCallCount += 1;
-      return feeds[Math.min(fetchDealsCallCount, feeds.length) - 1];
+      return itemAt(feeds, Math.min(fetchDealsCallCount, feeds.length) - 1);
     },
     enrichDealData: async (deal: DealDoc) => ({ ...deal, enriched: true }),
     readDealPriceHistory: async () => [],
@@ -189,9 +190,9 @@ test("/start reduceri baseline plus cron sends only the next unseen deal", async
 
   assert.deepEqual(replies, ["OK: Alerte reduceri activate pe acest canal. Valuta: **USD**."]);
   assert.equal(sentPayloads.length, 1);
-  assert.equal(sentPayloads[0].embeds?.[0]?.title, "New discount");
-  assert.equal(sentPayloads[0].embeds?.[0]?.dealId, "new-deal");
-  assert.equal(sentPayloads[0].embeds?.[0]?.enriched, true);
+  assert.equal(itemAt(sentPayloads, 0).embeds?.[0]?.title, "New discount");
+  assert.equal(itemAt(sentPayloads, 0).embeds?.[0]?.dealId, "new-deal");
+  assert.equal(itemAt(sentPayloads, 0).embeds?.[0]?.enriched, true);
   assert.ok(seenDiscountStore.keys().has("guild-1|old-deal"), "baseline-ul de la /start e seed-uit in colectia dedicata");
   assert.ok(seenDiscountStore.keys().has("guild-1|new-deal"), "deal-ul nou trimis de cron ramane marcat in colectia dedicata");
   assert.deepEqual(guild.pendingDiscounts, []);

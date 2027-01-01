@@ -13,6 +13,7 @@ import { moduleContext } from "../moduleContextStub.js";
 import type { RecoveryGuildPort } from "../../features/anti-raid/raidRecoveryRuntime.js";
 import type { CurrentServerState, RaidSnapshot, SnapshotProtections } from "../../features/anti-raid/raidSnapshotTypes.js";
 import type { RaidSnapshotModelLike } from "../../features/anti-raid/raidSnapshotRepository.js";
+import { itemAt } from "../itemAt.js";
 
 const NOW = Date.parse("2026-08-02T15:00:00.000Z");
 const INCIDENT = "raid-1";
@@ -281,7 +282,7 @@ test("overwrite-urile care tinteau un rol sters primesc ID-ul rolului recreat (r
   const remapped = remapOverwrites(overwrites, [{ previousRoleId: "role-vechi", nextRoleId: "role-nou" }]);
 
   assert.deepEqual(remapped.map(entry => entry.id), ["role-nou", "membru-1"]);
-  assert.equal(remapped[0].allow, "1", "restul overwrite-ului ramane neatins");
+  assert.equal(itemAt(remapped, 0).allow, "1", "restul overwrite-ului ramane neatins");
 });
 
 test("fara remapari, overwrite-urile raman exact cum erau", () => {
@@ -984,7 +985,7 @@ test("un canal redenumit in raid e planificat pentru restaurare, nu ignorat (N-0
 
   assert.deepEqual(operations.map(entry => entry.kind), ["restore-channel"],
     "planul compara doar ID-uri, deci un canal existent dar alterat trecea neatins");
-  assert.match(operations[0].label, /name/);
+  assert.match(itemAt(operations, 0).label, /name/);
 });
 
 test("permisiunile alterate ale unui canal sunt detectate (N-03)", () => {
@@ -997,7 +998,7 @@ test("permisiunile alterate ale unui canal sunt detectate (N-03)", () => {
   );
 
   assert.equal(operations.length, 1);
-  assert.match(operations[0].label, /permissions/);
+  assert.match(itemAt(operations, 0).label, /permissions/);
 });
 
 test("un rol cu permisiuni ridicate de atacator e planificat pentru restaurare (N-03)", () => {
@@ -1007,7 +1008,7 @@ test("un rol cu permisiuni ridicate de atacator e planificat pentru restaurare (
   );
 
   assert.deepEqual(operations.map(entry => entry.kind), ["restore-role"]);
-  assert.match(operations[0].label, /permissions/);
+  assert.match(itemAt(operations, 0).label, /permissions/);
 });
 
 test("o resursa neschimbata nu produce nicio operatiune (N-03)", () => {
@@ -1027,7 +1028,7 @@ test("un canal creat de atacator in incident e eliminat (N-03)", () => {
   );
 
   assert.deepEqual(operations.map(entry => entry.kind), ["remove-extra-channel"]);
-  assert.equal(operations[0].resourceId, "chan-raid");
+  assert.equal(itemAt(operations, 0).resourceId, "chan-raid");
 });
 
 test("un canal creat legitim de owner NU e eliminat (N-03)", () => {
@@ -1178,7 +1179,7 @@ test("un topic pus de atacator peste unul gol e sters, nu ignorat (review PR #99
 
   await setup.port?.restoreChannel({ ...BASE_CHANNEL, topic: null });
 
-  assert.equal(setup.edits[0].topic, null,
+  assert.equal(itemAt(setup.edits, 0).topic, null,
     "`undefined` inseamna camp omis in discord.js, deci topicul malitios ar fi ramas iar operatiunea ar fi fost marcata done");
 });
 
@@ -1187,9 +1188,9 @@ test("iesirea din categorie se trimite explicit, iar campurile pe care canalul n
 
   await setup.port?.restoreChannel({ ...BASE_CHANNEL, parentId: null, nsfw: null, rateLimitPerUser: null });
 
-  assert.equal(setup.edits[0].parent, null);
-  assert.equal("nsfw" in setup.edits[0], false);
-  assert.equal("rateLimitPerUser" in setup.edits[0], false);
+  assert.equal(itemAt(setup.edits, 0).parent, null);
+  assert.equal("nsfw" in itemAt(setup.edits, 0), false);
+  assert.equal("rateLimitPerUser" in itemAt(setup.edits, 0), false);
 });
 
 test("tipul canalului face parte din restaurare (review PR #995)", async () => {
@@ -1197,7 +1198,7 @@ test("tipul canalului face parte din restaurare (review PR #995)", async () => {
 
   await setup.port?.restoreChannel(BASE_CHANNEL);
 
-  assert.equal(setup.edits[0].type, 0, "un canal convertit text -> announcement isi pastreaza ID-ul, deci doar tipul il tradeaza");
+  assert.equal(itemAt(setup.edits, 0).type, 0, "un canal convertit text -> announcement isi pastreaza ID-ul, deci doar tipul il tradeaza");
 });
 
 test("conversia de tip a unui canal e detectata de diff (review PR #995)", () => {
@@ -1207,7 +1208,7 @@ test("conversia de tip a unui canal e detectata de diff (review PR #995)", () =>
   );
 
   assert.deepEqual(operations.map(entry => entry.kind), ["restore-channel"]);
-  assert.match(operations[0].label, /channelType/);
+  assert.match(itemAt(operations, 0).label, /channelType/);
 });
 
 function unpositionedRoleHarness(order: () => Promise<boolean>) {
@@ -1480,7 +1481,7 @@ test("daca nici canalul recreat nu mai exista, planul il creeaza", async () => {
 test("un canal recreat care nu poate fi readus la snapshot cere interventia ownerului", async () => {
   const setup = await recoveryAfterGuardRecreation([], ["c3"], false);
   const outcome = await setup.runtime.restore(setup.guild, INCIDENT);
-  assert.equal(outcome.kind === "restored" && outcome.operations[0].status, "owner-intervention-required");
+  assert.equal(outcome.kind === "restored" && itemAt(outcome.operations, 0).status, "owner-intervention-required");
 });
 
 test("un baseline nou uita recrearile vechi", async () => {
@@ -1535,17 +1536,17 @@ test("un canal de voce sters in raid este recreat cu bitrate-ul, limita si motiv
   const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined, silentFailures);
 
   assert.equal(await port?.recreateChannel(VOICE_CHANNEL), "voce-nou");
-  assert.equal(payloads[0].bitrate, 96000);
-  assert.equal(payloads[0].userLimit, 5);
-  assert.match(String(payloads[0].reason), /Recovery anti-raid/);
+  assert.equal(itemAt(payloads, 0).bitrate, 96000);
+  assert.equal(itemAt(payloads, 0).userLimit, 5);
+  assert.match(String(itemAt(payloads, 0).reason), /Recovery anti-raid/);
 });
 
 test("limita schimbata a unui canal de voce este restaurata, dar un snapshot vechi fara limite nu cere nimic", () => {
   const changed = stateWith({ channelIds: ["chan-1"], channels: [{ ...VOICE_CHANNEL, userLimit: 1 }] });
   const operations = planRecovery(snapshotWith({ channels: [VOICE_CHANNEL] }), changed);
   assert.deepEqual(operations.map(entry => entry.kind), ["restore-channel"]);
-  assert.match(operations[0].label, /userLimit/);
-  assert.doesNotMatch(operations[0].label, /bitrate/);
+  assert.match(itemAt(operations, 0).label, /userLimit/);
+  assert.doesNotMatch(itemAt(operations, 0).label, /bitrate/);
 
   const older = { ...VOICE_CHANNEL, bitrate: null, userLimit: null };
   assert.deepEqual(planRecovery(snapshotWith({ channels: [older] }), changed), []);

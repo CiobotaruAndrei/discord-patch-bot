@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { allStringLiterals, identifierNames, loadModulesUnder } from "./sourceStructureQueries.js";
+import { itemAt } from "../itemAt.js";
 
 const nativeSrc = path.join(process.cwd(), "native", "src");
 
@@ -67,7 +68,7 @@ const DECLARATION_ONLY = /nativeAddon\.ts$|\.d\.ts$/;
 test("fiecare functie Rust expusa catre TypeScript are cineva care o apeleaza", () => {
   const exported = DOMAIN_MODULES.flatMap(([file]) =>
     [...read(file).matchAll(/#\[napi[^\]]*\]\s*(?:#\[[^\]]*\]\s*)*pub (?:async )?fn (\w+)/g)]
-      .map(match => match[1].replace(/_(\w)/g, (_whole, letter: string) => letter.toUpperCase())));
+      .map(match => itemAt(match, 1).replace(/_(\w)/g, (_whole, letter: string) => letter.toUpperCase())));
   assert.ok(exported.length >= 10, `extragerea exporturilor functioneaza (${exported.length} gasite)`);
 
   const callers = ["features", "infra", "native", "scripts", "shared", "sources", "app", "domain"]

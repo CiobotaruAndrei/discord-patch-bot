@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import fs from "node:fs";
 import path from "node:path";
+import { itemAt } from "../itemAt.js";
 
 const CARRIAGE_RETURN = String.fromCharCode(13);
 const WORKFLOW_DIR = path.join(process.cwd(), "..", ".github", "workflows");
@@ -33,8 +34,9 @@ function jobsOf(file: string): WorkflowJob[] {
   for (const line of lines) {
     const header = /^ {2}([a-z][a-z0-9_-]*):\s*$/.exec(line);
     if (header) {
-      current = { workflow: file, name: header[1], body: "" };
-      jobs.push(current);
+      const job: WorkflowJob = { workflow: file, name: itemAt(header, 1), body: "" };
+      jobs.push(job);
+      current = job;
       continue;
     }
     if (/^\S/.test(line) && line.trim() !== "") current = null;

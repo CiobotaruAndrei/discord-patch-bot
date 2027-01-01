@@ -9,6 +9,7 @@ import {
   createDailyDatabaseBackup, DatabaseNotEmptyError, listBackups, pruneBackups, restoreDatabaseBackup, verifyBackup, writeDatabaseBackup
 } from "../../infra/mongo/databaseBackup.js";
 import { parseRestoreRequest } from "../../scripts/restoreDatabaseBackup.js";
+import { itemAt } from "../itemAt.js";
 
 const uri = process.env.MONGO_TEST_URI || "mongodb://127.0.0.1:27017";
 const { Long, ObjectId } = mongoose.mongo;
@@ -118,7 +119,7 @@ test("copia se face o data pe zi, tine minte copiile dintre reporniri si pastrea
     }
     const kept = await listBackups(directory);
     assert.deepEqual(kept.map(entry => entry.createdAt.toISOString()), ["2026-12-05T03:00:00.000Z", "2026-12-04T03:00:00.000Z"]);
-    await verifyBackup(kept[0].file);
+    await verifyBackup(itemAt(kept, 0).file);
   }, reason => t.skip(reason));
 });
 

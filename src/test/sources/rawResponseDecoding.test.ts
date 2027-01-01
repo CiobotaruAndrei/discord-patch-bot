@@ -11,6 +11,7 @@ import {
   decodeSteamReviewResponse,
   decodeSteamSpecials
 } from "../../sources/responseDecoders.js";
+import { itemAt } from "../itemAt.js";
 
 test("un raspuns cu forma gresita nu mai devine tacit un obiect intern", () => {
   assert.deepEqual(decodeSteamReviewResponse({ response: { query_summary: "nu e obiect" } }), {});
@@ -26,10 +27,10 @@ test("un raspuns valid isi pastreaza campurile, inclusiv cele necunoscute", () =
   assert.equal(review.response?.query_summary?.total_reviews, 10);
 
   const specials = decodeSteamSpecials({ specials: { items: [{ id: 570, name: "Dota", discount_percent: 50 }] } });
-  assert.equal(specials[0].discount_percent, 50);
+  assert.equal(itemAt(specials, 0).discount_percent, 50);
 
   const news = decodeSteamNewsResponse({ appnews: { newsitems: [{ title: "Patch", url: "https://x.test" }] } });
-  assert.equal(news.appnews?.newsitems?.[0].title, "Patch");
+  assert.equal(news.appnews?.newsitems?.[0]?.title, "Patch");
 });
 
 test("null si tipurile primitive nu mai trec drept raspuns", () => {

@@ -9,6 +9,7 @@ import {
   observeConfirmedBotAction,
   type BotObservationRecord
 } from "../../features/account-security/botObservationRepository.js";
+import { itemAt } from "../itemAt.js";
 
 function observation(at: Date, eventCount: number): BotObservationRecord {
   return {
@@ -53,7 +54,7 @@ test("pornirea observatiei actualizeaza contextul existent sau creeaza unul pers
   });
 
   assert.equal(updates.length, 2);
-  assert.ok(Reflect.has(updates[1], "$push"));
+  assert.ok(Reflect.has(itemAt(updates, 1), "$push"));
 });
 
 test("evenimentele duplicate sunt ignorate dupa restart pe baza cheii persistate", async () => {
@@ -128,7 +129,7 @@ test("observeConfirmedBotAction: cheie 'audit:<id>' confirmata + alerta de rafal
       return { modifiedCount: 1 };
     }
   };
-  const alerts: Array<{ kind: string; guildId?: string }> = [];
+  const alerts: Array<{ kind: string; guildId?: string | undefined }> = [];
   const result = await observeConfirmedBotAction(
     model,
     async (kind, _title, _body, guildId) => { alerts.push({ kind, guildId }); },

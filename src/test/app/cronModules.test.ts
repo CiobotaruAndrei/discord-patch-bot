@@ -7,6 +7,7 @@ import { createCronHealthWindow } from "../../app/scheduler/cronHealthWindow.js"
 import { resolveCronScheduleConfig } from "../../app/scheduler/cronScheduleConfig.js";
 import type { PeriodicCheck, PeriodicCheckCycle } from "../../features/notification-delivery/periodicCheck.js";
 import { assertUniqueCheckLabels, checkSchedules, runCronJobs, startCronJobs } from "../../app/scheduler/cronJobRunner.js";
+import { itemAt } from "../itemAt.js";
 
 type HealthEnv = Pick<RuntimeEnv, "GLOBAL_HEALTH_WINDOW" | "GLOBAL_HEALTH_MIN_RATIO">;
 
@@ -91,5 +92,5 @@ test("runCronJobs: intoarce doar joburile care au aruncat, cu labelul lor", asyn
     { label: "boom", run: Promise.reject(new Error("x")) }
   ]);
   assert.equal(failures.length, 1);
-  assert.equal(failures[0].label, "boom");
+  assert.equal(itemAt(failures, 0).label, "boom");
 });

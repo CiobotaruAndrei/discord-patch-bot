@@ -95,7 +95,7 @@ test("recorderul motorului de amenintari tine versiunile si esecurile pe motiv",
 
 test("un contor absent din magazin porneste de la zero, nu produce NaN", () => {
   const metrics = createMetrics();
-  metrics.securityThreatsDeleted = undefined;
+  delete metrics.securityThreatsDeleted;
   const recorders = createMetricRecorders(metrics);
   recorders.security.threatDeleted();
   assert.equal(metrics.securityThreatsDeleted, 1);

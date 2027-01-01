@@ -108,7 +108,7 @@ test("fara evenimente primite, jurnalul se cere imediat, cu pagina maxima", asyn
 });
 
 test("un tip de intrare care nu poate fi citit nu le ascunde pe celelalte", async () => {
-  const types = [AuditLogEvent.WebhookCreate, AuditLogEvent.WebhookDelete];
+  const types = [AuditLogEvent.WebhookCreate, AuditLogEvent.WebhookDelete] as const;
   const failure = new Error("Missing Permissions");
   const partial = guildWith({ [types[0]]: failure, [types[1]]: [entry("e1", AuditLogEvent.WebhookDelete, "w1")] });
   assert.deepEqual((await readAuditEntries(partial.guild, types, 0, any)).map(found => found.id), ["e1"]);

@@ -15,6 +15,7 @@ type OutboxRuntimeDeps = Parameters<typeof createOutboxRuntime>[0];
 type OutboxModelMock = OutboxRuntimeDeps["NotificationOutboxModel"];
 type OutboxSentModelMock = OutboxRuntimeDeps["NotificationOutboxSentModel"];
 import type { OutboxDeliveryClient } from "../../features/notification-outbox/outboxDelivery.js";
+import { itemAt } from "../itemAt.js";
 
 
 
@@ -105,7 +106,7 @@ test("E2E outbox: cron -> enqueue -> drain -> delivery -> markSent -> job sters"
   await resolved.channel.send({ embeds: [{ title: "Patch 1.2", footer: { text: "joc" } }] });
 
   assert.equal(await store.NotificationOutboxModel.countDocuments(), 1, "send-ul a pus un job in coada");
-  const dedupeKey = String(store.jobs[0].dedupeKey);
+  const dedupeKey = String(itemAt(store.jobs, 0).dedupeKey);
   assert.match(dedupeKey, /^[0-9a-f]{64}$/, "jobul are dedupeKey SHA-256");
 
   const delivered: unknown[] = [];
@@ -223,6 +224,6 @@ test("E2E outbox: esecul permanent duce jobul in dead-letter si il scoate din co
   assert.equal(result.deadLettered, 1);
   assert.equal(result.sent, 0);
   assert.equal(deadLetters.length, 1);
-  assert.equal(deadLetters[0].reason, "permanent");
+  assert.equal(itemAt(deadLetters, 0).reason, "permanent");
   assert.equal(await store.NotificationOutboxModel.countDocuments(), 0, "jobul a fost scos din coada");
 });

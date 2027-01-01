@@ -13,6 +13,7 @@ import { createDeadLetterCollection } from "../notificationServiceTestKit.js";
 import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { personalPriceAlertStore } from "../personalPriceAlertStore.js";
 import { valueAt } from "../recordedValuePath.js";
+import { itemAt } from "../itemAt.js";
 
 const PORTAL: DealInfo = { id: "d1", title: "Portal", store: "Steam", appId: "400", salePrice: "1.99", normalPrice: "9.99", currency: "EUR", link: "https://store.steampowered.com/app/400" };
 
@@ -78,8 +79,8 @@ test("alerta personala vine in privat o singura data, cand pretul ajunge la prag
   await check();
 
   assert.deepEqual(sent.map(message => message.userId), ["u1"]);
-  assert.equal(valueAt(sent[0].payload, "embeds", 0, "title"), "Portal a ajuns la pretul dorit");
-  assert.match(String(valueAt(sent[0].payload, "embeds", 0, "description")), /Acum costa \*\*1\.99 EUR\*\* pe \*\*Steam\*\*; ai cerut \*\*1\.99 EUR\*\*/);
+  assert.equal(valueAt(itemAt(sent, 0).payload, "embeds", 0, "title"), "Portal a ajuns la pretul dorit");
+  assert.match(String(valueAt(itemAt(sent, 0).payload, "embeds", 0, "description")), /Acum costa \*\*1\.99 EUR\*\* pe \*\*Steam\*\*; ai cerut \*\*1\.99 EUR\*\*/);
   assert.deepEqual(store.records.map(record => record.userId), ["u2"], "alerta cu prag mai mic asteapta in continuare");
 });
 
@@ -99,7 +100,7 @@ test("pretul Steam declanseaza alerta si cand jocul lipseste din lista de reduce
   await check();
   assert.deepEqual(steamRequests, [["400"]], "un joc urmarit de mai multi se cere o singura data");
   assert.equal(sent.length, 2);
-  assert.match(logs[0], /lista de reduceri EUR/);
+  assert.match(itemAt(logs, 0), /lista de reduceri EUR/);
 });
 
 test("cine nu mai are niciun server comun cu botul nu mai este incercat la fiecare ciclu", async () => {
@@ -111,12 +112,13 @@ test("cine nu mai are niciun server comun cu botul nu mai este incercat la fieca
   await check();
   await check();
   assert.equal(attempts, 1);
-  assert.ok(store.records[0].pausedAt instanceof Date);
+  assert.ok(itemAt(store.records, 0).pausedAt instanceof Date);
   assert.equal(logs.filter(line => line.includes("nu a putut fi livrata")).length, 1);
 });
 
 test("un joc fara appId si cu nume prea scurt pentru potrivire nu primeste buton de alerta", () => {
-  assert.equal(watchIdOf({ ...PORTAL, appId: undefined, title: "Ib", store: "GOG" }).startsWith("price-watch:"), false);
+  const { appId: _appId, ...withoutAppId } = PORTAL;
+  assert.equal(watchIdOf({ ...withoutAppId, title: "Ib", store: "GOG" }).startsWith("price-watch:"), false);
   assert.equal(watchIdOf({ ...PORTAL, title: "Ib" }).startsWith("price-watch:"), true, "cu appId, potrivirea nu depinde de nume");
 });
 
@@ -124,7 +126,7 @@ test("alerta vine in limba in care a fost ceruta", async () => {
   const { sent, watch, check } = await runtimeWith({ feed: [PORTAL] });
   await watch("u1", 5, "en");
   await check();
-  assert.equal(valueAt(sent[0].payload, "embeds", 0, "title"), "Portal reached the price you wanted");
+  assert.equal(valueAt(itemAt(sent, 0).payload, "embeds", 0, "title"), "Portal reached the price you wanted");
 });
 
 test("cine are mesajele private inchise isi pastreaza alertele oprite, iar o alerta noua le reporneste", async () => {
@@ -180,7 +182,8 @@ test("butoanele unei reduceri duc la magazin si pastreaza jocul, pretul, valuta 
 test("butonul de pret apare doar cand poate functiona, iar identificatorul incape in limita Discord", () => {
   const long = "Un joc cu un nume foarte lung ".repeat(6).trim();
   assert.equal(watchIdOf({ ...PORTAL, title: long }).length, 100, "cu id Steam, numele poate fi scurtat");
-  assert.equal(watchIdOf({ ...PORTAL, title: long, appId: undefined }), "", "fara id Steam, un nume scurtat ar urmari alt joc");
+  const { appId: _appId, ...withoutAppId } = PORTAL;
+  assert.equal(watchIdOf({ ...withoutAppId, title: long }), "", "fara id Steam, un nume scurtat ar urmari alt joc");
   assert.equal(watchIdOf({ ...PORTAL, salePrice: "0" }), "", "un joc gratuit nu poate fi mai ieftin");
   assert.equal(watchIdOf({ ...PORTAL, currency: "USD" }), "", "un pret in alta valuta, neconvertit, nu se poate compara");
   assert.equal(dealActionRow({ ...PORTAL, salePrice: "0", link: "http://nesigur.example" }, "EUR"), null);
@@ -196,7 +199,7 @@ test("o alerta trimisa ramane trimisa si daca baza de date cade mai mult decat r
   await watch("u2", 5);
   await check();
   assert.equal(sent.length, 2, "ceilalti primesc alerta in acelasi ciclu");
-  assert.match(logs[0], /jobul ramane in coada pana reusesc/);
+  assert.match(itemAt(logs, 0), /jobul ramane in coada pana reusesc/);
   await check();
   assert.equal(sent.length, 2);
   assert.equal(store.records.length, 0);
@@ -218,10 +221,10 @@ test("o alerta trimisa se incheie si daca pretul a crescut intre timp", async ()
   await watch("u1", 5);
   await check();
   assert.equal(store.records.length, 1);
-  assert.equal(queue.jobs[0].status, "delivered-pending");
+  assert.equal(itemAt(queue.jobs, 0).status, "delivered-pending");
   deal.salePrice = "9.99";
   await check();
   assert.equal(sent.length, 1);
   assert.deepEqual(store.records, []);
-  assert.equal(queue.jobs[0].status, "delivered");
+  assert.equal(itemAt(queue.jobs, 0).status, "delivered");
 });

@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { findLayerViolations, extractImports } from "../../scripts/check-layer-imports.js";
+import { itemAt } from "../itemAt.js";
 
 const srcRoot = process.cwd();
 const GATE = path.join(srcRoot, "scripts", "check-layer-imports.ts");
@@ -27,7 +28,7 @@ test("regula se aplica uniform: o incalcare e raportata indiferent de fisierul c
   );
   const violations = findLayerViolations(offending);
   assert.equal(violations.length, 1, "un import de valoare din infra/mongo intr-un feature e o incalcare");
-  assert.match(violations[0].rule, /features acceseaza Mongo doar prin repositories/);
+  assert.match(itemAt(violations, 0).rule, /features acceseaza Mongo doar prin repositories/);
 });
 
 test("aceeasi cale, dar import de tip, nu e o incalcare", () => {

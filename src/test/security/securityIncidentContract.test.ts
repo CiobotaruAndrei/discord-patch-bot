@@ -16,6 +16,7 @@ import {
   projectPermissionRequest,
   projectRaidIncident
 } from "../../features/security-overview/securityIncidentProjection.js";
+import { itemAt } from "../itemAt.js";
 
 const NOW = Date.parse("2026-08-23T12:00:00.000Z");
 
@@ -83,7 +84,7 @@ test("acelasi incident venit de doua ori apare o singura data, cu varianta cea m
   const deduped = dedupeIncidents([early, late]);
 
   assert.equal(deduped.length, 1, "fara dedup global, acelasi incident apare de mai multe ori in cronologie");
-  assert.equal(deduped[0].result, "incident inchis");
+  assert.equal(itemAt(deduped, 0).result, "incident inchis");
 });
 
 test("cronologia unificata e ordonata descrescator peste toate modulele (F-44)", () => {
@@ -107,22 +108,22 @@ test("dovezile sunt redactate in contract, nu la afisare (F-44)", () => {
   assert.doesNotMatch(incident.evidence, /123456789012345678/);
 });
 test("in /security-log o reclama nestearsa nu e raportata ca stearsa (review PR #969)", () => {
-  const [incident] = projectAdAttempts({
+  const incident = itemAt(projectAdAttempts({
     _id: "g1:u3", guildId: "g1", userId: "u3", strikes: 1, totalDeleted: 0, totalWarns: 0,
     lastAttemptAt: new Date(NOW), lastChannelId: "c1",
     history: [{ at: new Date(NOW), channelId: "c1", summary: "reclama blocata", warned: false, deleted: false }]
-  });
+  }), 0);
 
   assert.match(incident.result, /NU a putut fi stearsa/, "cronologia repeta exact inconsistenta pe care o repara PR-ul");
   assert.equal(incident.severity, "warning", "un mesaj ramas vizibil nu e o simpla informare");
 });
 
 test("intrarile vechi, fara marcajul de stergere, raman raportate ca sterse (review PR #969)", () => {
-  const [incident] = projectAdAttempts({
+  const incident = itemAt(projectAdAttempts({
     _id: "g1:u4", guildId: "g1", userId: "u4", strikes: 1, totalDeleted: 1, totalWarns: 0,
     lastAttemptAt: new Date(NOW), lastChannelId: "c1",
     history: [{ at: new Date(NOW), channelId: "c1", summary: "reclama blocata", warned: false }]
-  });
+  }), 0);
 
   assert.equal(incident.result, "reclama stearsa", "istoricul dinaintea campului nou nu trebuie reinterpretat ca esec");
 });

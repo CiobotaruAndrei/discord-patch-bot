@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import ts from "typescript";
 
 import { loadModulesUnder } from "./sourceStructureQueries.js";
+import { itemAt } from "../itemAt.js";
 
 const LOGGER_OWNER = "shared/logging.ts";
 const WAIT_OWNER = "shared/wait.ts";
@@ -10,7 +11,7 @@ const FOLDERS = ["app", "config", "domain", "features", "infra", "shared", "sour
 
 function describesLogger(node: ts.Node): boolean {
   if (!ts.isFunctionTypeNode(node) && !ts.isMethodSignature(node) && !ts.isCallSignatureDeclaration(node)) return false;
-  return node.parameters.length >= 3 && node.parameters[0].name.getText() === "level";
+  return node.parameters.length >= 3 && itemAt(node.parameters, 0).name.getText() === "level";
 }
 
 function waitsByHand(node: ts.Node): boolean {

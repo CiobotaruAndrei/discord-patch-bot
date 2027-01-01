@@ -8,6 +8,7 @@ import {
   layerOf,
   resolveRelativeImport
 } from "../../scripts/check-layer-imports.js";
+import { itemAt } from "../itemAt.js";
 
 test("extractImports vede importuri statice, type-only, dinamice si re-exporturi relative", () => {
   const source = [
@@ -75,7 +76,7 @@ test("ciclurile de importuri runtime sunt detectate; muchiile type-only nu creea
     { from: "app/y.ts", to: "app/x.ts", typeOnly: true }
   ]);
   assert.equal(cycles.length, 1, "un singur ciclu real: a -> b -> c -> a; x <-> y e rupt de muchia type-only");
-  assert.ok(cycles[0].includes("features/a.ts") && cycles[0].includes("features/c.ts"));
+  assert.ok(itemAt(cycles, 0).includes("features/a.ts") && itemAt(cycles, 0).includes("features/c.ts"));
 });
 
 test("config si native sunt monitorizate de gate: config nu depinde de straturi superioare, native nu face importuri de valori din features/sources/config", () => {

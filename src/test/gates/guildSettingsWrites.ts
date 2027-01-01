@@ -1,6 +1,7 @@
 import ts from "typescript";
 
 import { eachNode, type ModuleQuery } from "./sourceStructureQueries.js";
+import { itemAt } from "../itemAt.js";
 
 const WRITE_METHODS = new Set(["updateOne", "updateMany", "findOneAndUpdate", "findByIdAndUpdate", "replaceOne", "findOneAndReplace", "bulkWrite", "insertMany", "create"]);
 const READ_METHODS = new Set(["find", "findOne", "exists", "countDocuments"]);
@@ -113,7 +114,7 @@ export function guildSettingsWrites(query: ModuleQuery, fields: ReadonlySet<stri
     if (!guildModel && call.receiver.endsWith("Model")) return;
     writesGuildModel ||= guildModel;
     const updates = call.args.length > 1 ? call.args.slice(1, 2) : call.args.slice(0, 1);
-    if (call.args.length > 1) filters.add(call.args[0]);
+    if (call.args.length > 1) filters.add(itemAt(call.args, 0));
     for (const update of updates) {
       fieldsIn(update, fields, new Set()).forEach(field => written.add(field));
       if (guildModel) unreadableUpdates.push(...updateSources(update).filter(source => unreadable(source, declared)).map(source => source.getText()));

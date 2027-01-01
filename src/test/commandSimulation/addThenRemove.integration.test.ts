@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import { mongoIsReachable, startCommandSimulation, type CommandSimulation } from "./commandSimulation.js";
 import { everydayValue } from "./optionValues.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
+import { itemAt } from "../itemAt.js";
 
 const ready = mongoIsReachable("discord-patch-bot-itest-add-remove");
 let simulation: CommandSimulation | undefined;
@@ -22,7 +23,7 @@ const PAIRS = [
 ];
 
 async function savedItems(saved: string): Promise<number> {
-  const [collection, field] = saved.split(".");
+  const [collection = "", field] = saved.split(".");
   const documents = await mongoose.connection.collection(collection).find().toArray();
   return field ? documents.reduce((total, document) => total + listOf(recordOf(document)[field]).length, 0) : documents.length;
 }
@@ -39,7 +40,7 @@ test("ce se adauga cu un cuvant se poate scoate cu acelasi cuvant", async t => {
   const added = new Set<string>();
   for (const { add, remove, option, saved } of PAIRS) {
     for (const word of WAYS_TO_NAME_A_GAME) {
-      await mongoose.connection.collection(saved.split(".")[0]).deleteMany({});
+      await mongoose.connection.collection(itemAt(saved.split("."), 0)).deleteMany({});
       sim.forgetCachedSettings();
       await run(add, option, word);
       if (await savedItems(saved) === 0) continue;

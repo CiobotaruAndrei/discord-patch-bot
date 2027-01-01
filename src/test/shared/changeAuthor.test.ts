@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { AuditLogEvent } from "discord.js";
 
 import { AUTHOR_RETRY_DELAYS_MS, findChangeAuthor } from "../../shared/changeAuthor.js";
+import { itemAt } from "../itemAt.js";
 
 const EVENT_TIME = Date.parse("2026-12-29T12:00:00.000Z");
 const BOT = "bot-propriu";
@@ -21,7 +22,7 @@ function setup(pages: ReadonlyArray<readonly LoggedChange[] | Error>) {
     id: "g1",
     members: { me: { id: BOT } },
     fetchAuditLogs: async () => {
-      const page = pages[Math.min(requests, pages.length - 1)];
+      const page = itemAt(pages, Math.min(requests, pages.length - 1));
       requests += 1;
       if (page instanceof Error) throw page;
       return {
@@ -40,7 +41,7 @@ function setup(pages: ReadonlyArray<readonly LoggedChange[] | Error>) {
     eventTime: EVENT_TIME,
     concerns: entry => entry.targetId === "c1",
     wait: async ms => { waits.push(ms); },
-    isAlreadyKnown,
+    ...(isAlreadyKnown ? { isAlreadyKnown } : {}),
     reportFailure: error => { failures.push(error); }
   }).then(author => author?.executorId ?? null);
   return { find, waits, failures, requestCount: () => requests };

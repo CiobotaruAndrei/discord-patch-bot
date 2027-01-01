@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { runGuildNotificationCycle } from "../../features/notification-cycle/notificationCycle.js";
 import type { OutboundChannel } from "../../features/notification-delivery/outboundChannel.js";
 import { queueingChannel } from "../outboundChannelTestKit.js";
+import { itemAt } from "../itemAt.js";
 
 type Cycle = Parameters<typeof runGuildNotificationCycle<string>>[1];
 
@@ -49,7 +50,7 @@ test("daca botul se opreste intre coada si marcaj, verificarea urmatoare doar co
   const cycle = harness();
   await cycle.run({ markSeen: async () => { throw new Error("bot oprit"); } });
   assert.deepEqual([cycle.sent.length, cycle.seen.length], [1, 0]);
-  assert.match(cycle.log[0].message, /sunt in coada, dar marcajul lor nu s-a salvat/);
+  assert.match(itemAt(cycle.log, 0).message, /sunt in coada, dar marcajul lor nu s-a salvat/);
   await cycle.run();
   assert.equal(cycle.sent.length, 1, "niciun mesaj a doua oara");
   assert.deepEqual(cycle.seen, ["a", "b"]);

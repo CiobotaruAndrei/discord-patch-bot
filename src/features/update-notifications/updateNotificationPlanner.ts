@@ -41,8 +41,8 @@ export function takeNextPending(
   rotateAfter: RotateAfter
 ): { gameKey: string; item: PendingUpdate } | null {
   const keys = Array.from(pendingByGame.keys()).filter(key => (pendingByGame.get(key) || []).length);
-  if (!keys.length) return null;
-  const gameKey = rotateAfter(keys, lastProcessedGameKey)[0] as string;
+  const [gameKey] = rotateAfter(keys, lastProcessedGameKey);
+  if (gameKey === undefined) return null;
   const queue = pendingByGame.get(gameKey) || [];
   const next = queue.shift();
   if (queue.length) pendingByGame.set(gameKey, queue);

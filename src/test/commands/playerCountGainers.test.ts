@@ -5,6 +5,7 @@ import analyticsModule from "../../features/player-count/commands/playerCountAna
 import { createPlayerCountQueryService } from "../../features/player-count/playerCountQueryService.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { PlayerCountEndpoints, PlayerCountHistoryLeanDoc } from "../../features/player-count/playerCountTypes.js";
+import { itemAt } from "../itemAt.js";
 
 type AnalyticsDeps = Parameters<typeof analyticsModule.createPlayerCountAnalyticsHandler>[0];
 
@@ -69,8 +70,8 @@ test("gainers citeste doar capetele intervalului si ordoneaza dupa cresterea num
   assert.deepEqual(requested, [["1", "2", "3", "1"]], "doar jocurile cu appId ajung la interogare");
   const lines = descriptionOf(edits[0]).split("\n");
   assert.equal(lines.length, 2, "scaderile sunt excluse, iar acelasi appId apare o singura data");
-  assert.match(lines[0], /^1\. \*\*Beta\*\*: 100 → 900 \| \*\*\+800\*\* \(800\.0%\)/);
-  assert.match(lines[1], /^2\. \*\*Alpha\*\*: 1,000 → 1,500 \| \*\*\+500\*\*/);
+  assert.match(itemAt(lines, 0), /^1\. \*\*Beta\*\*: 100 → 900 \| \*\*\+800\*\* \(800\.0%\)/);
+  assert.match(itemAt(lines, 1), /^2\. \*\*Alpha\*\*: 1,000 → 1,500 \| \*\*\+500\*\*/);
 });
 
 test("capetele intervalului vin din doua citiri ordonate cu limit 1, nu din tot istoricul", async () => {

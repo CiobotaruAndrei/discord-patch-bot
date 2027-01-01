@@ -10,6 +10,7 @@ import { protectionStopActions } from "../../features/protection-settings/protec
 import { moduleContext } from "../moduleContextStub.js";
 
 import type { AdMessage } from "../../features/ad-protection/adProtectionRuntime.js";
+import { itemAt } from "../itemAt.js";
 
 const T0 = Date.parse("2026-08-01T12:00:00.000Z");
 
@@ -138,7 +139,7 @@ test("o reclama aprobata trece si nu creste contorul", async () => {
   assert.equal(outcome.kind, "allowed-approval");
   assert.deepEqual(setup.deleted, []);
   assert.equal(await setup.repo.readAttempts("g1", "u1"), null, "reclamele aprobate nu cresc contorul");
-  assert.equal(setup.requests.records[0].status, "used");
+  assert.equal(itemAt(setup.requests.records, 0).status, "used");
 });
 
 test("o reclama diferita de cea aprobata e stearsa", async () => {
@@ -153,7 +154,7 @@ test("o reclama diferita de cea aprobata e stearsa", async () => {
 
   assert.equal(outcome.kind, "deleted");
   assert.equal(setup.deleted.length, 1);
-  assert.equal(setup.requests.records[0].status, "approved", "aprobarea pentru alta reclama ramane neatinsa");
+  assert.equal(itemAt(setup.requests.records, 0).status, "approved", "aprobarea pentru alta reclama ramane neatinsa");
 });
 
 test("prima tentativa sterge mesajul si anunta 1/3", async () => {
@@ -163,8 +164,8 @@ test("prima tentativa sterge mesajul si anunta 1/3", async () => {
   assert.equal(outcome.kind, "deleted");
   assert.equal(outcome.kind === "deleted" && outcome.outcome.kind, "first");
   assert.equal(setup.deleted.length, 1);
-  assert.match(setup.published[0], /1\/3/);
-  assert.match(setup.published[0], /invitatie/);
+  assert.match(itemAt(setup.published, 0), /1\/3/);
+  assert.match(itemAt(setup.published, 0), /invitatie/);
   assert.deepEqual(setup.warns, []);
 });
 
@@ -173,8 +174,8 @@ test("a doua tentativa avertizeaza ca urmatoarea produce warn", async () => {
   await setup.runtime.handleMessage(message(setup));
   await setup.runtime.handleMessage(message(setup));
 
-  assert.match(setup.published[1], /2\/3/);
-  assert.match(setup.published[1], /Urmatoarea tentativa produce un warn/);
+  assert.match(itemAt(setup.published, 1), /2\/3/);
+  assert.match(itemAt(setup.published, 1), /Urmatoarea tentativa produce un warn/);
   assert.deepEqual(setup.warns, []);
 });
 
@@ -183,7 +184,7 @@ test("a treia tentativa emite warn in sistemul existent si reseteaza contorul", 
   for (let index = 0; index < 3; index += 1) await setup.runtime.handleMessage(message(setup));
 
   assert.deepEqual(setup.warns, [{ userId: "u1", reason: "Reclame neautorizate: 3 tentative" }]);
-  assert.match(setup.published[2], /3\/3/);
+  assert.match(itemAt(setup.published, 2), /3\/3/);
   const stored = await setup.repo.readAttempts("g1", "u1");
   assert.equal(stored?.strikes, 0);
   assert.equal(stored?.totalWarns, 1);
@@ -195,9 +196,9 @@ test("cand stergerea esueaza, incidentul o spune in loc sa pretinda ca mesajul a
   const outcome = await setup.runtime.handleMessage(message(setup, {}, true));
 
   assert.equal(outcome.kind === "deleted" && outcome.deleteFailed, true);
-  assert.match(setup.published[0], /NU a putut fi stearsa/);
+  assert.match(itemAt(setup.published, 0), /NU a putut fi stearsa/);
   assert.doesNotMatch(
-    setup.published[0],
+    itemAt(setup.published, 0),
     /^.*Reclama a fost stearsa\./,
     "mesajul nu are voie sa afirme intai ca s-a sters si apoi ca nu s-a putut sterge"
   );
@@ -223,7 +224,7 @@ test("cand warn-ul automat esueaza, mesajul cere verificare manuala", async () =
   for (let index = 0; index < 3; index += 1) await setup.runtime.handleMessage(message(setup));
 
   assert.equal(setup.warns.length, 0);
-  assert.match(setup.published[2], /Warn-ul automat NU a putut fi emis/);
+  assert.match(itemAt(setup.published, 2), /Warn-ul automat NU a putut fi emis/);
 });
 
 test("contoarele a doi utilizatori avanseaza separat", async () => {
@@ -289,15 +290,15 @@ test("o reclama aprobata cu atasament trece si dupa repostare, cand fisierul e a
 test("banul automat la limita de warn-uri e raportat in incident", async () => {
   const banned = harness({ autoBan: "applied" });
   for (let index = 0; index < 3; index += 1) await banned.runtime.handleMessage(message(banned));
-  assert.match(banned.published[2], /ban automat aplicat/);
+  assert.match(itemAt(banned.published, 2), /ban automat aplicat/);
 
   const failed = harness({ autoBan: "failed" });
   for (let index = 0; index < 3; index += 1) await failed.runtime.handleMessage(message(failed));
-  assert.match(failed.published[2], /banul automat NU a putut fi aplicat/);
+  assert.match(itemAt(failed.published, 2), /banul automat NU a putut fi aplicat/);
 
   const skipped = harness({ autoBan: "skipped" });
   for (let index = 0; index < 3; index += 1) await skipped.runtime.handleMessage(message(skipped));
-  assert.match(skipped.published[2], /lipseste permisiunea Ban Members/);
+  assert.match(itemAt(skipped.published, 2), /lipseste permisiunea Ban Members/);
 });
 
 test("un fisier DIFERIT cu acelasi nume si aceeasi dimensiune NU reutilizeaza aprobarea (F-39)", async () => {

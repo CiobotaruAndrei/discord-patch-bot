@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 
 import gameFilterInteractionsModule from "../../features/guild-config/commands/gameFilterHandlers.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { itemAt } from "../itemAt.js";
 const gameFilterInteractions = gameFilterInteractionsModule;
 
 type MongoCall = unknown[];
@@ -74,9 +75,9 @@ test("game filter factory writes /set games add through explicit deps", async ()
 
   await handlers.handleSetGames(makeSetGamesInteraction("add"), games, "add", "guild-1");
 
-  assert.deepEqual(calls[0][0], { _id: "guild-1" });
-  assert.deepEqual(calls[0][1], { $addToSet: { enabledGames: "cs2" } });
-  assert.deepEqual(calls[0][2], { upsert: true });
+  assert.deepEqual(itemAt(calls, 0)[0], { _id: "guild-1" });
+  assert.deepEqual(itemAt(calls, 0)[1], { $addToSet: { enabledGames: "cs2" } });
+  assert.deepEqual(itemAt(calls, 0)[2], { upsert: true });
   assert.equal(replies[0], "OK: **Counter-Strike 2** adaugat in watchlist.");
 });
 
@@ -87,8 +88,8 @@ test("game filter allows /set games remove for stale keys not in current config"
 
   await handlers.handleSetGames(makeSetGamesInteraction("remove", "starcraft2"), games, "remove", "guild-1");
 
-  assert.deepEqual(calls[0][0], { _id: "guild-1" });
-  assert.deepEqual(calls[0][1], { $pull: { enabledGames: "starcraft2" } });
+  assert.deepEqual(itemAt(calls, 0)[0], { _id: "guild-1" });
+  assert.deepEqual(itemAt(calls, 0)[1], { $pull: { enabledGames: "starcraft2" } });
   assert.match(String(replies[0]), /starcraft2.*scos din watchlist/);
   assert.match(String(replies[0]), /cheie nu mai exista in config/,
     "must explicitly note the key was stale so operators understand the curatare");
@@ -170,9 +171,9 @@ test("game filter installer intercepts /set games si /add watchlist", async () =
     options: { getSubcommandGroup: () => null, getSubcommand: () => "", getString: () => null }
   }, []);
 
-  assert.deepEqual(calls[0][1], { $pull: { enabledGames: "fortnite" } });
+  assert.deepEqual(itemAt(calls, 0)[1], { $pull: { enabledGames: "fortnite" } });
   assert.equal(replies[0], "OK: **Fortnite** scos din watchlist.");
-  assert.deepEqual(calls[1][1], { $addToSet: { enabledGames: "cs2" } });
+  assert.deepEqual(itemAt(calls, 1)[1], { $addToSet: { enabledGames: "cs2" } });
   assert.equal(replies[1], "OK: **Counter-Strike 2** adaugat in watchlist.");
   assert.deepEqual(delegated, ["latest"]);
   assert.equal(result, "delegated");
@@ -188,7 +189,7 @@ test("/add watchlist (verb in fata) adauga jocul prin handleWatchlistInteraction
   const replies: unknown[] = [];
   const handlers = gameFilterInteractions.createGameFilterInteractionHandlers(makeBaseContext(calls, replies));
   await handlers.handleWatchlistInteraction(makeVerbWatchlistInteraction("add", "cs2"), games);
-  assert.deepEqual(calls[0][1], { $addToSet: { enabledGames: "cs2" } }, "/add watchlist deriva actiunea add din commandName, nu din subcomanda");
+  assert.deepEqual(itemAt(calls, 0)[1], { $addToSet: { enabledGames: "cs2" } }, "/add watchlist deriva actiunea add din commandName, nu din subcomanda");
   assert.equal(replies[0], "OK: **Counter-Strike 2** adaugat in watchlist.");
 });
 
@@ -197,7 +198,7 @@ test("/remove watchlist (verb in fata) scoate jocul", async () => {
   const replies: unknown[] = [];
   const handlers = gameFilterInteractions.createGameFilterInteractionHandlers(makeBaseContext(calls, replies));
   await handlers.handleWatchlistInteraction(makeVerbWatchlistInteraction("remove", "cs2"), games);
-  assert.deepEqual(calls[0][1], { $pull: { enabledGames: "cs2" } }, "/remove watchlist deriva actiunea remove din commandName");
+  assert.deepEqual(itemAt(calls, 0)[1], { $pull: { enabledGames: "cs2" } }, "/remove watchlist deriva actiunea remove din commandName");
 });
 
 test("raspunsurile watchlist spun cand se schimba intre toate jocurile si doar cele alese", async () => {

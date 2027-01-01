@@ -9,6 +9,7 @@ import { evaluateBenchmarkGuard, defaultGuardConfig, collectGuardSamples } from 
 import type { GuardSample, GuardConfig, GuardBenchmarkDeps } from "../../scripts/benchmarkGuard.js";
 import type { AreaBenchmarkResult, BenchmarkAreaKey } from "../../scripts/cpuBenchmark.js";
 import type { InspectionBenchmarkResult } from "../../scripts/inspectionBenchmark.js";
+import { entryAt, itemAt } from "../itemAt.js";
 
 const TIMED = { totalMs: 1, callsPerSecond: 1000 };
 
@@ -53,8 +54,8 @@ test("evaluateBenchmarkGuard: sub pragul asteptat dar inca mai rapid -> avertism
   ], CONFIG);
   assert.equal(out.failures.length, 0);
   assert.equal(out.warnings.length, 1);
-  assert.match(out.warnings[0], /stableUpdateId/);
-  assert.match(out.warnings[0], /sub pragul asteptat/);
+  assert.match(itemAt(out.warnings, 0), /stableUpdateId/);
+  assert.match(itemAt(out.warnings, 0), /sub pragul asteptat/);
 });
 
 test("evaluateBenchmarkGuard: Rust mai lent decat TS sub pragul de esec -> esec", () => {
@@ -62,8 +63,8 @@ test("evaluateBenchmarkGuard: Rust mai lent decat TS sub pragul de esec -> esec"
     sample({ area: "dealHash", speedup: 0.7 })
   ], CONFIG);
   assert.equal(out.failures.length, 1);
-  assert.match(out.failures[0], /dealHash/);
-  assert.match(out.failures[0], /sub pragul de esec/);
+  assert.match(itemAt(out.failures, 0), /dealHash/);
+  assert.match(itemAt(out.failures, 0), /sub pragul de esec/);
   assert.equal(out.warnings.length, 0);
 });
 
@@ -72,7 +73,7 @@ test("evaluateBenchmarkGuard: paritate divergenta -> esec, indiferent de viteza"
     sample({ area: "stableUpdateId", speedup: 3.0, parityOk: false })
   ], CONFIG);
   assert.equal(out.failures.length, 1);
-  assert.match(out.failures[0], /paritate/);
+  assert.match(itemAt(out.failures, 0), /paritate/);
 });
 
 test("evaluateBenchmarkGuard: Rust indisponibil sau speedup null -> sarit, fara esec (CI-safe)", () => {
@@ -91,8 +92,8 @@ test("evaluateBenchmarkGuard: requireNative=true -> Rust indisponibil devine ese
     sample({ area: "stableUpdateId", rustAvailable: false, speedup: null })
   ], strict);
   assert.equal(out.failures.length, 1);
-  assert.match(out.failures[0], /addon nativ indisponibil/);
-  assert.match(out.failures[0], /BENCH_GUARD_REQUIRE_NATIVE/);
+  assert.match(itemAt(out.failures, 0), /addon nativ indisponibil/);
+  assert.match(itemAt(out.failures, 0), /BENCH_GUARD_REQUIRE_NATIVE/);
   assert.equal(out.skipped.length, 0);
 });
 
@@ -140,23 +141,23 @@ test("collectGuardSamples: ruleaza fiecare benchmark exact `runs` ori si pastrea
   const deps: GuardBenchmarkDeps = {
     runAreaBenchmarks: () => {
       const i = areaCalls++;
-      return [areaResult("dealHash", dealHashSpeedups[i]), areaResult("stableUpdateId", stableUpdateIdSpeedups[i]), areaResult("extractAndRankListingCandidates", listingSpeedups[i])];
+      return [areaResult("dealHash", itemAt(dealHashSpeedups, i)), areaResult("stableUpdateId", itemAt(stableUpdateIdSpeedups, i)), areaResult("extractAndRankListingCandidates", itemAt(listingSpeedups, i))];
     },
-    runInspectionBenchmark: async () => inspectionResult(inspectionBlocking[inspectionCalls++])
+    runInspectionBenchmark: async () => inspectionResult(itemAt(inspectionBlocking, inspectionCalls++))
   };
 
   const samples = await collectGuardSamples(3, deps);
 
   assert.equal(areaCalls, 3, "runAreaBenchmarks rulat exact de `runs` ori (toate zonele extrase din acelasi run)");
   const byArea = Object.fromEntries(samples.map(s => [s.area, s]));
-  assert.equal(byArea.dealHash.speedup, 1.6, "cel mai bun speedup dealHash din cele 3 runs");
-  assert.equal(byArea.stableUpdateId.speedup, 1.5, "cel mai bun speedup stableUpdateId din cele 3 runs");
-  assert.equal(byArea.extractAndRankListingCandidates.speedup, 1.2, "cel mai bun speedup listing-rank din cele 3 runs");
-  assert.equal(byArea.dealHash.parityOk, true);
-  assert.equal(byArea.dealHash.rustAvailable, true);
+  assert.equal(entryAt(byArea, "dealHash").speedup, 1.6, "cel mai bun speedup dealHash din cele 3 runs");
+  assert.equal(entryAt(byArea, "stableUpdateId").speedup, 1.5, "cel mai bun speedup stableUpdateId din cele 3 runs");
+  assert.equal(entryAt(byArea, "extractAndRankListingCandidates").speedup, 1.2, "cel mai bun speedup listing-rank din cele 3 runs");
+  assert.equal(entryAt(byArea, "dealHash").parityOk, true);
+  assert.equal(entryAt(byArea, "dealHash").rustAvailable, true);
   assert.equal(inspectionCalls, 3, "runInspectionBenchmark rulat exact de `runs` ori");
-  assert.equal(byArea.inspectUntrustedContent.speedup, 11.4, "zona de inspectie pastreaza cea mai buna reducere de blocare din cele 3 runs");
-  assert.match(byArea.inspectUntrustedContent.metric ?? "", /blocarii event loop/, "zona de inspectie declara explicit ce metrica masoara (nu latenta secventiala)");
+  assert.equal(entryAt(byArea, "inspectUntrustedContent").speedup, 11.4, "zona de inspectie pastreaza cea mai buna reducere de blocare din cele 3 runs");
+  assert.match(entryAt(byArea, "inspectUntrustedContent").metric ?? "", /blocarii event loop/, "zona de inspectie declara explicit ce metrica masoara (nu latenta secventiala)");
 });
 
 test("collectGuardSamples: o singura masuratoare null propaga null pe acea zona (Rust indisponibil)", async () => {
@@ -168,11 +169,11 @@ test("collectGuardSamples: o singura masuratoare null propaga null pe acea zona 
   const samples = await collectGuardSamples(2, deps);
 
   const byArea = Object.fromEntries(samples.map(s => [s.area, s]));
-  assert.equal(byArea.dealHash.rustAvailable, false);
-  assert.equal(byArea.dealHash.speedup, null, "speedup null intr-un run face null intreaga zona (propagare)");
-  assert.equal(byArea.extractAndRankListingCandidates.speedup, 1.2);
-  assert.equal(byArea.inspectUntrustedContent.speedup, null, "fara addon nativ zona de inspectie nu raporteaza reducere de blocare");
-  assert.equal(byArea.inspectUntrustedContent.rustAvailable, false);
+  assert.equal(entryAt(byArea, "dealHash").rustAvailable, false);
+  assert.equal(entryAt(byArea, "dealHash").speedup, null, "speedup null intr-un run face null intreaga zona (propagare)");
+  assert.equal(entryAt(byArea, "extractAndRankListingCandidates").speedup, 1.2);
+  assert.equal(entryAt(byArea, "inspectUntrustedContent").speedup, null, "fara addon nativ zona de inspectie nu raporteaza reducere de blocare");
+  assert.equal(entryAt(byArea, "inspectUntrustedContent").rustAvailable, false);
 });
 
 test("CI si package.json ruleaza guard-ul de benchmark", () => {

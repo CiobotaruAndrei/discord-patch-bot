@@ -5,11 +5,12 @@ import { valueAt } from "../recordedValuePath.js";
 
 import { createPlayerCountWatchRepository } from "../../features/player-count/playerCountWatchRepository.js";
 import type { PlayerCountWatchRecord } from "../../features/player-count/playerCountWatchRepository.js";
+import { itemAt } from "../itemAt.js";
 
 interface Written {
   filter: Record<string, unknown>;
   update: Record<string, unknown>;
-  options?: Record<string, unknown>;
+  options?: Record<string, unknown> | undefined;
 }
 
 function watchRecordOf(value: unknown): PlayerCountWatchRecord {
@@ -67,7 +68,7 @@ test("prima observatie creeaza documentul de urmarire, a doua nu il rescrie", as
   assert.equal(first, true, "prima scriere chiar creeaza baseline-ul");
   assert.equal(second, false, "a doua nu mai creeaza nimic: indexul unic (guildId, gameKey) tine locul garzii $ne de dinainte");
   assert.equal(records.length, 1);
-  assert.equal(records[0].playerCount, 1000, "baseline-ul ramane cel dintai, nu e suprascris de a doua incercare");
+  assert.equal(itemAt(records, 0).playerCount, 1000, "baseline-ul ramane cel dintai, nu e suprascris de a doua incercare");
 });
 
 test("revendicarea unei tranzitii reuseste o singura data pentru aceeasi valoare anterioara", async () => {
@@ -84,8 +85,8 @@ test("revendicarea unei tranzitii reuseste o singura data pentru aceeasi valoare
 
   assert.equal(first, true);
   assert.equal(second, false, "a doua instanta vede deja valoarea noua, deci nu mai poate revendica aceeasi tranzitie");
-  assert.equal(records[0].playerCount, 1500);
-  assert.equal(records[0].lastDirection, "up");
+  assert.equal(itemAt(records, 0).playerCount, 1500);
+  assert.equal(itemAt(records, 0).lastDirection, "up");
 });
 
 test("o observatie fara notificare nu atinge cooldown-ul", async () => {
@@ -99,9 +100,9 @@ test("o observatie fara notificare nu atinge cooldown-ul", async () => {
     playerCount: 1010, fetchedAt: new Date(AT.getTime() + 60_000), appId: "10", notifiedDirection: null
   });
 
-  const set = recordOf(writes[0].update.$set);
+  const set = recordOf(itemAt(writes, 0).update.$set);
   assert.equal("lastNotifiedAt" in set, false, "fara alerta, momentul ultimei notificari ramane neatins");
-  assert.equal(records[0].lastNotifiedAt?.getTime(), AT.getTime());
+  assert.equal(itemAt(records, 0).lastNotifiedAt?.getTime(), AT.getTime());
 });
 
 test("citirea aduce doar guild-urile cerute, pentru jocul cerut", async () => {
@@ -125,8 +126,8 @@ test("eliberarea readuce masuratoarea dinainte, dar nu peste una mai noua", asyn
   const repository = createPlayerCountWatchRepository(collection(records));
 
   assert.equal(await repository.releaseObservation(previous, { playerCount: 1400, fetchedAt: later }), false);
-  assert.equal(records[0].playerCount, 1500);
+  assert.equal(itemAt(records, 0).playerCount, 1500);
   assert.equal(await repository.releaseObservation(previous, { playerCount: 1500, fetchedAt: later }), true);
-  assert.equal(records[0].playerCount, 1000);
-  assert.equal(records[0].lastNotifiedAt, null, "pauza dintre alerte nu ramane pornita pentru o alerta netrimisa");
+  assert.equal(itemAt(records, 0).playerCount, 1000);
+  assert.equal(itemAt(records, 0).lastNotifiedAt, null, "pauza dintre alerte nu ramane pornita pentru o alerta netrimisa");
 });

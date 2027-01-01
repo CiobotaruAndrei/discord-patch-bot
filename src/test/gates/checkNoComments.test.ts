@@ -2,24 +2,25 @@ import path from "node:path";
 import * as checker from "../../scripts/check-no-comments.js";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { itemAt } from "../itemAt.js";
 
 test("findComments: detecteaza comentariu de linie in TS", () => {
   const found = checker.findComments("const a = 1; // explica\n", ".ts", "f.ts");
   assert.equal(found.length, 1);
-  assert.match(found[0].text, /\/\/ explica/);
+  assert.match(itemAt(found, 0).text, /\/\/ explica/);
 });
 
 test("findComments: detecteaza comentariu bloc in TS", () => {
   const found = checker.findComments("/* doc */\nconst a = 1;\n", ".ts", "f.ts");
   assert.equal(found.length, 1);
-  assert.match(found[0].text, /\/\* doc \*\//);
+  assert.match(itemAt(found, 0).text, /\/\* doc \*\//);
 });
 
 test("findComments: vizita AST recursiva tipata gaseste comentarii imbricate adanc", () => {
   const code = "function f() {\n  if (true) {\n    return 1; // adanc\n  }\n}\n";
   const found = checker.findComments(code, ".ts", "f.ts");
   assert.equal(found.length, 1, "vizitatorul AST (acum tipat cu ts.Node, fara as never) coboara prin toate nodurile");
-  assert.match(found[0].text, /\/\/ adanc/);
+  assert.match(itemAt(found, 0).text, /\/\/ adanc/);
 });
 
 test("findComments: NU da fals pozitiv pe regex cu slash", () => {
@@ -40,13 +41,13 @@ test("findComments: cod TS curat -> niciun comentariu", () => {
 test("findComments: prinde comentariu bloc intr-un catch GOL (gap-ul reparat)", () => {
   const found = checker.findComments("try { g(); } catch { /* inghite */ }\n", ".ts", "f.ts");
   assert.equal(found.length, 1);
-  assert.match(found[0].text, /inghite/);
+  assert.match(itemAt(found, 0).text, /inghite/);
 });
 
 test("findComments: prinde comentariu de linie intr-un bloc gol", () => {
   const found = checker.findComments("function f() {\n  // todo\n}\n", ".ts", "f.ts");
   assert.equal(found.length, 1);
-  assert.match(found[0].text, /todo/);
+  assert.match(itemAt(found, 0).text, /todo/);
 });
 
 test("findComments: prinde comentariu intr-un obiect/array gol", () => {

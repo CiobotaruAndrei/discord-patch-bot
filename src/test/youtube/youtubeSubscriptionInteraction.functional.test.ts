@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHarness, makeInteraction, HARNESS_RECENT_PUBLISHED_AT } from "../youtubeInteractionTestKit.js";
 import { isRecentYouTubeVideo } from "../../features/youtube/youtubeDeliveryPolicy.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { itemAt } from "../itemAt.js";
 
 test("fixture-ul din harness ramane recent oricand ruleaza suita, nu doar in luna in care a fost scris", () => {
   const video = {
@@ -29,7 +30,7 @@ test("/youtube subscribe pastreaza nevazute videoclipurile recente si salveaza a
   }));
   assert.deepEqual(harness.seeded, [[]]);
   assert.equal(harness.writes.length, 1);
-  assert.match(JSON.stringify(harness.writes[0].update), /youtubeChannels/);
+  assert.match(JSON.stringify(itemAt(harness.writes, 0).update), /youtubeChannels/);
   assert.match(String(harness.replies[0]), /o luna/);
 });
 
@@ -95,7 +96,7 @@ test("/youtube unsubscribe foloseste channel ID-ul din autocomplete si curata de
     strings: { canal: channelId }
   }));
   assert.deepEqual(harness.removed, [channelId]);
-  assert.match(JSON.stringify(harness.writes[0].update), /\$pull/);
+  assert.match(JSON.stringify(itemAt(harness.writes, 0).update), /\$pull/);
 });
 
 test("/youtube unsubscribe gaseste canalul dupa nume, link sau @nume", async () => {
@@ -111,7 +112,7 @@ test("/youtube unsubscribe gaseste canalul dupa nume, link sau @nume", async () 
 test("/youtube subscribe salveaza atomic si refuza la limita atinsa concurent (R[Medium] #1)", async () => {
   const ok = createHarness({ youtubeChannels: [] });
   await showingRefusal(ok.handler.handleYouTubeInteraction(makeInteraction({ subcommand: "subscribe", strings: { canal: "https://www.youtube.com/@x" } })), text => full.replies.push(text));
-  assert.ok(Array.isArray(ok.writes[0].update), "subscribe salveaza printr-un aggregation pipeline atomic, nu $push neprotejat");
+  assert.ok(Array.isArray(itemAt(ok.writes, 0).update), "subscribe salveaza printr-un aggregation pipeline atomic, nu $push neprotejat");
 
   const full = createHarness({ youtubeChannels: [] }, {
     findOneAndUpdate: async () => ({ youtubeChannels: Array.from({ length: 25 }, (_unused, index) => ({ channelId: `UC${index}` })) })

@@ -5,8 +5,9 @@ import { recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import { createPlayerCountWatchRepository } from "../../features/player-count/playerCountWatchRepository.js";
 import { activeSubscriptionChannel, createSubscriptionService } from "../../features/subscriptions/subscriptionService.js";
+import { itemAt } from "../itemAt.js";
 
-type RecordedWrite = { filter: Record<string, unknown>; update: Record<string, unknown>; options?: Record<string, unknown> };
+type RecordedWrite = { filter: Record<string, unknown>; update: Record<string, unknown>; options?: Record<string, unknown> | undefined };
 
 function makeHarness(input?: { finalizeMatchedCount?: number; rejectWrites?: boolean }) {
   const writes: RecordedWrite[] = [];
@@ -42,16 +43,16 @@ test("startUpdates: activare + baseline + finalize cu gardul de activation-id, i
   assert.deepEqual(outcome, { status: "activated" });
   assert.deepEqual(seedOrder, ["seed-dupa-1-scrieri"], "baseline-ul ruleaza dupa scrierea de activare");
   assert.equal(writes.length, 2);
-  assert.deepEqual(writes[0].filter, { _id: "g1" });
-  assert.equal(setOf(writes[0]).subscribed, true);
-  assert.equal(setOf(writes[0]).notificationChannelId, "c1");
-  assert.equal(setOf(writes[0]).updatesActivationId, "act-1");
-  assert.deepEqual(setOf(writes[0]).pendingUpdates, {});
-  assert.equal(writes[0].options?.upsert, true);
-  assert.equal(writes[1].filter.updatesActivationId, "act-1", "finalize-ul e conditionat de activation-id");
-  assert.equal(writes[1].filter.subscribed, true);
-  assert.equal(setOf(writes[1]).updatesInitializing, false);
-  assert.ok(typeof setOf(writes[1]).seenHashVersionUpdates === "number");
+  assert.deepEqual(itemAt(writes, 0).filter, { _id: "g1" });
+  assert.equal(setOf(itemAt(writes, 0)).subscribed, true);
+  assert.equal(setOf(itemAt(writes, 0)).notificationChannelId, "c1");
+  assert.equal(setOf(itemAt(writes, 0)).updatesActivationId, "act-1");
+  assert.deepEqual(setOf(itemAt(writes, 0)).pendingUpdates, {});
+  assert.equal(itemAt(writes, 0).options?.upsert, true);
+  assert.equal(itemAt(writes, 1).filter.updatesActivationId, "act-1", "finalize-ul e conditionat de activation-id");
+  assert.equal(itemAt(writes, 1).filter.subscribed, true);
+  assert.equal(setOf(itemAt(writes, 1)).updatesInitializing, false);
+  assert.ok(typeof setOf(itemAt(writes, 1)).seenHashVersionUpdates === "number");
 });
 
 test("startUpdates: finalize cu matchedCount 0 => superseded, fara rollback", async () => {
@@ -68,10 +69,10 @@ test("startUpdates: baseline esuat => rollback conditionat de activation-id + WA
   const outcome = await service.startUpdates("g1", "c1", async () => { throw boom; });
   assert.deepEqual(outcome, { status: "baseline-failed", error: boom });
   assert.equal(writes.length, 2);
-  assert.deepEqual(writes[1].filter, { _id: "g1", updatesActivationId: "act-1" });
-  assert.equal(setOf(writes[1]).subscribed, false);
-  assert.equal(setOf(writes[1]).notificationChannelId, null);
-  const lastError = setOf(writes[1]).updatesLastError;
+  assert.deepEqual(itemAt(writes, 1).filter, { _id: "g1", updatesActivationId: "act-1" });
+  assert.equal(setOf(itemAt(writes, 1)).subscribed, false);
+  assert.equal(setOf(itemAt(writes, 1)).notificationChannelId, null);
+  const lastError = setOf(itemAt(writes, 1)).updatesLastError;
   assert.equal(valueAt(lastError, "message"), "baseline boom");
   assert.equal(valueAt(lastError, "channelId"), "c1");
   assert.deepEqual(logs, [{ level: "WARN", context: "START_UPDATES", message: "Activat, dar baseline-ul initial a esuat" }]);
@@ -81,11 +82,11 @@ test("startDiscounts: foloseste campurile de reduceri si pendingDiscounts ca lis
   const { service, writes } = makeHarness();
   const outcome = await service.startDiscounts("g2", "c2", async () => {});
   assert.deepEqual(outcome, { status: "activated" });
-  assert.equal(setOf(writes[0]).discountsSubscribed, true);
-  assert.equal(setOf(writes[0]).discountChannelId, "c2");
-  assert.deepEqual(setOf(writes[0]).pendingDiscounts, []);
-  assert.equal(writes[1].filter.discountsActivationId, "act-1");
-  assert.ok(typeof setOf(writes[1]).seenHashVersionDiscounts === "number");
+  assert.equal(setOf(itemAt(writes, 0)).discountsSubscribed, true);
+  assert.equal(setOf(itemAt(writes, 0)).discountChannelId, "c2");
+  assert.deepEqual(setOf(itemAt(writes, 0)).pendingDiscounts, []);
+  assert.equal(itemAt(writes, 1).filter.discountsActivationId, "act-1");
+  assert.ok(typeof setOf(itemAt(writes, 1)).seenHashVersionDiscounts === "number");
 });
 
 test("stopUpdates/stopDiscounts: o singura scriere care goleste pending si scoate activation-id", async () => {
@@ -93,12 +94,12 @@ test("stopUpdates/stopDiscounts: o singura scriere care goleste pending si scoat
   await service.stopUpdates("g1");
   await service.stopDiscounts("g1");
   assert.equal(writes.length, 2);
-  assert.equal(setOf(writes[0]).subscribed, false);
-  assert.deepEqual(setOf(writes[0]).pendingUpdates, {});
-  assert.deepEqual(writes[0].update.$unset, { updatesActivationId: "" });
-  assert.equal(setOf(writes[1]).discountsSubscribed, false);
-  assert.deepEqual(setOf(writes[1]).pendingDiscounts, []);
-  assert.deepEqual(writes[1].update.$unset, { discountsActivationId: "" });
+  assert.equal(setOf(itemAt(writes, 0)).subscribed, false);
+  assert.deepEqual(setOf(itemAt(writes, 0)).pendingUpdates, {});
+  assert.deepEqual(itemAt(writes, 0).update.$unset, { updatesActivationId: "" });
+  assert.equal(setOf(itemAt(writes, 1)).discountsSubscribed, false);
+  assert.deepEqual(setOf(itemAt(writes, 1)).pendingDiscounts, []);
+  assert.deepEqual(itemAt(writes, 1).update.$unset, { discountsActivationId: "" });
 });
 
 test("startDlc/stopDlc: activare atomica cu activation-id + baseline + finalize (fara pending/seen-hash), $unset la stop (audit, #12)", async () => {
@@ -108,20 +109,20 @@ test("startDlc/stopDlc: activare atomica cu activation-id + baseline + finalize 
   assert.deepEqual(outcome, { status: "activated" });
   assert.deepEqual(seedOrder, ["seed-dupa-1"], "baseline-ul DLC ruleaza dupa scrierea de activare");
   assert.equal(writes.length, 2);
-  assert.equal(setOf(writes[0]).dlcSubscribed, true);
-  assert.equal(setOf(writes[0]).dlcChannelId, "c1");
-  assert.equal(setOf(writes[0]).dlcInitializing, true);
-  assert.equal(setOf(writes[0]).dlcActivationId, "act-1");
-  assert.equal(writes[0].options?.upsert, true);
-  assert.equal("pendingDlc" in setOf(writes[0]), false, "DLC nu are camp de pending");
-  assert.equal(writes[1].filter.dlcActivationId, "act-1", "finalize conditionat de activation-id");
-  assert.equal(setOf(writes[1]).dlcInitializing, false);
-  assert.equal("seenHashVersionDlc" in setOf(writes[1]), false, "DLC nu are seen-hash-version");
+  assert.equal(setOf(itemAt(writes, 0)).dlcSubscribed, true);
+  assert.equal(setOf(itemAt(writes, 0)).dlcChannelId, "c1");
+  assert.equal(setOf(itemAt(writes, 0)).dlcInitializing, true);
+  assert.equal(setOf(itemAt(writes, 0)).dlcActivationId, "act-1");
+  assert.equal(itemAt(writes, 0).options?.upsert, true);
+  assert.equal("pendingDlc" in setOf(itemAt(writes, 0)), false, "DLC nu are camp de pending");
+  assert.equal(itemAt(writes, 1).filter.dlcActivationId, "act-1", "finalize conditionat de activation-id");
+  assert.equal(setOf(itemAt(writes, 1)).dlcInitializing, false);
+  assert.equal("seenHashVersionDlc" in setOf(itemAt(writes, 1)), false, "DLC nu are seen-hash-version");
 
   await service.stopDlc("g1");
-  assert.equal(setOf(writes[2]).dlcSubscribed, false);
-  assert.equal(setOf(writes[2]).dlcChannelId, null);
-  assert.deepEqual(writes[2].update.$unset, { dlcActivationId: "" });
+  assert.equal(setOf(itemAt(writes, 2)).dlcSubscribed, false);
+  assert.equal(setOf(itemAt(writes, 2)).dlcChannelId, null);
+  assert.deepEqual(itemAt(writes, 2).update.$unset, { dlcActivationId: "" });
 });
 
 test("startDlc: baseline esuat => rollback conditionat de activation-id + dlcLastError + WARN (audit, #12)", async () => {
@@ -130,10 +131,10 @@ test("startDlc: baseline esuat => rollback conditionat de activation-id + dlcLas
   const outcome = await service.startDlc("g1", "c1", async () => { throw boom; });
   assert.deepEqual(outcome, { status: "baseline-failed", error: boom });
   assert.equal(writes.length, 2);
-  assert.deepEqual(writes[1].filter, { _id: "g1", dlcActivationId: "act-1" });
-  assert.equal(setOf(writes[1]).dlcSubscribed, false);
-  assert.equal(setOf(writes[1]).dlcChannelId, null);
-  const lastError = setOf(writes[1]).dlcLastError;
+  assert.deepEqual(itemAt(writes, 1).filter, { _id: "g1", dlcActivationId: "act-1" });
+  assert.equal(setOf(itemAt(writes, 1)).dlcSubscribed, false);
+  assert.equal(setOf(itemAt(writes, 1)).dlcChannelId, null);
+  const lastError = setOf(itemAt(writes, 1)).dlcLastError;
   assert.equal(valueAt(lastError, "message"), "dlc baseline boom");
   assert.equal(valueAt(lastError, "channelId"), "c1");
   assert.deepEqual(logs, [{ level: "WARN", context: "START_DLC", message: "Activat, dar baseline-ul DLC a esuat" }]);
@@ -143,27 +144,27 @@ test("player-count: activarea este protejata de token, iar stop curata toata sta
   const { service, writes, watch } = makeHarness();
   const baseline = [{ gameKey: "cs2", appId: "730", playerCount: 1000, fetchedAt: new Date() }];
   assert.deepEqual(await service.startPlayerCount("g1", "c1", async () => baseline), { status: "activated" });
-  assert.equal(setOf(writes[0]).playerCountSubscribed, false);
-  assert.equal(setOf(writes[0]).playerCountInitializing, true);
+  assert.equal(setOf(itemAt(writes, 0)).playerCountSubscribed, false);
+  assert.equal(setOf(itemAt(writes, 0)).playerCountInitializing, true);
   assert.deepEqual(watch.records(), [{ guildId: "g1", ...baseline[0] }], "cifra ramasa de la o pornire veche este inlocuita, altfel urma o alerta falsa");
-  assert.equal(setOf(writes[1]).playerCountSubscribed, true);
+  assert.equal(setOf(itemAt(writes, 1)).playerCountSubscribed, true);
   await service.stopPlayerCount("g1");
   assert.deepEqual(watch.records(), [], "stop sterge cifrele, cum spune raspunsul comenzii");
-  assert.deepEqual(setOf(writes[2]), {
+  assert.deepEqual(setOf(itemAt(writes, 2)), {
     playerCountSubscribed: false,
     playerCountChannelId: null,
     playerCountInitializing: false,
     playerCountGames: []
   });
-  assert.deepEqual(writes[2].update.$unset, { playerCountActivationId: "" });
+  assert.deepEqual(itemAt(writes, 2).update.$unset, { playerCountActivationId: "" });
 });
 
 test("rollbackActivation: esecul scrierii de rollback nu arunca, dar tot logheaza si invalideaza", async () => {
   const { service, logs } = makeHarness({ rejectWrites: true });
   await service.rollbackActivation("discounts", "g3", "c3", "act-x", new Error("seed a picat"));
   assert.deepEqual(logs.map(log => log.level), ["ERROR", "WARN"]);
-  assert.match(logs[0].message, /nu a putut fi refacuta pentru guild g3/);
-  assert.equal(logs[1].message, "Activat, dar baseline-ul de reduceri a esuat");
+  assert.match(itemAt(logs, 0).message, /nu a putut fi refacuta pentru guild g3/);
+  assert.equal(itemAt(logs, 1).message, "Activat, dar baseline-ul de reduceri a esuat");
 });
 
 test("player-count: o activare inlocuita intre timp nu scrie linia de start", async () => {
@@ -198,7 +199,7 @@ test("repornirea cu baseline esuat lasa abonamentul de dinainte activ pe canalul
   ] as const) {
     const { service, writes } = makeHarness();
     assert.deepEqual(await service[method]("g1", "canal-nou", fail, "canal-vechi"), { status: "baseline-failed", error: boom, keptChannelId: "canal-vechi" }, method);
-    const rollback = setOf(writes[writes.length - 1]);
+    const rollback = setOf(itemAt(writes, writes.length - 1));
     assert.equal(rollback[subscribed], true, method);
     assert.equal(rollback[channel], "canal-vechi", method);
     const lastError = Object.entries(rollback).find(([field]) => field.endsWith("LastError"))?.[1];

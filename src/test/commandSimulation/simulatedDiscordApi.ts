@@ -38,10 +38,12 @@ interface ApiRequest {
   reason: string | null;
 }
 
+type CalledParts = readonly [string, string];
+
 interface ApiRoute {
   method: string;
   pattern: RegExp;
-  answer(request: ApiRequest, parts: readonly string[]): Response;
+  answer(request: ApiRequest, parts: CalledParts): Response;
 }
 
 export interface SimulatedDiscordApi {
@@ -115,7 +117,7 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
     activity.problems.push(...payloadProblems(message));
   }
 
-  function answerInteraction({ body }: ApiRequest, [token]: readonly string[]): Response {
+  function answerInteraction({ body }: ApiRequest, [token]: CalledParts): Response {
     const data = recordOf(body.data);
     const id = nextId();
     activity.acknowledgements.push(body);
@@ -127,7 +129,7 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
     return json({ interaction: { id: "1", type: 2 }, resource: { type: body.type, message: messagePayload(data, id) } });
   }
 
-  function editInteractionMessage({ body }: ApiRequest, [token, target]: readonly string[]): Response {
+  function editInteractionMessage({ body }: ApiRequest, [token, target]: CalledParts): Response {
     const known = originalMessages.get(token) ?? nextId();
     const id = target === "@original" ? known : target;
     if (target === "@original") originalMessages.set(token, id);
@@ -195,7 +197,7 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
   function routeAnswer(method: string, path: string, query: URLSearchParams, init: { body?: unknown; headers?: unknown }): Response | null {
     for (const route of routes) {
       const match = route.method === method ? route.pattern.exec(path) : null;
-      if (match) return route.answer({ method, path, query, body: decodedBody(init.body), list: decodedList(init.body), reason: auditReason(init.headers) }, match.slice(1));
+      if (match) return route.answer({ method, path, query, body: decodedBody(init.body), list: decodedList(init.body), reason: auditReason(init.headers) }, [match[1] ?? "", match[2] ?? ""]);
     }
     return null;
   }

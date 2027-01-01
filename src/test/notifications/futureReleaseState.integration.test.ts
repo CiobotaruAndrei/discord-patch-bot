@@ -20,6 +20,7 @@ import {
 import { buildConfigSnapshot } from "../../features/config-backup/configBackupRepository.js";
 import { loadConfigBackup } from "../configBackupTestKit.js";
 import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
+import { itemAt } from "../itemAt.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 const models = attachMongoModels.buildFrom({
@@ -60,13 +61,13 @@ test("real Mongo: starea future-release traieste doar in colectia ei, de la coma
   await saveFutureReleaseGame(GuildModel, "g1", { gameName: "silksong", addedBy: "admin" });
   await startFutureReleaseNotifications(GuildModel, "g1", "c1", "a1");
 
-  const [subscribed] = await reader.listSubscribedGuilds();
+  const subscribed = itemAt(await reader.listSubscribedGuilds(), 0);
   assert.equal(subscribed._id, "g1");
   assert.equal(subscribed.currency, "RON", "preferintele raman in documentul serverului");
   assert.equal(subscribed.language, "en", "notificarea pleaca in limba serverului");
   assert.equal(subscribed.futureReleaseGames?.[0]?.gameName, "silksong");
 
-  const [raw] = await models.GuildModel.collection.find({}).toArray();
+  const raw = itemAt(await models.GuildModel.collection.find({}).toArray(), 0);
   assert.deepEqual(FUTURE_RELEASE_FIELDS.filter(field => field in raw), []);
 
   const target = { guildId: "g1", activationId: "a1", channelId: "c1", gameName: "silksong" };
@@ -78,7 +79,7 @@ test("real Mongo: starea future-release traieste doar in colectia ei, de la coma
 
   const priced = { ...state, preorderSeen: true, observedPreorderPrice: "$59.99", preorderPrice: "$59.99", releaseDate: "$data" };
   assert.equal(await persistFutureReleaseState(GuildModel, "g1", "a1", "silksong", priced, new Date()), true);
-  const [stored] = await reader.listSubscribedGuilds();
+  const stored = itemAt(await reader.listSubscribedGuilds(), 0);
   assert.equal(stored.futureReleaseGames?.[0]?.observedPreorderPrice, "$59.99", "un pret in dolari ramane text, nu nume de camp Mongo");
   assert.equal(stored.futureReleaseGames?.[0]?.preorderPrice, "$59.99");
   assert.equal(stored.futureReleaseGames?.[0]?.releaseDate, "$data");
@@ -107,7 +108,7 @@ test("real Mongo: migrarea 21 muta starea, nu rescrie ce e deja mutat si se poat
 
   const moved = await models.GuildFutureReleaseModel.findById("vechi").lean();
   assert.equal(moved?.futureReleaseChannelId, "c1");
-  assert.deepEqual(moved?.futureReleaseGames[0].addedAt, addedAt);
+  assert.deepEqual(moved?.futureReleaseGames[0]?.addedAt, addedAt);
   const partial = await models.GuildFutureReleaseModel.findById("partial").lean();
   assert.equal(partial?.futureReleaseSubscribed, true, "valoarea din colectia noua castiga");
   assert.equal(partial?.futureReleaseChannelId, "vechi", "campul lipsa se completeaza");
@@ -132,7 +133,7 @@ test("real Mongo: dupa oprire, un backup incarcat reporneste cu adevarat notific
   assert.deepEqual(await reader.listSubscribedGuilds(), []);
 
   await loadConfigBackup(GuildModel, "g1", { name: "b", createdBy: "admin", createdAt: new Date(), snapshot });
-  const [restored] = await reader.listSubscribedGuilds();
+  const restored = itemAt(await reader.listSubscribedGuilds(), 0);
   assert.ok(restored.futureReleaseActivationId);
   assert.equal(restored.futureReleaseGames?.[0]?.baselineDone, false, "starea veche nu produce notificari false");
   assert.equal(await canDeliverFutureRelease(GuildModel, {

@@ -23,7 +23,7 @@ function interactionWith(channel: unknown, opts: { hasMe?: boolean; hasChannels?
         fetch: async (_id: string) => { if (fetchThrows) throw new Error("fetch fail"); return channel; }
       }
     : undefined;
-  return { guild: { members: { me: hasMe ? me : undefined }, channels } };
+  return { guild: { members: { me: hasMe ? me : undefined }, ...(channels ? { channels } : {}) } };
 }
 
 test("checkChannelPermissions: null (fail-closed) cand lipseste guild / membrul bot / channels", async () => {

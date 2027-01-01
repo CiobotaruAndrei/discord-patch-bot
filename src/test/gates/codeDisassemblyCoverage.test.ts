@@ -4,6 +4,7 @@ import { readExecutableSources, readInspectionSources } from "./nativeInspection
 
 import fs from "fs";
 import path from "path";
+import { itemAt } from "../itemAt.js";
 
 const srcRoot = process.cwd();
 
@@ -48,7 +49,7 @@ test("punctele oarbe pe care dezasamblarea le inchide exista cu exact acelasi te
   const bloc = inspection.match(/const DISASSEMBLY_EXPLAINED_SPOTS: \[&str; \d+\] =\s*\[([\s\S]*?)\];/);
   assert.ok(bloc, "lista de puncte oarbe explicate trebuie sa fie declarata explicit, ca sa poata fi verificata");
 
-  const spots = [...bloc[1].matchAll(/"([^"]+)"/g)].map(match => match[1]);
+  const spots = [...itemAt(bloc, 1).matchAll(/"([^"]+)"/g)].map(match => match[1]);
   assert.ok(spots.length > 0, "o lista goala ar face filtrarea o operatie fara efect");
 
   for (const spot of spots) {

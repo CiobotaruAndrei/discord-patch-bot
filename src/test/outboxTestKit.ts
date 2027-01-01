@@ -41,7 +41,8 @@ export function makeFakeModel(jobs: OutboxJob[], initialSent: string[] = [], enf
       const [job] = pending.splice(idx, 1);
       if (!job) return null;
       const set = recordOf(valueAt(update, "$set"));
-      return { ...job, lockedBy: textOrUndefined(set.lockedBy), status: textOrUndefined(set.status), lockedUntil: set.lockedUntil instanceof Date ? set.lockedUntil : undefined, leaseVersion: (job.leaseVersion ?? 0) + 1 };
+      const status = textOrUndefined(set.status) ?? job.status;
+      return { ...job, lockedBy: textOrUndefined(set.lockedBy) ?? null, ...(status ? { status } : {}), lockedUntil: set.lockedUntil instanceof Date ? set.lockedUntil : null, leaseVersion: (job.leaseVersion ?? 0) + 1 };
     },
     find: (filter: unknown) => {
       finds.push(filter);

@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { renderPrometheusMetrics } from "../../app/health/metricsRegistry.js";
 import type { BotMetrics } from "../../app/health/metricsTypes.js";
+import { entryAt } from "../itemAt.js";
 
 function makeMetrics(overrides: Partial<BotMetrics> = {}): BotMetrics {
   return {
@@ -92,7 +93,7 @@ test("createMetricRecorders: comenzile si verificarile periodice isi inregistrea
   const recorders = createMetricRecorders(metrics, (kind, name) => slow.push(`${kind}:${name}`));
   recorders.command.ran("ping", 12);
   recorders.cron.jobFinished("checkForDlcs", 800);
-  assert.equal(metrics.commandDurations.ping.count, 1);
-  assert.equal(metrics.jobDurations.checkForDlcs.sumMs, 800);
+  assert.equal(entryAt(metrics.commandDurations, "ping").count, 1);
+  assert.equal(entryAt(metrics.jobDurations, "checkForDlcs").sumMs, 800);
   assert.deepEqual(slow, ["command:/ping", "job:checkForDlcs"]);
 });

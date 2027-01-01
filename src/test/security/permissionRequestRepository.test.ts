@@ -8,6 +8,7 @@ import type { PermissionRequestRecord } from "../../features/moderation-guard/pe
 import { decodePermissionRequest } from "../../features/moderation-guard/permissionRequestDecoder.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
+import { itemAt } from "../itemAt.js";
 
 function collection(records: PermissionRequestRecord[] = []) {
   function matches(record: PermissionRequestRecord, filter: Record<string, unknown>): boolean {
@@ -148,7 +149,7 @@ test("o cerere expirata nu mai poate fi aprobata", async () => {
 
   const resolved = await repository.resolve("g1", "r5", "approved", "owner-1", {}, later);
   assert.equal(resolved, null);
-  assert.equal(store.records[0].status, "expired", "cererea a fost marcata expirata inainte de decizie");
+  assert.equal(itemAt(store.records, 0).status, "expired", "cererea a fost marcata expirata inainte de decizie");
 });
 
 test("oprirea unui set de tipuri anuleaza doar cererile acelor tipuri", async () => {

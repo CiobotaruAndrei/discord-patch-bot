@@ -12,6 +12,7 @@ import { addWarning } from "../../features/moderation/warningRepository.js";
 import { createCommandIntents } from "../../shared/unfinishedCommands.js";
 import { createOperationJournal } from "../../shared/operationJournalEngine.js";
 import { testMongoModels } from "../mongoModelsTestKit.js";
+import { itemAt } from "../itemAt.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 const MINUTE_MS = 60_000;
@@ -71,8 +72,9 @@ real("timeout-ul pus pe Discord intra in lista, iar membrul este anuntat o singu
     await interrupted(guildId, { sanction: "timeout", reason: "spam", appliedAt, expiresAt });
     assert.equal((await settle()).recovered, 1);
   }
-  const [saved, ...others] = (await getModerationState(store, guildId)).moderationTimeouts;
-  assert.deepEqual([saved.userId, saved.expiresAt?.getTime(), others.length], ["u1", expiresAt.getTime(), 0]);
+  const timeouts = (await getModerationState(store, guildId)).moderationTimeouts;
+  const saved = itemAt(timeouts, 0);
+  assert.deepEqual([saved.userId, saved.expiresAt?.getTime(), timeouts.length], ["u1", expiresAt.getTime(), 1]);
   assert.equal(messages.length, 1);
 });
 

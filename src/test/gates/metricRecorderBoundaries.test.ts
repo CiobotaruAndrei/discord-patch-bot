@@ -17,6 +17,7 @@ import {
   returnedObjectProperties
 } from "./sourceStructureQueries.js";
 import type { ModuleQuery } from "./sourceStructureQueries.js";
+import { itemAt } from "../itemAt.js";
 
 const srcRoot = process.cwd();
 const OWNS_THE_STORE: readonly string[] = [
@@ -118,7 +119,7 @@ test("fiecare contor scris de un recorder chiar ajunge in expunerea Prometheus",
   }
   for (const site of mutatedPropertyPaths(recorders)) {
     const match = /^metrics\.([A-Za-z]+)$/.exec(site.path);
-    if (match) written.add(match[1]);
+    if (match) written.add(itemAt(match, 1));
   }
   assert.ok(written.size > 0, "recorderele scriu contoare (altfel testul nu verifica nimic)");
   const exposed = new Set(mutatedPropertyPaths(registry).map(site => site.path));

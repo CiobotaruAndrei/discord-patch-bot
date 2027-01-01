@@ -11,6 +11,7 @@ import { moduleContext } from "../moduleContextStub.js";
 import { valueAt } from "../recordedValuePath.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { PlayerCountHistoryPoint } from "../../features/player-count/playerCountTypes.js";
+import { entryAt, itemAt } from "../itemAt.js";
 
 type AnalyticsDeps = Parameters<typeof analyticsModule.createPlayerCountAnalyticsHandler>[0];
 type StatusDeps = Parameters<typeof statusHandler.createStatusInteractionHandler>[0];
@@ -66,13 +67,13 @@ test("/status watchlist pagineaza cand sunt mai mult de 10 jocuri compatibile", 
   }, games);
 
   assert.equal(pages.length, 2);
-  assert.match(pages[0], /Joc 9\b/);
-  assert.match(pages[1], /Joc 11\b/);
+  assert.match(itemAt(pages, 0), /Joc 9\b/);
+  assert.match(itemAt(pages, 1), /Joc 11\b/);
 });
 
 test("/review-trend arata procentul pozitiv, numarul de review-uri si interpretarea", () => {
   const state = (qualityPercent: number) =>
-    fieldValues(buildReviewTrendEmbed("q", 1, { name: "Joc" }, { success: true, qualityPercent, totalReviews: 1234 }))["Stare curenta"];
+    entryAt(fieldValues(buildReviewTrendEmbed("q", 1, { name: "Joc" }, { success: true, qualityPercent, totalReviews: 1234 })), "Stare curenta");
   assert.match(state(90), /90% pozitiv din 1234 review-uri \(foarte pozitiv\)/);
   assert.match(state(72), /\(pozitiv\)/);
   assert.match(state(55), /\(mixt\)/);
@@ -81,8 +82,8 @@ test("/review-trend arata procentul pozitiv, numarul de review-uri si interpreta
 
 test("/game crossplay spune explicit cand sursa nu confirma crossplay sau cross-save", () => {
   const fields = fieldValues(buildCrossplayEmbed("q", 1, { name: "Joc", categories: [] }));
-  assert.match(fields.Crossplay, /^Nedetectat/);
-  assert.match(fields["Cross-save/progression"], /^Nedetectat/);
+  assert.match(entryAt(fields, "Crossplay"), /^Nedetectat/);
+  assert.match(entryAt(fields, "Cross-save/progression"), /^Nedetectat/);
 });
 
 test("/system requirements arata cerintele minime si recomandate din Steam", () => {
@@ -90,8 +91,8 @@ test("/system requirements arata cerintele minime si recomandate din Steam", () 
     name: "Joc",
     pc_requirements: { minimum: "<p>Memory: 8 GB RAM</p>", recommended: "<p>Memory: 16 GB RAM</p>" }
   }, html => cheerio.load(String(html || ""))));
-  assert.match(fields.Minim, /8 GB RAM/);
-  assert.match(fields.Recomandat, /16 GB RAM/);
+  assert.match(entryAt(fields, "Minim"), /8 GB RAM/);
+  assert.match(entryAt(fields, "Recomandat"), /16 GB RAM/);
 });
 
 test("/player-count trend arata minimul, varful, media, valoarea recenta si graficul pentru fiecare perioada", async () => {
@@ -107,7 +108,7 @@ test("/player-count trend arata minimul, varful, media, valoarea recenta si graf
     const fields = fieldValues(embed);
     assert.ok(Math.abs(now - hours * HOUR - since) < 5_000, `perioada ${period} citeste exact fereastra ei`);
     assert.equal(fields.Minim, "100");
-    assert.match(fields[`Varf (peak ${period})`], /^400 /);
+    assert.match(entryAt(fields, `Varf (peak ${period})`), /^400 /);
     assert.equal(fields.Medie, "250");
     assert.equal(fields["Cea mai recenta"], "250");
     assert.match(String(valueAt(embed, "description")), /▁█/);

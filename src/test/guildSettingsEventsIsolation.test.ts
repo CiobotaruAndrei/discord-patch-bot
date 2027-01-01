@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createGuildSettingsEventBus } from "../infra/mongo/guildSettingsEventBus.js";
 import type { GuildSettingsChangedListener, GuildSettingsEventErrorReporter, GuildSettingsEventMetrics, GuildSettingsRemotePublisher } from "../infra/mongo/guildSettingsEventBus.js";
+import { itemAt } from "./itemAt.js";
 
 let bus = createGuildSettingsEventBus();
 
@@ -21,8 +22,8 @@ test("fiecare test isi ia magistrala lui: un listener care arunca nu blocheaza p
   assert.doesNotThrow(() => publishGuildSettingsChanged("g1"));
   assert.deepEqual(seen, ["g1"], "listenerul sanatos ruleaza chiar daca primul arunca");
   assert.equal(reported.length, 1);
-  assert.equal(reported[0].guildId, "g1");
-  const reportedError = reported[0].error;
+  assert.equal(itemAt(reported, 0).guildId, "g1");
+  const reportedError = itemAt(reported, 0).error;
   assert.ok(reportedError instanceof Error);
   assert.match(reportedError.message, /listener stricat/);
   un1(); un2();
@@ -49,7 +50,7 @@ test("esecul unui listener e numarat in metrica chiar daca si reporterul arunca 
     assert.doesNotThrow(() => publishGuildSettingsChanged("g4"));
     assert.equal(counters.guildSettingsListenerFailures, 1, "metrica e incrementata INAINTE de reporter, deci esecul e numarat chiar cu reporterul cazut");
     assert.equal(fallbackLogs.length, 1, "eroarea nu mai dispare: fallback-ul console.error o logheaza cand reporterul arunca");
-    assert.match(String(fallbackLogs[0][0]), /g4/, "fallback-ul identifica guild-ul afectat");
+    assert.match(String(itemAt(fallbackLogs, 0)[0]), /g4/, "fallback-ul identifica guild-ul afectat");
   } finally {
     console.error = originalConsoleError;
     un();

@@ -6,6 +6,7 @@ import type { DiscountGuild, DiscountDeals } from "../notificationServiceTestKit
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { noneQueued } from "../outboundChannelTestKit.js";
+import { itemAt } from "../itemAt.js";
 
 test("DiscountService: trimite reduceri noi care nu sunt in seenDiscounts", async () => {
   const { deps, sentPayloads, marked } = makeDiscountDeps();
@@ -60,8 +61,8 @@ test("DiscountService: reducerile sunt grupate intr-un singur mesaj cu ping rol 
   const deals: DiscountDeals = [{ id: "d1" }, { id: "d2" }, { id: "d3" }];
   await svc.processGuildDiscounts(noopDiscordClient, guild, deals);
   assert.equal(sentPayloads.length, 1, "3 reduceri intr-un singur mesaj batch");
-  assert.equal((listOf(sentPayloads[0].embeds)).length, 3, "3 embed-uri in mesaj");
-  assert.equal(sentPayloads[0].content, "<@&role-99>", "ping rol pe mesajul batch");
+  assert.equal((listOf(itemAt(sentPayloads, 0).embeds)).length, 3, "3 embed-uri in mesaj");
+  assert.equal(itemAt(sentPayloads, 0).content, "<@&role-99>", "ping rol pe mesajul batch");
 });
 
 test("DiscountService: o oferta pe care serverul nu o mai asteapta e sarita fara enrich", async () => {
@@ -106,11 +107,11 @@ test("DiscountService: livrarea care epuizeaza retry-urile intra in dead-letter 
   };
   await svc.processGuildDiscounts(noopDiscordClient, guild, [{ id: "d1", title: "Game A" }]);
   assert.equal(updateOneCalls.length, 1);
-  const update = recordOf(updateOneCalls[0].update);
+  const update = recordOf(itemAt(updateOneCalls, 0).update);
   assert.equal(update.$push, undefined, "scrierea pe guild ramane doar $set, fara $push de dead-letter");
   assert.equal(deadLetterDocs.length, 1, "un deal epuizat -> un document dead-letter in colectia dedicata");
   assert.deepEqual(
-    { kind: deadLetterDocs[0].kind, itemId: deadLetterDocs[0].itemId, attempts: deadLetterDocs[0].attempts },
+    { kind: itemAt(deadLetterDocs, 0).kind, itemId: itemAt(deadLetterDocs, 0).itemId, attempts: itemAt(deadLetterDocs, 0).attempts },
     { kind: "discount", itemId: "d1", attempts: 1 }
   );
 });
@@ -241,7 +242,7 @@ test("DiscountService: notificarea are butoane pentru fiecare reducere si istori
 
   assert.deepEqual(sentPayloads.map(payload => listOf(recordOf(payload).components).length), sentPayloads.map(payload => listOf(payload.embeds).length), "fiecare reducere are randul ei");
   assert.ok(sentPayloads.every(payload => listOf(payload.embeds).length <= 5), "Discord accepta cel mult 5 randuri de butoane intr-un mesaj");
-  assert.deepEqual(shown[0].lowestSeen, { price: 1, isCurrent: false, days: 10 });
+  assert.deepEqual(itemAt(shown, 0).lowestSeen, { price: 1, isCurrent: false, days: 10 });
 });
 
 test("DiscountService: istoricul de pret necitit nu opreste notificarea", async () => {

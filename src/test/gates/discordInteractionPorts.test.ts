@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { loadCommandModules } from "./sourceStructureQueries.js";
+import { itemAt } from "../itemAt.js";
 
 const srcRoot = process.cwd();
 const PORTS = path.join(srcRoot, "features", "command-routing", "discordInteractionPorts.ts");
@@ -27,8 +28,8 @@ function interactionDeclaration(source: string): string | null {
   if (start === -1) return null;
   const block: string[] = [];
   for (let index = start; index < lines.length; index += 1) {
-    if (index > start && lines[index].trim() === "") break;
-    block.push(lines[index]);
+    if (index > start && itemAt(lines, index).trim() === "") break;
+    block.push(itemAt(lines, index));
   }
   return block.join("\n");
 }

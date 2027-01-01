@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { calls, exportedFunctionNames, loadModule, loadModulesUnder } from "./sourceStructureQueries.js";
+import { itemAt } from "../itemAt.js";
 
 const EVENT_MODULES_DIR = path.join(process.cwd(), "app", "lifecycle", "gatewayEvents");
 const PORT_FILE = "gatewayEventModule.ts";
@@ -38,6 +39,6 @@ test("modulele pornite de gateway ajung la registerDiscordEvents", () => {
 });
 
 test("doar modulele asculta evenimentele de protectie, nu si fisierul care porneste clientul", () => {
-  const listened = calls(loadModule("app", "lifecycle", "events.ts")).filter(call => call.callee === "client.on").map(call => call.args[0].replaceAll("\"", ""));
+  const listened = calls(loadModule("app", "lifecycle", "events.ts")).filter(call => call.callee === "client.on").map(call => itemAt(call.args, 0).replaceAll("\"", ""));
   assert.deepEqual(listened, ["interactionCreate", "guildCreate", "guildAuditLogEntryCreate", "error", "warn", "shardError"]);
 });

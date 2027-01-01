@@ -8,6 +8,8 @@ import {
   permissionsLabelFor
 } from "../../features/command-catalog/commandCatalog.js";
 import { COMMAND_HELP_ENTRIES } from "../../features/command-help/commandHelpCatalog.js";
+import { itemAt } from "../itemAt.js";
+import { firstPart } from "../../shared/firstPart.js";
 
 const KNOWN_LABELS = new Set([
   "Public",
@@ -52,7 +54,7 @@ test("flag-ul ephemeral din catalog exista doar pe caile cu acces public (la adm
     COMMAND_ACCESS_MANIFEST.filter(rule => rule.access === "admin").map(rule => rule.command)
   );
   for (const entry of COMMAND_CATALOG_HELP.filter(item => item.ephemeral === true)) {
-    const command = entry.command.replace(/^\/+/, "").split(" ")[0];
+    const command = itemAt(entry.command.replace(/^\/+/, "").split(" "), 0);
     const sub = entry.command.replace(/^\/+/, "").split(" ")[1] ?? "";
     const rule = COMMAND_ACCESS_MANIFEST.find(item => item.command === command);
     const isPublicPath = !adminOnly.has(command) || (rule?.publicSubcommands?.includes(sub) ?? false);
@@ -62,7 +64,7 @@ test("flag-ul ephemeral din catalog exista doar pe caile cu acces public (la adm
 });
 
 test("fiecare comanda din manifest are cel putin o intrare de help in catalog si invers", () => {
-  const helpCommands = new Set(COMMAND_CATALOG_HELP.map(entry => entry.command.replace(/^\/+/, "").split(" ")[0]));
+  const helpCommands = new Set(COMMAND_CATALOG_HELP.map(entry => firstPart(entry.command.replace(/^\/+/, ""), " ")));
   for (const rule of COMMAND_ACCESS_MANIFEST) {
     assert.ok(helpCommands.has(rule.command), `comanda ${rule.command} din manifest nu are nicio intrare de help`);
   }

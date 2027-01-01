@@ -21,6 +21,7 @@ import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
 import { YOUTUBE_FIELDS } from "../../shared/guildYoutubeFields.js";
 import * as domain from "../../shared/domain.js";
 import type { MongoModelsContext } from "../../infra/mongo/models.js";
+import { itemAt } from "../itemAt.js";
 
 type RawSliceDoc = { _id: string } & Record<string, unknown>;
 
@@ -97,7 +98,7 @@ test("real Mongo: sanctiunile expirate se curata, iar motivul care incepe cu $ s
   await saveTimeout(moderation, guildId, {
     userId: "u1", username: "$ana", moderatorId: "m1", appliedAt: new Date(), expiresAt: new Date(Date.now() + 60_000), reason: "$100 scam"
   });
-  const [record] = (await getModerationState(moderation, guildId)).moderationTimeouts ?? [];
+  const record = itemAt((await getModerationState(moderation, guildId)).moderationTimeouts ?? [], 0);
   assert.equal(record.reason, "$100 scam");
   assert.equal(record.username, "$ana");
   assert.ok(record.expiresAt instanceof Date, "data ramane data, altfel curatarea periodica nu o mai potriveste");
@@ -138,7 +139,7 @@ test("real Mongo: abonarea YouTube pastreaza numele care incepe cu $ si data rea
     channelId: "c1", channelName: "$uicideboy$", channelUrl: "https://example.test/c1", subscribedAt: new Date()
   });
   const read = await settings.getGuildSettings(guildId);
-  assert.equal(read?.youtubeChannels?.[0].channelName, "$uicideboy$");
+  assert.equal(read?.youtubeChannels?.[0]?.channelName, "$uicideboy$");
   assert.ok(read?.youtubeChannels?.[0].subscribedAt instanceof Date);
 });
 

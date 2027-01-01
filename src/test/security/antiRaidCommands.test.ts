@@ -124,7 +124,7 @@ test("participant-add introduce membrul in fluxul de sanctiuni", async () => {
 
   assert.match(String(call.replies[0]?.content), /Mute 24h -> Timeout 24h -> Ban/);
   const incident = await createRaidIncidentRepository(model).active("g1");
-  assert.equal(incident?.participants[0].userId, "u1");
+  assert.equal(incident?.participants[0]?.userId, "u1");
   assert.equal(incident?.participants[0].state, "pending");
 });
 

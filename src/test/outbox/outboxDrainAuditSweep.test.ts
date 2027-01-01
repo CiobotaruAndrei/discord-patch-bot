@@ -4,6 +4,7 @@ import { createOutboxRuntime, OutboxJob, DeliverResult } from "../../features/no
 import { makeFakeModel, makeMetricsModel, makeRuntime, makeSweepRuntime, type OutboxModelMock, type OutboxSentModelMock } from "../outboxTestKit.js";
 import { valueAt } from "../recordedValuePath.js";
 import { textOf } from "../../shared/unknownValues.js";
+import { itemAt } from "../itemAt.js";
 
 test("drainOutbox: o stergere esuata nu opreste drain-ul si se numara in deleteFailures", async () => {
   const job: OutboxJob = { _id: "j1", guildId: "g1", channelId: "c1", kind: "update", payload: {}, attempts: 0, dedupeKey: "dk1" };
@@ -312,7 +313,7 @@ test("drainOutbox: job revendicat mai vechi decat maxAgeMs e expirat INAINTE de 
   assert.equal(result.sent, 0);
   assert.deepEqual(finalizedTerminal, [{ id: "old", status: "dead-lettered" }]);
   assert.equal(deadLetters.length, 1);
-  assert.equal(deadLetters[0].reason, "expired-near-ttl");
+  assert.equal(itemAt(deadLetters, 0).reason, "expired-near-ttl");
 });
 
 test("drainOutbox: fara maxAgeMs (sau 0) nu face sweep (expired=0)", async () => {

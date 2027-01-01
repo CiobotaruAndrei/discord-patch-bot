@@ -1,5 +1,6 @@
 import { isRecord, recordOf } from "../shared/unknownValues.js";
 import type { ModerationCaseModelLike } from "../features/moderation/moderationCaseRepository.js";
+import { itemAt } from "./itemAt.js";
 
 type Doc = Record<string, unknown>;
 
@@ -32,7 +33,7 @@ export function moderationCaseStore(records: Doc[] = []): ModerationCaseStore {
       sort: spec => ({
         limit: count => ({
           lean: async () => {
-            const [[field, direction]] = Object.entries(spec);
+            const [field, direction] = itemAt(Object.entries(spec), 0);
             return records.filter(record => matches(record, filter))
               .sort((left, right) => direction * (Number(comparable(left[field])) - Number(comparable(right[field]))))
               .slice(0, count);

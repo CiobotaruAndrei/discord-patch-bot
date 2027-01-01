@@ -9,10 +9,11 @@ import { stopModuleAfterChannelLoss } from "../../features/notification-delivery
 import { createFutureReleaseNotificationService } from "../../features/future-release/futureReleaseNotificationService.js";
 import { createPlayerCountNotifier } from "../../features/player-count/playerCountNotifier.js";
 import { valueAt } from "../recordedValuePath.js";
+import { itemAt } from "../itemAt.js";
 
 function recorder(matchedCount = 1) {
   const writes: Array<{ filter: unknown; update: unknown }> = [];
-  const alerts: Array<{ kind: string; body: string; guildId?: string }> = [];
+  const alerts: Array<{ kind: string; body: string; guildId?: string | undefined }> = [];
   return {
     writes,
     alerts,
@@ -43,11 +44,11 @@ test("fiecare modul oprit automat pastreaza motivul si anunta adminii", async ()
     assert.ok(spec, name);
     const store = recorder();
     await stopModuleAfterChannelLoss({ GuildModel: store, adminAlert: store.adminAlert }, spec, "g1", "ch1", "Missing Access");
-    assert.deepEqual(store.writes[0].filter, { _id: "g1", [fields.channel]: "ch1" });
-    assert.equal(valueAt(store.writes[0].update, "$set", fields.subscribed), false);
-    assert.equal(valueAt(store.writes[0].update, "$set", fields.channel), null);
-    if (fields.initializing) assert.equal(valueAt(store.writes[0].update, "$set", fields.initializing), false);
-    assert.equal(valueAt(store.writes[0].update, "$set", fields.lastError, "message"), "Missing Access");
+    assert.deepEqual(itemAt(store.writes, 0).filter, { _id: "g1", [fields.channel]: "ch1" });
+    assert.equal(valueAt(itemAt(store.writes, 0).update, "$set", fields.subscribed), false);
+    assert.equal(valueAt(itemAt(store.writes, 0).update, "$set", fields.channel), null);
+    if (fields.initializing) assert.equal(valueAt(itemAt(store.writes, 0).update, "$set", fields.initializing), false);
+    assert.equal(valueAt(itemAt(store.writes, 0).update, "$set", fields.lastError, "message"), "Missing Access");
     assert.deepEqual(store.alerts.map(alert => [alert.kind, alert.guildId]), [[spec.alertKind, "g1"]]);
   }
 });
@@ -75,8 +76,8 @@ test("player-count: un canal sters opreste alertele cu motiv si alerta pentru ad
   const client = { channels: { fetch: async () => { throw Object.assign(new Error("Unknown Channel"), { code: 10003 }); } } };
   const missed = await notifier.notifyMilestone(client, { key: "cs2", name: "CS2", appId: "730" }, 100, 200, new Date());
   assert.deepEqual(missed, [], "un canal sters nu se reincearca");
-  assert.equal(valueAt(store.writes[0].update, "$set", "playerCountLastError", "message"), "Unknown Channel");
-  assert.equal(store.alerts[0].kind, "discord:player-count-channel-disabled");
+  assert.equal(valueAt(itemAt(store.writes, 0).update, "$set", "playerCountLastError", "message"), "Unknown Channel");
+  assert.equal(itemAt(store.alerts, 0).kind, "discord:player-count-channel-disabled");
 });
 
 test("future-release: un canal inaccesibil opreste notificarile cu motiv si alerta pentru admini", async () => {
@@ -101,8 +102,8 @@ test("future-release: un canal inaccesibil opreste notificarile cu motiv si aler
     DEFAULT_CURRENCY: "EUR"
   });
   await service.checkForFutureReleases({ user: { id: "bot" }, channels: { fetch: async () => null } }, []);
-  assert.deepEqual(store.writes[0].filter, { _id: "g1", futureReleaseChannelId: "ch1" });
-  assert.equal(valueAt(store.writes[0].update, "$unset", "futureReleaseActivationId"), "");
-  assert.equal(valueAt(store.writes[0].update, "$set", "futureReleaseLastError", "message"), "Missing Access");
-  assert.equal(store.alerts[0].kind, "discord:future-release-channel-disabled");
+  assert.deepEqual(itemAt(store.writes, 0).filter, { _id: "g1", futureReleaseChannelId: "ch1" });
+  assert.equal(valueAt(itemAt(store.writes, 0).update, "$unset", "futureReleaseActivationId"), "");
+  assert.equal(valueAt(itemAt(store.writes, 0).update, "$set", "futureReleaseLastError", "message"), "Missing Access");
+  assert.equal(itemAt(store.alerts, 0).kind, "discord:future-release-channel-disabled");
 });

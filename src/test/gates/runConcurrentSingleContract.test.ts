@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { runConcurrent } from "../../shared/concurrentWork.js";
 import { loadModulesIn, loadModulesUnder, declaresType, membersOf, assertions, calls } from "./sourceStructureQueries.js";
 import type { ModuleQuery } from "./sourceStructureQueries.js";
+import { itemAt } from "../itemAt.js";
 
 const SCANNED = ["sources", "features", "app", "infra"];
 
@@ -59,8 +60,8 @@ test("erorile poarta indexul si elementul care le-a produs", async () => {
   });
   assert.equal(result.processed, 2);
   assert.equal(result.errors.length, 1);
-  assert.equal(result.errors[0].index, 1);
-  assert.equal(result.errors[0].item, "b", "apelantul poate lega esecul de elementul lui fara sa numere singur");
+  assert.equal(itemAt(result.errors, 0).index, 1);
+  assert.equal(itemAt(result.errors, 0).item, "b", "apelantul poate lega esecul de elementul lui fara sa numere singur");
 });
 
 test("un errorLogger care arunca nu opreste restul rularii", async () => {

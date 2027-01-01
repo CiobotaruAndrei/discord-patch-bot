@@ -5,18 +5,19 @@ import type { EnqueueOutboxJobInput } from "../../features/notification-delivery
 import assert from "node:assert/strict";
 import { createOutboxRuntime, OutboxJob, DeliverResult, applyDedupeMarker, isDeliverableOutboxPayload, messageHasDedupeMarker, outboxDedupeMarker } from "../../features/notification-outbox/notificationOutbox.js";
 import { makeRuntime, type OutboxModelMock, type OutboxSentModelMock } from "../outboxTestKit.js";
+import { itemAt } from "../itemAt.js";
 
 test("enqueueOutbox creeaza un job cu attempts 0, createdAt si availableAt", async () => {
   const { runtime, created } = makeRuntime([]);
   await runtime.enqueueOutbox({ guildId: "g1", channelId: "c1", kind: "update", payload: { embeds: [] } });
   assert.equal(created.length, 1);
-  assert.equal(created[0].guildId, "g1");
-  assert.equal(created[0].kind, "update");
-  assert.equal(created[0].attempts, 0);
-  assert.ok(created[0].availableAt instanceof Date);
-  assert.ok(created[0].createdAt instanceof Date);
-  assert.equal(typeof created[0].dedupeKey, "string", "jobul primeste un dedupeKey stabil");
-  assert.match(String(created[0].dedupeKey), /^[0-9a-f]{64}$/, "dedupeKey este un hash SHA-256 (64 hex)");
+  assert.equal(itemAt(created, 0).guildId, "g1");
+  assert.equal(itemAt(created, 0).kind, "update");
+  assert.equal(itemAt(created, 0).attempts, 0);
+  assert.ok(itemAt(created, 0).availableAt instanceof Date);
+  assert.ok(itemAt(created, 0).createdAt instanceof Date);
+  assert.equal(typeof itemAt(created, 0).dedupeKey, "string", "jobul primeste un dedupeKey stabil");
+  assert.match(String(itemAt(created, 0).dedupeKey), /^[0-9a-f]{64}$/, "dedupeKey este un hash SHA-256 (64 hex)");
 });
 
 test("enqueueOutbox: dedupeKey e stabil indiferent de ordinea cheilor din payload", async () => {
@@ -24,14 +25,14 @@ test("enqueueOutbox: dedupeKey e stabil indiferent de ordinea cheilor din payloa
   await a.runtime.enqueueOutbox({ guildId: "g1", channelId: "c1", kind: "update", payload: { x: 1, y: { p: 2, q: 3 } } });
   const b = makeRuntime([]);
   await b.runtime.enqueueOutbox({ guildId: "g1", channelId: "c1", kind: "update", payload: { y: { q: 3, p: 2 }, x: 1 } });
-  assert.equal(a.created[0].dedupeKey, b.created[0].dedupeKey, "normalizare stabila -> acelasi dedupeKey la chei reordonate");
+  assert.equal(itemAt(a.created, 0).dedupeKey, itemAt(b.created, 0).dedupeKey, "normalizare stabila -> acelasi dedupeKey la chei reordonate");
 });
 
 test("enqueueOutbox: nu re-enqueue daca dedupeKey a fost livrat recent (idempotent)", async () => {
   const probe = makeRuntime([]);
   const dedupeKey = (await (async () => {
     await probe.runtime.enqueueOutbox({ guildId: "g1", channelId: "c1", kind: "update", payload: { x: 1 } });
-    return String(probe.created[0].dedupeKey);
+    return String(itemAt(probe.created, 0).dedupeKey);
   })());
   const { runtime, created } = makeRuntime([], [dedupeKey]);
   await runtime.enqueueOutbox({ guildId: "g1", channelId: "c1", kind: "update", payload: { x: 1 } });

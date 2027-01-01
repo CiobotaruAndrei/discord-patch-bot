@@ -4,6 +4,7 @@ import { createCircuitBreakerStore } from "../../sources/updates/circuitBreakerS
 import type { CircuitBreakerModelLike } from "../../sources/updates/updatesContracts.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
+import { itemAt } from "../itemAt.js";
 
 function recordingModel() {
   const findOneAndUpdate: Array<{ filter: unknown; update: unknown; options?: unknown }> = [];
@@ -19,8 +20,8 @@ test("getOrCreate face upsert idempotent si intoarce documentul (nu null)", asyn
   const rec = recordingModel();
   const doc = await createCircuitBreakerStore(rec.model).getOrCreate("cs2");
   assert.equal(doc._id, "g");
-  assert.deepEqual(rec.findOneAndUpdate[0].filter, { _id: "cs2" });
-  assert.deepEqual(recordOf(rec.findOneAndUpdate[0].options).upsert, true);
+  assert.deepEqual(itemAt(rec.findOneAndUpdate, 0).filter, { _id: "cs2" });
+  assert.deepEqual(recordOf(itemAt(rec.findOneAndUpdate, 0).options).upsert, true);
 });
 
 test("getOrCreate arunca daca modelul intoarce null (fara document)", async () => {
@@ -33,8 +34,8 @@ test("registerFailure/registerSchemaDrift incrementeaza campul corect", async ()
   const store = createCircuitBreakerStore(rec.model);
   await store.registerFailure("cs2");
   await store.registerSchemaDrift("cs2");
-  assert.deepEqual(valueAt(rec.findOneAndUpdate[0].update, "$inc"), { fails: 1 });
-  assert.deepEqual(valueAt(rec.findOneAndUpdate[1].update, "$inc"), { schemaDriftFails: 1 });
+  assert.deepEqual(valueAt(itemAt(rec.findOneAndUpdate, 0).update, "$inc"), { fails: 1 });
+  assert.deepEqual(valueAt(itemAt(rec.findOneAndUpdate, 1).update, "$inc"), { schemaDriftFails: 1 });
 });
 
 test("reset/openCircuit/markAlertSent/markSchemaDriftAlertSent scriu $set-ul asteptat", async () => {

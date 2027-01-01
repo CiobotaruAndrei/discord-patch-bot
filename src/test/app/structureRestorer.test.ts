@@ -6,6 +6,7 @@ import { ChannelType } from "discord.js";
 import { createOwnStructureChanges } from "../../app/runtime/ownStructureChanges.js";
 import { createStructureRestorer, recreateWebhook } from "../../app/runtime/structureRestorer.js";
 import { captureSnapshot } from "../../features/resource-state/resourceState.js";
+import { itemAt } from "../itemAt.js";
 
 const REASON = "motivul din Audit Log";
 
@@ -71,11 +72,11 @@ test("un canal a carui categorie nu mai exista este refacut fara categorie, nu a
 test("tipul canalului se trimite numai cand a fost schimbat", async () => {
   const same = channelsServer();
   await same.restorer.restoreChannel("c1", saved());
-  assert.equal("type" in same.payloads[0], false);
+  assert.equal("type" in itemAt(same.payloads, 0), false);
 
   const converted = channelsServer({ type: ChannelType.GuildAnnouncement });
   await converted.restorer.restoreChannel("c1", saved());
-  assert.equal(converted.payloads[0].type, ChannelType.GuildText);
+  assert.equal(itemAt(converted.payloads, 0).type, ChannelType.GuildText);
 });
 
 test("o stergere esuata nu ramane notata ca schimbare a botului", async () => {

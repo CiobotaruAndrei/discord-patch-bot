@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import type { InteractionPayload } from "../../features/youtube/commands/youtubeCommandTypes.js";
 import { sendYouTubePages, youTubeListLines, youTubeRouteLines } from "../../features/youtube/commands/youtubePresentation.js";
+import { itemAt } from "../itemAt.js";
 
 function contentOf(payload: InteractionPayload): string {
   return typeof payload === "string" ? payload : payload.content ?? "";
@@ -24,7 +25,7 @@ test("sendYouTubePages: o lista YouTube lunga se imparte in pagini, followUp fol
   assert.equal(edits.length, 1, "prima pagina merge prin safeEdit");
   assert.ok(followUps.length >= 1, "restul paginilor merg prin followUp - lista nu e taiata");
   assert.ok(followUps.every(payload => typeof payload !== "string" && payload.flags === 64), "followUp-urile raman ephemeral prin flag");
-  const combined = contentOf(edits[0]) + "\n" + followUps.map(contentOf).join("\n");
+  const combined = contentOf(itemAt(edits, 0)) + "\n" + followUps.map(contentOf).join("\n");
   for (let index = 0; index < 30; index++) {
     assert.ok(combined.includes(`ruta-numarul-${index}-`), `ruta ${index} trebuie sa fie vizibila pe o pagina`);
   }
@@ -44,7 +45,7 @@ test("sendYouTubePages: o lista goala afiseaza mesajul gol intr-o singura pagina
 
   assert.equal(edits.length, 1);
   assert.equal(followUps.length, 0);
-  assert.equal(contentOf(edits[0]), "nu exista nimic");
+  assert.equal(contentOf(itemAt(edits, 0)), "nu exista nimic");
 });
 
 test("youTubeListLines / youTubeRouteLines: fara canale/rute returneaza lista goala (mesajul gol e adaugat de sender)", () => {
@@ -62,7 +63,7 @@ test("un nume de canal YouTube cu caractere Markdown apare exact cum este in lis
     youtubeChannelRoutes: [{ channelId: "UC1", discordChannelIds: ["1"] }]
   };
 
-  assert.match(youTubeListLines(settings)[1], /\*\*Dev\\\*Log\\_RO\*\*/);
-  assert.match(youTubeListLines(settings)[1], /raspuns \\\*gol\\\*/);
-  assert.match(youTubeRouteLines(settings)[0], /\*\*Dev\\\*Log\\_RO\*\*/);
+  assert.match(itemAt(youTubeListLines(settings), 1), /\*\*Dev\\\*Log\\_RO\*\*/);
+  assert.match(itemAt(youTubeListLines(settings), 1), /raspuns \\\*gol\\\*/);
+  assert.match(itemAt(youTubeRouteLines(settings), 0), /\*\*Dev\\\*Log\\_RO\*\*/);
 });

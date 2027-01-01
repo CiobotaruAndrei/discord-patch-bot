@@ -108,7 +108,7 @@ test("contorul urca 1, 2, apoi emite warn si revine la zero, pastrand istoricul"
   assert.equal(stored?.totalDeleted, 3, "totalul reclamelor sterse nu se reseteaza");
   assert.equal(stored?.totalWarns, 1);
   assert.equal(stored?.history.length, 3, "istoricul ramane salvat");
-  assert.equal(stored?.history[2].warned, true);
+  assert.equal(stored?.history[2]?.warned, true);
 });
 
 test("al patrulea ciclu porneste iar de la 1/3, cu warn-urile cumulate", async () => {

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createGogDeals } from "../../sources/deals/gogDeals.js";
 import { dedupeAndRankDeals } from "../../sources/deals/dealHelpers.js";
 import { makeDealInfo } from "../typedTestBuilders.js";
+import { itemAt } from "../itemAt.js";
 
 function product(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -30,9 +31,9 @@ function source(data: unknown) {
 
 test("ofertele GOG vin in valuta ceruta, cu reducerea si pagina produsului", async () => {
   const gog = source({ products: [product()] });
-  const [deal] = await gog.fetch();
-  assert.equal(gog.urls[0].searchParams.get("currencyCode"), "RON");
-  assert.equal(gog.urls[0].searchParams.get("countryCode"), "RO");
+  const deal = itemAt(await gog.fetch(), 0);
+  assert.equal(itemAt(gog.urls, 0).searchParams.get("currencyCode"), "RON");
+  assert.equal(itemAt(gog.urls, 0).searchParams.get("countryCode"), "RO");
   assert.deepEqual(
     [deal.id, deal.store, deal.salePrice, deal.normalPrice, deal.savings, deal.currency, deal.qualityScore, deal.link],
     ["gog_1584823040", "GOG", "44.69", "178.85", 75, "RON", 90, "https://www.gog.com/en/game/divinity_original_sin_2"]

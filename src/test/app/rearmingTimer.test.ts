@@ -1,6 +1,7 @@
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { createRearmingTimer } from "../../app/scheduler/rearmingTimer.js";
+import { itemAt } from "../itemAt.js";
 
 test("schedule armeaza un tick unic dupa delayMs si il ruleaza", () => {
   const clock = mockTimers();
@@ -68,7 +69,7 @@ test("delayMs e recalculat la fiecare schedule (jitter cron)", () => {
     const delays = [500, 1500];
     let idx = 0;
     let ticks = 0;
-    const timer = createRearmingTimer({ isShuttingDown: () => false, delayMs: () => delays[idx++], onTick: () => { ticks++; } });
+    const timer = createRearmingTimer({ isShuttingDown: () => false, delayMs: () => itemAt(delays, idx++), onTick: () => { ticks++; } });
     timer.schedule();
     clock.tick(500);
     assert.equal(ticks, 1);

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import fs from "node:fs";
 import path from "node:path";
+import { itemAt } from "../itemAt.js";
 
 const CARRIAGE_RETURN = String.fromCharCode(13);
 const WORKFLOW_DIR = path.join(process.cwd(), "..", ".github", "workflows");
@@ -14,7 +15,7 @@ function readWorkflow(file: string): string {
 
 function concurrencyGroup(workflow: string): string {
   const match = /^concurrency:\n {2}group: (.+)$/m.exec(workflow);
-  return match ? match[1] : "";
+  return match ? itemAt(match, 1) : "";
 }
 
 function runsOnMainPush(workflow: string): boolean {

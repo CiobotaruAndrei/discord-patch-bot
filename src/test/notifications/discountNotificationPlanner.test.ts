@@ -6,6 +6,7 @@ import { buildDealsHashIndex, planDiscountFailure, planPendingDiscounts } from "
 import type { PendingDiscount } from "../../features/guild-config/notificationSettingsTypes.js";
 import type { DealInfo, ValidatedDealInfo } from "../../sources/sourceTypes.js";
 import { makeDealInfo } from "../typedTestBuilders.js";
+import { itemAt } from "../itemAt.js";
 
 const NOW = new Date("2026-07-05T10:00:00.000Z");
 
@@ -50,10 +51,10 @@ test("planPendingDiscounts: pending vechi — seen si max-attempts se arunca, fr
     decodeSnapshot: decodePendingDiscountSnapshot
   });
   assert.deepEqual(pending.map(item => item.hash), ["fresh", "graced"]);
-  assert.equal(pending[0].snapshot, freshDeal, "snapshotul e reimprospatat din feed");
-  assert.equal(pending[0].lastSeenAt, NOW);
-  assert.equal(pending[0].attempts, 1, "attempts se pastreaza la reimprospatare");
-  assert.equal(pending[1].attempts, 1, "gratia incrementeaza attempts pentru itemul absent din feed");
+  assert.equal(itemAt(pending, 0).snapshot, freshDeal, "snapshotul e reimprospatat din feed");
+  assert.equal(itemAt(pending, 0).lastSeenAt, NOW);
+  assert.equal(itemAt(pending, 0).attempts, 1, "attempts se pastreaza la reimprospatare");
+  assert.equal(itemAt(pending, 1).attempts, 1, "gratia incrementeaza attempts pentru itemul absent din feed");
 });
 
 test("planPendingDiscounts: hash-urile noi intra dupa cele vechi, doar daca trec filtrele, pana la limita", () => {
@@ -71,7 +72,7 @@ test("planPendingDiscounts: hash-urile noi intra dupa cele vechi, doar daca trec
     decodeSnapshot: decodePendingDiscountSnapshot
   });
   assert.deepEqual(pending.map(item => item.hash), ["old", "n1", "n2"], "limita opreste adaugarea, filtratul e sarit");
-  assert.equal(pending[1].attempts, 0, "hash-urile noi pornesc de la 0 attempts");
+  assert.equal(itemAt(pending, 1).attempts, 0, "hash-urile noi pornesc de la 0 attempts");
 });
 
 test("planDiscountFailure: requeue sub prag cu attempts incrementat pe copie; dead-letter la prag", () => {

@@ -9,6 +9,7 @@ import {
   recordYoutubeError,
   type GuildYoutubeErrorRecord
 } from "../../features/youtube/youtubeErrorsRepository.js";
+import { itemAt } from "../itemAt.js";
 
 function makeErrorModel(initial: GuildYoutubeErrorRecord[] = []) {
   let nextId = 1;
@@ -28,7 +29,7 @@ function makeErrorModel(initial: GuildYoutubeErrorRecord[] = []) {
         }
       } else {
         for (let index = docs.length - 1; index >= 0; index--) {
-          if (docs[index].guildId === filter.guildId) docs.splice(index, 1);
+          if (itemAt(docs, index).guildId === filter.guildId) docs.splice(index, 1);
         }
       }
       return { deletedCount: before - docs.length };

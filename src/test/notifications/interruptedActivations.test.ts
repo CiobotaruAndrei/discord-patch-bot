@@ -8,6 +8,7 @@ import { buildActivationId } from "../../shared/activationId.js";
 import { createGuildModel } from "../inMemoryGuildStoreTestKit.js";
 
 import type { StoredGuild } from "../inMemoryGuildStoreTestKit.js";
+import { itemAt } from "../itemAt.js";
 
 const ACTIVATIONS = { ...SUBSCRIPTION_ACTIVATIONS, "player-count": PLAYER_COUNT_ACTIVATION };
 type RecoverableActivation = keyof typeof ACTIVATIONS;
@@ -75,5 +76,5 @@ test("o pornire noua facuta intre citire si scriere castiga", async () => {
 test("o baza de date care nu raspunde nu opreste verificarea periodica", async () => {
   const logs = await recover({ _id: "g1" }, "updates", { find: () => { throw new Error("mongo down"); } });
   assert.equal(logs.length, 1);
-  assert.match(logs[0], /se reincearca la ciclul urmator/);
+  assert.match(itemAt(logs, 0), /se reincearca la ciclul urmator/);
 });

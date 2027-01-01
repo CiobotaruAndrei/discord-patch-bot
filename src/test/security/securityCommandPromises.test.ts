@@ -13,6 +13,7 @@ import { valueAt } from "../recordedValuePath.js";
 import { moderationCaseStore } from "../moderationCaseStore.js";
 import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
+import { itemAt } from "../itemAt.js";
 
 const AT = new Date("2026-12-20T10:00:00Z");
 
@@ -121,7 +122,7 @@ test("/purge-amount cere exact numarul indicat si spune cate mesaje au fost omis
     }
   });
   assert.deepEqual(requested, [7]);
-  assert.match(replies[0], /4 mesaje/);
+  assert.match(itemAt(replies, 0), /4 mesaje/);
 });
 
 test("/start anti-raid cere baseline-ul structurii, iar alta protectie nu", async () => {
@@ -201,8 +202,8 @@ test("/kick si /ban scriu moderatorul in motivul din Audit Log", async () => {
   for (const command of ["kick", "ban"]) {
     const run = moderationHarness();
     await run.send(command, { motiv: "spam" });
-    assert.match(run.auditReasons[0], /spam/);
-    assert.match(run.auditReasons[0], /admin-1/);
+    assert.match(itemAt(run.auditReasons, 0), /spam/);
+    assert.match(itemAt(run.auditReasons, 0), /admin-1/);
   }
 });
 
@@ -243,7 +244,7 @@ test("/timeout list si /mute list arata sanctiunile salvate, fara sa intrebe Dis
   for (const [command, field] of [["timeout list", "moderationTimeouts"], ["mute list", "moderationMutes"]] as const) {
     const run = moderationHarness({ [field]: [SANCTION] });
     await run.send(command);
-    assert.match(run.replies[0], /Ana \(<@u1>\).*motiv: spam/);
+    assert.match(itemAt(run.replies, 0), /Ana \(<@u1>\).*motiv: spam/);
     assert.deepEqual(run.actions, []);
     assert.deepEqual(run.order, ["confirmare privata", "citire"], "confirmarea nu asteapta baza de date");
   }

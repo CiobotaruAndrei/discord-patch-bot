@@ -15,6 +15,7 @@ import { moduleContext } from "../moduleContextStub.js";
 import type { MassModerationDeps, MassModerationGuild } from "../../features/mass-moderation/massModerationRuntime.js";
 import type { MassModerationEvent } from "../../features/mass-moderation/massModerationTypes.js";
 import type { MassModerationModelLike } from "../../features/mass-moderation/massModerationRepository.js";
+import { itemAt } from "../itemAt.js";
 
 const NOW = Date.parse("2026-08-02T12:00:00.000Z");
 
@@ -81,7 +82,7 @@ function harness(options: {
       readSituation: async () => ({
         guardEnabled: options.guardEnabled ?? true,
         raidConfirmed: options.raidConfirmed ?? false,
-        unavailable: options.guardUnavailable
+        unavailable: options.guardUnavailable ?? false
       }),
       consumeApprovals: (guildId, actorId, slices) =>
         requests.consumeAll(
@@ -223,7 +224,7 @@ test("o aprobare moderation-mass acopera actiunea si reseteaza fereastra", async
   assert.equal(outcome.kind, "allowed-approval");
   assert.deepEqual(setup.removedRoles, []);
   assert.deepEqual(setup.liftedBans, []);
-  assert.equal(approvals.records[0].status, "used");
+  assert.equal(itemAt(approvals.records, 0).status, "used");
 });
 
 test("o aprobare pentru mai putine persoane decat au fost lovite nu acopera actiunea", async () => {
@@ -360,9 +361,9 @@ test("cand o felie ramane neacoperita, aprobarea celeilalte NU se consuma (revie
 
   await mixedWindow(setup);
 
-  assert.equal(approvals.records[0].status, "approved",
+  assert.equal(itemAt(approvals.records, 0).status, "approved",
     "altfel aprobarea de ban se pierde definitiv, desi ban-urile ei sunt ridicate de rollback in aceeasi trecere");
-  assert.equal(approvals.records[0].usedAt ?? null, null);
+  assert.equal(itemAt(approvals.records, 0).usedAt ?? null, null);
 });
 
 test("aprobarea neconsumata ramane folosibila la o incercare corecta ulterioara (review PR #988)", async () => {
@@ -376,7 +377,7 @@ test("aprobarea neconsumata ramane folosibila la o incercare corecta ulterioara 
   const outcome = await alDoilea.runtime.handleModerationAction(alDoilea.guild, "mod-1", { auditId: "b3", targetId: "v3", action: "ban", at: NOW });
 
   assert.equal(outcome.kind, "allowed-approval", "o revendicare esuata nu are voie sa arda aprobarea");
-  assert.equal(approvals.records[0].status, "used");
+  assert.equal(itemAt(approvals.records, 0).status, "used");
 });
 
 test("cand toate feliile sunt acoperite, revendicarea nu lasa niciun claim in urma (review PR #988)", async () => {

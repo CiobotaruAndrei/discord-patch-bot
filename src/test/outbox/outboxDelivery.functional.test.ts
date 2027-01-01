@@ -5,6 +5,7 @@ import { createOutboxDelivery } from "../../features/notification-outbox/outboxD
 import type { OutboxDeliveryClient } from "../../features/notification-outbox/outboxDelivery.js";
 import { applyDedupeMarker, messageHasDedupeMarker, outboxDedupeMarker } from "../../features/notification-outbox/notificationOutbox.js";
 import { valueAt } from "../recordedValuePath.js";
+import { itemAt } from "../itemAt.js";
 
 interface SentPayload { embeds?: Array<{ footer?: { text?: string } }> }
 
@@ -85,7 +86,7 @@ test("outboxDelivery: verify off -> trimite payload-ul fara marker, fara fetch i
   const res = await h.delivery.deliver(h.client, { kind: "update", channelId: "c1", payload: { embeds: [{ footer: { text: "deal" } }] }, dedupeKey: h.dedupeKey, deliveries: 2 });
   assert.deepEqual(res, { ok: true });
   assert.equal(h.getHistoryFetches(), 0, "verify off -> nu se face fetch istoric");
-  assert.ok(!h.sent[0].embeds?.[0].footer?.text?.includes("id:"), "fara marker cand verify e off");
+  assert.ok(!itemAt(h.sent, 0).embeds?.[0]?.footer?.text?.includes("id:"), "fara marker cand verify e off");
 });
 
 test("outboxDelivery: job proaspat (deliveries=1, verify on) -> trimite cu marker, fara fetch istoric", async () => {
@@ -93,7 +94,7 @@ test("outboxDelivery: job proaspat (deliveries=1, verify on) -> trimite cu marke
   const res = await h.delivery.deliver(h.client, { kind: "update", channelId: "c1", payload: { embeds: [{}] }, dedupeKey: h.dedupeKey, deliveries: 1 });
   assert.deepEqual(res, { ok: true });
   assert.equal(h.getHistoryFetches(), 0, "job proaspat nu verifica istoricul");
-  assert.ok(h.sent[0].embeds?.[0].footer?.text?.includes(h.marker), "embed-ul primeste marker-ul");
+  assert.ok(itemAt(h.sent, 0).embeds?.[0]?.footer?.text?.includes(h.marker), "embed-ul primeste marker-ul");
 });
 
 test("outboxDelivery: recovery (deliveries>1) cu marker gasit in istoric -> NU re-trimite", async () => {

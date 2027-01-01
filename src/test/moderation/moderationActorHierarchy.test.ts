@@ -34,7 +34,7 @@ const moderator = { actorId: "mod", actorMember: { roles: { highest: { position:
 
 function guildFailing(code: number): ModerationGuild {
   const fail = async () => { throw Object.assign(new Error(`Discord ${code}`), { code }); };
-  return { ...guild, members: { me: guild.members.me, fetch: fail }, bans: { remove: fail } };
+  return { ...guild, members: { ...guild.members, fetch: fail }, bans: { remove: fail } };
 }
 
 test("un membru care a plecat este raportat ca absent, dar o eroare Discord nu trece drept absenta", async () => {
@@ -63,7 +63,7 @@ test("/ban pentru cine a plecat trece prin lista de banuri a serverului, cu moti
 test("un timeout activ pe Discord este recunoscut si fara inregistrare in bot", async () => {
   const withTimeout = (communicationDisabledUntilTimestamp: number | null): ModerationGuild => ({
     ...guild,
-    members: { me: guild.members.me, fetch: async userId => ({ id: userId, communicationDisabledUntilTimestamp }) }
+    members: { ...guild.members, fetch: async userId => ({ id: userId, communicationDisabledUntilTimestamp }) }
   });
   assert.equal((await resolveTargetPort(withTimeout(Date.now() + 60_000), moderator, "target")())?.isTimedOut, true);
   assert.equal((await resolveTargetPort(withTimeout(Date.now() - 60_000), moderator, "target")())?.isTimedOut, false);

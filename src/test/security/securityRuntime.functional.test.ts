@@ -13,6 +13,7 @@ import { createSecurityRuntime } from "../../app/runtime/securityRuntime.js";
 import { createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
 import { permissionRequestStore, type PermissionRequestStore } from "./permissionRequestStore.js";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
+import { itemAt } from "../itemAt.js";
 
 function auditModel(records: GuildAuditLogRecord[]) {
   return {
@@ -115,15 +116,15 @@ test("un bot fara aprobare exacta este eliminat si auditat", async () => {
 
   assert.equal(kicks.length, 1);
   assert.equal(metrics.securityBotAddsBlocked, 1);
-  assert.equal(audits[0].action, "bot-add-blocked");
+  assert.equal(itemAt(audits, 0).action, "bot-add-blocked");
   assert.equal(sent.length, 3, "botul neaprobat produce 3 mesaje cu tag owner: eliminare + clasificare + actiune");
-  assert.match(sent[0].content ?? "", /Bot neaprobat eliminat/);
-  assert.match(sent[1].content ?? "", /suspect/, "la join clasificarea e limitata la suspect, nu risc ridicat (audit, #26)");
-  assert.doesNotMatch(sent[1].content ?? "", /risc ridicat/, "dangerous cere activitate confirmata dupa join");
-  assert.match(sent[1].content ?? "", /permisiune Administrator \(\+3\)/);
-  assert.match(sent[1].content ?? "", /scor 6/);
-  assert.match(sent[1].content ?? "", /clasificare limitata la suspect/);
-  assert.match(sent[2].content ?? "", /Actiune recomandata pentru bot suspect/);
+  assert.match(itemAt(sent, 0).content ?? "", /Bot neaprobat eliminat/);
+  assert.match(itemAt(sent, 1).content ?? "", /suspect/, "la join clasificarea e limitata la suspect, nu risc ridicat (audit, #26)");
+  assert.doesNotMatch(itemAt(sent, 1).content ?? "", /risc ridicat/, "dangerous cere activitate confirmata dupa join");
+  assert.match(itemAt(sent, 1).content ?? "", /permisiune Administrator \(\+3\)/);
+  assert.match(itemAt(sent, 1).content ?? "", /scor 6/);
+  assert.match(itemAt(sent, 1).content ?? "", /clasificare limitata la suspect/);
+  assert.match(itemAt(sent, 2).content ?? "", /Actiune recomandata pentru bot suspect/);
   assert.ok(sent.every(message => (message.content ?? "").includes("<@owner-1>")), "toate cele 3 mesaje il mentioneaza pe owner");
 });
 
@@ -195,13 +196,13 @@ test("ownerul serverului poate adauga un bot direct, fara aprobare one-time (far
   assert.equal(kicks.length, 0, "botul adaugat de owner NU este eliminat");
   assert.equal(metrics.securityBotAddsBlocked, 0, "metricul de blocari nu creste pentru owner");
   assert.equal(consumeAttempts, 0, "ownerul nu consuma nicio aprobare one-time");
-  assert.equal(audits[0].action, "bot-add-owner-direct");
+  assert.equal(itemAt(audits, 0).action, "bot-add-owner-direct");
   assert.equal(sent.length, 3, "botul suspect adaugat de owner produce 3 mesaje cu tag owner");
-  assert.match(sent[0].content ?? "", /adaugat direct de ownerul serverului/);
-  assert.match(sent[1].content ?? "", /aprobare valida pentru intrare \(-1\)/, "aprobarea ownerului scade scorul de risc");
-  assert.match(sent[1].content ?? "", /suspect/, "la join clasificarea e limitata la suspect (audit, #26)");
-  assert.match(sent[2].content ?? "", /Aprobare: owner direct/);
-  assert.match(sent[2].content ?? "", /Actiune recomandata pentru bot suspect/, "botul adaugat de owner ramane cu verificare manuala");
+  assert.match(itemAt(sent, 0).content ?? "", /adaugat direct de ownerul serverului/);
+  assert.match(itemAt(sent, 1).content ?? "", /aprobare valida pentru intrare \(-1\)/, "aprobarea ownerului scade scorul de risc");
+  assert.match(itemAt(sent, 1).content ?? "", /suspect/, "la join clasificarea e limitata la suspect (audit, #26)");
+  assert.match(itemAt(sent, 2).content ?? "", /Aprobare: owner direct/);
+  assert.match(itemAt(sent, 2).content ?? "", /Actiune recomandata pentru bot suspect/, "botul adaugat de owner ramane cu verificare manuala");
 });
 
 test("un bot SUSPECT (nu periculos) produce tot 3 mesaje cu tag owner: admitere + clasificare + actiune (raport post-#705, #1)", async () => {
@@ -265,10 +266,10 @@ test("un bot SUSPECT (nu periculos) produce tot 3 mesaje cu tag owner: admitere 
   });
 
   assert.equal(sent.length, 3, "un bot suspect produce tot 3 mesaje cu tag owner, nu doar 2");
-  assert.match(sent[0].content ?? "", /Bot aprobat adaugat/);
-  assert.match(sent[1].content ?? "", /Bot suspect detectat/);
-  assert.match(sent[2].content ?? "", /Actiune recomandata pentru bot suspect/);
-  assert.doesNotMatch(sent[1].content ?? "", /risc ridicat/, "un bot suspect nu e etichetat drept risc ridicat");
+  assert.match(itemAt(sent, 0).content ?? "", /Bot aprobat adaugat/);
+  assert.match(itemAt(sent, 1).content ?? "", /Bot suspect detectat/);
+  assert.match(itemAt(sent, 2).content ?? "", /Actiune recomandata pentru bot suspect/);
+  assert.doesNotMatch(itemAt(sent, 1).content ?? "", /risc ridicat/, "un bot suspect nu e etichetat drept risc ridicat");
   assert.ok(sent.every(message => (message.content ?? "").includes("<@owner-1>")), "toate cele 3 mesaje il mentioneaza pe owner");
 });
 
@@ -336,8 +337,8 @@ test("Audit Log intarziat: solicitantul e gasit la reincercare, botul aprobat nu
   assert.equal(fetchCalls, 2, "Audit Log-ul e recitit dupa prima incercare esuata");
   assert.deepEqual(waits, [1_000], "reincercarea e scurta si controlata");
   assert.equal(kicks.length, 0, "botul aprobat gasit la retry nu este eliminat");
-  assert.equal(audits[0].action, "bot-add-approved-used");
-  assert.match(sent[0].content ?? "", /Bot aprobat adaugat/);
+  assert.equal(itemAt(audits, 0).action, "bot-add-approved-used");
+  assert.match(itemAt(sent, 0).content ?? "", /Bot aprobat adaugat/);
 });
 
 test("solicitant nedetectat dupa toate reincercarile Audit Log => botul e eliminat, cu mesaj explicit", async () => {
@@ -393,7 +394,7 @@ test("solicitant nedetectat dupa toate reincercarile Audit Log => botul e elimin
   assert.equal(fetchCalls, 4, "toate reincercarile Audit Log sunt epuizate inainte de eliminare");
   assert.deepEqual(waits, [1_000, 2_000, 4_000]);
   assert.equal(kicks.length, 1, "fara solicitant detectat, botul e eliminat");
-  assert.match(sent[0].content ?? "", /nedetectat dupa reincercari/);
+  assert.match(itemAt(sent, 0).content ?? "", /nedetectat dupa reincercari/);
 });
 
 test("alerta de cont nou include toate campurile si e deduplicata persistent per utilizator (audit, #19)", async () => {
@@ -430,10 +431,10 @@ test("alerta de cont nou include toate campurile si e deduplicata persistent per
   await runtime.handleGuildMemberAdd(member);
 
   assert.equal(sent.length, 1, "a doua intrare a aceluiasi cont nou e deduplicata persistent, nu re-alerteaza");
-  assert.match(sent[0].content ?? "", /Cont nou detectat/);
-  assert.match(sent[0].content ?? "", /ID utilizator: user-7/);
-  assert.match(sent[0].content ?? "", /Cont creat: <t:1784289600:f>/);
-  assert.match(sent[0].content ?? "", /Intrat pe server: <t:1784376000:f>/);
+  assert.match(itemAt(sent, 0).content ?? "", /Cont nou detectat/);
+  assert.match(itemAt(sent, 0).content ?? "", /ID utilizator: user-7/);
+  assert.match(itemAt(sent, 0).content ?? "", /Cont creat: <t:1784289600:f>/);
+  assert.match(itemAt(sent, 0).content ?? "", /Intrat pe server: <t:1784376000:f>/);
 });
 
 function threatRuntime(input: {
@@ -502,11 +503,11 @@ test("implicit: incalcarile de politica si resursele neconfirmate NU se sterg �
 
   assert.equal(deleted, 0, "fara politica explicita, nimic nu se sterge automat");
   assert.equal(sent.length, 2);
-  assert.match(sent[0].content ?? "", /policy-violation/);
-  assert.match(sent[0].content ?? "", /incalcare de politica a serverului, nu amenintare informatica/);
-  assert.match(sent[0].content ?? "", /nu a sters mesajul/);
-  assert.match(sent[1].content ?? "", /nu a sters mesajul/);
-  assert.doesNotMatch(sent[1].content ?? "", /example\.test/);
+  assert.match(itemAt(sent, 0).content ?? "", /policy-violation/);
+  assert.match(itemAt(sent, 0).content ?? "", /incalcare de politica a serverului, nu amenintare informatica/);
+  assert.match(itemAt(sent, 0).content ?? "", /nu a sters mesajul/);
+  assert.match(itemAt(sent, 1).content ?? "", /nu a sters mesajul/);
+  assert.doesNotMatch(itemAt(sent, 1).content ?? "", /example\.test/);
 });
 
 test("implicit: un executabil detectat prin continut e tip riscant — alerta fara stergere, nu malware confirmat", async () => {
@@ -529,9 +530,9 @@ test("implicit: un executabil detectat prin continut e tip riscant — alerta fa
   });
 
   assert.equal(deleted, 0, "un instalator legitim nu mai e sters ca malware confirmat");
-  assert.match(sent[0].content ?? "", /risky-file/);
-  assert.match(sent[0].content ?? "", /neconfirmata ca malware/);
-  assert.match(sent[0].content ?? "", /nu a sters mesajul/);
+  assert.match(itemAt(sent, 0).content ?? "", /risky-file/);
+  assert.match(itemAt(sent, 0).content ?? "", /neconfirmata ca malware/);
+  assert.match(itemAt(sent, 0).content ?? "", /nu a sters mesajul/);
 });
 
 test("un mesaj cu incalcare de politica SI fisier riscant NU se sterge fara confirmare de malware — doar alerta cu verdictul cel mai sever (audit, #24)", async () => {
@@ -554,9 +555,9 @@ test("un mesaj cu incalcare de politica SI fisier riscant NU se sterge fara conf
   });
 
   assert.equal(deleted, 0, "risky-file + policy-violation nu mai produc stergere; nu exista optiune de opt-in");
-  assert.match(sent[0].content ?? "", /risky-file/, "alerta raporteaza verdictul cel mai sever");
-  assert.match(sent[0].content ?? "", /mentionare in masa/, "motivul incalcarii de politica e pastrat in alerta");
-  assert.match(sent[0].content ?? "", /nu a sters mesajul/, "mesajul e pastrat pentru verificare manuala");
+  assert.match(itemAt(sent, 0).content ?? "", /risky-file/, "alerta raporteaza verdictul cel mai sever");
+  assert.match(itemAt(sent, 0).content ?? "", /mentionare in masa/, "motivul incalcarii de politica e pastrat in alerta");
+  assert.match(itemAt(sent, 0).content ?? "", /nu a sters mesajul/, "mesajul e pastrat pentru verificare manuala");
 });
 
 test("stergerea prin threat protection se produce EXCLUSIV la verdict confirmed, nu la risky-file/policy-violation/uncertain (audit, #24)", async () => {
@@ -569,7 +570,7 @@ test("stergerea prin threat protection se produce EXCLUSIV la verdict confirmed,
     delete: async () => { deleted++; }
   });
   assert.equal(deleted, 0, "incalcarea de politica nu se mai sterge automat sub nicio setare");
-  assert.match(sent[0].content ?? "", /nu a sters mesajul/);
+  assert.match(itemAt(sent, 0).content ?? "", /nu a sters mesajul/);
 
   const confirmedRuntime = threatRuntime({
     sent,
@@ -583,7 +584,7 @@ test("stergerea prin threat protection se produce EXCLUSIV la verdict confirmed,
     delete: async () => { deleted++; }
   });
   assert.equal(deleted, 1, "doar verdictul confirmed de motorul extern produce stergere");
-  assert.match(sent[1].content ?? "", /amenintare confirmata/);
+  assert.match(itemAt(sent, 1).content ?? "", /amenintare confirmata/);
 });
 
 test("wiring end-to-end: un motor de reputatie care raporteaza malware duce la verdict confirmed si stergerea mesajului (audit, #21)", async () => {
@@ -626,7 +627,7 @@ test("wiring end-to-end: un motor de reputatie care raporteaza malware duce la v
   });
 
   assert.equal(deleted, 1, "verdictul confirmed de motorul de reputatie declanseaza stergerea neconditionata");
-  assert.match(sent[0].content ?? "", /confirmed/);
+  assert.match(itemAt(sent, 0).content ?? "", /confirmed/);
 });
 
 test("bot neaprobat care NU poate fi eliminat (ierarhie) => incident critic cu tag owner + audit removal-failed, fara throw (audit, #25)", async () => {
@@ -659,9 +660,9 @@ test("bot neaprobat care NU poate fi eliminat (ierarhie) => incident critic cu t
   }));
 
   assert.equal(metrics.securityBotAddsBlocked, 0, "eliminarea a esuat, deci nu se contorizeaza ca blocare reusita");
-  assert.equal(audits[0].action, "bot-add-removal-failed");
-  assert.match(sent[0].content ?? "", /INCIDENT CRITIC/);
-  assert.match(sent[0].content ?? "", /<@owner-1>/);
+  assert.equal(itemAt(audits, 0).action, "bot-add-removal-failed");
+  assert.match(itemAt(sent, 0).content ?? "", /INCIDENT CRITIC/);
+  assert.match(itemAt(sent, 0).content ?? "", /<@owner-1>/);
 });
 
 test("un bot monitorizat care posteaza continut CONFIRMAT periculos => incident critic urgent cu tag owner + stergere + audit (audit, #27)", async () => {
@@ -695,10 +696,10 @@ test("un bot monitorizat care posteaza continut CONFIRMAT periculos => incident 
   });
 
   assert.equal(deleted, 1, "continutul confirmat periculos al botului e sters");
-  assert.equal(audits[0].action, "bot-confirmed-dangerous-activity");
-  assert.match(sent[0].content ?? "", /INCIDENT CRITIC/);
-  assert.match(sent[0].content ?? "", /<@owner-1>/);
-  assert.match(sent[0].content ?? "", /Interventie urgenta/);
+  assert.equal(itemAt(audits, 0).action, "bot-confirmed-dangerous-activity");
+  assert.match(itemAt(sent, 0).content ?? "", /INCIDENT CRITIC/);
+  assert.match(itemAt(sent, 0).content ?? "", /<@owner-1>/);
+  assert.match(itemAt(sent, 0).content ?? "", /Interventie urgenta/);
 });
 
 test("un bot monitorizat care posteaza continut NECONFIRMAT (risky-file) => alerta owner FARA stergere si FARA eliminare (audit, #27)", async () => {
@@ -730,8 +731,8 @@ test("un bot monitorizat care posteaza continut NECONFIRMAT (risky-file) => aler
   });
 
   assert.equal(deleted, 0, "continutul neconfirmat NU e sters");
-  assert.match(sent[0].content ?? "", /Bot monitorizat/);
-  assert.match(sent[0].content ?? "", /NU e eliminat automat pentru suspiciune/);
+  assert.match(itemAt(sent, 0).content ?? "", /Bot monitorizat/);
+  assert.match(itemAt(sent, 0).content ?? "", /NU e eliminat automat pentru suspiciune/);
 });
 
 test("threat protection inspecteaza mesajele boturilor si fara bot-add protection, o singura data (audit conformitate, #27)", async () => {
@@ -765,7 +766,7 @@ test("threat protection inspecteaza mesajele boturilor si fara bot-add protectio
 
   assert.equal(scans, 1);
   assert.equal(sent.length, 1);
-  assert.match(sent[0].content ?? "", /Bot monitorizat/);
+  assert.match(itemAt(sent, 0).content ?? "", /Bot monitorizat/);
 });
 
 test("esecul stergerii nu blocheaza alerta si auditul amenintarii confirmate (audit conformitate, #28)", async () => {
@@ -800,8 +801,8 @@ test("esecul stergerii nu blocheaza alerta si auditul amenintarii confirmate (au
   assert.equal(metrics.securityThreatsDeleted, 0);
   assert.equal(metrics.securityThreatDeleteFailures, 1);
   assert.equal(sent.length, 1);
-  assert.match(sent[0].content ?? "", /mesaj nesters: Missing Permissions/);
-  assert.equal(audits[0].action, "confirmed-threat-message");
+  assert.match(itemAt(sent, 0).content ?? "", /mesaj nesters: Missing Permissions/);
+  assert.equal(itemAt(audits, 0).action, "confirmed-threat-message");
 });
 
 test("amenintarea confirmata este stearsa si auditata chiar daca lipseste canalul de alerte", async () => {
@@ -935,7 +936,7 @@ test("un site care nu poate fi verificat produce o singura alerta pe zi, iar aud
   await post("https://magazin.example.test/a");
   await post("https://magazin.example.test/b");
   assert.equal(sent.length, 1, "o alerta netrimisa nu consuma dreptul la alerta");
-  assert.match(sent[0].content ?? "", /acelasi site/);
+  assert.match(itemAt(sent, 0).content ?? "", /acelasi site/);
   await post("https://alt-site.example.test/");
   assert.equal(sent.length, 2);
   await post("@everyone https://magazin.example.test/c");
@@ -955,8 +956,8 @@ test("acelasi motiv de la acelasi membru produce o singura alerta in 10 minute, 
   await inspect(runtime, spam);
   await inspect(runtime, spam);
   assert.equal(sent.length, 1, "un val de mesaje identice nu ingroapa canalul de alerte");
-  assert.match(sent[0].content ?? "", /nu mai produce alta alerta timp de 10 minute/);
-  assert.match(sent[0].content ?? "", /Moment: <t:\d+:f>/);
+  assert.match(itemAt(sent, 0).content ?? "", /nu mai produce alta alerta timp de 10 minute/);
+  assert.match(itemAt(sent, 0).content ?? "", /Moment: <t:\d+:f>/);
   await inspect(runtime, { ...spam, author: { id: "alt-membru" } });
   assert.equal(sent.length, 2);
 });

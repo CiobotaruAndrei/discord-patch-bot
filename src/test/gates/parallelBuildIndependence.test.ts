@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "child_process";
 import fs from "fs";
 import path from "path";
+import { entryAt, itemAt } from "../itemAt.js";
 
 const srcRoot = process.cwd();
 
@@ -29,7 +30,7 @@ test("niciun modul TypeScript nu importa static artefactele generate de napi", (
   for (const file of collectTypeScriptSources(srcRoot)) {
     const text = fs.readFileSync(file, "utf8");
     for (const match of text.matchAll(/^\s*(?:import|export)[^;]*?from\s+"([^"]+)"/gm)) {
-      const specifier = match[1];
+      const specifier = itemAt(match, 1);
       if (/(^|\/)native\/index\.(js|cjs|mjs)$/.test(specifier) || /(^|\/)\.\.?\/index\.js$/.test(specifier) && file.includes(`${path.sep}native${path.sep}`)) {
         offenders.push(`${path.relative(srcRoot, file)} -> ${specifier}`);
       }
@@ -47,7 +48,7 @@ test("build si check lanseaza cele doua build-uri prin run-parallel", () => {
   const scripts = readPackageScripts();
   for (const name of ["build", "check"]) {
     assert.match(
-      scripts[name],
+      entryAt(scripts, name),
       /run-parallel\.ts build:(ts build:rust|rust build:ts)/,
       `${name} a revenit la build-uri secventiale; masurat, serial 4,7 s vs paralel 2,5 s`
     );

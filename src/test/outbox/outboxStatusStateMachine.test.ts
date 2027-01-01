@@ -5,6 +5,7 @@ import { makeFakeModel } from "../outboxTestKit.js";
 import type { OutboxJob } from "../../features/notification-delivery/outboxTypes.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
+import { itemAt } from "../itemAt.js";
 
 function makeRepo(jobs: OutboxJob[]) {
   const fake = makeFakeModel(jobs);
@@ -22,7 +23,7 @@ test("claimNextJob seteaza status leased + statusChangedAt pentru joburile activ
   const { repository, fake } = makeRepo([job]);
   const now = new Date("2026-07-13T10:00:00Z");
   await repository.claimNextJob(now, 60_000, "w1");
-  const claim = fake.claims[1].update;
+  const claim = itemAt(fake.claims, 1).update;
   assert.equal(valueAt(claim, "$set", "status"), "leased");
   assert.deepEqual(valueAt(claim, "$set", "statusChangedAt"), now);
   assert.deepEqual(valueAt(claim, "$set", "lockedUntil"), new Date(now.getTime() + 60_000));
@@ -32,14 +33,14 @@ test("claimNextJob seteaza status leased + statusChangedAt pentru joburile activ
   const reclaimed = await pendingRepo.repository.claimNextJob(now, 60_000, "w2");
   assert.equal(reclaimed?._id, "j2");
   assert.equal(reclaimed?.status, "delivered-pending");
-  assert.equal(valueAt(pendingRepo.fake.claims[0].update, "$set", "status"), "delivered-pending");
+  assert.equal(valueAt(itemAt(pendingRepo.fake.claims, 0).update, "$set", "status"), "delivered-pending");
 });
 
 test("claimNextJob exclude statusurile terminale dar accepta docuri legacy fara status", async () => {
   const { repository, fake } = makeRepo([]);
   await repository.claimNextJob(new Date(), 1000, "w1");
-  assert.deepEqual(valueAt(fake.claims[0].filter, "$and", 0), { status: "delivered-pending" }, "intai revendica livrarile confirmate ramase de finalizat");
-  const statusClause = valueAt(fake.claims[1].filter, "$and", 0, "$or");
+  assert.deepEqual(valueAt(itemAt(fake.claims, 0).filter, "$and", 0), { status: "delivered-pending" }, "intai revendica livrarile confirmate ramase de finalizat");
+  const statusClause = valueAt(itemAt(fake.claims, 1).filter, "$and", 0, "$or");
   assert.deepEqual(valueAt(statusClause, 0), { status: { $in: ["queued", "leased"] } }, "apoi revendica joburile active queued/leased");
   assert.deepEqual(valueAt(statusClause, 1), { status: { $exists: false } }, "docurile de dinainte de migrarea m13 raman revendicabile");
 });
@@ -47,9 +48,9 @@ test("claimNextJob exclude statusurile terminale dar accepta docuri legacy fara 
 test("claimNextJob prioritizeaza finalizarea livrarilor confirmate", async () => {
   const { repository, fake } = makeRepo([]);
   await repository.claimNextJob(new Date(), 1000, "w1");
-  assert.deepEqual(valueAt(fake.claims[0].filter, "$and", 0), { status: "delivered-pending" });
-  assert.deepEqual(valueAt(fake.claims[0].options, "sort"), { availableAt: 1 });
-  assert.deepEqual(valueAt(fake.claims[1].options, "sort"), { status: 1, availableAt: 1 });
+  assert.deepEqual(valueAt(itemAt(fake.claims, 0).filter, "$and", 0), { status: "delivered-pending" });
+  assert.deepEqual(valueAt(itemAt(fake.claims, 0).options, "sort"), { availableAt: 1 });
+  assert.deepEqual(valueAt(itemAt(fake.claims, 1).options, "sort"), { status: 1, availableAt: 1 });
 });
 
 test("sweep-ul exclude delivered-pending inclusiv la stergerea compare-and-delete", async () => {
@@ -67,19 +68,19 @@ test("finalizeJob scrie statusul terminal + statusChangedAt si elibereaza lease-
   const now = new Date("2026-07-13T11:00:00Z");
   await repository.finalizeJob({ _id: "j1", lockedBy: "w1", leaseVersion: 3 }, "delivered", now);
   assert.equal(fake.updated.length, 1, "finalizarea e UN singur updateOne (atomic pe document)");
-  const update = fake.updated[0].update;
+  const update = itemAt(fake.updated, 0).update;
   assert.equal(valueAt(update, "$set", "status"), "delivered");
   assert.deepEqual(valueAt(update, "$set", "statusChangedAt"), now);
   assert.deepEqual(Object.keys(recordOf(valueAt(update, "$unset"))).sort(), ["lockedBy", "lockedUntil"], "lease-ul e eliberat in acelasi update");
-  assert.deepEqual(fake.updated[0].filter, { _id: "j1", lockedBy: "w1", leaseVersion: 3 }, "finalizarea e compare-and-set pe proprietarul lease-ului (nu doar _id)");
+  assert.deepEqual(itemAt(fake.updated, 0).filter, { _id: "j1", lockedBy: "w1", leaseVersion: 3 }, "finalizarea e compare-and-set pe proprietarul lease-ului (nu doar _id)");
 });
 
 test("scheduleRetry readuce jobul in queued (tranzitie explicita, nu doar unset de lock)", async () => {
   const job: OutboxJob = { _id: "j1", guildId: "g1", channelId: "c1", kind: "update", payload: {}, attempts: 0 };
   const { repository, fake } = makeRepo([job]);
   await repository.scheduleRetry({ _id: "j1", lockedBy: "w1", leaseVersion: 3 }, 2, new Date());
-  const update = fake.updated[0].update;
+  const update = itemAt(fake.updated, 0).update;
   assert.equal(valueAt(update, "$set", "status"), "queued");
   assert.equal(valueAt(update, "$set", "attempts"), 2);
-  assert.deepEqual(fake.updated[0].filter, { _id: "j1", lockedBy: "w1", leaseVersion: 3 }, "reprogramarea e compare-and-set pe proprietarul lease-ului");
+  assert.deepEqual(itemAt(fake.updated, 0).filter, { _id: "j1", lockedBy: "w1", leaseVersion: 3 }, "reprogramarea e compare-and-set pe proprietarul lease-ului");
 });

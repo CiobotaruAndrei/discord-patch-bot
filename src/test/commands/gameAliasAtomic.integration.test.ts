@@ -11,7 +11,7 @@ const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-pa
 
 interface AliasDoc { _id: string; gameAliases?: Record<string, string[]> }
 const schema = new mongoose.Schema({ _id: String, gameAliases: mongoose.Schema.Types.Mixed }, { strict: false, versionKey: false });
-const AliasModel = (mongoose.models.GameAliasItest as mongoose.Model<AliasDoc>) ?? mongoose.model<AliasDoc>("GameAliasItest", schema);
+const AliasModel = mongoose.model<AliasDoc>("GameAliasItest", schema);
 const repoModel: GameAliasGuildModel = AliasModel;
 
 let connected = false;

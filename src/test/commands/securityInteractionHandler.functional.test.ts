@@ -10,6 +10,7 @@ import { recordOf, textOf, textOrNull } from "../../shared/unknownValues.js";
 import securityInteractionHandler from "../../features/protection-settings/commands/securityInteractionHandler.js";
 import { permissionRequestStore } from "../security/permissionRequestStore.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { itemAt } from "../itemAt.js";
 
 test("activarea alertelor de conturi noi revine la false daca scanarea initiala esueaza", async () => {
   const writes: Array<Record<string, unknown> | readonly Record<string, unknown>[]> = [];
@@ -90,7 +91,7 @@ test("/start new-account-alerts: un membru deja alertat (claim esueaza) NU e re-
     send: async (payload: unknown) => {
       const content = String(valueAt(payload, "content") ?? "");
       const match = /<@(user-[ab])>/.exec(content);
-      if (match) sentTo.push(match[1]);
+      if (match) sentTo.push(itemAt(match, 1));
     }
   };
   const handler = securityInteractionHandler.buildCommandHandler({
@@ -569,9 +570,9 @@ test("/start moderation-guard refuza activarea cand botului ii lipsesc View Audi
   await showingRefusal(handler.handle(interaction, []), text => responses.push(text));
 
   assert.equal(writes.length, 0, "poarta NU e activata cand botul nu poate elimina un bot neaprobat");
-  assert.match(responses[0], /View Audit Log/);
-  assert.match(responses[0], /Kick Members/);
-  assert.match(responses[0], /ierarhie|@everyone/);
+  assert.match(itemAt(responses, 0), /View Audit Log/);
+  assert.match(itemAt(responses, 0), /Kick Members/);
+  assert.match(itemAt(responses, 0), /ierarhie|@everyone/);
 });
 
 test("/start moderation-guard porneste cand botul are toate permisiunile si pozitia (audit, F-02)", async () => {
@@ -637,8 +638,8 @@ test("/stop moderation-guard pastreaza poarta activa daca anularea aprobarilor e
 
   await showingRefusal(handler.handle(interaction, []), text => responses.push(text));
 
-  assert.match(responses[0], /NU a fost oprita/);
-  assert.match(responses[0], /Starea anterioara a ramas activa/);
+  assert.match(itemAt(responses, 0), /NU a fost oprita/);
+  assert.match(itemAt(responses, 0), /Starea anterioara a ramas activa/);
 });
 
 test("/lock-channel refuza cand botului ii lipsesc permisiunile efective in canal (View Channel / Manage Roles) inainte de a modifica ceva (audit, #18)", async () => {

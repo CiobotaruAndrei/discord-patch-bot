@@ -11,6 +11,7 @@ import {
   findSteamFailures
 } from "../../scripts/canarySources.js";
 import type { CanaryGameResult } from "../../scripts/canarySources.js";
+import { itemAt } from "../itemAt.js";
 
 function typeSummary(out: ReturnType<typeof summarizeCanary>, type: string): ReturnType<typeof summarizeCanary>["byType"][number] {
   const found = out.byType.find(entry => entry.type === type);
@@ -62,7 +63,7 @@ test("summarizeCanary: o sursa cu 0 jocuri OK e marcata rupta si pica", () => {
   const listing = typeSummary(out, "listing_based");
   assert.equal(listing.brokenSource, true);
   assert.equal(out.pass, false);
-  assert.match(out.failures[0], /listing_based/);
+  assert.match(itemAt(out.failures, 0), /listing_based/);
 });
 
 test("summarizeCanary: tip cu un singur joc esuat e considerat rupt (canary alerteaza, non-blocking)", () => {
@@ -164,8 +165,8 @@ test("canarul semnaleaza un appId care apartine altui joc si recenziile Steam ca
     fetchSteamReviewData: async () => ({ totalReviews: 0, qualityPercent: 0, success: false })
   });
   assert.equal(failures.length, 2);
-  assert.match(failures[0], /marvel are appId 2764370.*"Starward"/);
-  assert.match(failures[1], /recenziile Steam/);
+  assert.match(itemAt(failures, 0), /marvel are appId 2764370.*"Starward"/);
+  assert.match(itemAt(failures, 1), /recenziile Steam/);
   assert.equal(summarizeCanary([], true, 1, {}, failures).pass, false);
 });
 

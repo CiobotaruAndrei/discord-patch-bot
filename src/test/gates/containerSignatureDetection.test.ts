@@ -20,7 +20,7 @@ test("containerele fara decodor sunt recunoscute dupa octeti, nu dupa metadate",
     ["CHM", "0x49, 0x54, 0x53, 0x46"],
     ["SZDD", "0x53, 0x5a, 0x44, 0x44"],
     ["KWAJ", "0x4b, 0x57, 0x41, 0x4a"]
-  ]) {
+  ] as const) {
     assert.ok(
       body.includes(magic),
       `semnatura ${label} lipseste; fara ea, formatul e recunoscut doar dupa numele si MIME-ul alese de expeditor`

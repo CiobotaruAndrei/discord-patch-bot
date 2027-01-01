@@ -10,6 +10,7 @@ import { captureSnapshot } from "../../features/resource-state/resourceState.js"
 import { findMissedChangeAuthor } from "../../shared/changeAuthor.js";
 import { timeNow } from "../../shared/clock.js";
 import { recordOf } from "../../shared/unknownValues.js";
+import { itemAt } from "../itemAt.js";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -141,5 +142,5 @@ test("autorul unei schimbari vechi se cauta pe toate paginile din Audit Log", as
 
 test("alerta spune cand a fost facuta schimbarea verificata tarziu", () => {
   assert.deepEqual(missedChangeNote(null), []);
-  assert.match(missedChangeNote(1_700_000_000_000)[0], /<t:1700000000:R>/);
+  assert.match(itemAt(missedChangeNote(1_700_000_000_000), 0), /<t:1700000000:R>/);
 });

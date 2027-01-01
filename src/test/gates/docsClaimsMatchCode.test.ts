@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { loadModule, loadModulesUnder, stringLiteralsIn, comparisonUpperBounds, calls, namedObjectProperties, typeReferenceTexts } from "./sourceStructureQueries.js";
+import { itemAt } from "../itemAt.js";
 
 const repoRoot = path.resolve(process.cwd(), "..");
 const CONTEXT_DOC = path.join(repoRoot, "docs", "architecture", "CONTEXT_REPO_CLEAN.md");
@@ -138,7 +139,7 @@ test("grupurile contextului Mongo sunt exact cele enumerate in documentatie", as
   const { mongoContext } = await import("../../app/runtimeComposition.js");
   const listed = /grupurile contextului: ((?:`\w+`(?:, )?)+)/.exec(readDoc(FUNCTION_MAP_DOC));
   assert.ok(listed, "documentatia enumera grupurile");
-  assert.deepEqual([...listed[1].matchAll(/\w+/g)].map(match => match[0]).sort(), Object.keys(mongoContext).sort());
+  assert.deepEqual([...itemAt(listed, 1).matchAll(/\w+/g)].map(match => match[0]).sort(), Object.keys(mongoContext).sort());
 });
 
 test("familiile de surse nu sunt descrise cu wrappere pe care nu le mai exporta", () => {

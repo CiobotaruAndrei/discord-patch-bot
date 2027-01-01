@@ -86,6 +86,7 @@ test("manifest: derivarile sensitive si owner-only pastreaza exact comportamentu
 
 import fs from "fs";
 import path from "path";
+import { itemAt } from "../itemAt.js";
 
 function docsCommandRows(): Array<{ command: string; permissions: string | null }> {
   const doc = fs.readFileSync(path.join(process.cwd(), "..", "docs", "Comenzi Functionalitate.md"), "utf8");
@@ -94,7 +95,7 @@ function docsCommandRows(): Array<{ command: string; permissions: string | null 
     const match = /^\|\s*`(\/[^`]+)`\s*\|([^|]*)\|/.exec(line);
     if (!match) continue;
     const cells = line.split("|").filter(cell => cell.trim().length > 0);
-    rows.push({ command: match[1], permissions: cells.length >= 3 ? match[2].trim() : null });
+    rows.push({ command: itemAt(match, 1), permissions: cells.length >= 3 ? itemAt(match, 2).trim() : null });
   }
   return rows;
 }

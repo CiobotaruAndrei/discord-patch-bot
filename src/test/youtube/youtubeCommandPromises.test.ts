@@ -6,6 +6,7 @@ import { videoPassesYouTubeTitleFilter } from "../../features/youtube/youtubeDel
 import { createHarness, makeInteraction } from "../youtubeInteractionTestKit.js";
 import { textOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
+import { itemAt } from "../itemAt.js";
 
 const CHANNEL = "UC1234567890123456789012";
 const CHECKED_AT = new Date("2026-12-22T10:00:00Z");
@@ -47,7 +48,7 @@ test("/youtube list si /youtube status arata verificarea, erorile si filtrele", 
 test("/youtube notify off opreste postarile fara sa atinga lista de canale", async () => {
   const { writes, text } = await run({ group: "notify", subcommand: "off" });
   assert.equal(writes.length, 1);
-  assert.deepEqual(valueAt(writes[0].update, "$set"), { youtubeNotificationsEnabled: false });
+  assert.deepEqual(valueAt(itemAt(writes, 0).update, "$set"), { youtubeNotificationsEnabled: false });
   assert.match(text, /raman salvate/);
 });
 
@@ -59,10 +60,10 @@ test("/youtube channel-route list arata toate rutele speciale", async () => {
 test("/youtube title-filter remove elimina o valoare, iar clear goleste lista", async () => {
   const removed = await run({ group: "remove", subcommand: "title-filter", strings: { word: "patch", cuvant: "patch", text: "patch" } });
   assert.equal(removed.writes.length, 1);
-  assert.match(JSON.stringify(removed.writes[0].update), /"\$pull":\{"youtubeTitleIncludeWords":"patch"\}/);
+  assert.match(JSON.stringify(itemAt(removed.writes, 0).update), /"\$pull":\{"youtubeTitleIncludeWords":"patch"\}/);
 
   const cleared = await run({ group: "title-filter", subcommand: "clear" });
-  assert.deepEqual(valueAt(cleared.writes[0].update, "$set", "youtubeTitleIncludeWords"), []);
+  assert.deepEqual(valueAt(itemAt(cleared.writes, 0).update, "$set", "youtubeTitleIncludeWords"), []);
   const video = { videoId: "v", channelId: CHANNEL, channelName: "Canal Test", title: "Orice titlu", link: "", publishedAt: "", thumbnail: "" };
   assert.equal(videoPassesYouTubeTitleFilter(video, ["patch"]), false);
   assert.equal(videoPassesYouTubeTitleFilter(video, []), true, "lista goala nu mai restrictioneaza titlul");

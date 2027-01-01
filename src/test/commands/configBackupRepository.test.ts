@@ -24,6 +24,7 @@ import { listOf, recordOf, textsIn } from "../../shared/unknownValues.js";
 import { backupFieldsOf, loadConfigBackup, saveConfigBackup } from "../configBackupTestKit.js";
 import { GUILD_SETTINGS_FIELD_ROLES } from "./guildSettingsFieldRoles.js";
 import attachModels from "../../infra/mongo/models.js";
+import { itemAt } from "../itemAt.js";
 
 let cachedGuildFields: Set<string> | null = null;
 
@@ -49,7 +50,7 @@ function guildSchemaTopLevelFields(): Set<string> {
     ...Object.keys(built.GuildYoutubeStateModel.schema.paths),
     ...Object.keys(built.GuildFutureReleaseModel.schema.paths)
   ]) {
-    const field = path.split(".")[0];
+    const field = itemAt(path.split("."), 0);
     if (!["_id", "__v", "schemaVersion", "createdAt", "updatedAt"].includes(field)) fields.add(field);
   }
   cachedGuildFields = fields;
@@ -59,7 +60,7 @@ function guildSchemaTopLevelFields(): Set<string> {
 type MongoCall = {
   filter: Record<string, unknown>;
   update: Record<string, unknown>;
-  options?: Record<string, unknown>;
+  options?: Record<string, unknown> | undefined;
 };
 
 function makeGuildModel() {
@@ -175,12 +176,12 @@ test("backup-ul normalizeaza numele, copiaza doar configuratia si face upsert pe
   assert.equal(record.snapshot.notificationChannelId, "updates");
   assert.equal(record.snapshot.suggestedCommands, undefined, "starea operationala nu intra in snapshot");
   assert.equal(docs.length, 1, "backup-ul e un document in colectia guildConfigBackups");
-  assert.equal(docs[0].guildId, "guild-1");
-  assert.equal(docs[0].name, "inainte-de-test");
+  assert.equal(itemAt(docs, 0).guildId, "guild-1");
+  assert.equal(itemAt(docs, 0).name, "inainte-de-test");
 
   await saveConfigBackup(model, "guild-1", "inainte de test", "user-2", settings);
   assert.equal(docs.length, 1, "acelasi nume normalizat suprascrie backup-ul existent (upsert), nu creeaza duplicat");
-  assert.equal(docs[0].createdBy, "user-2");
+  assert.equal(itemAt(docs, 0).createdBy, "user-2");
 });
 
 test("saveConfigBackup refuza un backup nou peste 20 per guild, fara sa stearga vreunul existent", async () => {
@@ -254,9 +255,9 @@ test("find/list/newest citesc din colectia dedicata cu ordonare descendenta; loa
   const { model: guildModel, calls } = makeGuildModel();
   await loadConfigBackup(guildModel, "guild-1", restored);
 
-  assert.deepEqual(calls[0].filter, { _id: "guild-1" });
-  assert.deepEqual(calls[0].options, { upsert: true });
-  const update = calls[0].update;
+  assert.deepEqual(itemAt(calls, 0).filter, { _id: "guild-1" });
+  assert.deepEqual(itemAt(calls, 0).options, { upsert: true });
+  const update = itemAt(calls, 0).update;
   assert.deepEqual(update.$set, { subscribed: true, updatesBaselinedGames: [], pendingUpdates: {} }, "cheia din snapshot se seteaza, iar linia de start se reface");
   assert.equal(valueAt(update, "$unset", "youtubeChannelRoutes"), "", "cheile absente din snapshot se curata (restore complet, nu doar $set)");
 });

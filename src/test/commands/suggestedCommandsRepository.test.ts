@@ -11,6 +11,7 @@ import {
   saveSuggestedCommand,
   type GuildSuggestedCommandRecord
 } from "../../features/admin-records/suggestedCommandsRepository.js";
+import { itemAt } from "../itemAt.js";
 
 function makeSuggestedCommandModel(initial: GuildSuggestedCommandRecord[] = []) {
   const docs: GuildSuggestedCommandRecord[] = [...initial];
@@ -72,9 +73,9 @@ test("saveSuggestedCommand insereaza pe cheia naturala (guildId, commandName) si
   const result = await saveSuggestedCommand(model, "guild-1", { commandName: "calendar", description: "x", createdBy: "u1" });
   assert.equal(result.added, true);
   assert.equal(docs.length, 1, "sugestia e un document in colectia guildSuggestedCommands");
-  assert.equal(docs[0].guildId, "guild-1");
-  assert.equal(docs[0].commandName, "calendar");
-  assert.equal(docs[0].description, "x");
+  assert.equal(itemAt(docs, 0).guildId, "guild-1");
+  assert.equal(itemAt(docs, 0).commandName, "calendar");
+  assert.equal(itemAt(docs, 0).description, "x");
 });
 
 test("saveSuggestedCommand nu dubleaza si nu rescrie un nume deja propus ($setOnInsert pastreaza intrarea originala)", async () => {
@@ -84,8 +85,8 @@ test("saveSuggestedCommand nu dubleaza si nu rescrie un nume deja propus ($setOn
   const result = await saveSuggestedCommand(model, "guild-1", { commandName: "calendar", description: "alta", createdBy: "u2" });
   assert.equal(result.added, false, "numele deja prezent => added=false (nu se dubleaza)");
   assert.equal(docs.length, 1);
-  assert.equal(docs[0].description, "x", "descrierea originala nu e rescrisa de propunerea duplicata");
-  assert.equal(docs[0].createdBy, "u1");
+  assert.equal(itemAt(docs, 0).description, "x", "descrierea originala nu e rescrisa de propunerea duplicata");
+  assert.equal(itemAt(docs, 0).createdBy, "u1");
 });
 
 test("saveSuggestedCommand pastreaza cel mult 100 de sugestii per guild si evacueaza cele mai vechi (inlocuieste $slice)", async () => {
@@ -128,8 +129,8 @@ test("deleteSuggestedCommand normalizeaza numele, sterge pe cheia naturala si sc
   const removed = await deleteSuggestedCommand(model, makeAuditModel(auditDocs), "guild-1", "  /Calendar  ", { userId: "admin-1", action: "suggest_command_delete", details: "calendar" });
   assert.equal(removed, true);
   assert.equal(docs.length, 0, "numele e normalizat (fara slash, lowercase) inainte de stergere");
-  assert.equal(auditDocs[0].action, "suggest_command_delete", "auditul server-log e un document in colectia guildAuditLogs");
-  assert.equal(auditDocs[0].userId, "admin-1");
+  assert.equal(itemAt(auditDocs, 0).action, "suggest_command_delete", "auditul server-log e un document in colectia guildAuditLogs");
+  assert.equal(itemAt(auditDocs, 0).userId, "admin-1");
 });
 
 test("deleteSuggestedCommand: sugestia inexistenta => false, iar auditul nu se scrie (deletedCount 0)", async () => {

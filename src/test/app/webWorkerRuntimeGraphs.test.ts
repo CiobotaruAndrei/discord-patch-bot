@@ -20,6 +20,7 @@ import type { BotRole } from "../../shared/botRole.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { RegisterDiscordEventsDeps } from "../../app/lifecycle/events.js";
 import { createMetrics } from "../../app/health/metrics.js";
+import { itemAt } from "../itemAt.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
@@ -360,7 +361,9 @@ test("clientul Discord nu notifica pe nimeni implicit: un text repetat de la un 
     ...h.deps,
     Client: OptionsCaptureClient
   });
-  const target = new WebhookClient({ id: "1", token: "token-de-test" }, { allowedMentions: captured[0].allowedMentions });
+  const { allowedMentions } = itemAt(captured, 0);
+  assert.ok(allowedMentions);
+  const target = new WebhookClient({ id: "1", token: "token-de-test" }, { allowedMentions });
   const mentions = (options: MessageCreateOptions) => recordOf(new MessagePayload(target, options).resolveBody().body).allowed_mentions;
   assert.deepEqual(mentions({ content: "compar pretul pentru **@everyone**" }), { parse: [] });
   assert.deepEqual(mentions({ content: "<@&1>", allowedMentions: { roles: ["1"] } }), { roles: ["1"] }, "notificarea ceruta explicit ramane");

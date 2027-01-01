@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { cleanText, dealHash, extractAndRankListingCandidates, stableUpdateId } from "../../native/nativeCalls.js";
 import { isNativeAddonAvailable } from "../../native/nativeAddon.js";
 import { extractAndRankListingCandidatesFallback } from "../../native/typescriptFallbacks.js";
+import { itemAt } from "../itemAt.js";
 
 test("addon-ul Rust este incarcat pentru verificarile proiectului", () => {
   assert.equal(isNativeAddonAvailable(), true);
@@ -39,7 +40,7 @@ test("extractAndRankListingCandidates: curata textul, deduplica dupa href, filtr
     ["https://x.com/news/2024-03-12/big-patch-notes", "https://x.com/news/2023-11-20/legacy-update"],
     "intro/teaser scor 0 cad; duplicatul de href e eliminat; scor desc apoi data desc"
   );
-  assert.equal(ranked[0].text, "Big patch & update", "textul e curatat de taguri/entitati/spatii inainte de returnare");
+  assert.equal(itemAt(ranked, 0).text, "Big patch & update", "textul e curatat de taguri/entitati/spatii inainte de returnare");
 });
 
 test("extractAndRankListingCandidates: fara keywords pastreaza tot pe data desc apoi pozitie, deduplicat", () => {

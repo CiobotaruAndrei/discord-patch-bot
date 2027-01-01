@@ -3,6 +3,7 @@ import { videoPassesYouTubeFilters } from "../../features/youtube/youtubeVideoFi
 import test from "node:test";
 import assert from "node:assert/strict";
 import { load as cheerioLoad } from "cheerio";
+import { itemAt } from "../itemAt.js";
 
 
 
@@ -49,9 +50,9 @@ test("YouTube source parseaza feed-ul oficial si construieste thumbnail stabil",
     channelName: "Canal Test"
   });
   assert.equal(videos.length, 1);
-  assert.equal(videos[0].videoId, "abcdefghijk");
-  assert.equal(videos[0].title, "Videoclip nou");
-  assert.equal(videos[0].thumbnail, "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg");
+  assert.equal(itemAt(videos, 0).videoId, "abcdefghijk");
+  assert.equal(itemAt(videos, 0).title, "Videoclip nou");
+  assert.equal(itemAt(videos, 0).thumbnail, "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg");
 });
 
 test("YouTube metadata detecteaza durata, Shorts, live si premiere", async () => {
@@ -119,7 +120,7 @@ test("un Short mai lung de un minut ramane Short, dupa linkul din feed", async (
     httpReq: async () => ({ data: pages.shift() || "" }),
     safeCheerioLoad: html => cheerioLoad(String(html))
   });
-  const [video] = await source.fetchYouTubeFeed({ channelId, channelName: "Canal Test" });
+  const video = itemAt(await source.fetchYouTubeFeed({ channelId, channelName: "Canal Test" }), 0);
   const metadata = await source.fetchYouTubeVideoMetadata(video);
   assert.equal(metadata.isShort, true);
   assert.equal(videoPassesYouTubeFilters(metadata, { excludeShorts: true }), false);
