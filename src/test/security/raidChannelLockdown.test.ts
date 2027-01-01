@@ -86,10 +86,10 @@ test("starea rolurilor si a thread-urilor trece prin baza de date, inclusiv la a
   const id = (await incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }))?._id ?? "";
   const first = { threads: { previous: null }, roles: [{ roleId: "membri", sendMessages: true, threadMessages: false }] };
   await incidents.lockChannel(id, "c1", null, new Date(1), first);
-  assert.deepEqual((await incidents.read(id))?.lockedChannels[0].previousAccess, first);
+  assert.deepEqual((await incidents.read(id))?.lockedChannels[0]?.previousAccess, first);
   await incidents.markChannelRestored(id, "c1");
   await incidents.lockChannel(id, "c1", null, new Date(2), { threads: null, roles: [] });
-  assert.deepEqual((await incidents.read(id))?.lockedChannels[0].previousAccess, { threads: null, roles: [] });
+  assert.deepEqual((await incidents.read(id))?.lockedChannels[0]?.previousAccess, { threads: null, roles: [] });
 });
 
 test("un refuz Discord pentru thread-uri sau un rol nu anuleaza blocarea canalului", async () => {

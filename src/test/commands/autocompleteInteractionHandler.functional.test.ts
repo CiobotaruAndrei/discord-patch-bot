@@ -6,6 +6,7 @@ import { valueAt } from "../recordedValuePath.js";
 import installAutocomplete from "../../features/autocomplete/commands/autocompleteInteractionHandler.js";
 import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
+import { itemAt } from "../itemAt.js";
 
 type AutocompleteChoice = { name: string; value: string };
 
@@ -78,7 +79,7 @@ test("autocomplete suggests bot commands for /help command", async () => {
   });
   await context.handleInteraction(interaction, GAMES);
   assert.equal(responses.length, 1);
-  assert.ok(responses[0].some(choice => choice.value === "/game overview"));
+  assert.ok(itemAt(responses, 0).some(choice => choice.value === "/game overview"));
 });
 
 test("autocomplete suggests bot commands for /snooze command fara comenzile de control", async () => {
@@ -89,9 +90,9 @@ test("autocomplete suggests bot commands for /snooze command fara comenzile de c
   });
   await context.handleInteraction(interaction, GAMES);
   assert.equal(responses.length, 1);
-  assert.ok(responses[0].some(choice => choice.value === "/latest updates"));
-  assert.ok(!responses[0].some(choice => choice.value === "/snooze"));
-  assert.ok(!responses[0].some(choice => choice.value === "/unsnooze"));
+  assert.ok(itemAt(responses, 0).some(choice => choice.value === "/latest updates"));
+  assert.ok(!itemAt(responses, 0).some(choice => choice.value === "/snooze"));
+  assert.ok(!itemAt(responses, 0).some(choice => choice.value === "/unsnooze"));
 });
 
 test("autocomplete returns top matches sorted by score then alphabetically", async () => {
@@ -104,8 +105,8 @@ test("autocomplete returns top matches sorted by score then alphabetically", asy
   await context.handleInteraction(interaction, GAMES);
   assert.equal(responses.length, 1);
 
-  const names = responses[0].map(choice => choice.name);
-  assert.ok(names[0].startsWith("Dota 2"));
+  const names = itemAt(responses, 0).map(choice => choice.name);
+  assert.ok(itemAt(names, 0).startsWith("Dota 2"));
 });
 
 test("autocomplete uses game.key as value by default", async () => {
@@ -116,10 +117,10 @@ test("autocomplete uses game.key as value by default", async () => {
     focused: { name: "joc", value: "cs" }
   });
   await context.handleInteraction(interaction, GAMES);
-  const choices = responses[0] as Array<{ name: string; value: string }>;
+  const choices = itemAt(responses, 0);
   assert.ok(choices.length > 0);
-  assert.equal(choices[0].value, "cs2", "value trebuie sa fie game.key");
-  assert.match(choices[0].name, /Counter-Strike 2.*cs2/);
+  assert.equal(itemAt(choices, 0).value, "cs2", "value trebuie sa fie game.key");
+  assert.match(itemAt(choices, 0).name, /Counter-Strike 2.*cs2/);
 });
 
 test("autocomplete uses game.name as value for /dlc", async () => {
@@ -129,9 +130,9 @@ test("autocomplete uses game.name as value for /dlc", async () => {
     focused: { name: "joc", value: "cs" }
   });
   await context.handleInteraction(interaction, GAMES);
-  const choices = responses[0] as Array<{ name: string; value: string }>;
+  const choices = itemAt(responses, 0);
   assert.ok(choices.length > 0);
-  assert.equal(choices[0].value, "Counter-Strike 2", "value trebuie sa fie game.name pentru steam search");
+  assert.equal(itemAt(choices, 0).value, "Counter-Strike 2", "value trebuie sa fie game.name pentru steam search");
 });
 
 test("autocomplete uses game.name as value for /latest pret", async () => {
@@ -142,8 +143,8 @@ test("autocomplete uses game.name as value for /latest pret", async () => {
     focused: { name: "joc", value: "fort" }
   });
   await context.handleInteraction(interaction, GAMES);
-  const choices = responses[0] as Array<{ name: string; value: string }>;
-  assert.equal(choices[0].value, "Fortnite");
+  const choices = itemAt(responses, 0);
+  assert.equal(itemAt(choices, 0).value, "Fortnite");
 });
 
 test("/deal-score foloseste game.name ca value (handler-ul cauta oferta dupa titlu, nu dupa cheie) (R[Major] #1)", async () => {
@@ -153,9 +154,9 @@ test("/deal-score foloseste game.name ca value (handler-ul cauta oferta dupa tit
     focused: { name: "game", value: "counter" }
   });
   await context.handleInteraction(interaction, GAMES);
-  const choices = responses[0] as Array<{ name: string; value: string }>;
+  const choices = itemAt(responses, 0);
   assert.ok(choices.length > 0);
-  assert.equal(choices[0].value, "Counter-Strike 2", "value trebuie sa fie numele jocului, ca sa se potriveasca cu titlul ofertei");
+  assert.equal(itemAt(choices, 0).value, "Counter-Strike 2", "value trebuie sa fie numele jocului, ca sa se potriveasca cu titlul ofertei");
 });
 
 test("/set remove games restricts pool to enabledGames + stale placeholders", async () => {
@@ -170,7 +171,7 @@ test("/set remove games restricts pool to enabledGames + stale placeholders", as
     guildId: "guild-1"
   });
   await context.handleInteraction(interaction, GAMES);
-  const choices = responses[0] as Array<{ name: string; value: string }>;
+  const choices = itemAt(responses, 0);
   const keys = choices.map(c => c.value);
   assert.ok(keys.includes("cs2"), "cheia activa trebuie sa apara");
   assert.ok(keys.includes("ghost_game_no_longer_in_config"), "cheia stale trebuie inclusa ca placeholder");
@@ -194,7 +195,7 @@ test("/remove watchlist restricts pool to enabledGames + stale placeholders", as
     guildId: "guild-1"
   });
   await context.handleInteraction(interaction, GAMES);
-  const choices = responses[0] as Array<{ name: string; value: string }>;
+  const choices = itemAt(responses, 0);
   const keys = choices.map(c => c.value);
   assert.ok(keys.includes("cs2"));
   assert.ok(keys.includes("ghost_game_no_longer_in_config"));
@@ -217,7 +218,7 @@ test("/remove price-alert sugereaza doar jocurile care au alerte", async () => {
     guildId: "guild-1"
   });
   await context.handleInteraction(interaction, GAMES);
-  const choices = responses[0] as Array<{ name: string; value: string }>;
+  const choices = itemAt(responses, 0);
   const keys = choices.map(choice => choice.value);
   assert.ok(keys.includes("cs2"));
   assert.ok(keys.includes("removed-game"));
@@ -235,7 +236,7 @@ test("/remove watchlist (verb in fata) restrange pool-ul la enabledGames", async
     guildId: "guild-1"
   });
   await context.handleInteraction(interaction, GAMES);
-  const keys = (responses[0] as Array<{ value: string }>).map(c => c.value);
+  const keys = (itemAt(responses, 0)).map(c => c.value);
   assert.ok(keys.includes("cs2"));
   assert.ok(keys.includes("ghost_game_no_longer_in_config"));
   assert.ok(!keys.includes("fortnite"), "/remove watchlist foloseste pool-ul restrans, nu toate jocurile");
@@ -252,7 +253,7 @@ test("/remove price-alert (verb in fata) sugereaza doar jocurile cu alerte", asy
     guildId: "guild-1"
   });
   await context.handleInteraction(interaction, GAMES);
-  const keys = (responses[0] as Array<{ value: string }>).map(c => c.value);
+  const keys = (itemAt(responses, 0)).map(c => c.value);
   assert.ok(keys.includes("cs2"));
   assert.ok(keys.includes("removed-game"));
   assert.ok(!keys.includes("fortnite"));
@@ -267,7 +268,7 @@ test("/notification preview sugereaza numai comenzile cu template activ", async 
     guildId: "guild-1"
   });
   await context.handleInteraction(interaction, GAMES);
-  assert.deepEqual(responses[0].map(choice => choice.value), ["/start updates", "/start reduceri", "/youtube notify on"]);
+  assert.deepEqual(itemAt(responses, 0).map(choice => choice.value), ["/start updates", "/start reduceri", "/youtube notify on"]);
 });
 
 test("/youtube channel-route remove sugereaza toate si rutele canalului ales", async () => {
@@ -289,7 +290,7 @@ test("/youtube channel-route remove sugereaza toate si rutele canalului ales", a
   });
   await context.handleInteraction(interaction, GAMES);
   assert.deepEqual(
-    responses[0].map(choice => choice.value),
+    itemAt(responses, 0).map(choice => choice.value),
     ["toate", "123456789012345678", "987654321098765432"]
   );
 });
@@ -306,7 +307,7 @@ test("/youtube remove channel-route arata rutele si cand canalul este scris dupa
     focused: { name: "discord", value: "" }, guildId: "guild-1", strings: { canal: "canal test" }
   });
   await context.handleInteraction(interaction, GAMES);
-  assert.deepEqual(responses[0].map(choice => choice.value), ["toate", "123456789012345678"]);
+  assert.deepEqual(itemAt(responses, 0).map(choice => choice.value), ["toate", "123456789012345678"]);
 });
 
 test("/youtube title-filter remove sugereaza numai valorile configurate", async () => {
@@ -338,7 +339,7 @@ test("/set games remove without guild context falls back to full games pool (no 
     guildId: null
   });
   await context.handleInteraction(interaction, GAMES);
-  const choices = responses[0] as Array<{ name: string; value: string }>;
+  const choices = itemAt(responses, 0);
   assert.ok(choices.length > 0, "trebuie sa raspunda cu pool-ul default fara crash");
   assert.equal(logs.filter(l => /Nu am putut citi/.test(l.msg)).length, 0, "fara WARN inselator");
 });
@@ -398,8 +399,8 @@ test("autocomplete accepta optiunea game si trimite game.name pe comenzile game-
       focused: { name: option, value: "cs" }
     });
     await context.handleInteraction(interaction, GAMES);
-    assert.ok(responses[0].length > 0, `${command} ${sub} trebuie sa returneze optiuni`);
-    assert.equal(responses[0][0].value, "Counter-Strike 2");
+    assert.ok(itemAt(responses, 0).length > 0, `${command} ${sub} trebuie sa returneze optiuni`);
+    assert.equal(itemAt(itemAt(responses, 0), 0).value, "Counter-Strike 2");
   }
   const sys = makeInteraction({
     command: "system",
@@ -408,16 +409,16 @@ test("autocomplete accepta optiunea game si trimite game.name pe comenzile game-
     focused: { name: "game", value: "cs" }
   });
   await context.handleInteraction(sys.interaction, GAMES);
-  assert.ok(sys.responses[0].length > 0);
-  assert.equal(sys.responses[0][0].value, "Counter-Strike 2");
+  assert.ok(itemAt(sys.responses, 0).length > 0);
+  assert.equal(itemAt(itemAt(sys.responses, 0), 0).value, "Counter-Strike 2");
 
   const price = makeInteraction({
     command: "price-check",
     focused: { name: "joc", value: "cs" }
   });
   await context.handleInteraction(price.interaction, GAMES);
-  assert.ok(price.responses[0].length > 0);
-  assert.equal(price.responses[0][0].value, "Counter-Strike 2");
+  assert.ok(itemAt(price.responses, 0).length > 0);
+  assert.equal(itemAt(itemAt(price.responses, 0), 0).value, "Counter-Strike 2");
 });
 
 test("comenzile de stergere sugereaza exact ce este salvat pe server", async () => {
@@ -431,7 +432,7 @@ test("comenzile de stergere sugereaza exact ce este salvat pe server", async () 
   const suggest = async (command: string, sub: string, name: string, value = "", strings: Record<string, string> = {}): Promise<string[]> => {
     const { interaction, responses } = makeInteraction({ command, sub, guildId: "g1", focused: { name, value }, strings });
     await context.handleInteraction(interaction, GAMES);
-    return responses[0].map(choice => choice.value);
+    return itemAt(responses, 0).map(choice => choice.value);
   };
 
   assert.deepEqual(await suggest("game-alias", "remove", "alias", "", { joc: "cs2" }), ["csgo", "zebra"]);

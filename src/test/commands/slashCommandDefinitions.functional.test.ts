@@ -6,6 +6,7 @@ import attachSlashCommands from "../../features/command-definitions/slashCommand
 import type { CurrencyRegistry } from "../../shared/currencyTypes.js";
 import { isRecord, listOf } from "../../shared/unknownValues.js";
 import { PRICE_ALERT_MAX_THRESHOLD, PRICE_ALERT_MIN_THRESHOLD } from "../../features/price-alerts/priceAlertRepository.js";
+import { itemAt } from "../itemAt.js";
 
 function asDefinitionNodes(value: unknown): Array<Record<string, unknown>> {
   return listOf(value).filter(isRecord);
@@ -100,9 +101,8 @@ test("comenzile administrative (inclusiv /health) cer Administrator; cele public
   const byName = new Map<string, string | null | undefined>();
   const dmByName = new Map<string, boolean | undefined>();
   for (const d of defs.buildSlashCommandDefinitions()) {
-    const json = d as { name?: string; default_member_permissions?: string | null; dm_permission?: boolean };
-    byName.set(String(json.name || ""), json.default_member_permissions);
-    dmByName.set(String(json.name || ""), json.dm_permission);
+    byName.set(d.name, d.default_member_permissions);
+    dmByName.set(d.name, d.dm_permission);
   }
   for (const adminCmd of [
     "setup", "start", "stop", "set", "template", "notification", "game-alias", "health", "config", "reset-config",
@@ -135,8 +135,8 @@ test("registerSlashCommands defaults to global registration when DISCORD_DEV_GUI
   await slash.registerSlashCommands("test-token", "client-id-1");
 
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].route, "/applications/client-id-1/commands");
-  assert.ok(calls[0].bodyLength > 0, "must register at least one slash command");
+  assert.equal(itemAt(calls, 0).route, "/applications/client-id-1/commands");
+  assert.ok(itemAt(calls, 0).bodyLength > 0, "must register at least one slash command");
   assert.ok(logs.some(l => l.context === "SLASH" && /global/.test(l.msg)),
     "log line must announce global registration");
 });
@@ -148,8 +148,8 @@ test("registerSlashCommands switches to guild-scoped when DISCORD_DEV_GUILD_ID i
   await slash.registerSlashCommands("test-token", "client-id-2");
 
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].route, "/applications/client-id-2/guilds/123456789012345678/commands");
-  assert.ok(calls[0].bodyLength > 0);
+  assert.equal(itemAt(calls, 0).route, "/applications/client-id-2/guilds/123456789012345678/commands");
+  assert.ok(itemAt(calls, 0).bodyLength > 0);
   assert.ok(logs.some(l => l.context === "SLASH" && /GUILD-scoped/.test(l.msg) && /123456789012345678/.test(l.msg)),
     "log line must call out the guild and 'GUILD-scoped' so operators know which mode is active");
 });
@@ -162,7 +162,7 @@ test("registerSlashCommands falls back to global when DISCORD_DEV_GUILD_ID is em
   await slash.registerSlashCommands("test-token", "client-id-3");
 
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].route, "/applications/client-id-3/commands");
+  assert.equal(itemAt(calls, 0).route, "/applications/client-id-3/commands");
   assert.ok(logs.some(l => /global/.test(l.msg)));
 });
 

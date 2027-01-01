@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { MAX_ALIASES_PER_GAME, MAX_TOTAL_GAME_ALIASES, aliasOwner, countTotalGameAliases, gameAliasRecord, mergeGuildGameAliases, normalizeGameAlias } from "../../features/guild-config/gameAliasService.js";
 import type { GameConfig } from "../../config/configTypes.js";
+import { itemAt } from "../itemAt.js";
 
 const games: GameConfig[] = [
   { key: "cs2", name: "Counter-Strike 2", aliases: ["counter strike"], type: "steam" },
@@ -13,8 +14,8 @@ test("aliasurile locale sunt normalizate, deduplicate si imbinate fara mutarea c
   assert.equal(normalizeGameAlias("  CS   GO "), "cs go");
   assert.deepEqual(gameAliasRecord(settings.gameAliases), { cs2: ["cs"] });
   const merged = mergeGuildGameAliases(games, settings);
-  assert.deepEqual(merged[0].aliases, ["counter strike", "cs"]);
-  assert.deepEqual(games[0].aliases, ["counter strike"]);
+  assert.deepEqual(itemAt(merged, 0).aliases, ["counter strike", "cs"]);
+  assert.deepEqual(itemAt(games, 0).aliases, ["counter strike"]);
 });
 
 test("aliasOwner detecteaza conflictele cu chei, nume, aliasuri globale si locale", () => {

@@ -5,6 +5,7 @@ import type { CommandAppServices } from "../../features/command-registry/appServ
 import { everyKeyContext, moduleContext } from "../moduleContextStub.js";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { entryAt } from "../itemAt.js";
 
 
 const deepStub: Record<string, unknown> = everyKeyContext<Record<string, unknown>>(() => deepStub);
@@ -231,11 +232,11 @@ test("routing: interactiunile de autocomplete sunt rutate catre autocompleteHand
 });
 
 test("routing: un handler de comanda nu revendica comanda altui handler", () => {
-  assert.equal(handlers.latest.canHandle(chatInput("dlc")), false, "handler-ul /latest nu revendica /dlc");
-  assert.equal(handlers.dlc.canHandle(chatInput("status")), false, "handler-ul /dlc nu revendica /status");
-  assert.equal(handlers.status.canHandle(chatInput("latest")), false, "handler-ul /status nu revendica /latest");
-  assert.equal(handlers.set.canHandle(chatInput("set", "games")), false, "handler-ul /set direct nu revendica /set games");
-  assert.equal(handlers.health.canHandle(autocompleteInteraction("health")), false, "un handler de comanda nu revendica autocomplete");
+  assert.equal(entryAt(handlers, "latest").canHandle(chatInput("dlc")), false, "handler-ul /latest nu revendica /dlc");
+  assert.equal(entryAt(handlers, "dlc").canHandle(chatInput("status")), false, "handler-ul /dlc nu revendica /status");
+  assert.equal(entryAt(handlers, "status").canHandle(chatInput("latest")), false, "handler-ul /status nu revendica /latest");
+  assert.equal(entryAt(handlers, "set").canHandle(chatInput("set", "games")), false, "handler-ul /set direct nu revendica /set games");
+  assert.equal(entryAt(handlers, "health").canHandle(autocompleteInteraction("health")), false, "un handler de comanda nu revendica autocomplete");
 });
 
 test("routing: toate familiile de comenzi din tabel au un handler care le revendica", () => {
@@ -251,6 +252,6 @@ test("routing: toate familiile de comenzi din tabel au un handler care le revend
       : command === "game-alias" ? "list"
       : command === "watchlist" ? "show"
       : "x";
-    assert.equal(handlers[owner].canHandle(chatInput(command, group, subcommand)), true, `${owner} revendica /${command}`);
+    assert.equal(entryAt(handlers, owner).canHandle(chatInput(command, group, subcommand)), true, `${owner} revendica /${command}`);
   }
 });

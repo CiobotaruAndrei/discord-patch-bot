@@ -15,6 +15,7 @@ import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../.
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import { queueingChannel } from "../outboundChannelTestKit.js";
 import { makeDiscountDeps, makeUpdateDeps, noopDiscordClient, normalizedUpdate } from "../notificationServiceTestKit.js";
+import { firstTwo, itemAt } from "../itemAt.js";
 
 const NOON = new Date("2026-12-28T10:00:00Z");
 const GAMES = [{ key: "cs2", name: "Counter-Strike 2" }];
@@ -70,10 +71,10 @@ test("rezumatul zilnic: update-uri si reduceri intr-un singur mesaj, cu ambele r
   await digest.run();
 
   assert.equal(digest.sent.length, 1);
-  const [message] = digest.sent;
+  const message = itemAt(digest.sent, 0);
   assert.equal(message.content, "**Rezumatul zilei 28.12.2026** <@&rol-u> <@&rol-d>");
   assert.deepEqual(message.allowedMentions, { roles: ["rol-u", "rol-d"] });
-  const [updates, deals] = listOf(message.embeds).map(recordOf);
+  const [updates, deals] = firstTwo(listOf(message.embeds).map(recordOf));
   assert.equal(updates.description, "• **Counter-Strike 2** — [Patch nou](https://example.com/u1)");
   assert.match(String(deals.description), /^• \[Mare\]\(https:\/\/example\.com\/mare\) — \*\*5 EUR\*\* \(-80%\) — Epic\n• \[Mic\]/);
   assert.deepEqual(digest.marked, ["cs2/u1", "mare", "mic"]);
@@ -110,8 +111,8 @@ test("rezumatul zilnic: un modul oprit sau un joc scos din watchlist nu apare", 
 test("rezumatul zilnic: ce a fost deja trimis nu se repeta", async () => {
   const digest = makeDigest(digestGuild(), { canAnnounceDiscount: async () => false });
   await digest.run();
-  assert.equal(listOf(digest.sent[0].embeds).length, 1);
-  assert.equal(digest.sent[0].content, "**Rezumatul zilei 28.12.2026** <@&rol-u>", "rolul reducerilor nu e chemat degeaba");
+  assert.equal(listOf(itemAt(digest.sent, 0).embeds).length, 1);
+  assert.equal(itemAt(digest.sent, 0).content, "**Rezumatul zilei 28.12.2026** <@&rol-u>", "rolul reducerilor nu e chemat degeaba");
 });
 
 test("rezumatul zilnic: o trimitere esuata nu marcheaza nimic si lasa ziua netrimisa", async () => {
@@ -158,7 +159,7 @@ test("rezumatul zilnic: ce nu incape ramane nemarcat pentru a doua zi, iar mesaj
   }));
   const digest = makeDigest(digestGuild({ pendingUpdates: {}, pendingDiscounts }));
   await digest.run();
-  const [embed] = listOf(digest.sent[0].embeds).map(recordOf);
+  const embed = itemAt(listOf(itemAt(digest.sent, 0).embeds).map(recordOf), 0);
   assert.ok(String(embed.description).length <= 2700);
   assert.ok(digest.marked.length > 5 && digest.marked.length < 60);
   assert.equal(recordOf(embed.footer).text, `Inca ${60 - digest.marked.length} raman pentru rezumatul de maine.`);

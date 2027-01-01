@@ -7,6 +7,7 @@ import { catalogFor } from "../../config/gameCatalog.js";
 import { chooseBestSteamMatch } from "../../sources/steam/steamGameChoice.js";
 import { readRecording, recordedGames, type RecordedGame } from "./recordedResponses.js";
 import { dateNow, timeNow } from "../../shared/clock.js";
+import { itemAt } from "../itemAt.js";
 
 const STORE_PAGE = "https://store.steampowered.com/app/381210";
 const DAY_MS = 86_400_000;
@@ -43,7 +44,7 @@ function dealsIn(currency: string, text: string, count: number): ValidatedDealIn
     const appId = String(381210 + index);
     return {
       id: `deal-${index}`, title: `${index === 0 ? "Dead by Daylight" : `Joc de proba ${index}`}${text}`, link: `https://store.steampowered.com/app/${appId}`,
-      store: STORES[index % STORES.length], appId, steamAppID: appId, normalPrice: "40.00", salePrice: free ? "0" : "10.00", savings: free ? "100" : "75",
+      store: itemAt(STORES, index % STORES.length), appId, steamAppID: appId, normalPrice: "40.00", salePrice: free ? "0" : "10.00", savings: free ? "100" : "75",
       currency, totalReviews: 12_000, qualityScore: 88, popularityScore: 90, endsAt: new Date(timeNow() + DAY_MS * (index % 3 + 1)), endDateStr: "",
       enriched: true, thumbnail: null, image: null
     };

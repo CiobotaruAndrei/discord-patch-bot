@@ -7,6 +7,7 @@ import {
   planBackupResourceRestore,
   validateBackupResourceReferences
 } from "../../features/config-backup/backupResourceRestorePlan.js";
+import { itemAt } from "../itemAt.js";
 
 test("planul include canale, roluri si toate caile YouTube, cu deduplicare dupa resursa", () => {
   const snapshot = {
@@ -56,7 +57,7 @@ test("remaparea este imutabila si inlocuieste toate aparitiile fara sa schimbe o
     { channelId: "source-b", discordChannelIds: ["new-channel", "new-channel"] }
   ]);
   assert.equal(snapshot.notificationChannelId, "old-channel");
-  assert.deepEqual(snapshot.youtubeChannelRoutes[0].discordChannelIds, ["old-channel", "other-channel"]);
+  assert.deepEqual(itemAt(snapshot.youtubeChannelRoutes, 0).discordChannelIds, ["old-channel", "other-channel"]);
 });
 
 test("referintele corupte sunt raportate cu calea exacta si blocheaza validarea", () => {

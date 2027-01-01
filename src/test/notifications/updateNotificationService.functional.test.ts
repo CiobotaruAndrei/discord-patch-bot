@@ -5,6 +5,7 @@ import { makeUpdateDeps, noopDiscordClient, normalizedUpdate } from "../notifica
 import { isRecord, listOf, recordOf } from "../../shared/unknownValues.js";
 import type { UpdateDeps, UpdateGuild, UpdateResults } from "../notificationServiceTestKit.js";
 import { noneQueued } from "../outboundChannelTestKit.js";
+import { itemAt } from "../itemAt.js";
 
 test("UpdateService: buildOptimizedGameList filtreaza la jocurile active pe macar un guild", () => {
   const { deps } = makeUpdateDeps();
@@ -71,7 +72,7 @@ test("UpdateService: processGuildUpdates trimite update + ping rol pe prima trim
   ];
   await svc.processGuildUpdates(noopDiscordClient, guild, latestResults);
   assert.equal(sentPayloads.length, 1);
-  assert.equal(sentPayloads[0].content, "<@&role-42>", "rol ping pe prima trimitere");
+  assert.equal(itemAt(sentPayloads, 0).content, "<@&role-42>", "rol ping pe prima trimitere");
   assert.equal(marked.length, 1);
   assert.deepEqual(marked[0], { guildId: "guild-1", gameKey: "cs2", updateId: "u-cs2" });
   const persist = updateOneCalls.find(c => {
@@ -96,8 +97,8 @@ test("UpdateService: mai multe update-uri sunt grupate intr-un singur mesaj cu m
   ];
   await svc.processGuildUpdates(noopDiscordClient, guild, latestResults);
   assert.equal(sentPayloads.length, 1, "3 update-uri intr-un singur mesaj batch");
-  assert.equal(listOf(sentPayloads[0].embeds).length, 3, "3 embed-uri in mesaj");
-  assert.equal(sentPayloads[0].content, "<@&role-7>", "ping rol pe mesajul batch");
+  assert.equal(listOf(itemAt(sentPayloads, 0).embeds).length, 3, "3 embed-uri in mesaj");
+  assert.equal(itemAt(sentPayloads, 0).content, "<@&role-7>", "ping rol pe mesajul batch");
   assert.equal(marked.length, 3, "fiecare update trimis ramane marcat");
 });
 test("UpdateService: un update pe care serverul nu il mai asteapta nu se trimite si nu se marcheaza", async () => {
@@ -156,9 +157,9 @@ test("UpdateService: buildUpdateEmbed care arunca lasa update-ul nemarcat si dea
   assert.equal(sendCalls, 0, "nimic trimis cand embed-ul crapa");
   assert.deepEqual(marked, []);
   assert.equal(deadLetterDocs.length, 1, "dupa epuizarea incercarilor itemul ajunge ca document in colectia guildDeadLetters, nu se pierde tacut");
-  assert.equal(deadLetterDocs[0].guildId, "guild-1");
-  assert.equal(deadLetterDocs[0].itemId, "u-1");
-  assert.match(String(deadLetterDocs[0].reason), /embed corupt/);
+  assert.equal(itemAt(deadLetterDocs, 0).guildId, "guild-1");
+  assert.equal(itemAt(deadLetterDocs, 0).itemId, "u-1");
+  assert.match(String(itemAt(deadLetterDocs, 0).reason), /embed corupt/);
 });
 
 test("UpdateService: livrarea care epuizeaza retry-urile intra in dead-letter (document in colectia dedicata)", async () => {
@@ -175,11 +176,11 @@ test("UpdateService: livrarea care epuizeaza retry-urile intra in dead-letter (d
   const latestResults: UpdateResults = [{ game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-1", title: "patch" }), error: null }];
   await svc.processGuildUpdates(noopDiscordClient, guild, latestResults);
   assert.equal(updateOneCalls.length, 1);
-  const update = recordOf(updateOneCalls[0].update);
+  const update = recordOf(itemAt(updateOneCalls, 0).update);
   assert.equal(update.$push, undefined, "scrierea pe guild ramane doar $set, fara $push de dead-letter");
   assert.equal(deadLetterDocs.length, 1, "un item epuizat -> un document dead-letter in colectia dedicata");
   assert.deepEqual(
-    { kind: deadLetterDocs[0].kind, itemId: deadLetterDocs[0].itemId, attempts: deadLetterDocs[0].attempts },
+    { kind: itemAt(deadLetterDocs, 0).kind, itemId: itemAt(deadLetterDocs, 0).itemId, attempts: itemAt(deadLetterDocs, 0).attempts },
     { kind: "update", itemId: "u-1", attempts: 1 }
   );
 });
@@ -197,7 +198,7 @@ test("UpdateService: un retry sub max NU scrie dead-letter (fara $push)", async 
   };
   const latestResults: UpdateResults = [{ game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-1" }), error: null }];
   await svc.processGuildUpdates(noopDiscordClient, guild, latestResults);
-  const update = recordOf(updateOneCalls[0].update);
+  const update = recordOf(itemAt(updateOneCalls, 0).update);
   assert.equal(update.$push, undefined, "cat timp se mai poate reincerca, nu scriem dead-letter");
   assert.equal(deadLetterDocs.length, 0, "nicio intrare in colectia dedicata sub pragul de incercari");
 });
@@ -365,7 +366,7 @@ test("UpdateService: jocul adaugat dupa /start updates nu trimite update-ul vech
   await createUpdateNotificationService(deps).processGuildUpdates(noopDiscordClient, guild, results);
   assert.deepEqual(sentPayloads.flatMap(payload => listOf(payload.embeds)), [{ title: "CS2" }]);
   assert.deepEqual(marked.map(mark => mark.gameKey).sort(), ["cs2", "dota2"]);
-  assert.deepEqual(updateOneCalls[0].update, { $set: { updatesBaselinedGames: ["cs2", "dota2"] } }, "fortnite asteapta prima citire reusita");
+  assert.deepEqual(itemAt(updateOneCalls, 0).update, { $set: { updatesBaselinedGames: ["cs2", "dota2"] } }, "fortnite asteapta prima citire reusita");
 });
 
 test("UpdateService: cu watchlist pe toate serverele, snapshot-ul se salveaza, dar nu devine cache pentru toate jocurile", async () => {

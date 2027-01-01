@@ -5,7 +5,7 @@ import { createPlayerCountWatchCollection } from "./playerCountWatchTestKit.js";
 export interface SubscriptionWrite {
   filter: Record<string, unknown>;
   update: Record<string, unknown>;
-  options?: Record<string, unknown>;
+  options?: Record<string, unknown> | undefined;
 }
 
 export function subscriptionTestDeps(settings: GuildSettings | null, overrides: Partial<SubscriptionInteractionDeps> = {}) {

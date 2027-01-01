@@ -9,6 +9,7 @@ import type { GuildSettings } from "../../features/guild-config/guildSettingsTyp
 import type { PriceAlertRule } from "../../features/guild-config/notificationSettingsTypes.js";
 import { queueingChannel } from "../outboundChannelTestKit.js";
 import { makeNotificationDiscordClient } from "../typedTestBuilders.js";
+import { itemAt } from "../itemAt.js";
 
 const alert: PriceAlertRule = {
   gameKey: "elden-ring",
@@ -26,8 +27,8 @@ test("price alert matcher prefera appId si selecteaza cea mai ieftina oferta", (
     { title: "Elden Ring Deluxe Edition", salePrice: "24,50", store: "Epic Games" },
     { title: "Alta oferta", salePrice: 1 }
   ];
-  assert.equal(dealMatchesPriceAlert(deals[0], alert), true);
-  assert.equal(dealMatchesPriceAlert(deals[2], alert), false);
+  assert.equal(dealMatchesPriceAlert(itemAt(deals, 0), alert), true);
+  assert.equal(dealMatchesPriceAlert(itemAt(deals, 2), alert), false);
   assert.equal(numericPrice("EUR 24,50"), 24.5);
   for (const text of ["1.299,99 lei", "$1,299.99", "1 299,99"]) assert.equal(numericPrice(text), 1299.99, text);
   assert.equal(numericPrice("1.234.567"), 1234567);
@@ -45,7 +46,7 @@ test("alerta de pret nu porneste pentru alt joc din serie, DLC sau alt appId", (
 });
 
 function makeService(waiting = true, rearmAbsentCycles = 3) {
-  const updates: Array<{ filter: Record<string, unknown>; update: Record<string, unknown>; options?: Record<string, unknown> }> = [];
+  const updates: Array<{ filter: Record<string, unknown>; update: Record<string, unknown>; options?: Record<string, unknown> | undefined }> = [];
   const sent: Array<Record<string, unknown>> = [];
   const questions: unknown[] = [];
   const queued = new Set<string>();
@@ -104,7 +105,7 @@ test("price alert: o alerta ajunsa in coada, dar nemarcata, nu mai pleaca a doua
   updates.length = 0;
   await service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild(armed), deals);
   assert.equal(sent.length, 1);
-  assert.ok(recordOf(updates[0].update.$set)["priceAlerts.$.triggeredAt"], "marcajul lipsa se completeaza");
+  assert.ok(recordOf(itemAt(updates, 0).update.$set)["priceAlerts.$.triggeredAt"], "marcajul lipsa se completeaza");
   await service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild({ ...armed, armedAt: new Date("2026-06-25T06:00:00Z") }), deals);
   assert.equal(sent.length, 2, "acelasi pret, dar alerta a fost rearmata intre timp");
 });
@@ -171,7 +172,7 @@ test("price alert service doar incrementeaza contorul de absenta sub pragul de r
 
   assert.equal(sent.length, 0);
   assert.equal(updates.length, 1);
-  const setDoc = recordOf(updates[0].update.$set);
+  const setDoc = recordOf(itemAt(updates, 0).update.$set);
   assert.equal(setDoc["priceAlerts.$[alert].absentCycles"], 1, "contorul creste la 1");
   assert.ok(!("priceAlerts.$[alert].triggeredAt" in setDoc), "nu se rearmeaza inca (sub prag)");
 });

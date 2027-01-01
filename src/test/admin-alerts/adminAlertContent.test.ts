@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import * as mod from "../../features/admin-alerts/adminAlertContent.js";
+import { itemAt } from "../itemAt.js";
 const { getAlertGuidance, alertKindFamily, buildAdminAlertEmbed, toAdminAlertChannelPayload, toAdminAlertWebhookPayload } = mod;
 
 test("alertKindFamily extrage prefixul inainte de ':'", () => {
@@ -61,7 +62,7 @@ test("getAlertGuidance: kind necunoscut => default warning", () => {
 test("buildAdminAlertEmbed: are fields 'Ce inseamna' + 'Ce trebuie facut', culoare si footer cu kind+severity", () => {
   const now = new Date("2026-06-06T12:00:00.000Z");
   const payload = buildAdminAlertEmbed("boot:fatal", "Botul nu a putut porni", "ReferenceError: x", now);
-  const embed = payload.embeds[0];
+  const embed = itemAt(payload.embeds, 0);
   assert.equal(embed.color, 0xe74c3c);
   assert.match(embed.title, /FATAL/);
   assert.match(embed.title, /Botul nu a putut porni/);
@@ -91,14 +92,14 @@ test("adaptoarele de alerta admin dezactiveaza explicit mention-urile (parse: []
 
 test("buildAdminAlertEmbed: body gol => '(fara detalii)' si culoare warning pentru kind necunoscut", () => {
   const payload = buildAdminAlertEmbed("x:y", "T", null, new Date());
-  assert.match(payload.embeds[0].description, /\(fara detalii\)/);
-  assert.equal(payload.embeds[0].color, 0xe67e22);
+  assert.match(itemAt(payload.embeds, 0).description, /\(fara detalii\)/);
+  assert.equal(itemAt(payload.embeds, 0).color, 0xe67e22);
 });
 
 test("buildAdminAlertEmbed: trunchiaza cauza foarte lunga la <= 1024 in field/description", () => {
   const longBody = "x".repeat(5000);
   const payload = buildAdminAlertEmbed("cron:fatal", "Eroare cron", longBody, new Date());
-  const embed = payload.embeds[0];
+  const embed = itemAt(payload.embeds, 0);
   assert.ok(embed.description.length <= 4096);
   for (const field of embed.fields) assert.ok(field.value.length <= 1024);
 });

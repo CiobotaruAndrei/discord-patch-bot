@@ -17,6 +17,7 @@ import { START_STOP_TOGGLE_FIELDS } from "../../features/protection-settings/sec
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 import type { GuardedDelegationGate } from "../../features/permission-delegation/permissionDelegationContext.js";
 import type { SanctionRole } from "../../features/moderation-guard/elevatedRoleSanction.js";
+import { itemAt } from "../itemAt.js";
 
 const NOW = Date.parse("2026-08-01T10:00:00.000Z");
 
@@ -125,7 +126,7 @@ test("cu moderation-guard pornit si fara aprobare, permisiunea este retrasa", as
   await scenario.runtime.handleRoleUpdate(scenario.previous, scenario.next);
 
   assert.equal(scenario.reverts.length, 1);
-  assert.equal(scenario.reverts[0] & PermissionFlagsBits.BanMembers, 0n, "permisiunea sensibila dispare, restul bitilor raman");
+  assert.equal(itemAt(scenario.reverts, 0) & PermissionFlagsBits.BanMembers, 0n, "permisiunea sensibila dispare, restul bitilor raman");
   assert.equal(scenario.audits.at(-1)?.action, "protected-role-permissions-reverted");
 });
 
@@ -148,7 +149,7 @@ test("cu moderation-guard pornit si aprobare exacta, permisiunea ramane si aprob
   await scenario.runtime.handleRoleUpdate(scenario.previous, scenario.next);
 
   assert.equal(scenario.reverts.length, 0, "o aprobare exacta a ownerului lasa modificarea sa treaca");
-  assert.equal(model.records[0].status, "used", "aprobarea este de unica folosinta");
+  assert.equal(itemAt(model.records, 0).status, "used", "aprobarea este de unica folosinta");
 });
 
 test("aprobarea consumata o data nu mai acopera o a doua acordare", async () => {
@@ -313,7 +314,7 @@ test("cu moderation-guard pornit si fara aprobare, overwrite-ul de canal este re
   await scenario.runtime.handleChannelUpdate(scenario.previous, scenario.next);
 
   assert.equal(scenario.edits.length, 1);
-  assert.equal(scenario.edits[0].patch.ManageWebhooks, null);
+  assert.equal(itemAt(scenario.edits, 0).patch.ManageWebhooks, null);
 });
 
 test("cu moderation-guard pornit si aprobare exacta, overwrite-ul de canal ramane", async () => {
@@ -335,7 +336,7 @@ test("cu moderation-guard pornit si aprobare exacta, overwrite-ul de canal raman
   await scenario.runtime.handleChannelUpdate(scenario.previous, scenario.next);
 
   assert.deepEqual(scenario.edits, [], "o aprobare exacta acopera si overwrite-urile de canal");
-  assert.equal(model.records[0].status, "used");
+  assert.equal(itemAt(model.records, 0).status, "used");
 });
 
 test("in timpul unui raid confirmat, overwrite-ul de canal E retras si autorul intra in incident (audit, F-30)", async () => {

@@ -10,11 +10,12 @@ import type { PriceAlertRule } from "../../features/guild-config/notificationSet
 import mod from "../../features/price-alerts/commands/priceAlertInteractionHandler.js";
 import { PRICE_ALERT_MAX_THRESHOLD, PRICE_ALERT_MIN_THRESHOLD } from "../../features/price-alerts/priceAlertRepository.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { itemAt } from "../itemAt.js";
 
 type MongoCall = {
   filter: Record<string, unknown>;
   update: Record<string, unknown> | Array<Record<string, unknown>>;
-  options?: Record<string, unknown>;
+  options?: Record<string, unknown> | undefined;
 };
 
 function rulesFromPipeline(update: unknown): PriceAlertRule[] {
@@ -86,14 +87,14 @@ test("/add price-alert salveaza regula tipata si pastreaza o singura regula per 
   );
 
   assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].filter, { _id: "guild-1" });
-  assert.ok(Array.isArray(calls[0].update));
-  const serialized = JSON.stringify(calls[0].update);
+  assert.deepEqual(itemAt(calls, 0).filter, { _id: "guild-1" });
+  assert.ok(Array.isArray(itemAt(calls, 0).update));
+  const serialized = JSON.stringify(itemAt(calls, 0).update);
   assert.match(serialized, /priceAlerts/);
   assert.match(serialized, /elden-ring/);
   assert.match(serialized, /1245620/);
   assert.match(serialized, /EUR/);
-  assert.deepEqual(calls[0].options, { upsert: true, returnDocument: "after" }, "findOneAndUpdate cu returnDocument:after ca handler-ul sa confirme din doc-ul actualizat");
+  assert.deepEqual(itemAt(calls, 0).options, { upsert: true, returnDocument: "after" }, "findOneAndUpdate cu returnDocument:after ca handler-ul sa confirme din doc-ul actualizat");
   assert.match(JSON.stringify(replies[0]), /30 EUR/);
   assert.match(JSON.stringify(replies[0]), /deals-channel/);
 });
@@ -129,7 +130,7 @@ test("/remove price-alert sterge toate valutele jocului", async () => {
     games
   );
 
-  assert.deepEqual(calls[0].update, { $pull: { priceAlerts: { gameKey: "elden-ring" } } });
+  assert.deepEqual(itemAt(calls, 0).update, { $pull: { priceAlerts: { gameKey: "elden-ring" } } });
   assert.match(JSON.stringify(replies[0]), /toate alertele de pret/);
 });
 
@@ -191,7 +192,7 @@ test("/price-alert list marcheaza livrarea activa cand reducerile au canal (audi
 });
 
 test("buildPriceAlertUpsertPipeline are conditie atomica de dimensiune ($size < max), nu doar concat (R[P2/P3] race)", () => {
-  const rule = mod.buildPriceAlertRule(games[0], 30, "EUR");
+  const rule = mod.buildPriceAlertRule(itemAt(games, 0), 30, "EUR");
   const pipeline = mod.buildPriceAlertUpsertPipeline(rule, 25);
   const json = JSON.stringify(pipeline);
   assert.match(json, /\$cond/, "append-ul e conditionat (nu neconditionat)");
@@ -259,7 +260,7 @@ test("/add price-alert (verb in fata) ruteaza la add si salveaza regula", async 
   const { handler, calls, replies } = makeHarness({ discountsSubscribed: true, discountChannelId: "deals", priceAlerts: [] });
   await handler.handlePriceAlertInteraction(verbInteraction("add", { joc: "elden-ring", price: 30, currency: "EUR" }), games);
   assert.equal(calls.length, 1);
-  assert.ok(Array.isArray(calls[0].update), "/add price-alert foloseste pipeline-ul de upsert (actiunea vine din commandName, nu din subcomanda)");
+  assert.ok(Array.isArray(itemAt(calls, 0).update), "/add price-alert foloseste pipeline-ul de upsert (actiunea vine din commandName, nu din subcomanda)");
   assert.match(JSON.stringify(replies[0]), /alerta pentru \*\*Elden Ring\*\*/);
 });
 
@@ -267,5 +268,5 @@ test("/remove price-alert (verb in fata) ruteaza la remove ($pull)", async () =>
   const { handler, calls } = makeHarness({ priceAlerts: [] });
   await handler.handlePriceAlertInteraction(verbInteraction("remove", { joc: "elden-ring" }), games);
   assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].update, { $pull: { priceAlerts: { gameKey: "elden-ring" } } });
+  assert.deepEqual(itemAt(calls, 0).update, { $pull: { priceAlerts: { gameKey: "elden-ring" } } });
 });

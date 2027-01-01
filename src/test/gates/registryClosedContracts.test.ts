@@ -515,7 +515,7 @@ test("contractul CommandHandler decide prin boolean, iar rutele ingusteaza cu ga
   const canHandle = findMember(query, "CommandHandler", "canHandle");
   assert.equal(canHandle?.params[0]?.type, "unknown", "canHandle primeste unknown la intrare");
   assert.equal(canHandle?.returnType, "boolean", "canHandle doar decide cine raspunde; un predicat propriu ar pretinde ca potrivirea pe nume dovedeste forma obiectului");
-  for (const [route, accepted] of [["chatInputRoute", "CommandHandler<ChatInputCommandInteraction>"], ["chatInputOrButtonRoute", "CommandHandler<ChatInputCommandInteraction | ButtonInteraction>"], ["autocompleteRoute", "CommandHandler<AutocompleteInteraction>"], ["anyInteractionRoute", "CommandHandler<Interaction>"]]) {
+  for (const [route, accepted] of [["chatInputRoute", "CommandHandler<ChatInputCommandInteraction>"], ["chatInputOrButtonRoute", "CommandHandler<ChatInputCommandInteraction | ButtonInteraction>"], ["autocompleteRoute", "CommandHandler<AutocompleteInteraction>"], ["anyInteractionRoute", "CommandHandler<Interaction>"]] as const) {
     const fn = findFunction(query, route);
     assert.equal(fn?.params[0]?.type, accepted, route + " cere un handler care accepta tipul real din discord.js: dovada ca portul handler-ului se potriveste e verificata de tsc");
     assert.equal(fn?.returnType, "InteractionRoute", route + " intoarce o ruta pe Interaction");

@@ -14,6 +14,7 @@ import { adaptWebhookGuardChannel } from "../../app/runtime/webhookGuardChannelA
 import type { WebhookGuardChannel, WebhookGuardDeps } from "../../features/webhook-guard/webhookGuardRuntime.js";
 import type { WebhookSnapshotEntry } from "../../features/webhook-guard/webhookGuardTypes.js";
 import type { WebhookSnapshotModelLike } from "../../features/webhook-guard/webhookSnapshotRepository.js";
+import { itemAt } from "../itemAt.js";
 
 const NOW = Date.parse("2026-08-02T11:00:00.000Z");
 
@@ -77,11 +78,11 @@ interface Harness {
 function harness(options: {
   before: readonly WebhookSnapshotEntry[] | null;
   after: readonly WebhookSnapshotEntry[];
-  actorId?: string | null;
+  actorId?: string | null | undefined;
   ownerId?: string | null;
-  guardEnabled?: boolean;
+  guardEnabled?: boolean | undefined;
   raidConfirmed?: boolean;
-  approvals?: ReturnType<typeof permissionRequestStore>;
+  approvals?: ReturnType<typeof permissionRequestStore> | undefined;
   reportRaidActor?: (guildId: string, actorId: string, surface: string) => Promise<unknown>;
   reportRaidWebhook?: (guildId: string, webhookId: string) => Promise<unknown>;
 }): Harness {
@@ -248,7 +249,7 @@ test("o aprobare de tip webhook pentru actiunea exacta lasa modificarea sa treac
 
   assert.equal(outcome.kind, "allowed-approval");
   assert.deepEqual(setup.deleted, []);
-  assert.equal(approvals.records[0].status, "used", "aprobarea este de unica folosinta");
+  assert.equal(itemAt(approvals.records, 0).status, "used", "aprobarea este de unica folosinta");
 });
 
 test("o aprobare pentru o singura actiune nu acopera si celelalte modificari din acelasi eveniment", async () => {
@@ -283,7 +284,7 @@ test("in timpul unui raid confirmat, webhook-ul E sters si autorul intra in inci
   assert.equal(setup.audits[0]?.action, "webhook-change-reverted-in-raid");
 });
 
-async function webhookCreatedInRaid(options: { actorId?: string | null; guardEnabled?: boolean; approved?: boolean }) {
+async function webhookCreatedInRaid(options: { actorId?: string | null | undefined; guardEnabled?: boolean | undefined; approved?: boolean }) {
   const [actors, webhooks]: [string[], string[]] = [[], []];
   const setup = harness({
     before: [hook("w1", "vechi")],
@@ -461,7 +462,7 @@ test("incidentul de autor necunoscut e raportat o singura data, nu la fiecare ev
   await setup.runtime.handleWebhookUpdate(setup.channel);
 
   assert.equal(firstReports, 1, "ownerul trebuie anuntat ca baseline-ul e inghetat");
-  assert.match(setup.published[0], /NU a fost actualizat/);
+  assert.match(itemAt(setup.published, 0), /NU a fost actualizat/);
   assert.equal(setup.published.length, 1, "un webhookUpdate repetat nu are voie sa spameze canalul cu acelasi incident");
 });
 
@@ -581,7 +582,7 @@ test("un webhook modificat fara autor este anuntat si cand baza de date nu poate
 
   assert.equal(outcome.kind, "actor-unknown");
   assert.equal(setup.published.length, 1);
-  assert.match(setup.published[0], /fara autor identificabil/);
+  assert.match(itemAt(setup.published, 0), /fara autor identificabil/);
 });
 
 test("webhook-uri care nu pot fi citite nu trec drept canal neschimbat", async () => {

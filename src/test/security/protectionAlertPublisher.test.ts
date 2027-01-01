@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { adaptRaidGuild } from "../../app/runtime/antiRaidGuildAdapter.js";
 import { createProtectionAlertPublisher, protectionAlertSubject } from "../../app/runtime/protectionAlertPublisher.js";
+import { itemAt } from "../itemAt.js";
 
 function setup(options: { channelId?: string | null; channel?: unknown; settingsFail?: boolean }) {
   const undelivered: string[] = [];
@@ -38,8 +39,8 @@ test("o alerta care nu are unde ajunge este raportata ca esec si pleaca spre adm
     const { publish, undelivered } = setup(options);
     await assert.rejects(publish("g1", "raid confirmat"), reason);
     assert.equal(undelivered.length, 1);
-    assert.match(undelivered[0], /raid confirmat/);
-    assert.match(undelivered[0], reason);
+    assert.match(itemAt(undelivered, 0), /raid confirmat/);
+    assert.match(itemAt(undelivered, 0), reason);
   }
 });
 

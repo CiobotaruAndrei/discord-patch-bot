@@ -12,6 +12,7 @@ import { SIMULATED_IDS } from "./simulatedGuild.js";
 import { seededRandom } from "./randomCommandsRun.js";
 import { pageSourcesOver } from "./simulatedSources.js";
 import { createSimulatedOutages, type OutageKind } from "./simulatedOutages.js";
+import { itemAt } from "../itemAt.js";
 
 const BETWEEN_CYCLES_MS = 31 * 60_000;
 const NEW_UPDATE_SHARE = 0.3;
@@ -160,7 +161,7 @@ export function createChangingSources(random: () => number): ChangingSources {
       const publication = publish();
       const appId = String(500_000 + sequence);
       deals.push({
-        id: `deal-${sequence}`, title: publication.mark, link: `https://store.steampowered.com/app/${appId}`, store: STORES[sequence % STORES.length],
+        id: `deal-${sequence}`, title: publication.mark, link: `https://store.steampowered.com/app/${appId}`, store: itemAt(STORES, sequence % STORES.length),
         appId, steamAppID: appId, normalPrice: "40.00", salePrice: "10.00", savings: "75", currency: "EUR", totalReviews: 12_000, qualityScore: 88,
         popularityScore: 90, endsAt: new Date(timeNow() + 30 * DAY_MS), endDateStr: "", enriched: true, thumbnail: null, image: null
       });
@@ -267,7 +268,7 @@ export async function runRandomNotifications(
       if (digestOn) await run("start daily-digest", { ora: 0 });
       else await run("stop daily-digest");
     }
-    await cycle(random() < OUTAGE_SHARE ? OUTAGES[Math.floor(random() * OUTAGES.length)] : null, random() < SHUTDOWN_SHARE ? shutdownDuringCycle() : undefined);
+    await cycle(random() < OUTAGE_SHARE ? itemAt(OUTAGES, Math.floor(random() * OUTAGES.length)) : null, random() < SHUTDOWN_SHARE ? shutdownDuringCycle() : undefined);
   }
   for (let index = 0; index < FINAL_CYCLES; index += 1) await cycle(null);
   for (let day = 0; day < FINAL_DAYS; day += 1) {

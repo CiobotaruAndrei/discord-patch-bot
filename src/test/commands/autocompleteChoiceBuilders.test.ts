@@ -6,6 +6,7 @@ import {
   type AutocompleteGame,
   type GuildSettingsLite
 } from "../../features/autocomplete/commands/autocompleteChoiceBuilders.js";
+import { itemAt } from "../itemAt.js";
 
 const GUILD = { id: "guild-1" };
 
@@ -43,7 +44,7 @@ test("buildSetGamesRemovePool: doar cele activate + placeholder pentru cheie sta
   const { builders } = makeBuilders({ enabledGames: ["cyberpunk", "stale-key"] });
   const out = await builders.buildSetGamesRemovePool({ guild: GUILD, options: { getString: () => null } }, GAMES);
   assert.deepEqual(out.map(g => g.key), ["cyberpunk", "stale-key"]);
-  assert.match(String(out[1].name), /cheie stale/);
+  assert.match(String(itemAt(out, 1).name), /cheie stale/);
 });
 
 test("buildSetGamesRemovePool: eroare la citire -> fallback pe toate jocurile + log", async () => {
@@ -63,7 +64,7 @@ test("buildPriceAlertRemovePool: configurate + stale, deduplicate", async () => 
   const { builders } = makeBuilders({ priceAlerts: [{ gameKey: "hades" }, { gameKey: "gone" }, { gameKey: "hades" }] });
   const out = await builders.buildPriceAlertRemovePool({ guild: GUILD, options: { getString: () => null } }, GAMES);
   assert.deepEqual(out.map(g => g.key), ["hades", "gone"]);
-  assert.match(String(out[1].name), /indisponibila/);
+  assert.match(String(itemAt(out, 1).name), /indisponibila/);
 });
 
 test("buildYouTubeChannelChoices: filtreaza pe input si adauga optiunea 'toate' cand includeAll", async () => {
@@ -74,7 +75,7 @@ test("buildYouTubeChannelChoices: filtreaza pe input si adauga optiunea 'toate' 
     ]
   });
   const all = await builders.buildYouTubeChannelChoices({ guild: GUILD, options: { getString: () => null } }, "gam", true);
-  assert.equal(all[0].value, "toate");
+  assert.equal(itemAt(all, 0).value, "toate");
   assert.deepEqual(all.slice(1).map(c => c.value), ["c1"]);
 
   const plain = await builders.buildYouTubeChannelChoices({ guild: GUILD, options: { getString: () => null } }, "", false);
@@ -89,7 +90,7 @@ test("buildYouTubeRouteChoices: ruta dupa canal + optiunea 'toate rutele'", asyn
     { guild: GUILD, options: { getString: () => "c1" } },
     ""
   );
-  assert.equal(out[0].value, "toate");
+  assert.equal(itemAt(out, 0).value, "toate");
   assert.deepEqual(out.slice(1).map(c => c.value), ["d1", "d2"]);
 });
 

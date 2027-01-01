@@ -8,6 +8,7 @@ import { isRecord, recordOf, textOf } from "../../shared/unknownValues.js";
 
 import attachPlayerCountSnapshots from "../../features/player-count/playerCountSnapshotService.js";
 import type { PlayerCountWatchRecord } from "../../features/player-count/playerCountWatchRepository.js";
+import { itemAt } from "../itemAt.js";
 
 function watchModelStub(records: PlayerCountWatchRecord[] = []) {
   return {
@@ -18,7 +19,7 @@ function watchModelStub(records: PlayerCountWatchRecord[] = []) {
 }
 
 
-type UpsertCall = { filter: Record<string, unknown>; update: Record<string, unknown>; options?: Record<string, unknown> };
+type UpsertCall = { filter: Record<string, unknown>; update: Record<string, unknown>; options?: Record<string, unknown> | undefined };
 type LeanDoc = { _id: string; gameKey?: string; playerCount?: number; fetchedAt?: Date | string };
 
 function makeModel(docs: LeanDoc[] = []) {
@@ -68,12 +69,12 @@ test("refreshPlayerCountSnapshots: salveaza doar rezultatele valide, continua la
   assert.equal(result.refreshed, 1, "doar jocul cu raspuns valid e salvat");
   assert.equal(result.failed, 2, "esecul HTTP si raspunsul invalid sunt numarate, nu ignorate");
   assert.equal(upserts.length, 1);
-  assert.deepEqual(upserts[0].filter, { _id: "10" });
-  const set = recordOf(upserts[0].update.$set);
+  assert.deepEqual(itemAt(upserts, 0).filter, { _id: "10" });
+  const set = recordOf(itemAt(upserts, 0).update.$set);
   assert.equal(set.gameKey, "cs2");
   assert.equal(set.playerCount, 1234);
   assert.ok(set.fetchedAt instanceof Date);
-  assert.deepEqual(upserts[0].options, { upsert: true });
+  assert.deepEqual(itemAt(upserts, 0).options, { upsert: true });
 });
 
 test("refreshPlayerCountSnapshots: shouldAbort opreste refresh-ul fara scrieri", async () => {
@@ -181,7 +182,7 @@ test("refreshPlayerCountSnapshots salveaza istoricul si anunta automat un record
   );
   assert.deepEqual(result, { refreshed: 1, failed: 0, milestones: 1 });
   assert.equal(history.length, 1);
-  assert.equal(history[0].playerCount, 125);
+  assert.equal(itemAt(history, 0).playerCount, 125);
   assert.equal(recordWrites.length, 1);
   assert.equal(sends.length, 1);
   assert.match(JSON.stringify(sends[0]), /Record nou de jucatori/);
@@ -261,7 +262,7 @@ test("notificarile player-count folosesc watchlist-ul, baseline persistent, cool
   const service = buildService();
 
   await service.refreshPlayerCountSnapshots([game], null, client);
-  assert.equal(state[0].playerCount, 1000);
+  assert.equal(itemAt(state, 0).playerCount, 1000);
   assert.equal(sends.length, 0, "prima masuratoare este baseline");
 
   current = 1100;
@@ -287,8 +288,8 @@ test("notificarile player-count folosesc watchlist-ul, baseline persistent, cool
   await new Promise(resolve => setTimeout(resolve, 2));
   await service.refreshPlayerCountSnapshots([{ ...game, appId: "20" }], null, client);
   assert.equal(sends.length, 2, "un appId corectat in config porneste o masuratoare noua, nu o alerta falsa");
-  assert.equal(state[0].appId, "20");
-  assert.equal(state[0].playerCount, 50_000);
+  assert.equal(itemAt(state, 0).appId, "20");
+  assert.equal(itemAt(state, 0).playerCount, 50_000);
 });
 
 test("interogarile player-count selecteaza si guild-urile cu watchlist implicit (enabledGames gol/absent) prin $or (audit, #1)", async () => {
@@ -330,7 +331,7 @@ test("un varf care creste la fiecare ciclu este salvat mereu, dar anuntat cel mu
         const set = recordOf(update.$set);
         assert.ok(set.reachedAt instanceof Date);
         const announcedAt = set.announcedAt instanceof Date ? set.announcedAt : stored?.announcedAt;
-        stored = { _id: "10", playerCount: Number(set.playerCount), reachedAt: set.reachedAt, announcedAt };
+        stored = { _id: "10", playerCount: Number(set.playerCount), reachedAt: set.reachedAt, ...(announcedAt ? { announcedAt } : {}) };
         return {};
       }
     },

@@ -14,6 +14,7 @@ type UpdateCall = {
 
 import installGameFilterHandlers from "../../features/guild-config/commands/gameFilterHandlers.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { itemAt } from "../itemAt.js";
 
 const games = [
   { key: "cs2", name: "Counter-Strike 2" },
@@ -57,9 +58,9 @@ test("/set games add builds the expected Mongo update and confirmation", async (
   await context.handleSetGames(makeInteraction("cs2"), games, "add", "guild-1");
 
   assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].filter, { _id: "guild-1" });
-  assert.deepEqual(calls[0].update, { $addToSet: { enabledGames: "cs2" } });
-  assert.deepEqual(calls[0].options, { upsert: true });
+  assert.deepEqual(itemAt(calls, 0).filter, { _id: "guild-1" });
+  assert.deepEqual(itemAt(calls, 0).update, { $addToSet: { enabledGames: "cs2" } });
+  assert.deepEqual(itemAt(calls, 0).options, { upsert: true });
   assert.equal(replies[0], "OK: **Counter-Strike 2** adaugat in watchlist.");
 });
 
@@ -78,9 +79,9 @@ test("/set games remove builds the expected pull update", async () => {
   await context.handleSetGames(makeInteraction("fortnite"), games, "remove", "guild-2");
 
   assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].filter, { _id: "guild-2" });
-  assert.deepEqual(calls[0].update, { $pull: { enabledGames: "fortnite" } });
-  assert.equal(calls[0].options, undefined);
+  assert.deepEqual(itemAt(calls, 0).filter, { _id: "guild-2" });
+  assert.deepEqual(itemAt(calls, 0).update, { $pull: { enabledGames: "fortnite" } });
+  assert.equal(itemAt(calls, 0).options, undefined);
   assert.equal(replies[0], "OK: **Fortnite** scos din watchlist.");
 });
 
@@ -96,7 +97,7 @@ test("/set add games (structura noua: verb-grup) ruteaza la add", async () => {
     }
   };
   await context.handleSetGamesInteraction(interaction, games);
-  assert.deepEqual(calls[0].update, { $addToSet: { enabledGames: "cs2" } }, "/set add games adauga jocul (verbul din grup, nu din subcomanda)");
+  assert.deepEqual(itemAt(calls, 0).update, { $addToSet: { enabledGames: "cs2" } }, "/set add games adauga jocul (verbul din grup, nu din subcomanda)");
   assert.equal(replies[0], "OK: **Counter-Strike 2** adaugat in watchlist.");
 });
 
@@ -112,7 +113,7 @@ test("/set remove games (structura noua) ruteaza la remove", async () => {
     }
   };
   await context.handleSetGamesInteraction(interaction, games);
-  assert.deepEqual(calls[0].update, { $pull: { enabledGames: "cs2" } }, "/set remove games scoate jocul");
+  assert.deepEqual(itemAt(calls, 0).update, { $pull: { enabledGames: "cs2" } }, "/set remove games scoate jocul");
 });
 
 test("/set games reset (verbul ramane subcomanda) inca merge", async () => {
@@ -127,5 +128,5 @@ test("/set games reset (verbul ramane subcomanda) inca merge", async () => {
     }
   };
   await context.handleSetGamesInteraction(interaction, games);
-  assert.deepEqual(calls[0].update, { $set: { enabledGames: [] } }, "reset ramane sub grupul games");
+  assert.deepEqual(itemAt(calls, 0).update, { $set: { enabledGames: [] } }, "reset ramane sub grupul games");
 });

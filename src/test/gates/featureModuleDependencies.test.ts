@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import * as path from "node:path";
 
 import { importedModules, loadModulesUnder } from "./sourceStructureQueries.js";
+import { itemAt } from "../itemAt.js";
 
 const SECURITY_MODULES: readonly string[] = [
   "account-security", "ad-protection", "admin-access", "anti-raid", "approval-requests", "channel-lock", "mass-moderation",
@@ -12,7 +13,7 @@ const SECURITY_MODULES: readonly string[] = [
 
 function moduleOf(relativePath: string): string | null {
   const [layer, feature, folder] = relativePath.split("/");
-  if (layer !== "features") return null;
+  if (layer !== "features" || !feature) return null;
   return folder === "commands" ? `${feature}/commands` : feature;
 }
 
@@ -62,7 +63,7 @@ function shortestCycle(graph: ReadonlyMap<string, ReadonlySet<string>>, start: s
   const paths = [[start]];
   const seen = new Set<string>();
   for (const route of paths) {
-    for (const target of graph.get(route[route.length - 1]) ?? []) {
+    for (const target of graph.get(itemAt(route, route.length - 1)) ?? []) {
       if (target === start) return [...route, start];
       if (seen.has(target)) continue;
       seen.add(target);

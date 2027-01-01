@@ -11,6 +11,7 @@ import { m19_dropLegacyBotAddFields } from "../../infra/mongo/migrations/m19_dro
 import { moduleContext } from "../moduleContextStub.js";
 import type { BotAddSecurityRuntimeDeps } from "../../features/account-security/botAddSecurityRuntime.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
+import { itemAt } from "../itemAt.js";
 
 const NOW = Date.parse("2026-08-02T09:00:00.000Z");
 const BOT_ID = "bot-9";
@@ -126,7 +127,7 @@ test("o aprobare de tip bot-add pentru botul si solicitantul exact lasa botul in
   await run.runtime.handleGuildMemberAdd(run.member);
 
   assert.deepEqual(run.kicks, [], "aprobarea unificata acopera adaugarea");
-  assert.equal(model.records[0].status, "used", "aprobarea este de unica folosinta");
+  assert.equal(itemAt(model.records, 0).status, "used", "aprobarea este de unica folosinta");
 });
 
 test("aceeasi aprobare nu acopera o a doua adaugare a aceluiasi bot", async () => {
@@ -169,9 +170,9 @@ test("migrarea 19 muta protectia veche in moderation-guard si sterge campurile l
   }));
 
   assert.equal(updates.length, 2);
-  assert.deepEqual(updates[0].update, { $set: { moderationGuardEnabled: true } });
-  assert.deepEqual(updates[0].filter, { botAddProtectionEnabled: true, moderationGuardEnabled: { $ne: true } });
-  assert.deepEqual(updates[1].update, { $unset: { botAddAlertChannelId: "", botAddProtectionEnabled: "", botAddPermissions: "" } });
+  assert.deepEqual(itemAt(updates, 0).update, { $set: { moderationGuardEnabled: true } });
+  assert.deepEqual(itemAt(updates, 0).filter, { botAddProtectionEnabled: true, moderationGuardEnabled: { $ne: true } });
+  assert.deepEqual(itemAt(updates, 1).update, { $unset: { botAddAlertChannelId: "", botAddProtectionEnabled: "", botAddPermissions: "" } });
 });
 
 test("solicitantul unui bot neaprobat isi pierde rolurile ridicate, nu doar botul (F-45)", async () => {

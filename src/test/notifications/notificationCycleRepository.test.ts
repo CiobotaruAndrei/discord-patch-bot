@@ -6,6 +6,7 @@ import { persistGuildCycleState } from "../../features/notification-cycle/notifi
 import { saveDiscountQueue, saveUpdateQueue } from "../../features/subscriptions/subscriptionStateRepository.js";
 import { buildDeadLetterEntry } from "../../features/dead-letters/deadLetter.js";
 import type { GuildDeadLetterRecord } from "../../features/dead-letters/deadLetterRepository.js";
+import { itemAt } from "../itemAt.js";
 
 function makeModels(matchedCount: number) {
   const writes: Array<{ filter: Record<string, unknown>; update: unknown }> = [];
@@ -33,11 +34,11 @@ test("persistGuildCycleState scrie $set pe filtrul de abonare si inregistreaza d
     () => saveUpdateQueue(GuildModel, "guild-1", "chan-1", { pendingUpdates: {} }), [ENTRY]);
 
   assert.equal(writes.length, 1);
-  assert.deepEqual(writes[0].filter, { _id: "guild-1", subscribed: true, notificationChannelId: "chan-1" });
-  assert.deepEqual(writes[0].update, { $set: { pendingUpdates: {} } });
+  assert.deepEqual(itemAt(writes, 0).filter, { _id: "guild-1", subscribed: true, notificationChannelId: "chan-1" });
+  assert.deepEqual(itemAt(writes, 0).update, { $set: { pendingUpdates: {} } });
   assert.equal(deadLetterDocs.length, 1);
-  assert.equal(deadLetterDocs[0].guildId, "guild-1");
-  assert.equal(deadLetterDocs[0].itemId, "u-1");
+  assert.equal(itemAt(deadLetterDocs, 0).guildId, "guild-1");
+  assert.equal(itemAt(deadLetterDocs, 0).itemId, "u-1");
 });
 
 test("persistGuildCycleState NU scrie dead-letter cand guild-ul nu mai e abonat pe canal (matchedCount 0)", async () => {
@@ -57,6 +58,6 @@ test("persistGuildCycleState fara dead-letter-e face doar scrierea principala", 
     () => saveUpdateQueue(GuildModel, "guild-1", "chan-1", { pendingUpdates: {}, lastProcessedGameKey: "cs2" }), []);
 
   assert.equal(writes.length, 1);
-  assert.deepEqual(valueAt(writes[0].update, "$set", "lastProcessedGameKey"), "cs2");
+  assert.deepEqual(valueAt(itemAt(writes, 0).update, "$set", "lastProcessedGameKey"), "cs2");
   assert.equal(deadLetterDocs.length, 0);
 });

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { COMMAND_CATALOG_HELP } from "../../features/command-catalog/commandCatalog.js";
 import { COMMAND_CLAIM_EVIDENCE } from "./commandClaimEvidence.js";
 import { calls, loadModulesUnder } from "./sourceStructureQueries.js";
+import { itemAt } from "../itemAt.js";
 
 function claimsOf(entry: { description: string; notes?: readonly string[] }): string[] {
   return [entry.description, ...(entry.notes ?? [])].flatMap(text => text.split(/(?<=\.\)?)\s+(?=[A-Z])/)).filter(Boolean);
@@ -13,7 +14,7 @@ function readTestTitles(): Map<string, number> {
   const titles = new Map<string, number>();
   for (const module of loadModulesUnder(["test"], file => file.endsWith(".test.ts"))) {
     for (const { callee, args } of calls(module)) {
-      if (callee !== "test" || !args[0]?.startsWith("\"") || (args.length > 2 && args[1].includes("skip"))) continue;
+      if (callee !== "test" || !args[0]?.startsWith("\"") || (args.length > 2 && itemAt(args, 1).includes("skip"))) continue;
       const title = String(JSON.parse(args[0]));
       titles.set(title, (titles.get(title) ?? 0) + 1);
     }

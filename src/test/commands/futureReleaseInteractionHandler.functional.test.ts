@@ -9,11 +9,12 @@ import type { GuildSettings } from "../../features/guild-config/guildSettingsTyp
 
 import installFutureRelease from "../../features/future-release/commands/futureReleaseInteractionHandler.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { itemAt } from "../itemAt.js";
 
 type MongoCall = {
   filter: Record<string, unknown>;
   update: Record<string, unknown> | Record<string, unknown>[];
-  options?: Record<string, unknown>;
+  options?: Record<string, unknown> | undefined;
 };
 
 function recordFromPipeline(update: unknown): FutureReleaseGameEntry {
@@ -91,9 +92,9 @@ test("/future-release add salveaza jocul cu data si pretul de preorder", async (
   }));
 
   assert.equal(calls.length, 1, "salvarea atomica foloseste un singur findOneAndUpdate cu pipeline");
-  assert.ok(Array.isArray(calls[0].update), "update-ul e un aggregation pipeline atomic");
-  assert.match(JSON.stringify(calls[0].update), /futureReleaseGames/);
-  assert.match(JSON.stringify(calls[0].update), /silksong/);
+  assert.ok(Array.isArray(itemAt(calls, 0).update), "update-ul e un aggregation pipeline atomic");
+  assert.match(JSON.stringify(itemAt(calls, 0).update), /futureReleaseGames/);
+  assert.match(JSON.stringify(itemAt(calls, 0).update), /silksong/);
   assert.match(String(replies[0]), /silksong` a fost adaugat/);
 });
 
@@ -143,8 +144,8 @@ test("/future-release start salveaza canalul curent si activarea", async () => {
 
   await handler.handleFutureRelease(makeInteraction("start"));
 
-  assert.ok(Array.isArray(calls[0].update), "activarea si resetarea baseline-ului folosesc un singur pipeline atomic");
-  const update = JSON.stringify(calls[0].update);
+  assert.ok(Array.isArray(itemAt(calls, 0).update), "activarea si resetarea baseline-ului folosesc un singur pipeline atomic");
+  const update = JSON.stringify(itemAt(calls, 0).update);
   assert.match(update, /futureReleaseSubscribed/);
   assert.match(update, /futureReleaseChannelId/);
   assert.match(update, /futureReleaseActivationId/);
@@ -158,7 +159,7 @@ test("/future-release stop opreste modulul si curata activarea", async () => {
 
   await handler.handleFutureRelease(makeInteraction("stop"));
 
-  assert.deepEqual(calls[0].update, {
+  assert.deepEqual(itemAt(calls, 0).update, {
     $set: {
       futureReleaseSubscribed: false,
       futureReleaseChannelId: null,
@@ -174,7 +175,7 @@ test("/future-release add pe un joc existent schimba doar ce a fost scris", asyn
   const { handler, calls, replies } = makeHarness({ _id: "guild-1", futureReleaseGames: games });
   await handler.handleFutureRelease(makeInteraction("add", { game: "Silksong", preorderPrice: "24.99 EUR" }));
   assert.match(String(replies[0]), /era deja in lista future-release; am actualizat/);
-  const record = recordFromPipeline(calls[0].update);
+  const record = recordFromPipeline(itemAt(calls, 0).update);
   assert.equal(record.releaseDate, "2027-02-01");
   assert.equal(record.preorderPrice, "24.99 EUR");
 });
@@ -182,7 +183,7 @@ test("/future-release add pe un joc existent schimba doar ce a fost scris", asyn
 test("/future-release add spune cand data scrisa nu poate porni alertele", async () => {
   const exact = makeHarness({ _id: "guild-1", futureReleaseGames: [] });
   await exact.handler.handleFutureRelease(makeInteraction("add", { game: "Silksong", releaseDate: "25.12.2026" }));
-  assert.equal(recordFromPipeline(exact.calls[0].update).manualReleaseDate, "25.12.2026");
+  assert.equal(recordFromPipeline(itemAt(exact.calls, 0).update).manualReleaseDate, "25.12.2026");
   assert.doesNotMatch(String(exact.replies[0]), /zi exacta/);
 
   const vague = makeHarness({ _id: "guild-1", futureReleaseGames: [] });
@@ -201,7 +202,7 @@ test("/future-release add spune ce joc a gasit pe Steam si il urmareste pe acela
     const { handler, calls, replies } = makeHarness({ _id: "guild-1" }, steam);
     await handler.handleFutureRelease(makeInteraction("add", { game: "joc nou" }));
     assert.match(String(replies.at(-1)), reply);
-    assert.equal(recordFromPipeline(calls[0].update).sourceAppId, appId);
+    assert.equal(recordFromPipeline(itemAt(calls, 0).update).sourceAppId, appId);
   }
 });
 
@@ -209,5 +210,5 @@ test("/future-release add pastreaza jocul gasit mai demult cand Steam nu raspund
   const previous: FutureReleaseGameEntry = { gameName: "joc nou", addedBy: "admin", addedAt: new Date(), sourceAppId: "77" };
   const { handler, calls } = makeHarness({ _id: "guild-1", futureReleaseGames: [previous] }, { findSteamGame: async () => { throw new Error("503"); } });
   await handler.handleFutureRelease(makeInteraction("add", { game: "joc nou", releaseDate: "25.12.2027" }));
-  assert.equal(recordFromPipeline(calls[0].update).sourceAppId, "77");
+  assert.equal(recordFromPipeline(itemAt(calls, 0).update).sourceAppId, "77");
 });

@@ -6,12 +6,13 @@ import {
   decodeEpicGraphqlResponse,
   decodeFortniteBlogResponse
 } from "../../sources/responseDecoders.js";
+import { valueAt } from "../recordedValuePath.js";
 import { decodeSteamSpecials } from "../../sources/responseDecoders.js";
 
 test("decodeSteamSearchResponse extrage items valide si copiaza fiecare intrare", () => {
   const decoded = decodeSteamSearchResponse({ items: [{ name: "Portal", type: "app", id: 400 }], extra: "ignored" });
   assert.deepEqual(decoded.items?.map(item => item.name), ["Portal"]);
-  assert.equal((decoded.items?.[0] as { type?: string }).type, "app");
+  assert.equal(valueAt(decoded, "items", 0, "type"), "app");
 });
 
 test("decodeSteamDetailsResponse pastreaza maparea appId -> data", () => {

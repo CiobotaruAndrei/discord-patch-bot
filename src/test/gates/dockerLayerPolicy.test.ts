@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import fs from "fs";
 import path from "path";
+import { itemAt } from "../itemAt.js";
 
 const repoRoot = path.resolve(process.cwd(), "..");
 const dockerfilePath = path.join(repoRoot, "Dockerfile");
@@ -69,7 +70,7 @@ function parseInstructions(): Instruction[] {
   let buffer = "";
   let bufferLine = 0;
   for (let index = 0; index < raw.length; index += 1) {
-    const line = raw[index];
+    const line = itemAt(raw, index);
     const trimmed = line.trim();
     if (trimmed.startsWith("#") || trimmed.length === 0) continue;
     if (buffer.length === 0) bufferLine = index + 1;
@@ -78,11 +79,11 @@ function parseInstructions(): Instruction[] {
     const match = /^(\w+)\s+([\s\S]*)$/.exec(buffer);
     buffer = "";
     if (!match) continue;
-    const keyword = match[1].toUpperCase();
-    const args = match[2].trim();
+    const keyword = itemAt(match, 1).toUpperCase();
+    const args = itemAt(match, 2).trim();
     if (keyword === "FROM") {
       const named = /\sAS\s+(\S+)/i.exec(args);
-      stage = named ? named[1] : args.split(/\s+/)[0];
+      stage = named ? itemAt(named, 1) : itemAt(args.split(/\s+/), 0);
     }
     instructions.push({ stage, keyword, args, line: bufferLine });
   }
@@ -169,9 +170,9 @@ function stageInstructions(stage: string): Instruction[] {
 
 function stagesUsedBy(stage: string): string[] {
   return stageInstructions(stage).flatMap(instruction => {
-    if (instruction.keyword === "FROM") return [instruction.args.split(/\s+/)[0]];
+    if (instruction.keyword === "FROM") return [itemAt(instruction.args.split(/\s+/), 0)];
     const copiedFrom = /^--from=(\S+)/.exec(instruction.args);
-    return copiedFrom ? [copiedFrom[1]] : [];
+    return copiedFrom ? [itemAt(copiedFrom, 1)] : [];
   });
 }
 
@@ -194,8 +195,9 @@ test("TypeScript si imaginea finala nu depind de straturile grele ale toolchain-
 });
 
 test("stratul artefactelor native contine doar fisierele livrate", () => {
-  const [base, ...copies] = stageInstructions("native-artifacts");
-  assert.equal(base.args, "scratch AS native-artifacts");
+  const artifacts = stageInstructions("native-artifacts");
+  const copies = artifacts.slice(1);
+  assert.equal(itemAt(artifacts, 0).args, "scratch AS native-artifacts");
   assert.deepEqual(copies.map(copy => copy.args), [
     "--from=native-build /app/src/native/*.node /native/",
     "--from=native-build /app/src/native/native-inspector /native/",
@@ -209,7 +211,7 @@ test("stratul de pre-compilare a dependintelor acopera fiecare membru al workspa
   const declarati = workspace.match(/members\s*=\s*\[([^\]]*)\]/);
   assert.ok(declarati, "workspace-ul native trebuie sa declare explicit membrii");
 
-  const membri = [...declarati[1].matchAll(/"([^"]+)"/g)].map(match => match[1]);
+  const membri = [...itemAt(declarati, 1).matchAll(/"([^"]+)"/g)].map(match => match[1]);
   assert.ok(membri.length > 0, "o lista goala ar face verificarea asta fara efect");
 
   const dockerfile = fs.readFileSync(path.join(process.cwd(), "..", "Dockerfile"), "utf8");

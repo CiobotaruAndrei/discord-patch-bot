@@ -5,6 +5,7 @@ import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 import { createSeenRepository } from "../../features/seen-items/seenRepository.js";
 import { dlcSeenDedupKey } from "../../features/seen-items/seenDlcKeys.js";
+import { itemAt } from "../itemAt.js";
 
 test("dlcSeenDedupKey: codificare structurala fara coliziuni pentru valori cu delimitatori obisnuiti; sursa ramane text (audit, #10)", () => {
   assert.notEqual(dlcSeenDedupKey("a b", "c"), dlcSeenDedupKey("a", "b c"), "un delimitator de spatiu ar fi produs coliziune; JSON.stringify nu");
@@ -25,7 +26,7 @@ function makeFakeDeps(opts?: { seenHashes?: string[]; knownUpdateIds?: string[];
   const seenUpdateBulk: Array<{ ops: unknown[]; opts?: unknown }> = [];
   const seenDlcBulk: Array<{ ops: unknown[]; opts?: unknown }> = [];
   const seenDlcFinds: unknown[] = [];
-  const adminAlerts: Array<{ kind: string; title: string; body: unknown; guildId?: string }> = [];
+  const adminAlerts: Array<{ kind: string; title: string; body: unknown; guildId?: string | undefined }> = [];
 
   const GuildModel = {
     updateOne: async (filter: unknown, update: unknown, mongoOpts?: unknown) => {
@@ -134,7 +135,7 @@ test("seedSeenDlcs face bulk upsert pentru baseline si deduplica intrarile; fara
     { gameKey: "", dlcKey: "c" }
   ]);
   assert.equal(seenDlcBulk.length, 1);
-  assert.equal(seenDlcBulk[0].ops.length, 2, "intrarile duplicate si cele invalide sunt excluse");
+  assert.equal(itemAt(seenDlcBulk, 0).ops.length, 2, "intrarile duplicate si cele invalide sunt excluse");
 
   const empty = makeFakeDeps();
   await empty.repo.seedSeenDlcs("g1", [{ gameKey: "", dlcKey: "" }]);
@@ -185,7 +186,7 @@ test("seedSeenUpdates face bulk upsert pentru baseline-ul abonarii (skip intrari
     { gameKey: "", updateId: "u-3" }
   ]);
   assert.equal(seenUpdateBulk.length, 1, "un singur bulkWrite");
-  const ops = listOf(seenUpdateBulk[0].ops);
+  const ops = listOf(itemAt(seenUpdateBulk, 0).ops);
   assert.equal(ops.length, 2, "intrarea cu gameKey gol e sarita");
   assert.deepEqual(valueAt(ops, 0, "updateOne", "filter"), { guildId: "g1", gameKey: "cs2", updateId: "u-1" });
   assert.equal(valueAt(ops, 0, "updateOne", "upsert"), true);
@@ -202,7 +203,7 @@ test("seedSeenDiscounts face bulk upsert si deduplica hash-urile", async () => {
   const { repo, seenDiscountBulk } = makeFakeDeps();
   await repo.seedSeenDiscounts("g1", ["h1", "h2", "h1", ""]);
   assert.equal(seenDiscountBulk.length, 1, "un singur bulkWrite");
-  const ops = listOf(seenDiscountBulk[0].ops);
+  const ops = listOf(itemAt(seenDiscountBulk, 0).ops);
   assert.equal(ops.length, 2, "hash duplicat si gol eliminate");
   assert.deepEqual(valueAt(ops, 0, "updateOne", "filter"), { guildId: "g1", dealHash: "h1" });
   assert.equal(valueAt(ops, 0, "updateOne", "upsert"), true);
@@ -257,7 +258,7 @@ test("o eroare pe canalul vechi nu opreste notificarile mutate intre timp pe alt
   ] as const) {
     const { repo, calls, adminAlerts } = makeFakeDeps({ configuredChannel: "canal-nou" });
     await repo[method]("g1", "canal-vechi", "Unknown Channel");
-    assert.deepEqual(calls[0].filter, { _id: "g1", [field]: "canal-vechi" }, method);
+    assert.deepEqual(itemAt(calls, 0).filter, { _id: "g1", [field]: "canal-vechi" }, method);
     assert.deepEqual(adminAlerts, [], "adminul nu primeste alerta de oprire cand nu s-a oprit nimic");
     await repo[method]("g1", "canal-nou", "Unknown Channel");
     assert.equal(adminAlerts.length, 1, method);
@@ -311,8 +312,8 @@ test("o oferta inca activa nu este uitata: data ei se reinnoieste dupa 7 zile, i
   const old = makeFakeDeps({ seenHashes: ["h1", "h2"], seenDiscountsAt: new Date(Date.now() - 8 * day) });
   assert.deepEqual(await old.repo.loadSeenDiscountHashes("g1", ["h1"]), ["h1"]);
   assert.equal(old.seenDiscountRefreshes.length, 1);
-  assert.deepEqual(old.seenDiscountRefreshes[0].filter, { guildId: "g1", dealHash: { $in: ["h1"] } });
-  const renewedAt = valueAt(old.seenDiscountRefreshes[0].update, "$set", "seenAt");
+  assert.deepEqual(itemAt(old.seenDiscountRefreshes, 0).filter, { guildId: "g1", dealHash: { $in: ["h1"] } });
+  const renewedAt = valueAt(itemAt(old.seenDiscountRefreshes, 0).update, "$set", "seenAt");
   assert.ok(renewedAt instanceof Date && Date.now() - renewedAt.getTime() < day);
 
   const recent = makeFakeDeps({ seenHashes: ["h1"], seenDiscountsAt: new Date(Date.now() - 2 * day) });

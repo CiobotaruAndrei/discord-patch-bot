@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import attachHttpClient from "../../infra/http/client.js";
 import { fakeDnsLookup, stubHttpClientDeps } from "../httpClientTestKit.js";
 import { normalizedUpdate } from "../notificationServiceTestKit.js";
+import { itemAt } from "../itemAt.js";
 
 type FakeAxios = (config: { url: string; headers?: Record<string, string> }) => Promise<unknown>;
 
@@ -47,9 +48,9 @@ test("conditionalGet: parseaza la 200, trimite validatori si reuseaza rezultatul
   assert.equal(parseCount, 1, "parse ruleaza doar la 200, nu si la 304");
   assert.deepEqual(r1, normalizedUpdate({ id: "r", excerpt: JSON.stringify({ v: 1 }) }));
   assert.deepEqual(r2, r1, "304 intoarce rezultatul cached");
-  assert.equal(sentHeaders[0]["If-None-Match"], undefined, "prima cerere nu trimite validatori");
-  assert.equal(sentHeaders[1]["If-None-Match"], '"abc"', "a doua cerere trimite If-None-Match");
-  assert.equal(sentHeaders[1]["If-Modified-Since"], "Wed, 21 Oct 2025 07:28:00 GMT");
+  assert.equal(itemAt(sentHeaders, 0)["If-None-Match"], undefined, "prima cerere nu trimite validatori");
+  assert.equal(itemAt(sentHeaders, 1)["If-None-Match"], '"abc"', "a doua cerere trimite If-None-Match");
+  assert.equal(itemAt(sentHeaders, 1)["If-Modified-Since"], "Wed, 21 Oct 2025 07:28:00 GMT");
 });
 
 test("conditionalGet: fara validatori de la server, parseaza de fiecare data (nu cache-uieste)", async () => {
@@ -69,5 +70,5 @@ test("conditionalGet: fara validatori de la server, parseaza de fiecare data (nu
   await context.conditionalGet(url, parse);
 
   assert.equal(parseCount, 2, "fara etag/last-modified, parse ruleaza de fiecare data");
-  assert.equal(sentHeaders[1]["If-None-Match"], undefined, "nu trimite validatori daca serverul nu a dat");
+  assert.equal(itemAt(sentHeaders, 1)["If-None-Match"], undefined, "nu trimite validatori daca serverul nu a dat");
 });

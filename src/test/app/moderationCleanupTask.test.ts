@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { createModerationCleanupTask, MODERATION_CLEANUP_INTERVAL_MS } from "../../app/scheduler/moderationCleanupTask.js";
+import { itemAt } from "../itemAt.js";
 
 type Harness = {
   runs: number;
@@ -56,7 +57,7 @@ test("esecul e logat si numarat; alerta admin apare DOAR dupa esecuri repetate",
 
   await runner.runNow();
   assert.equal(harness.alerts.length, 1, "al treilea esec consecutiv declanseaza alerta admin");
-  assert.equal(harness.alerts[0].kind, "moderation:cleanup-periodic");
+  assert.equal(itemAt(harness.alerts, 0).kind, "moderation:cleanup-periodic");
 
   await runner.runNow();
   await runner.runNow();

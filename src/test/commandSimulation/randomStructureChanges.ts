@@ -9,6 +9,7 @@ import { seededRandom } from "./randomCommandsRun.js";
 import { runOwnerCommand } from "./runOwnerCommand.js";
 import { createSimulatedOutages } from "./simulatedOutages.js";
 import { SIMULATED_IDS, simulatedMember } from "./simulatedGuild.js";
+import { firstThree, firstTwo, itemAt } from "../itemAt.js";
 
 interface RandomChangesPlan {
   seed: number;
@@ -61,7 +62,8 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
   assert.ok(protections);
   const guarded = protections;
   const random = seededRandom(plan.seed);
-  const pick = <Value>(items: readonly Value[]): Value => items[Math.floor(random() * items.length)];
+  const pick = <Value>(items: readonly Value[]): Value => itemAt(items, Math.floor(random() * items.length));
+  const pickIfAny = <Value>(items: readonly Value[]): Value | undefined => items.at(Math.floor(random() * items.length));
   const found = new Map<string, string>();
   const outages = createSimulatedOutages(random, simulation.failRequests);
   const names = { channel: "canal-protejat", category: "categorie-protejata", role: "rol-protejat" };
@@ -231,7 +233,7 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
       };
     },
     () => {
-      const hook = pick(structure.webhooks(null));
+      const hook = pickIfAny(structure.webhooks(null));
       if (!hook) return null;
       const before = hook.name;
       const name = freshName("webhook");
@@ -241,7 +243,7 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
       };
     },
     () => {
-      const hook = pick(structure.webhooks(null));
+      const hook = pickIfAny(structure.webhooks(null));
       if (!hook) return null;
       const present = (): boolean => structure.webhooks(textOf(hook.channel_id)).some(candidate => candidate.name === hook.name);
       return {
@@ -266,11 +268,11 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
       return channel ? harmless("descrierea canalului protejat", "canal protejat", by => { structure.editChannel(by, channel.id, { topic: freshName("descriere") }); }) : null;
     },
     () => {
-      const bot = pick(addedBots());
+      const bot = pickIfAny(addedBots());
       return bot ? harmless("bot dat afara", bot.user.id, by => { structure.removeMember(by, bot.user.id); }) : null;
     },
     () => {
-      const bot = pick(addedBots());
+      const bot = pickIfAny(addedBots());
       return bot ? harmless("bot plecat singur", bot.user.id, () => { structure.removeMember(null, bot.user.id); }) : null;
     }
   ];
@@ -385,10 +387,10 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
     const planned = [nextChange()];
     if (random() < 0.25) {
       const second = nextChange();
-      if (!overlap(planned[0], second)) planned.push(second);
+      if (!overlap(itemAt(planned, 0), second)) planned.push(second);
     }
     const steps = planned.map((change, index) => {
-      const by = authors[index];
+      const by = itemAt(authors, index);
       return { change, by, permitted: by === owner || change.needs === null || random() < 0.5 };
     });
     for (const { change, by, permitted } of steps) {
@@ -416,7 +418,7 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
   async function runAgainstEachOther(): Promise<void> {
     const channel = channelNamed(names.channel);
     if (!channel) return;
-    const [approved, rival, bystander] = [...moderators].sort(() => random() - 0.5);
+    const [approved, rival, bystander] = firstThree([...moderators].sort(() => random() - 0.5));
     await guarded.approve("protected-resource-change", approved.id, { target: channel.id, action: "rename" });
     simulation.startRecording();
     const approvedName = freshName("canal-protejat");
@@ -474,7 +476,7 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
   }
 
   async function runRivals(): Promise<void> {
-    const [approved, rival] = [...moderators].sort(() => random() - 0.5);
+    const [approved, rival] = firstTwo([...moderators].sort(() => random() - 0.5));
     const rivalry = pick([grantsOnSameRole, grantsOnSameChannel, editsOfSameWebhook])();
     await guarded.settled();
     guarded.passTime(90_000);
@@ -493,7 +495,7 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
   }
 
   async function runWebhookMove(): Promise<void> {
-    const [from, to] = [...ordinaryChannels()].sort(() => random() - 0.5);
+    const [from, to] = firstTwo([...ordinaryChannels()].sort(() => random() - 0.5));
     const hook = structure.createWebhook(owner, from.id, { name: freshName("webhook") });
     await guarded.settled();
     guarded.passTime(90_000);
@@ -534,7 +536,7 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
     await guarded.settled();
     await runOwnerCommand(simulation, "protected-resource", { action: "add", type: kind, target: resource.id });
     guarded.passTime(90_000);
-    const [entitled, rival] = [...moderators].sort(() => random() - 0.5);
+    const [entitled, rival] = firstTwo([...moderators].sort(() => random() - 0.5));
     const refused = pick(edits.filter(edit => edit.action !== null));
     const permitted = pick(edits.filter(edit => edit !== refused));
     const by = random() < 0.5 ? owner : entitled.id;

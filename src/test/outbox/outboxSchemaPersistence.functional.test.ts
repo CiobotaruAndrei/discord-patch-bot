@@ -43,7 +43,7 @@ test("notificationOutbox: indexul unic dedupeKey este partial doar pe statusuril
 
 test("m22 inlocuieste indexul legacy dedupeKey_1 cu index partial activ si ramane idempotenta", async () => {
   const dropped: string[] = [];
-  const created: Array<{ spec: unknown; options?: Record<string, unknown> }> = [];
+  const created: Array<{ spec: unknown; options?: Record<string, unknown> | undefined }> = [];
   const legacyDb = {
     collection: () => ({
       findOne: async () => null,

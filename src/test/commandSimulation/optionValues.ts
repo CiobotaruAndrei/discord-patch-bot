@@ -1,6 +1,7 @@
 import { ApplicationCommandOptionType } from "discord.js";
 import { listOf, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { SIMULATED_IDS, type SimulatedGuild } from "./simulatedGuild.js";
+import { itemAt } from "../itemAt.js";
 
 type Payload = Record<string, unknown>;
 type OptionValue = string | number | boolean;
@@ -69,7 +70,7 @@ export function noResolvedOptions(): ResolvedOptions {
 }
 
 export function resolveUser(guild: SimulatedGuild, resolved: ResolvedOptions, id: string): string {
-  const { user, ...member } = guild.members.find(candidate => candidate.user.id === id) ?? guild.members[0];
+  const { user, ...member } = guild.members.find(candidate => candidate.user.id === id) ?? itemAt(guild.members, 0);
   resolved.users[user.id] = user;
   resolved.members[user.id] = member;
   return user.id;

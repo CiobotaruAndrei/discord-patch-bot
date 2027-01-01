@@ -5,6 +5,7 @@ import { createSourceObserver, failingSources, sourceActivityState, type SourceA
 import { observedSources } from "../../sources/observedSources.js";
 import { createSteamDeals } from "../../sources/deals/steamDeals.js";
 import { createExchangeRates } from "../../sources/exchangeRates.js";
+import { itemAt } from "../itemAt.js";
 
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 30, 12, minutes));
 
@@ -57,7 +58,7 @@ test("daca ultimul raspuns nu poate fi notat, cererea reuseste oricum si notarea
   await new Promise(resolve => { setImmediate(resolve); });
   await observe("youtube", async () => "videoclipuri");
   assert.equal(attempts, 2);
-  assert.match(logged[0], /ultimul raspuns al sursei youtube/);
+  assert.match(itemAt(logged, 0), /ultimul raspuns al sursei youtube/);
 });
 
 test("YouTube, DLC-urile si jucatorii sunt urmariti, inclusiv cand raspund cu o pagina fara date", async () => {

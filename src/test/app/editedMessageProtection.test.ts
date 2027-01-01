@@ -10,6 +10,7 @@ import { registerDiscordEvents } from "../../app/lifecycle/events.js";
 import { adProtectionEvents } from "../../app/lifecycle/gatewayEvents/adProtectionEvents.js";
 import { securityEvents } from "../../app/lifecycle/gatewayEvents/securityEvents.js";
 import type { AdMessage } from "../../features/ad-protection/adProtectionRuntime.js";
+import { itemAt } from "../itemAt.js";
 
 function harness() {
   const { client, emit } = recordingLifecycleClient();
@@ -49,7 +50,7 @@ test("un mesaj nevinovat editat intr-o reclama trece din nou prin ambele protect
   await emit("messageUpdate", post("salut"), post("discord.gg/abcd"));
   assert.deepEqual(scanned, ["discord.gg/abcd"]);
   assert.deepEqual(ads.map(entry => entry.content), ["discord.gg/abcd"]);
-  assert.equal(ads[0].channelId, "c1");
+  assert.equal(itemAt(ads, 0).channelId, "c1");
 });
 
 test("editarea unui mesaj necunoscut din cache este verificata, dar simpla previzualizare a unui link nu", async () => {

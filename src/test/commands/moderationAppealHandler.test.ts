@@ -8,6 +8,7 @@ import { contestableServerChoices } from "../../features/moderation/contestableS
 import { createModerationCaseRepository } from "../../features/moderation/moderationCaseRepository.js";
 import { moderationCaseStore } from "../moderationCaseStore.js";
 import { valueAt } from "../recordedValuePath.js";
+import { itemAt } from "../itemAt.js";
 
 const APPLIED = new Date("2026-12-28T10:00:00Z");
 const EXPIRES = new Date(Date.now() + 3_600_000);
@@ -117,28 +118,28 @@ function harness(record: Record<string, unknown>, options: HarnessOptions = {}, 
 test("membrul banat contesta din mesajul privat, o singura data, iar moderatorii primesc textul lui", async () => {
   const h = harness(caseRecord());
   await h.press("moderation-appeal:open:c1", "u1", false);
-  assert.match(h.replies[0], /a fost trimisa moderatorilor/);
+  assert.match(itemAt(h.replies, 0), /a fost trimisa moderatorilor/);
   assert.match(JSON.stringify(h.channel[0]), /Nu eu am scris mesajul/);
   assert.match(JSON.stringify(h.channel[0]), /moderation-appeal:accept:c1/);
-  assert.equal(h.store.records[0].appealStatus, "pending");
+  assert.equal(itemAt(h.store.records, 0).appealStatus, "pending");
 
   await h.press("moderation-appeal:open:c1", "u1", false);
-  assert.match(h.replies[1], /Ai contestat deja/);
+  assert.match(itemAt(h.replies, 1), /Ai contestat deja/);
   assert.equal(h.channel.length, 1);
 });
 
 test("altcineva nu poate contesta in locul membrului", async () => {
   const h = harness(caseRecord());
   await h.press("moderation-appeal:open:c1", "altcineva", false);
-  assert.match(h.replies[0], /Doar membrul sanctionat/);
-  assert.equal(h.store.records[0].appealStatus, "none");
+  assert.match(itemAt(h.replies, 0), /Doar membrul sanctionat/);
+  assert.equal(itemAt(h.store.records, 0).appealStatus, "none");
 });
 
 test("contestatia ramane in /contest-list si cand canalul moderatorilor nu merge", async () => {
   const h = harness(caseRecord(), { channelFails: true });
   await h.press("moderation-appeal:open:c1", "u1", false);
-  assert.equal(h.store.records[0].appealStatus, "pending");
-  assert.match(h.replies[0], /a fost salvata.*nu au putut fi anuntati/);
+  assert.equal(itemAt(h.store.records, 0).appealStatus, "pending");
+  assert.match(itemAt(h.replies, 0), /a fost salvata.*nu au putut fi anuntati/);
   await h.run("contest-list", {}, "m1", "g1");
   assert.match(JSON.stringify(h.followUps), /Nu eu am scris mesajul/);
 });
@@ -147,14 +148,14 @@ test("contestatia acceptata ridica ban-ul si anunta membrul", async () => {
   const h = harness(caseRecord({ appealStatus: "pending", appealText: "text" }));
   await h.press("moderation-appeal:accept:c1", "m1");
   assert.deepEqual(h.effects, ["unban:u1:Contestatie acceptata | moderator m1"]);
-  assert.equal(h.store.records[0].appealStatus, "accepted");
-  assert.equal(h.privately[0].userId, "u1");
-  assert.match(JSON.stringify(h.privately[0].payload), /a fost acceptata/);
+  assert.equal(itemAt(h.store.records, 0).appealStatus, "accepted");
+  assert.equal(itemAt(h.privately, 0).userId, "u1");
+  assert.match(JSON.stringify(itemAt(h.privately, 0).payload), /a fost acceptata/);
   assert.match(JSON.stringify(h.edits[0]), /Acceptata.*Sanctiunea a fost ridicata/);
 
   await h.press("moderation-appeal:reject:c1", "m2");
-  assert.match(h.replies[0], /deja decisa/);
-  assert.equal(h.store.records[0].appealStatus, "accepted");
+  assert.match(itemAt(h.replies, 0), /deja decisa/);
+  assert.equal(itemAt(h.store.records, 0).appealStatus, "accepted");
 });
 
 test("contestatia acceptata nu ridica un ban dat ulterior, manual sau prin bot", async () => {
@@ -167,7 +168,7 @@ test("contestatia acceptata nu ridica un ban dat ulterior, manual sau prin bot",
   const newer = harness(caseRecord(pending), {}, [caseRecord({ _id: "c2", appliedAt: new Date("2026-12-29T10:00:00Z"), expiresAt: EXPIRES, liftAt: EXPIRES })]);
   await newer.press("moderation-appeal:accept:c1", "m1");
   assert.deepEqual(newer.effects, []);
-  assert.equal(newer.store.records[1].liftAt, EXPIRES, "ban-ul temporar mai nou expira in continuare la termenul lui");
+  assert.equal(itemAt(newer.store.records, 1).liftAt, EXPIRES, "ban-ul temporar mai nou expira in continuare la termenul lui");
 
   const same = harness(caseRecord({ ...pending, banReason: "spam | moderator m1" }), { currentBanReason: "spam | moderator m1" });
   await same.press("moderation-appeal:accept:c1", "m1");
@@ -178,8 +179,8 @@ test("contestatia respinsa lasa sanctiunea si anunta membrul", async () => {
   const h = harness(caseRecord({ appealStatus: "pending", appealText: "text" }));
   await h.press("moderation-appeal:reject:c1", "m1");
   assert.deepEqual(h.effects, []);
-  assert.equal(h.store.records[0].appealStatus, "rejected");
-  assert.match(JSON.stringify(h.privately[0].payload), /a fost respinsa/);
+  assert.equal(itemAt(h.store.records, 0).appealStatus, "rejected");
+  assert.match(JSON.stringify(itemAt(h.privately, 0).payload), /a fost respinsa/);
 });
 
 test("doar cine poate folosi comanda de sanctionare decide, si nu propria contestatie", async () => {
@@ -188,17 +189,17 @@ test("doar cine poate folosi comanda de sanctionare decide, si nu propria contes
   const self = harness(caseRecord({ appealStatus: "pending" }));
   await self.press("moderation-appeal:accept:c1", "u1");
   for (const h of [member, self]) {
-    assert.equal(h.store.records[0].appealStatus, "pending");
+    assert.equal(itemAt(h.store.records, 0).appealStatus, "pending");
     assert.deepEqual(h.effects, []);
   }
-  assert.match(member.replies[0], /Doar un moderator/);
-  assert.match(self.replies[0], /propria contestatie/);
+  assert.match(itemAt(member.replies, 0), /Doar un moderator/);
+  assert.match(itemAt(self.replies, 0), /propria contestatie/);
 });
 
 test("daca Discord nu ridica sanctiunea, contestatia ramane deschisa", async () => {
   const h = harness(caseRecord({ appealStatus: "pending" }), { removeBan: async () => { throw new Error("Missing Permissions"); } });
   await assert.rejects(async () => await h.press("moderation-appeal:accept:c1", "m1"), /ramane deschisa/);
-  assert.equal(h.store.records[0].appealStatus, "pending");
+  assert.equal(itemAt(h.store.records, 0).appealStatus, "pending");
   assert.deepEqual(h.privately, []);
 });
 
@@ -210,7 +211,7 @@ test("o acceptare intrerupta inainte de ridicarea sanctiunii poate fi reluata", 
 
   const finished = harness(caseRecord({ appealStatus: "accepted", appealDecidedBy: "m1" }), { removeBan: async () => { throw Object.assign(new Error("Unknown Ban"), { code: 10026 }); } });
   await finished.press("moderation-appeal:accept:c1", "m2");
-  assert.match(finished.replies[0], /deja decisa/);
+  assert.match(itemAt(finished.replies, 0), /deja decisa/);
   assert.deepEqual(finished.privately, []);
 });
 
@@ -224,7 +225,7 @@ test("acceptarea ridica doar sanctiunea contestata, nu una mai noua", async () =
   await newer.press("moderation-appeal:accept:c1", "m1");
   assert.deepEqual(newer.effects, []);
   assert.match(JSON.stringify(newer.edits[0]), /nu mai era activa/);
-  assert.match(JSON.stringify(newer.privately[0].payload), /daca ai primit alta dupa ea, aceea ramane/, "membrul nu afla gresit ca sanctiunea noua a fost ridicata");
+  assert.match(JSON.stringify(itemAt(newer.privately, 0).payload), /daca ai primit alta dupa ea, aceea ramane/, "membrul nu afla gresit ca sanctiunea noua a fost ridicata");
 });
 
 test("daca membrul a iesit de pe server, timeout-ul contestat se ridica la revenire si nimeni nu afla altceva", async () => {
@@ -232,7 +233,7 @@ test("daca membrul a iesit de pe server, timeout-ul contestat se ridica la reven
   const h = harness(caseRecord({ sanction: "timeout", expiresAt: EXPIRES, appealStatus: "pending" }), { absent: true, state: { moderationTimeouts: [active] } });
   await h.press("moderation-appeal:accept:c1", "m1");
   assert.match(JSON.stringify(h.edits[0]), /ii ridica timeout-ul cand revine/);
-  assert.match(JSON.stringify(h.privately[0].payload), /se ridica automat cand revii/);
+  assert.match(JSON.stringify(itemAt(h.privately, 0).payload), /se ridica automat cand revii/);
 });
 
 test("avertismentul contestat si acceptat este sters", async () => {
@@ -246,13 +247,13 @@ test("/contest trimite contestatia doar adminilor serverului unde a fost data sa
   const h = harness(caseRecord(), {}, [other]);
   await h.run("contest", { server: "alt server", motiv: "Am fost confundat cu altcineva." }, "u1");
   assert.deepEqual(h.channelIds, ["staff-g2"]);
-  assert.match(h.replies[0], /moderatorilor serverului \*\*Alt server\*\*/);
+  assert.match(itemAt(h.replies, 0), /moderatorilor serverului \*\*Alt server\*\*/);
   assert.deepEqual(h.store.records.map(record => record.appealStatus), ["none", "pending"]);
 
   await h.run("contest-list", { stare: "all" }, "m1", "g1");
-  assert.match(h.replies[1], /Nu exista contestatii/, "adminii altui server nu o vad");
+  assert.match(itemAt(h.replies, 1), /Nu exista contestatii/, "adminii altui server nu o vad");
   await h.run("contest-list", {}, "m2", "g2");
-  assert.match(h.replies[2], /in asteptare: \*\*1\*\*/);
+  assert.match(itemAt(h.replies, 2), /in asteptare: \*\*1\*\*/);
   assert.match(JSON.stringify(h.followUps[0]), /<@u1>[\s\S]*Am fost confundat[\s\S]*moderation-appeal:accept:c2/);
 });
 
@@ -261,9 +262,9 @@ test("/contest refuza un server unde membrul nu are sanctiuni si o a doua contes
   await h.run("contest", { server: "Serverul meu", motiv: "Motivul meu" }, "altcineva");
   await h.run("contest", { server: "c1", motiv: "Motivul meu" }, "u1");
   await h.run("contest", { server: "c1", motiv: "Inca o data" }, "u1");
-  assert.match(h.replies[0], /Nu am gasit nicio sanctiune a ta/);
-  assert.match(h.replies[1], /a fost trimisa/);
-  assert.match(h.replies[2], /Ai contestat deja/);
+  assert.match(itemAt(h.replies, 0), /Nu am gasit nicio sanctiune a ta/);
+  assert.match(itemAt(h.replies, 1), /a fost trimisa/);
+  assert.match(itemAt(h.replies, 2), /Ai contestat deja/);
   assert.equal(h.channel.length, 1);
 });
 
@@ -273,10 +274,10 @@ test("/contest-list arata cine a decis contestatiile vechi, dupa starea ceruta",
     [caseRecord({ _id: "c2", userId: "u2", appealStatus: "rejected", appealText: "doi", appealedAt: APPLIED, appealDecidedBy: "m8" })]
   );
   await h.run("contest-list", { stare: "rejected" }, "m1", "g1");
-  assert.match(h.replies[0], /<@u2>[\s\S]*doi[\s\S]*Respinsa\*\* de <@m8>/);
-  assert.doesNotMatch(h.replies[0], /<@u1>/);
+  assert.match(itemAt(h.replies, 0), /<@u2>[\s\S]*doi[\s\S]*Respinsa\*\* de <@m8>/);
+  assert.doesNotMatch(itemAt(h.replies, 0), /<@u1>/);
   await h.run("contest-list", { stare: "all" }, "m1", "g1");
-  assert.match(h.replies[1], /<@m7>[\s\S]*<@m8>/);
+  assert.match(itemAt(h.replies, 1), /<@m7>[\s\S]*<@m8>/);
 });
 
 test("autocomplete-ul pentru server arata doar sanctiunile inca necontestate ale membrului", async () => {
@@ -292,11 +293,11 @@ test("rolul primit pentru /warn add, /timeout add sau /mute add decide si contes
     const record = () => caseRecord({ sanction, appealStatus: "pending" });
     const allowed = harness(record(), { admin: false, accessRoles: { [`${sanction}:add`]: "moderator" }, memberRoles: ["moderator"] });
     await allowed.press("moderation-appeal:reject:c1", "m1");
-    assert.equal(allowed.store.records[0].appealStatus, "rejected", sanction);
+    assert.equal(itemAt(allowed.store.records, 0).appealStatus, "rejected", sanction);
 
     const other = harness(record(), { admin: false, accessRoles: { [`${sanction}:remove`]: "moderator" }, memberRoles: ["moderator"] });
     await other.press("moderation-appeal:reject:c1", "m1");
-    assert.equal(other.store.records[0].appealStatus, "pending", sanction);
-    assert.ok(other.replies[0].includes(`/${sanction} add`), "mesajul numeste comanda care exista");
+    assert.equal(itemAt(other.store.records, 0).appealStatus, "pending", sanction);
+    assert.ok(itemAt(other.replies, 0).includes(`/${sanction} add`), "mesajul numeste comanda care exista");
   }
 });

@@ -8,6 +8,7 @@ import {
   resolveGuildExportMode
 } from "../../scripts/export-guild-configs.js";
 import type { GuildExportDocument } from "../../scripts/export-guild-configs.js";
+import { itemAt } from "../itemAt.js";
 
 const guild: GuildExportDocument = {
   _id: "guild-1",
@@ -24,13 +25,13 @@ test("exportul implicit pastreaza doar configuratia restaurabila", () => {
 
   assert.equal(result.mode, "config");
   assert.equal(result.guildCount, 1);
-  assert.equal(result.guilds[0]._id, "guild-1");
-  assert.equal(result.guilds[0].subscribed, true);
-  assert.equal(result.guilds[0].notificationChannelId, "updates-channel");
-  assert.deepEqual(result.guilds[0].enabledGames, ["cs2"]);
-  assert.equal(Object.hasOwn(result.guilds[0], "pendingUpdates"), false);
-  assert.equal(Object.hasOwn(result.guilds[0], "updatesInitializing"), false);
-  assert.equal(Object.hasOwn(result.guilds[0], "adminCommandAccess"), false);
+  assert.equal(itemAt(result.guilds, 0)._id, "guild-1");
+  assert.equal(itemAt(result.guilds, 0).subscribed, true);
+  assert.equal(itemAt(result.guilds, 0).notificationChannelId, "updates-channel");
+  assert.deepEqual(itemAt(result.guilds, 0).enabledGames, ["cs2"]);
+  assert.equal(Object.hasOwn(itemAt(result.guilds, 0), "pendingUpdates"), false);
+  assert.equal(Object.hasOwn(itemAt(result.guilds, 0), "updatesInitializing"), false);
+  assert.equal(Object.hasOwn(itemAt(result.guilds, 0), "adminCommandAccess"), false);
 });
 
 test("exportul citeste si colectiile dedicate, inclusiv serverele care exista doar acolo", () => {
@@ -44,10 +45,10 @@ test("exportul citeste si colectiile dedicate, inclusiv serverele care exista do
   const config = buildGuildConfigExport(merged, new Date("2026-07-13T08:00:00.000Z"));
 
   assert.equal(config.guildCount, 2);
-  assert.equal(config.guilds[0].youtubeNotificationsEnabled, true);
-  assert.equal(config.guilds[0].subscribed, true);
-  assert.equal(Object.hasOwn(merged[0], "schemaVersion"), false, "campurile interne ale colectiei nu ajung in export");
-  assert.equal(merged[0].newAccountAlertChannelId, "canal-5");
+  assert.equal(itemAt(config.guilds, 0).youtubeNotificationsEnabled, true);
+  assert.equal(itemAt(config.guilds, 0).subscribed, true);
+  assert.equal(Object.hasOwn(itemAt(merged, 0), "schemaVersion"), false, "campurile interne ale colectiei nu ajung in export");
+  assert.equal(itemAt(merged, 0).newAccountAlertChannelId, "canal-5");
   assert.deepEqual(merged[1], { _id: "guild-2", youtubeNotificationsEnabled: false });
 });
 

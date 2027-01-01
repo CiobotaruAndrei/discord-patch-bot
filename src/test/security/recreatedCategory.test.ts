@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { refillRecreatedCategory } from "../../features/resource-state/recreatedCategory.js";
+import { itemAt } from "../itemAt.js";
 
 async function refill(leftOut: string[], publishFails = false) {
   const published: string[] = [];
@@ -20,7 +21,7 @@ async function refill(leftOut: string[], publishFails = false) {
 test("adminii afla ce canale au ramas in afara categoriei recreate", async () => {
   const { published, logs } = await refill(["c1", "c2"]);
   assert.equal(published.length, 1);
-  assert.match(published[0], /<#c1>, <#c2>/);
+  assert.match(itemAt(published, 0), /<#c1>, <#c2>/);
   assert.equal(logs.length, 1);
 });
 

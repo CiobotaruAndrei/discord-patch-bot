@@ -14,6 +14,7 @@ import {
   removeYouTubeRouteDestination,
   setYouTubeNotificationsEnabled
 } from "../../features/youtube/youtubeGuildConfigRepository.js";
+import { itemAt } from "../itemAt.js";
 
 type FoundDoc = {
   youtubeChannels?: Array<{ channelId: string }>;
@@ -22,8 +23,8 @@ type FoundDoc = {
 } | null;
 
 function makeModel(found: FoundDoc = null, modifiedCount = 1) {
-  const updates: Array<{ filter: object; update: object; options?: object }> = [];
-  const finds: Array<{ filter: object; update: object; options?: object }> = [];
+  const updates: Array<{ filter: object; update: object; options?: object | undefined }> = [];
+  const finds: Array<{ filter: object; update: object; options?: object | undefined }> = [];
   return {
     updates,
     finds,
@@ -66,7 +67,7 @@ test("pipeline-urile de upsert sunt atomice: refuza duplicatul si depasirea limi
 test("addYouTubeChannelSubscription interpreteaza starea de DINAINTE: deja abonat / limita atinsa concurent", async () => {
   const fresh = makeModel({ youtubeChannels: [] });
   assert.deepEqual(await addYouTubeChannelSubscription(fresh, "guild-1", subscription), { alreadySubscribed: false, limitReached: false });
-  assert.deepEqual(fresh.finds[0].options, { upsert: true }, "starea de dinainte (fara new:true) decide mesajul");
+  assert.deepEqual(itemAt(fresh.finds, 0).options, { upsert: true }, "starea de dinainte (fara new:true) decide mesajul");
 
   const existing = makeModel({ youtubeChannels: [{ channelId: "yt-1" }] });
   assert.equal((await addYouTubeChannelSubscription(existing, "guild-1", subscription)).alreadySubscribed, true);
@@ -78,7 +79,7 @@ test("addYouTubeChannelSubscription interpreteaza starea de DINAINTE: deja abona
 test("addYouTubeRouteDestination si addYouTubeTitleWord confirma din documentul actualizat (returnDocument:after)", async () => {
   const savedRoute = makeModel({ youtubeChannelRoutes: [{ channelId: "yt-1", discordChannelIds: ["disc-1"] }] });
   assert.deepEqual(await addYouTubeRouteDestination(savedRoute, "guild-1", "yt-1", "disc-1"), { saved: true });
-  assert.deepEqual(savedRoute.finds[0].options, { upsert: true, returnDocument: "after", comment: "repeatable" });
+  assert.deepEqual(itemAt(savedRoute.finds, 0).options, { upsert: true, returnDocument: "after", comment: "repeatable" });
 
   const refusedRoute = makeModel({ youtubeChannelRoutes: [{ channelId: "yt-1", discordChannelIds: ["alta"] }] });
   assert.deepEqual(await addYouTubeRouteDestination(refusedRoute, "guild-1", "yt-1", "disc-1"), { saved: false });
@@ -92,7 +93,7 @@ test("addYouTubeRouteDestination si addYouTubeTitleWord confirma din documentul 
 test("removeYouTubeChannelSubscription face $pull pe abonare + rute intr-un singur update si raporteaza daca a existat", async () => {
   const model = makeModel();
   assert.equal(await removeYouTubeChannelSubscription(model, "guild-1", "yt-1"), true);
-  assert.deepEqual(model.updates[0].update, { $pull: { youtubeChannels: { channelId: "yt-1" }, youtubeChannelRoutes: { channelId: "yt-1" } } });
+  assert.deepEqual(itemAt(model.updates, 0).update, { $pull: { youtubeChannels: { channelId: "yt-1" }, youtubeChannelRoutes: { channelId: "yt-1" } } });
 
   const missing = makeModel(null, 0);
   assert.equal(await removeYouTubeChannelSubscription(missing, "guild-1", "yt-x"), false);
@@ -102,13 +103,13 @@ test("setYouTubeNotificationsEnabled(true) marcheaza si youtubeHasActivated; off
   const model = makeModel();
   await setYouTubeNotificationsEnabled(model, "guild-1", true);
   await setYouTubeNotificationsEnabled(model, "guild-1", false);
-  assert.deepEqual(model.updates[0].update, { $set: { youtubeNotificationsEnabled: true, youtubeHasActivated: true } });
-  assert.deepEqual(model.updates[1].update, { $set: { youtubeNotificationsEnabled: false } });
+  assert.deepEqual(itemAt(model.updates, 0).update, { $set: { youtubeNotificationsEnabled: true, youtubeHasActivated: true } });
+  assert.deepEqual(itemAt(model.updates, 1).update, { $set: { youtubeNotificationsEnabled: false } });
 });
 
 test("removeYouTubeRouteDestination foloseste arrayFilters pe ruta corecta", async () => {
   const model = makeModel();
   await removeYouTubeRouteDestination(model, "guild-1", "yt-1", "disc-1");
-  assert.deepEqual(model.updates[0].update, { $pull: { "youtubeChannelRoutes.$[route].discordChannelIds": "disc-1" } });
-  assert.deepEqual(model.updates[0].options, { arrayFilters: [{ "route.channelId": "yt-1" }] });
+  assert.deepEqual(itemAt(model.updates, 0).update, { $pull: { "youtubeChannelRoutes.$[route].discordChannelIds": "disc-1" } });
+  assert.deepEqual(itemAt(model.updates, 0).options, { arrayFilters: [{ "route.channelId": "yt-1" }] });
 });

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps } from "../youtubeServiceTestKit.js";
 import { noneQueued } from "../outboundChannelTestKit.js";
+import { itemAt } from "../itemAt.js";
 
 test("YouTube cron descarca un feed comun o singura data si livreaza per guild cu dedupe", async () => {
   const sent: Array<{ payload: unknown; meta: unknown }> = [];
@@ -53,9 +54,9 @@ test("YouTube cron descarca un feed comun o singura data si livreaza per guild c
   await service.checkForYouTube({ user: { id: "bot" }, channels: { fetch: async () => null } });
   assert.equal(feedCalls, 1);
   assert.equal(sent.length, 2);
-  assert.match(JSON.stringify(sent[0].payload), /Videoclip nou/);
+  assert.match(JSON.stringify(itemAt(sent, 0).payload), /Videoclip nou/);
   assert.deepEqual(marked, ["g1:abcdefghijk", "g2:abcdefghijk"]);
-  assert.deepEqual(sent[0].meta, { availableAt: new Date("2026-06-25T06:00:00.000Z"), announces: ["youtube:UC1234567890123456789012:abcdefghijk:discord-g1"] }, "primul lot pleaca imediat");
+  assert.deepEqual(itemAt(sent, 0).meta, { availableAt: new Date("2026-06-25T06:00:00.000Z"), announces: ["youtube:UC1234567890123456789012:abcdefghijk:discord-g1"] }, "primul lot pleaca imediat");
 });
 
 test("YouTube cron descarca metadata HTML a unui videoclip o singura data per ciclu, chiar daca mai multe servere il urmaresc", async () => {

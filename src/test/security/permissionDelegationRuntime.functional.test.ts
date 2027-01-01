@@ -8,6 +8,7 @@ import { AuditLogEvent, PermissionFlagsBits } from "discord.js";
 
 import { createPermissionDelegationRuntime } from "../../features/permission-delegation/permissionDelegationRuntime.js";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
+import { itemAt } from "../itemAt.js";
 
 function permissions(...values: bigint[]) {
   const set = new Set(values);
@@ -87,11 +88,11 @@ test("webhookUpdate atribuit precis unui bot observat este persistat si alertat 
 
   assert.equal(audits.at(-1)?.action, "observed-bot-webhook-change");
   assert.equal(alerts.length, 1);
-  assert.match(alerts[0], /atribuita precis/);
+  assert.match(itemAt(alerts, 0), /atribuita precis/);
 });
 
 test("restaurarea la roleUpdate elimina DOAR permisiunile protejate adaugate; schimbarile legitime din acelasi update raman (raport post-#705, #4)", async () => {
-  const restored: Array<{ value: bigint; reason?: string }> = [];
+  const restored: Array<{ value: bigint; reason?: string | undefined }> = [];
   const alerts: string[] = [];
   const alertSubjects: Array<string | undefined> = [];
   const audits: GuildAuditLogRecord[] = [];
@@ -145,16 +146,16 @@ test("restaurarea la roleUpdate elimina DOAR permisiunile protejate adaugate; sc
 
   assert.equal(restored.length, 1);
   assert.equal(
-    restored[0].value,
+    itemAt(restored, 0).value,
     PermissionFlagsBits.SendMessages | PermissionFlagsBits.AttachFiles,
     "setul final porneste de la permisiunile NOI si elimina doar Administrator; Send Messages si Attach Files raman"
   );
-  assert.match(restored[0].reason ?? "", /numai ownerul/);
+  assert.match(itemAt(restored, 0).reason ?? "", /numai ownerul/);
   assert.equal(metrics.permissionDelegationsReverted, 1);
-  assert.equal(audits[0].action, "protected-role-permissions-reverted");
-  assert.match(audits[0].details ?? "", /removed=Administrator/);
-  assert.match(alerts[0], /admin-2/);
-  assert.match(alerts[0], /restul modificarilor raman/);
+  assert.equal(itemAt(audits, 0).action, "protected-role-permissions-reverted");
+  assert.match(itemAt(audits, 0).details ?? "", /removed=Administrator/);
+  assert.match(itemAt(alerts, 0), /admin-2/);
+  assert.match(itemAt(alerts, 0), /restul modificarilor raman/);
   assert.deepEqual(alertSubjects, ["admin-2:role-1"], "o alta delegare din acelasi interval trebuie sa isi trimita propria alerta");
 });
 
@@ -265,7 +266,7 @@ test("rolul sensibil atribuit de un non-owner este eliminat de pe membru", async
 });
 
 test("un rol NOU creat cu permisiuni sensibile de un non-owner pierde DOAR cele 5 permisiuni protejate; restul raman (raport post-#705, #5)", async () => {
-  const cleared: Array<{ value: bigint; reason?: string }> = [];
+  const cleared: Array<{ value: bigint; reason?: string | undefined }> = [];
   const alerts: string[] = [];
   const audits: GuildAuditLogRecord[] = [];
   const now = Date.parse("2026-07-16T12:00:00.000Z");
@@ -314,16 +315,16 @@ test("un rol NOU creat cu permisiuni sensibile de un non-owner pierde DOAR cele 
 
   assert.equal(cleared.length, 1);
   assert.equal(
-    cleared[0].value,
+    itemAt(cleared, 0).value,
     PermissionFlagsBits.SendMessages | PermissionFlagsBits.EmbedLinks,
     "doar Administrator si Ban Members sunt eliminate; permisiunile normale raman pe rolul nou"
   );
-  assert.match(cleared[0].reason ?? "", /numai ownerul/);
+  assert.match(itemAt(cleared, 0).reason ?? "", /numai ownerul/);
   assert.equal(metrics.permissionDelegationsReverted, 1);
-  assert.equal(audits[0].action, "protected-role-create-reverted");
-  assert.match(audits[0].details ?? "", /removed=Administrator\+Ban Members/);
-  assert.match(alerts[0], /admin-2/);
-  assert.match(alerts[0], /permisiunile neprotejate raman/);
+  assert.equal(itemAt(audits, 0).action, "protected-role-create-reverted");
+  assert.match(itemAt(audits, 0).details ?? "", /removed=Administrator\+Ban Members/);
+  assert.match(itemAt(alerts, 0), /admin-2/);
+  assert.match(itemAt(alerts, 0), /permisiunile neprotejate raman/);
 });
 
 test("roleCreate: ownerul poate crea roluri sensibile; rolurile gestionate de integrari doar alerteaza", async () => {
@@ -378,9 +379,9 @@ test("roleCreate: ownerul poate crea roluri sensibile; rolurile gestionate de in
     setPermissions: async () => { cleared++; }
   });
   assert.equal(cleared, 0, "rolul gestionat de integrare NU e golit automat");
-  assert.equal(audits[0].action, "protected-managed-role-created-alerted");
-  assert.match(alerts[0], /gestionat de integrare/);
-  assert.match(alerts[0], /verificare owner necesara/);
+  assert.equal(itemAt(audits, 0).action, "protected-managed-role-created-alerted");
+  assert.match(itemAt(alerts, 0), /gestionat de integrare/);
+  assert.match(itemAt(alerts, 0), /verificare owner necesara/);
 });
 
 test("un rol gestionat de Discord primit de un bot sau de un booster nu este scos si nu cere interventia ownerului", async () => {
@@ -416,7 +417,7 @@ test("un rol gestionat de Discord primit de un bot sau de un booster nu este sco
 });
 
 test("channelUpdate: overwrite-urile care acorda Manage Webhooks sau Manage Roles sunt restaurate la starea anterioara (F-17)", async () => {
-  const edits: Array<{ targetId: string; permissions: Record<string, boolean | null>; reason?: string }> = [];
+  const edits: Array<{ targetId: string; permissions: Record<string, boolean | null>; reason?: string | undefined }> = [];
   const alerts: string[] = [];
   const audits: GuildAuditLogRecord[] = [];
   const now = Date.parse("2026-07-16T12:00:00.000Z");
@@ -475,7 +476,7 @@ test("channelUpdate: overwrite-urile care acorda Manage Webhooks sau Manage Role
           ["role-x", { id: "role-x", allow: permissions(PermissionFlagsBits.ManageWebhooks), deny: permissions() }],
           ["role-y", { id: "role-y", allow: permissions(PermissionFlagsBits.ManageRoles), deny: permissions() }]
         ]),
-        async edit(targetId: string, perms: Record<string, boolean | null>, options?: { reason?: string }) {
+        async edit(targetId: string, perms: Record<string, boolean | null>, options?: { reason?: string | undefined }) {
           assert.ok("cache" in this, "discord.js cauta tinta prin this");
           edits.push({ targetId, permissions: perms, reason: options?.reason });
         }
@@ -495,10 +496,10 @@ test("channelUpdate: overwrite-urile care acorda Manage Webhooks sau Manage Role
     reason: "Protectie anti-delegare: numai ownerul poate acorda permisiuni sensibile prin overwrite de canal"
   }, "starea anterioara era neutra => overwrite-ul revine la neutru, nu la deny");
   assert.equal(metrics.permissionDelegationsReverted, 2, "fiecare overwrite restaurat e numarat");
-  assert.equal(audits[0].action, "protected-channel-overwrite-reverted");
-  assert.match(audits[0].details ?? "", /role-x:ManageWebhooks/);
-  assert.match(audits[0].details ?? "", /role-y:ManageRoles/);
-  assert.match(alerts[0], /admin-2/);
+  assert.equal(itemAt(audits, 0).action, "protected-channel-overwrite-reverted");
+  assert.match(itemAt(audits, 0).details ?? "", /role-x:ManageWebhooks/);
+  assert.match(itemAt(audits, 0).details ?? "", /role-y:ManageRoles/);
+  assert.match(itemAt(alerts, 0), /admin-2/);
 });
 
 test("channelUpdate: canalul mutat de owner intr-o categorie isi pastreaza permisiunile primite de acolo", async () => {
@@ -749,8 +750,8 @@ test("detectia foloseste bitii expliciti, nu has(): un rol cu Administrator NU e
   );
 
   assert.equal(restored.length, 1);
-  assert.equal(restored[0].value, 0n, "se elimina EXCLUSIV bitul Administrator adaugat explicit, nu si Ban/Kick/Moderate/Webhooks (care nu sunt biti expliciti)");
-  assert.match(audits[0].details ?? "", /removed=Administrator$/, "auditul raporteaza o singura permisiune explicita, nu toate cele 5 implicate de Administrator");
+  assert.equal(itemAt(restored, 0).value, 0n, "se elimina EXCLUSIV bitul Administrator adaugat explicit, nu si Ban/Kick/Moderate/Webhooks (care nu sunt biti expliciti)");
+  assert.match(itemAt(audits, 0).details ?? "", /removed=Administrator$/, "auditul raporteaza o singura permisiune explicita, nu toate cele 5 implicate de Administrator");
 });
 
 test("reincarca starea curenta inainte de restaurare: o modificare legitima concurenta in timpul retry-ului nu e suprascrisa (raport audit, #30)", async () => {
@@ -835,6 +836,6 @@ test("dedup Audit Log: aceeasi intrare nu e atribuita de doua ori la doua evenim
   );
 
   assert.deepEqual(restored, ["first", "second"], "ambele restaurari se aplica (permisiuni diferite)");
-  assert.equal(audits[0].userId, "admin-2", "prima atribuie actorul din intrarea audit");
-  assert.equal(audits[1].userId, "", "a doua NU reatribuie aceeasi intrare audit deja procesata => actor necunoscut conservator");
+  assert.equal(itemAt(audits, 0).userId, "admin-2", "prima atribuie actorul din intrarea audit");
+  assert.equal(itemAt(audits, 1).userId, "", "a doua NU reatribuie aceeasi intrare audit deja procesata => actor necunoscut conservator");
 });

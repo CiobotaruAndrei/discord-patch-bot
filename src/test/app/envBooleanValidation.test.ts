@@ -5,6 +5,7 @@ import type { ZodTypeAny } from "zod";
 
 
 import { z } from "zod";
+import { itemAt } from "../itemAt.js";
 
 function schema(name: string): ZodTypeAny {
   return makeOptionalBooleanEnv(z, name);
@@ -34,6 +35,6 @@ test("makeOptionalBooleanEnv: mesajul de eroare numeste variabila si valorile pe
   const parsed = schema("METRICS_PUBLIC").safeParse("treu");
   assert.equal(parsed.success, false);
   if (!parsed.success) {
-    assert.match(parsed.error.issues[0].message, /METRICS_PUBLIC trebuie sa fie true\/false\/1\/0/);
+    assert.match(itemAt(parsed.error.issues, 0).message, /METRICS_PUBLIC trebuie sa fie true\/false\/1\/0/);
   }
 });

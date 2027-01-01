@@ -7,6 +7,7 @@ import type { GuildConfigBackupRecord } from "../../features/config-backup/confi
 
 import { inLanguage } from "../../shared/language/botLanguage.js";
 import installMaintenance from "../../features/bot-status/commands/maintenanceInteractionHandler.js";
+import { itemAt } from "../itemAt.js";
 
 function makeBackupModel(docs: GuildConfigBackupRecord[]) {
   return {
@@ -218,7 +219,7 @@ test("coada din /maintenance numara doar mesajele nelivrate, nu si pe cele pastr
   await installMaintenance.buildMaintenanceReport(deps, "guild-1");
   const undelivered = { $or: [{ status: { $in: ["queued", "leased", "delivered-pending"] } }, { status: { $exists: false } }] };
   assert.deepEqual(filters[0], { guildId: "guild-1", ...undelivered });
-  assert.deepEqual(listOf(filters[1].$and)[0], undelivered, "si joburile intarziate se numara numai intre cele nelivrate");
+  assert.deepEqual(listOf(itemAt(filters, 1).$and)[0], undelivered, "si joburile intarziate se numara numai intre cele nelivrate");
   assert.equal(filters.length, 2);
 });
 

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 
 import { z } from "zod";
+import { itemAt } from "../itemAt.js";
 
 test("formatEnvValidationErrors: eroare ZodError REALA (zod 4) -> {variable, problem} per camp invalid", () => {
   const schema = z.object({ DISCORD_TOKEN: z.string().min(1), PORT: z.coerce.number().int().positive() });
@@ -27,26 +28,26 @@ test("formatEnvValidationErrors: mapeaza issue-urile zod la {variable, problem} 
   const out = formatEnvValidationErrors(zodLikeError);
   assert.equal(out.length, 3);
   assert.deepEqual(out[0], { variable: "DISCORD_TOKEN", problem: "DISCORD_TOKEN lipseste" });
-  assert.equal(out[1].variable, "DISCORD_CLIENT_ID");
-  assert.match(out[1].problem, /slash commands/);
-  assert.equal(out[2].variable, "PORT");
+  assert.equal(itemAt(out, 1).variable, "DISCORD_CLIENT_ID");
+  assert.match(itemAt(out, 1).problem, /slash commands/);
+  assert.equal(itemAt(out, 2).variable, "PORT");
 });
 
 test("formatEnvValidationErrors: issue fara path -> (general)", () => {
   const out = formatEnvValidationErrors({ issues: [{ message: "regula custom incalcata" }] });
-  assert.equal(out[0].variable, "(general)");
-  assert.equal(out[0].problem, "regula custom incalcata");
+  assert.equal(itemAt(out, 0).variable, "(general)");
+  assert.equal(itemAt(out, 0).problem, "regula custom incalcata");
 });
 
 test("formatEnvValidationErrors: eroare non-zod -> fallback pe mesaj", () => {
   const out = formatEnvValidationErrors(new Error("ceva neasteptat"));
   assert.equal(out.length, 1);
-  assert.equal(out[0].variable, "(general)");
-  assert.equal(out[0].problem, "ceva neasteptat");
+  assert.equal(itemAt(out, 0).variable, "(general)");
+  assert.equal(itemAt(out, 0).problem, "ceva neasteptat");
 });
 
 test("formatEnvValidationErrors: issue fara mesaj -> text implicit", () => {
   const out = formatEnvValidationErrors({ issues: [{ path: ["MONGO_URI"] }] });
-  assert.equal(out[0].variable, "MONGO_URI");
-  assert.equal(out[0].problem, "valoare invalida");
+  assert.equal(itemAt(out, 0).variable, "MONGO_URI");
+  assert.equal(itemAt(out, 0).problem, "valoare invalida");
 });

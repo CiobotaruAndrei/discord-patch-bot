@@ -17,6 +17,7 @@ import { moduleContext } from "../moduleContextStub.js";
 import { valueAt } from "../recordedValuePath.js";
 import { showingRefusal } from "../shownReplyText.js";
 import type { GameConfig } from "../../config/configTypes.js";
+import { firstTwo, itemAt } from "../itemAt.js";
 
 const GAMES: GameConfig[] = [
   { key: "cs2", name: "Counter-Strike 2", appId: "730", type: "steam", fallbacks: [{ type: "rss" }] } as GameConfig,
@@ -84,7 +85,7 @@ test("/snooze accepta 30m, 2h si 1d si pune exact durata ceruta", async () => {
     const run = recorder();
     const handler = snoozeModule.createSnoozeInteractionHandler(moduleContext(run.deps));
     await handler.handleSnoozeInteraction(moduleContext(run.interaction({ commandName: "snooze", values: { command: "/ping", durata: duration } })));
-    const until = valueAt(run.writes[0].update, "$set", "commandSnoozes.ping");
+    const until = valueAt(itemAt(run.writes, 0).update, "$set", "commandSnoozes.ping");
     assert.ok(until instanceof Date);
     assert.ok(Math.abs(until.getTime() - Date.now() - minutes * 60_000) < 5_000, duration);
   }
@@ -97,14 +98,14 @@ test("/watchlist show pe lista goala spune ca toate jocurile sunt active, iar re
   assert.match(run.text(), /toate jocurile/i);
 
   await handler.handleWatchlistInteraction(moduleContext(run.interaction({ commandName: "watchlist", sub: "reset" })), GAMES);
-  assert.deepEqual(valueAt(run.writes[0].update, "$set", "enabledGames"), []);
+  assert.deepEqual(valueAt(itemAt(run.writes, 0).update, "$set", "enabledGames"), []);
 });
 
 test("/watchlist coverage arata pentru fiecare joc urmarit ce functii si surse are", async () => {
   const run = recorder({ enabledGames: ["cs2", "fortnite"] });
   const handler = coverageModule.createCoverageAliasHandler(moduleContext({ ...run.deps, handlePagination: async () => undefined }));
   await handler.handle(moduleContext(run.interaction({ commandName: "watchlist", sub: "coverage" })), GAMES);
-  const [cs2, fortnite] = String(valueAt(run.replies[0], "embeds", 0, "description")).split("\n\n");
+  const [cs2, fortnite] = firstTwo(String(valueAt(run.replies[0], "embeds", 0, "description")).split("\n\n"));
   for (const label of ["Update", "Reduceri", "Status", "Player count", "DLC", "Steam appId", "Surse"]) assert.ok(cs2.includes(label), label);
   assert.match(cs2, /Surse: steam, rss/);
   assert.notEqual(/Status (\S+)/.exec(cs2)?.[1], /Status (\S+)/.exec(fortnite)?.[1], "doar Fortnite are server status");
@@ -131,7 +132,7 @@ test("/template set refuza peste 500 de caractere pentru updates si reduceri si 
     assert.equal(run.writes.length, 0, "un text taiat ar putea rupe un placeholder la mijloc");
     assert.match(run.text(), new RegExp(`are ${limit + 20} caractere, iar limita .* este ${limit}`));
     await suite.handle(moduleContext(run.interaction({ commandName: "template", sub: "set", values: { command, text: "a".repeat(limit) } })));
-    assert.equal(valueAt(run.writes[0].update, "$set", field), "a".repeat(limit));
+    assert.equal(valueAt(itemAt(run.writes, 0).update, "$set", field), "a".repeat(limit));
   }
 });
 
@@ -140,12 +141,12 @@ test("/template reset revine la valoarea implicita, iar status arata activul, im
   const suite = templateModule.createTemplatePreviewHandler(moduleContext(run.deps));
   await suite.handle(moduleContext(run.interaction({ commandName: "template", sub: "status", values: { command: "/youtube notify on" } })));
   const values = listOf(valueAt(run.replies[0], "embeds", 0, "fields")).map(field => String(valueAt(field, "value")));
-  assert.match(values[0], /Personalizat \{title\}/);
-  assert.match(values[1], /Videoclip nou de la \{channel\}/);
+  assert.match(itemAt(values, 0), /Personalizat \{title\}/);
+  assert.match(itemAt(values, 1), /Videoclip nou de la \{channel\}/);
   assert.equal(values[2], "`{channel}`, `{title}`, `{url}`");
 
   await suite.handle(moduleContext(run.interaction({ commandName: "template", sub: "reset", values: { command: "/youtube notify on" } })));
-  assert.equal(valueAt(run.writes[0].update, "$set", "youtubeMessageTemplate"), null);
+  assert.equal(valueAt(itemAt(run.writes, 0).update, "$set", "youtubeMessageTemplate"), null);
 });
 
 test("/add watchlist-game si /watchlist-game add salveaza aceeasi propunere", async () => {
@@ -155,9 +156,9 @@ test("/add watchlist-game si /watchlist-game add salveaza aceeasi propunere", as
     const handler = suggestionModule.createWatchlistGameSuggestionHandler(moduleContext(run.deps));
     await handler.handleWatchlistGameSuggestion(moduleContext(run.interaction({ ...route, values: { game: "Hollow Knight" } })));
     assert.equal(run.writes.length, 1);
-    saved.push(JSON.stringify(run.writes[0].update).replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "data"));
+    saved.push(JSON.stringify(itemAt(run.writes, 0).update).replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "data"));
   }
-  assert.match(saved[0], /hollow knight/i);
+  assert.match(itemAt(saved, 0), /hollow knight/i);
   assert.equal(saved[0], saved[1]);
 });
 
@@ -178,7 +179,7 @@ test("/admin-alerts off scoate canalul de alerte administrative", async () => {
   const run = recorder({ adminAlertChannelId: "c1" });
   const handler = guildAdminModule.createGuildConfigurationAdminHandler(moduleContext(run.deps));
   await handler.handleGuildConfigurationAdmin(moduleContext(run.interaction({ commandName: "admin-alerts", sub: "off" })));
-  assert.deepEqual(run.writes[0].update, { $set: { adminAlertChannelId: null } });
+  assert.deepEqual(itemAt(run.writes, 0).update, { $set: { adminAlertChannelId: null } });
 });
 
 test("/set role opreste ping-ul fara rol si il seteaza cu rol, separat pentru updates si reduceri", async () => {
@@ -188,7 +189,7 @@ test("/set role opreste ping-ul fara rol si il seteaza cu rol, separat pentru up
       const interaction = run.interaction({ commandName: "set", group: "role", sub });
       const { command } = { command: rolePingModule.buildCommandHandler(moduleContext(run.deps)) };
       await command.handle(moduleContext({ ...interaction, options: { ...interaction.options, getRole: () => role } }), GAMES);
-      assert.deepEqual(run.writes[0].update, { $set: { [field]: role?.id ?? null } });
+      assert.deepEqual(itemAt(run.writes, 0).update, { $set: { [field]: role?.id ?? null } });
     }
   }
 });
@@ -247,7 +248,7 @@ test("/report list citeste numai lista ceruta, pagineaza si arata ID-ul folosit 
     await harness.send({ commandName: "report", group: "list", sub });
     assert.deepEqual(harness.calls, [reader]);
     assert.equal(harness.pages.length, 2);
-    assert.ok(harness.pages[0].includes(`\`${prefix}-0\``) && harness.pages[1].includes(`\`${prefix}-9\``));
+    assert.ok(itemAt(harness.pages, 0).includes(`\`${prefix}-0\``) && itemAt(harness.pages, 1).includes(`\`${prefix}-9\``));
   }
 });
 

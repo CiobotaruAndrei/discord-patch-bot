@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
 import { batchTarget } from "../../features/moderation-guard/permissionRequestTypes.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
+import { itemAt } from "../itemAt.js";
 
 const NOW = new Date("2026-12-30T12:00:00.000Z");
 const HOUR = 60 * 60_000;
@@ -25,7 +26,7 @@ test("aceeasi schimbare nu consuma doua aprobari si nu ramane fara aprobarea ei"
   const requests = createPermissionRequestRepository(store, silentFailures);
   const [first, again] = [await requests.consume("g1", "server-structure", "mod-1", attempt, NOW, change("e1")), await requests.consume("g1", "server-structure", "mod-1", attempt, at(5_000), change("e1"))];
   assert.deepEqual([first?._id, again?._id], ["p1", "p1"]);
-  assert.equal(store.records[1].status, "approved");
+  assert.equal(itemAt(store.records, 1).status, "approved");
   assert.equal((await requests.consume("g1", "server-structure", "mod-1", attempt, at(6_000), change("e2")))?._id, "p2");
 });
 
@@ -41,7 +42,7 @@ test("o aprobare data dupa schimbare nu o acopera si ramane pentru urmatoarea", 
   const store = permissionRequestStore([approved({ respondedAt: at(-10 * 60_000) })]);
   const requests = createPermissionRequestRepository(store, silentFailures);
   assert.equal(await requests.consume("g1", "server-structure", "mod-1", attempt, NOW, change("inainte de aprobare", at(-HOUR / 2))), null);
-  assert.equal(store.records[0].status, "approved");
+  assert.equal(itemAt(store.records, 0).status, "approved");
   assert.equal((await requests.consume("g1", "server-structure", "mod-1", attempt, NOW, change("dupa aprobare", at(-5 * 60_000))))?._id, "p1");
 });
 

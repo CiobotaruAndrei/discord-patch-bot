@@ -12,6 +12,7 @@ import {
 import { protectedResourceLines } from "../../features/protected-resources/commands/protectedResourceMessages.js";
 import { protectedResourceStore } from "./protectedResourceStore.js";
 import type { ProtectedResourceRecord } from "../../features/protected-resources/protectedResourceTypes.js";
+import { itemAt } from "../itemAt.js";
 
 const FULL_CAPABILITY = {
   botHighestRolePosition: 50,
@@ -55,7 +56,7 @@ test("snapshot-ul salveaza starea canalului si ordoneaza overwrite-urile stabil"
   assert.equal(snapshot.parentId, "cat-1");
   assert.deepEqual(snapshot.overwrites.map(entry => entry.id), ["role-a", "role-b"],
     "ordinea din cache-ul Discord nu e garantata; fara sortare, doua snapshot-uri identice ar parea diferite");
-  assert.equal(snapshot.overwrites[1].allow, "2048", "bitfield-urile se salveaza ca text, ca sa nu se piarda din precizie");
+  assert.equal(itemAt(snapshot.overwrites, 1).allow, "2048", "bitfield-urile se salveaza ca text, ca sa nu se piarda din precizie");
 });
 
 test("diferenta de snapshot numeste exact ce s-a schimbat", () => {
@@ -104,7 +105,7 @@ test("fara View Audit Log resursa e degraded, fiindca autorul nu poate fi confir
   );
 
   assert.equal(verdict.degraded, true);
-  assert.match(verdict.reasons[0], /View Audit Log/);
+  assert.match(itemAt(verdict.reasons, 0), /View Audit Log/);
 });
 
 test("un rol protejat sub rolul botului dar sub un administrator ramane degraded", () => {
@@ -224,7 +225,7 @@ test("lista arata intai resursele degraded, cu numarul lor in antet", () => {
 
   const lines = protectedResourceLines([record("bun", false), record("stricat", true)]);
 
-  assert.match(lines[0], /1 degraded/);
-  assert.match(lines[1], /stricat/, "resursele degraded apar primele, ca ownerul sa le vada fara sa caute");
+  assert.match(itemAt(lines, 0), /1 degraded/);
+  assert.match(itemAt(lines, 1), /stricat/, "resursele degraded apar primele, ca ownerul sa le vada fara sa caute");
   assert.equal(protectedResourceLines([]).length, 0);
 });

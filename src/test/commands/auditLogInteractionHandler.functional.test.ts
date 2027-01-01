@@ -7,6 +7,7 @@ import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogR
 
 import { frozenAt, parseAuditDateRange } from "../../features/admin-records/auditLogDateRange.js";
 import installAuditLog from "../../features/admin-records/commands/auditLogInteractionHandler.js";
+import { itemAt } from "../itemAt.js";
 
 function makeAuditModel(seed: GuildAuditLogRecord[]) {
   const docs = [...seed];
@@ -129,7 +130,7 @@ test("/bot-log handler trimite payload cu allowedMentions golit (NO_MENTIONS), n
   });
 
   assert.equal(payloads.length, 1);
-  const payload = payloads[0];
+  const payload = itemAt(payloads, 0);
   assert.equal(typeof payload.content, "string", "se trimite un payload-obiect, nu un string brut");
   assert.deepEqual(payload.allowedMentions, { parse: [] }, "allowedMentions blocheaza orice mentiune din continutul persistat");
   assert.doesNotMatch(String(payload.content), /<@everyone>/, "mentiunea injectata in rezultat e escapata in continut");
@@ -274,7 +275,7 @@ test("livrarea automata poate fi anulata inainte de urmatorul lot", async () => 
   const suite = makeAutomaticDeliveryHarness(26);
   await suite.handler.handleAuditLogInteraction(suite.interaction);
   assert.equal(suite.scheduled.length, 1);
-  assert.equal(suite.scheduled[0].delayMs, 120000);
+  assert.equal(itemAt(suite.scheduled, 0).delayMs, 120000);
   assert.equal(suite.handler.cancelAuditDelivery(suite.interaction), true);
   await suite.runScheduled();
   assert.equal(batchCount(suite.payloads), 1);
@@ -294,7 +295,7 @@ test("/bot-log older si recent arata fiecare intrare, chiar cand detaliile lungi
   await older.handler.handleAuditLogInteraction(older.interaction);
   await older.runScheduled();
   const shown = (payloads: Array<Record<string, unknown>>): Set<string> =>
-    new Set(payloads.flatMap(payload => [...String(payload.content).matchAll(/<@(user-\d+)>/g)].map(match => match[1])));
+    new Set(payloads.flatMap(payload => [...String(payload.content).matchAll(/<@(user-\d+)>/g)].map(match => itemAt(match, 1))));
   assert.equal(shown(older.payloads).size, 60);
   assert.ok(older.payloads.every(payload => String(payload.content).length <= 2000));
 

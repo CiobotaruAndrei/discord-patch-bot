@@ -6,6 +6,7 @@ import { createAutomaticWarning } from "../../features/moderation/automaticWarni
 import type { ModerationGuildModel } from "../../features/moderation/moderationModel.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
 import { moderationCaseStore } from "../moderationCaseStore.js";
+import { itemAt } from "../itemAt.js";
 
 const REASON = "Reclame neautorizate: 3 tentative";
 
@@ -64,17 +65,17 @@ test("warn-ul automat pentru reclame poate fi contestat, iar membrul afla motivu
   const { store, messages, warn } = harness({ warnings: 1, limit: 3 });
   assert.deepEqual(await warn("g1", "u1", "User", REASON), { count: 1, limit: 3, autoBan: "not-reached" });
   assert.equal(store.records.length, 1);
-  assert.equal(store.records[0].sanction, "warn");
-  assert.equal(store.records[0].reason, REASON);
-  assert.ok(textOf(store.records[0].warningId), "fara warningId, contestatia acceptata nu ar avea ce avertisment sa stearga");
-  assert.match(messages[0], /avertisment pe serverul \*\*Serverul meu\*\*[\s\S]*3 tentative[\s\S]*\/contest/);
+  assert.equal(itemAt(store.records, 0).sanction, "warn");
+  assert.equal(itemAt(store.records, 0).reason, REASON);
+  assert.ok(textOf(itemAt(store.records, 0).warningId), "fara warningId, contestatia acceptata nu ar avea ce avertisment sa stearga");
+  assert.match(itemAt(messages, 0), /avertisment pe serverul \*\*Serverul meu\*\*[\s\S]*3 tentative[\s\S]*\/contest/);
 });
 
 test("banul automat de la limita de warn-uri este anuntat inainte si ramane contestabil", async () => {
   const { store, steps, messages, warn } = harness({ warnings: 3, limit: 3 });
   assert.equal((await warn("g1", "u1", "User", REASON))?.autoBan, "applied");
   assert.deepEqual(steps, ["dm:u1", "ban"]);
-  assert.match(messages[0], /banat permanent[\s\S]*Limita de warn-uri atinsa \(3\)/);
+  assert.match(itemAt(messages, 0), /banat permanent[\s\S]*Limita de warn-uri atinsa \(3\)/);
   assert.deepEqual(store.records.map(record => [record.sanction, record.banReason]), [["ban", "Limita de warn-uri atinsa (3)"]]);
 });
 
@@ -82,7 +83,7 @@ test("daca banul automat esueaza, membrul ramane doar cu avertismentul contestab
   const { store, steps, messages, logs, warn } = harness({ warnings: 3, limit: 3, banFails: true });
   assert.equal((await warn("g1", "u1", "User", REASON))?.autoBan, "failed");
   assert.deepEqual(steps, ["dm:u1", "dm-retras", "dm:u1"]);
-  assert.match(messages[1], /avertisment/);
+  assert.match(itemAt(messages, 1), /avertisment/);
   assert.match(logs.join("\n"), /ERROR Auto-ban-ul dupa warn a esuat.*Missing Permissions/, "jurnalul spune de ce a esuat banul");
   assert.deepEqual(store.records.map(record => record.sanction), ["warn"]);
 });

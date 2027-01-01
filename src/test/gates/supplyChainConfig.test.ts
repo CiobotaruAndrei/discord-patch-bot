@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 
 import fs from "fs";
 import path from "path";
+import { itemAt } from "../itemAt.js";
 
 const srcRoot = process.cwd();
 const repoRoot = path.resolve(srcRoot, "..");
@@ -42,7 +43,7 @@ test("toate actions din workflow-uri sunt pinuite pe commit SHA (supply chain: t
       const line = rawLine.replace(String.fromCharCode(13), String());
       const match = line.match(/uses:\s*([^\s]+)/);
       if (!match) continue;
-      const ref = match[1];
+      const ref = itemAt(match, 1);
       if (ref.startsWith("./")) continue;
       if (!/@[0-9a-f]{40}$/.test(ref)) offenders.push(`${file}: ${ref}`);
     }
@@ -107,7 +108,7 @@ test("Dockerfile nu instaleaza rustup prin curl | sh; toolchain-ul vine din imag
 
 test("imaginile de baza sunt fixate pe digest, iar Dependabot il improspateaza", () => {
   const dockerfile = read(path.join(repoRoot, "Dockerfile"));
-  const external = [...dockerfile.matchAll(/^FROM (\S+)/gm)].map(match => match[1]);
+  const external = [...dockerfile.matchAll(/^FROM (\S+)/gm)].map(match => itemAt(match, 1));
   assert.equal(external.length, 5);
   assert.deepEqual(external.filter(image => image !== "scratch" && !/@sha256:[0-9a-f]{64}$/.test(image)), []);
   assert.equal(new Set(external.filter(image => image.startsWith("node:"))).size, 1, "build si runtime folosesc aceeasi baza");
@@ -123,7 +124,7 @@ function coversPatchedVersion(range: string | undefined, patched: [number, numbe
   const minimum = minimumVersionOf(range);
   if (!minimum) return false;
   for (let index = 0; index < patched.length; index += 1) {
-    if (minimum[index] !== patched[index]) return minimum[index] > patched[index];
+    if (minimum[index] !== patched[index]) return itemAt(minimum, index) > itemAt(patched, index);
   }
   return true;
 }

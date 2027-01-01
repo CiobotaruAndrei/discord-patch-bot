@@ -6,6 +6,7 @@ import type { LifecycleDiscordChannel } from "../../app/lifecycle/lifecycleContr
 
 import { COMMAND_CATALOG_HELP } from "../../features/command-catalog/commandCatalog.js";
 import * as mod from "../../app/lifecycle/guildOnboarding.js";
+import { itemAt } from "../itemAt.js";
 const { buildOnboardingEmbed, selectOnboardingChannel, createGuildOnboarding } = mod;
 
 interface FakeChannel { id: string; sendable: boolean; send?: (payload: unknown) => Promise<unknown>; }
@@ -121,7 +122,7 @@ test("handleGuildCreate iese curat cand clientul nu are inca user.id", async () 
 
 test("mesajul de bun venit numeste doar comenzi care exista", () => {
   const known = new Set(COMMAND_CATALOG_HELP.map(entry => entry.command));
-  const named = [...buildOnboardingEmbed().description.matchAll(/`(\/[a-z -]+)`/g)].map(match => match[1]);
+  const named = [...buildOnboardingEmbed().description.matchAll(/`(\/[a-z -]+)`/g)].map(match => itemAt(match, 1));
 
   assert.ok(named.length >= 6);
   assert.deepEqual(named.filter(command => !known.has(command)), []);

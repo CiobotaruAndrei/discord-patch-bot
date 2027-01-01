@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import * as cheerio from "cheerio";
 
 import { createSteamDlcSource, normalizeDlcKey } from "../../sources/steam/steamDlcSource.js";
+import { itemAt } from "../itemAt.js";
 
 function deps(html: string, opts?: { throwOnFetch?: boolean }) {
   const calls: string[] = [];
@@ -36,7 +37,7 @@ test("fetchGameDlcs: pagina cu DLC-uri => ok cu dlcKey stabil (audit, #12)", asy
     { dlcKey: "111", name: "DLC Unu", price: "$5" },
     { dlcKey: "222", name: "DLC Doi", price: "$7" }
   ]);
-  assert.match(d.calls[0], /store\.steampowered\.com\/app\/730\?cc=ro/);
+  assert.match(itemAt(d.calls, 0), /store\.steampowered\.com\/app\/730\?cc=ro/);
 });
 
 test("fetchGameDlcs: age-gate, parse-error si pagina fara DLC sunt distinse (audit, #12)", async () => {

@@ -11,6 +11,7 @@ import {
   recordServerAuditEntry,
   type GuildAuditLogRecord
 } from "../features/admin-records/auditLogRepository.js";
+import { itemAt } from "./itemAt.js";
 
 function makeAuditModel(seed: GuildAuditLogRecord[] = []) {
   const docs: GuildAuditLogRecord[] = [...seed];
@@ -60,13 +61,13 @@ test("record* scrie documente separate per kind, cu guildId si at completat", as
   await recordServerAuditEntry(model, "guild-1", { userId: "u1", action: "backup_add", details: "Saved backup prod" });
 
   assert.equal(docs.length, 2);
-  assert.equal(docs[0].kind, "bot");
-  assert.equal(docs[0].guildId, "guild-1");
-  assert.equal(docs[0].command, "/backup add");
-  assert.ok(docs[0].at instanceof Date);
-  assert.equal(docs[1].kind, "server");
-  assert.equal(docs[1].action, "backup_add");
-  assert.equal(docs[1].details, "Saved backup prod");
+  assert.equal(itemAt(docs, 0).kind, "bot");
+  assert.equal(itemAt(docs, 0).guildId, "guild-1");
+  assert.equal(itemAt(docs, 0).command, "/backup add");
+  assert.ok(itemAt(docs, 0).at instanceof Date);
+  assert.equal(itemAt(docs, 1).kind, "server");
+  assert.equal(itemAt(docs, 1).action, "backup_add");
+  assert.equal(itemAt(docs, 1).details, "Saved backup prod");
 });
 
 test("list* filtreaza pe kind, sorteaza descrescator si mapeaza guildId -> serverId", async () => {
@@ -80,7 +81,7 @@ test("list* filtreaza pe kind, sorteaza descrescator si mapeaza guildId -> serve
 
   const bot = await listBotAuditEntries(model, "guild-1", 1);
   assert.deepEqual(bot.map(entry => entry.command), ["/new"]);
-  assert.equal(bot[0].serverId, "guild-1");
+  assert.equal(itemAt(bot, 0).serverId, "guild-1");
 
   const server = await listServerAuditEntries(model, "guild-1", 1);
   assert.deepEqual(server.map(entry => entry.action), ["new"]);

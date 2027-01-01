@@ -6,6 +6,7 @@ import path from "path";
 import mongoose from "mongoose";
 import attachMongoModels from "../../infra/mongo/models.js";
 import * as mod from "../../scripts/check-db-indexes.js";
+import { itemAt } from "../itemAt.js";
 const { analyzeIndexes, collectDeclaredIndexes } = mod;
 
 type DeclaredIndex = import("../../scripts/check-db-indexes.js").DeclaredIndex;
@@ -39,7 +40,7 @@ test("analyzeIndexes detecteaza index pe camp inexistent in schema", () => {
   const indexes = [idx({ collection: "guilds", key: { subscribedTypo: 1 }, unknownFields: ["subscribedTypo"] })];
   const report = analyzeIndexes(indexes, "guilds subscribedTypo");
   assert.equal(report.unknownFieldIndexes.length, 1);
-  assert.match(report.unknownFieldIndexes[0], /subscribedTypo/);
+  assert.match(itemAt(report.unknownFieldIndexes, 0), /subscribedTypo/);
   assert.equal(report.pass, false);
 });
 

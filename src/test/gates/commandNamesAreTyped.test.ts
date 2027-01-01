@@ -5,6 +5,7 @@ import ts from "typescript";
 import { COMMAND_CATALOG_HELP } from "../../features/command-catalog/commandCatalog.js";
 import { ENGLISH_TEXTS } from "../../shared/language/english/index.js";
 import { eachNode, loadModulesUnder, parseModule, type ModuleQuery } from "./sourceStructureQueries.js";
+import { itemAt } from "../itemAt.js";
 
 const RAW_READERS: Readonly<Record<string, string>> = {
   "features/command-routing/commandMatch.ts": "singurul loc care citeste numele venit de la Discord si il verifica in catalog",
@@ -41,8 +42,8 @@ function isKnownMention(mention: string): boolean {
 }
 
 function unknownMentions(text: string): string[] {
-  const quoted = [...text.matchAll(/`\/([a-z][a-z-]*(?: [a-z][a-z-]*)*)/g)].map(match => match[1]);
-  const inProse = [...text.matchAll(/(?:^|[\s("])\/([a-z][a-z-]*)/g)].map(match => match[1]).filter(name => !HTTP_PATHS.has(name));
+  const quoted = [...text.matchAll(/`\/([a-z][a-z-]*(?: [a-z][a-z-]*)*)/g)].map(match => itemAt(match, 1));
+  const inProse = [...text.matchAll(/(?:^|[\s("])\/([a-z][a-z-]*)/g)].map(match => itemAt(match, 1)).filter(name => !HTTP_PATHS.has(name));
   return [...quoted, ...inProse].filter(mention => !isKnownMention(mention));
 }
 

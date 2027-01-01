@@ -9,6 +9,7 @@ import type { ProtectionContext } from "../../app/runtime/protections/protection
 import { createServerStructureGuardRuntime } from "../../features/server-structure/serverStructureGuardRuntime.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { handledChangesInMemory } from "./handledChangesInMemory.js";
+import { itemAt } from "../itemAt.js";
 
 const MINUTE = 60_000;
 const START = Date.UTC(2026, 11, 30, 12);
@@ -71,7 +72,7 @@ test("un canal neaprobat pe care Discord nu a lasat botul sa il stearga este inc
   assert.equal(await server.review(), true);
   assert.equal(server.channels.has("c1"), false);
   assert.equal(server.alerts.length, 2);
-  assert.match(server.alerts[1], /incercata din nou/);
+  assert.match(itemAt(server.alerts, 1), /incercata din nou/);
   assert.deepEqual([...server.handled.settledIds], ["e1"]);
 });
 

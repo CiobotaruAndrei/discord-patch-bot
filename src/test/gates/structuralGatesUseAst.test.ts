@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import fs from "node:fs";
 import path from "node:path";
+import { itemAt } from "../itemAt.js";
 
 const srcRoot = process.cwd();
 const gatesDir = path.join(srcRoot, "test", "gates");
@@ -153,7 +154,7 @@ test("un gate declarat ca citind doar documentatie chiar citeste doar documentat
     assert.ok(reads.length > 0, `${gate}: chiar citeste fisiere`);
     for (const read of reads) {
       assert.ok(
-        !read.args[0].includes(".ts"),
+        !itemAt(read.args, 0).includes(".ts"),
         `${gate}: un gate de documentatie nu citeste sursa TypeScript ca text; pentru cod foloseste interogarile AST`
       );
     }

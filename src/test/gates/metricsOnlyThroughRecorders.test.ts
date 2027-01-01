@@ -5,6 +5,7 @@ import { loadModulesIn, loadModulesUnder, mutatedPropertyPaths, membersOf, calls
 import type { ModuleQuery } from "./sourceStructureQueries.js";
 import { createMetrics } from "../../app/health/metrics.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
+import { itemAt } from "../itemAt.js";
 
 const READERS: readonly string[] = ["metricsRegistry.ts", "metricRecorders.ts", "metrics.ts"];
 
@@ -49,7 +50,7 @@ test("recorderele acopera fiecare familie de metrici pe care o scrie runtime-ul"
 test("contractul de recordere e in shared, ca sa nu lege consumatorii de forma completa a metricilor", () => {
   const ports = loadModulesIn(["shared"], name => name === "metricRecorderPorts.ts");
   assert.equal(ports.length, 1, "contractul exista in shared");
-  const [contract] = ports;
+  const contract = itemAt(ports, 0);
   assert.deepEqual(
     membersOf(contract, "MetricRecorders").map(member => member.name).sort(),
     [
@@ -109,12 +110,12 @@ test("o drenare fara campuri optionale nu strica metricile de stare deja raporta
 });
 
 test("compunerea creeaza recorderele o singura data si le paseaza mai departe", () => {
-  const [services] = loadModulesIn(["app", "runtime"], name => name === "runtimeServices.ts");
+  const services = itemAt(loadModulesIn(["app", "runtime"], name => name === "runtimeServices.ts"), 0);
   assert.ok(
     calls(services).some(call => call.callee === "createMetricRecorders"),
     "recorderele se construiesc in serviciile de runtime, langa metricile pe care le inchid"
   );
-  const [runtime] = loadModulesIn(["app"], name => name === "appRuntime.ts");
+  const runtime = itemAt(loadModulesIn(["app"], name => name === "appRuntime.ts"), 0);
   assert.ok(
     !calls(runtime).some(call => call.callee === "createMetricRecorders"),
     "compunerea nu isi mai face a doua instanta de recordere peste aceleasi metrici"

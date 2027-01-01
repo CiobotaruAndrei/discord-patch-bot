@@ -7,6 +7,7 @@ import {
 } from "../../features/notification-delivery/outboundChannel.js";
 import { notificationKindForContext } from "../../shared/notificationKinds.js";
 import type { EnqueueOutbox, OutboundChannel, OutboundChannelResolverDeps, ResolveOutboundChannelResult } from "../../features/notification-delivery/outboundChannel.js";
+import { itemAt } from "../itemAt.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
@@ -70,9 +71,9 @@ test("resolveOutboundChannel: permanent Discord code disables and aborts", async
   assert.equal(result.abort, true);
   assert.equal(result.channel, null);
   assert.equal(calls.length, 1, "disableFn should be called exactly once");
-  assert.equal(calls[0].guildId, "guild-1");
-  assert.equal(calls[0].channelId, "channel-1");
-  assert.match(calls[0].reason, /50001/);
+  assert.equal(itemAt(calls, 0).guildId, "guild-1");
+  assert.equal(itemAt(calls, 0).channelId, "channel-1");
+  assert.match(itemAt(calls, 0).reason, /50001/);
   assert.ok(captured.logs.some(l => l.context === "TEST_PERM" && l.message.includes("permanenta")),
     "should log a WARN about permanent error");
 });
@@ -114,7 +115,7 @@ test("resolveOutboundChannel: fetch resolves to null is treated as channel delet
   assert.equal(result.abort, true);
   assert.equal(result.channel, null);
   assert.equal(calls.length, 1, "null channel should trigger disable");
-  assert.match(calls[0].reason, /inexistent/i);
+  assert.match(itemAt(calls, 0).reason, /inexistent/i);
   assert.ok(captured.logs.some(l => l.context === "TEST_NULL"));
 });
 
@@ -135,11 +136,11 @@ test("resolveOutboundChannel: channel without Send/Embed perms triggers disable"
   assert.equal(result.abort, true);
   assert.equal(result.channel, null);
   assert.equal(calls.length, 1, "missing perms should trigger disable");
-  assert.match(calls[0].reason, /permisiuni/);
+  assert.match(itemAt(calls, 0).reason, /permisiuni/);
 });
 
 test("resolveOutboundChannel: send pune mesajul in coada, nu il trimite direct", async () => {
-  const enqueued: Array<{ guildId: string; channelId: string; kind: string; payload: unknown; manual?: boolean; availableAt?: Date }> = [];
+  const enqueued: Array<{ guildId: string; channelId: string; kind: string; payload: unknown; manual?: boolean | undefined; availableAt?: Date | undefined }> = [];
   const enqueueOutbox: EnqueueOutbox = async (job) => {
     enqueued.push(job);
     return "queued";
@@ -168,7 +169,7 @@ test("resolveOutboundChannel: send pune mesajul in coada, nu il trimite direct",
 });
 
 test("resolveOutboundChannel: cu outbox activ si manual=true, jobul enqueued poarta manual:true (livrarea manuala supravietuieste lui /youtube notify off), R21 #2", async () => {
-  const enqueued: Array<{ kind: string; manual?: boolean }> = [];
+  const enqueued: Array<{ kind: string; manual?: boolean | undefined }> = [];
   const enqueueOutbox: EnqueueOutbox = async (job) => {
     enqueued.push(job);
     return "queued" as const;
@@ -191,8 +192,8 @@ test("resolveOutboundChannel: cu outbox activ si manual=true, jobul enqueued poa
   assert.ok(channel, "canalul este rezolvat");
   await channel.send({ embeds: [] });
   assert.equal(enqueued.length, 1);
-  assert.equal(enqueued[0].kind, "youtube");
-  assert.equal(enqueued[0].manual, true, "flag-ul manual ajunge in jobul de outbox, ca drain predicate-ul sa nu-l scape pe motiv de notificari oprite");
+  assert.equal(itemAt(enqueued, 0).kind, "youtube");
+  assert.equal(itemAt(enqueued, 0).manual, true, "flag-ul manual ajunge in jobul de outbox, ca drain predicate-ul sa nu-l scape pe motiv de notificari oprite");
 });
 test("resolveOutboundChannel: channelId null inseamna abort fara disable (guild fara canal configurat)", async () => {
   const { resolveOutboundChannel, captured } = buildResolver();
@@ -275,7 +276,7 @@ test("resolveOutboundChannel: notificarile DLC intra in outbox cu propriul tip, 
 
   assert.equal(enqueued.length, 1);
   assert.equal(
-    enqueued[0].kind,
+    itemAt(enqueued, 0).kind,
     "dlc",
     "contextul CRON_DLC cadea in ramura implicita si producea `update`; istoricul, dead-letter-ul si regulile " +
       "de abonare vedeau apoi un tip gresit, deci un guild care oprise update-urile pierdea si DLC-urile"

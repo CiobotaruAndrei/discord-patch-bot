@@ -4,11 +4,12 @@ import assert from "node:assert/strict";
 import { recordOf } from "../../shared/unknownValues.js";
 
 import installSubscription from "../../features/subscriptions/commands/subscriptionNotificationHandlers.js";
+import { itemAt } from "../itemAt.js";
 
 type MongoCall = {
   filter: Record<string, unknown>;
   update: Record<string, unknown>;
-  options?: Record<string, unknown>;
+  options?: Record<string, unknown> | undefined;
 };
 
 function makeInteraction(commandName: "start" | "stop", subcommand: string) {
@@ -71,14 +72,14 @@ test("/start dlc activeaza modulul DLC prin ciclul de activare (activare + final
   await handlers.handleStartInteraction(makeInteraction("start", "dlc"), []);
 
   assert.equal(calls.length, 2, "activare + finalize, ca la updates/discounts");
-  assert.deepEqual(calls[0].update.$set, {
+  assert.deepEqual(itemAt(calls, 0).update.$set, {
     dlcSubscribed: true,
     dlcChannelId: "channel-1",
     dlcInitializing: true,
     dlcActivationId: "activation-dlc"
   });
-  assert.deepEqual(calls[1].update.$set, { dlcInitializing: false });
-  assert.equal(recordOf(calls[1].filter).dlcActivationId, "activation-dlc", "finalize conditionat de activation-id");
+  assert.deepEqual(itemAt(calls, 1).update.$set, { dlcInitializing: false });
+  assert.equal(recordOf(itemAt(calls, 1).filter).dlcActivationId, "activation-dlc", "finalize conditionat de activation-id");
   assert.match(String(replies[0]), /DLC/);
 });
 
@@ -93,7 +94,7 @@ test("/stop dlc opreste modulul si curata activarea", async () => {
 
   await handlers.handleStopInteraction(makeInteraction("stop", "dlc"));
 
-  assert.deepEqual(calls[0].update, {
+  assert.deepEqual(itemAt(calls, 0).update, {
     $set: { dlcSubscribed: false, dlcChannelId: null, dlcInitializing: false },
     $unset: { dlcActivationId: "" }
   });
@@ -108,10 +109,10 @@ test("/start player-count activeaza intregul watchlist si salveaza baseline-ul e
     { key: "portal", name: "Portal" }
   ]);
 
-  assert.equal(recordOf(calls[0].update.$set).playerCountSubscribed, false);
-  assert.equal(recordOf(calls[0].update.$set).playerCountInitializing, true);
-  assert.equal(calls[1].filter.playerCountActivationId, "activation-dlc");
-  assert.equal(recordOf(calls[1].update.$set).playerCountSubscribed, true);
+  assert.equal(recordOf(itemAt(calls, 0).update.$set).playerCountSubscribed, false);
+  assert.equal(recordOf(itemAt(calls, 0).update.$set).playerCountInitializing, true);
+  assert.equal(itemAt(calls, 1).filter.playerCountActivationId, "activation-dlc");
+  assert.equal(recordOf(itemAt(calls, 1).update.$set).playerCountSubscribed, true);
   assert.deepEqual(watch.records().map(entry => [entry.guildId, entry.gameKey, entry.playerCount]), [["guild-1", "cs2", 1000]]);
   assert.match(String(replies[0]), /watchlist/);
   assert.match(String(replies[0]), /fara Steam appId: 1/);
@@ -122,7 +123,7 @@ test("/stop player-count opreste intregul watchlist si invalideaza activarea vec
 
   await handlers.handleStopInteraction(makeInteraction("stop", "player-count"));
 
-  assert.deepEqual(calls[0].update, {
+  assert.deepEqual(itemAt(calls, 0).update, {
     $set: {
       playerCountSubscribed: false,
       playerCountChannelId: null,

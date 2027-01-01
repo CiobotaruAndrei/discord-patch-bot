@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 import fs from "node:fs";
 import path from "node:path";
+import { itemAt } from "../itemAt.js";
 
 const srcRoot = process.cwd();
 const repoRoot = path.resolve(srcRoot, "..");
@@ -89,7 +90,7 @@ function workflowJobs(file: string): Array<{ job: string; body: string }> {
     const header = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(line);
     if (header) {
       if (current) jobs.push({ job: current.job, body: current.body.join("\n") });
-      current = { job: header[1], body: [] };
+      current = { job: itemAt(header, 1), body: [] };
       continue;
     }
     if (current) current.body.push(line);
@@ -101,7 +102,7 @@ function workflowJobs(file: string): Array<{ job: string; body: string }> {
 function buildingInvocations(body: string): string[] {
   const found: string[] = [];
   for (const match of body.matchAll(/npm run ([A-Za-z0-9:_-]+)/g)) {
-    const name = match[1];
+    const name = itemAt(match, 1);
     const command = scripts[name];
     if (!command) continue;
     if (name === "build" || name === "build:ts" || name === "build:rust") {

@@ -12,6 +12,7 @@ import {
 } from "../../features/threat-inspection/yaraRuleset.js";
 import { inspectContent } from "./inProcessInspection.js";
 import { createThreatInspectionService } from "../../features/threat-inspection/threatInspectionService.js";
+import { itemAt } from "../itemAt.js";
 
 const RULES = `
 rule packer_cunoscut : packer {
@@ -80,9 +81,9 @@ test("scanarea raporteaza regula, tag-urile si metadata, fara sa produca vreun v
   const report = await scanWithYara(Buffer.from("stub cu UPX0 inauntru", "latin1"));
   assert.equal(report.status, "scanned");
   assert.equal(report.matches.length, 1);
-  assert.equal(report.matches[0].rule, "packer_cunoscut");
-  assert.deepEqual(report.matches[0].tags, ["packer"]);
-  assert.equal(report.matches[0].severity, "high");
+  assert.equal(itemAt(report.matches, 0).rule, "packer_cunoscut");
+  assert.deepEqual(itemAt(report.matches, 0).tags, ["packer"]);
+  assert.equal(itemAt(report.matches, 0).severity, "high");
   assert.ok(report.rulesetId.length > 0, "raportul leaga potrivirea de versiunea ruleset-ului");
 });
 
@@ -104,7 +105,7 @@ test("indicatorii YARA sunt text descriptiv, nu verdicte", () => {
   };
   const indicators = yaraIndicators(report);
   assert.equal(indicators.length, 1);
-  assert.match(indicators[0], /regula YARA packer_cunoscut \(severitate high\)/);
+  assert.match(itemAt(indicators, 0), /regula YARA packer_cunoscut \(severitate high\)/);
   assert.ok(!indicators.some(entry => /confirmed|malware confirmat/i.test(entry)), "indicatorul nu pretinde niciodata confirmare");
 });
 

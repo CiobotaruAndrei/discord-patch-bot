@@ -5,6 +5,7 @@ import { createModerationCaseRepository } from "../../features/moderation/modera
 import { createSanctionNotice, sanctionNoticePayload, type AnnouncedSanction } from "../../features/moderation/sanctionNotice.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
 import { moderationCaseStore } from "../moderationCaseStore.js";
+import { itemAt } from "../itemAt.js";
 
 const NOW = new Date("2026-12-28T12:00:00Z");
 const LATER = new Date("2027-01-04T12:00:00Z");
@@ -57,15 +58,15 @@ test("la ban, inregistrarea si mesajul privat vin inainte de actiune", async () 
   });
   assert.deepEqual(outcome, { told: true, canAppeal: true });
   assert.deepEqual(steps, ["dm:cu-buton", "ban"]);
-  assert.deepEqual(store.records[0].liftAt, LATER);
-  assert.equal(store.records[0].banReason, "spam | moderator m1");
+  assert.deepEqual(itemAt(store.records, 0).liftAt, LATER);
+  assert.equal(itemAt(store.records, 0).banReason, "spam | moderator m1");
 });
 
 test("motivul din Discord este retinut si pentru un ban permanent, ca o contestatie sa nu ridice alt ban", async () => {
   const { store, notice } = harness();
   await notice.removeAnnounced(announced({ expiresAt: null }), async () => undefined);
-  assert.equal(store.records[0].liftAt, null);
-  assert.equal(store.records[0].banReason, "spam | moderator m1");
+  assert.equal(itemAt(store.records, 0).liftAt, null);
+  assert.equal(itemAt(store.records, 0).banReason, "spam | moderator m1");
 });
 
 test("daca Discord refuza ban-ul, mesajul trimis este retras si nu ramane nicio debanare programata", async () => {
@@ -133,6 +134,6 @@ test("motivul unui ban reusit este salvat si daca baza de date raspunde abia mai
     wait: async () => undefined
   });
   assert.deepEqual(await notice.removeAnnounced(announced(), async () => undefined), { told: true, canAppeal: true });
-  await settled(() => store.records[0].banReason !== null);
-  assert.equal(store.records[0].banReason, "spam | moderator m1");
+  await settled(() => itemAt(store.records, 0).banReason !== null);
+  assert.equal(itemAt(store.records, 0).banReason, "spam | moderator m1");
 });

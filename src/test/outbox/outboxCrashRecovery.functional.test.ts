@@ -12,6 +12,7 @@ import {
 } from "../../features/notification-outbox/notificationOutbox.js";
 import { createOutboxDelivery } from "../../features/notification-outbox/outboxDelivery.js";
 import type { OutboxDeliveryClient } from "../../features/notification-outbox/outboxDelivery.js";
+import { itemAt } from "../itemAt.js";
 
 function makeChannel() {
   const sentPayloads: unknown[] = [];
@@ -72,7 +73,7 @@ test("crash-sim cu recovery-verify: send reuseste, markSent esueaza/crash, worke
   assert.equal(await store.model.countDocuments(), 1, "jobul a ramas in coada (markSent si finalizarea nu s-au facut)");
   assert.equal(store.sent.size, 0, "markSent nu a apucat sa scrie in istoric (fereastra de risc)");
 
-  store.jobs[0].lockedUntil = undefined;
+  delete itemAt(store.jobs, 0).lockedUntil;
 
   const result = await runtime.drainOutbox({
     isStillSubscribed: async () => true,
@@ -119,7 +120,7 @@ test("crash-sim fara recovery-verify: starea deliveryAccepted previne duplicatul
   assert.equal(crashResult.deleteFailures, 1, "finalizarea a esuat in crash, dar drain-ul a contorizat fara sa arunce");
   assert.equal(sentPayloads.length, 1);
 
-  store.jobs[0].lockedUntil = undefined;
+  delete itemAt(store.jobs, 0).lockedUntil;
 
   const resumed = await runtime.drainOutbox({
     isStillSubscribed: async () => true,
@@ -151,7 +152,7 @@ test("un mesaj trimis a carui confirmare nu s-a putut salva este doar finalizat 
   store.model.updateOne = async () => { throw new Error("baza de date a cazut"); };
   await drain();
   store.model.updateOne = updateOne;
-  store.jobs[0].lockedUntil = undefined;
+  delete itemAt(store.jobs, 0).lockedUntil;
   await drain();
   assert.equal(sentPayloads.length, 1);
   assert.equal(await store.model.countDocuments(), 0);

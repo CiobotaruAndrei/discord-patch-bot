@@ -14,6 +14,7 @@ import { moduleContext } from "../moduleContextStub.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
 import { requestedDurationLabel, validateRestrictionIsSubset } from "../../features/moderation-guard/approvalSubsetPolicy.js";
 import type { PermissionRequestRecord } from "../../features/moderation-guard/permissionRequestTypes.js";
+import { itemAt } from "../itemAt.js";
 
 function interaction(overrides: Record<string, unknown> = {}) {
   const replies: Record<string, unknown>[] = [];
@@ -90,8 +91,8 @@ test("/permission-request salveaza cererea si o trimite in canalul configurat", 
   await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), moduleContext<Parameters<typeof handler.handle>[1]>({}));
 
   assert.equal(model.records.length, 1);
-  assert.equal(model.records[0].type, "webhook");
-  assert.equal(model.records[0].status, "pending");
+  assert.equal(itemAt(model.records, 0).type, "webhook");
+  assert.equal(itemAt(model.records, 0).status, "pending");
   assert.ok(sent[0]?.components, "mesajul poarta butoanele Aproba/Respinge");
   assert.match(String(call.replies[0]?.content), /trimisa proprietarului/);
 });
@@ -106,7 +107,7 @@ test("un non-owner nu poate decide o cerere", async () => {
   await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), moduleContext<Parameters<typeof handler.handle>[1]>({}));
 
   assert.match(String(call.replies[0]?.content), /Doar proprietarul/);
-  assert.equal(model.records[0].status, "pending", "cererea ramane neatinsa");
+  assert.equal(itemAt(model.records, 0).status, "pending", "cererea ramane neatinsa");
 });
 
 test("respingerea de catre owner marcheaza cererea si nu lasa butoanele active", async () => {
@@ -118,7 +119,7 @@ test("respingerea de catre owner marcheaza cererea si nu lasa butoanele active",
 
   await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), moduleContext<Parameters<typeof handler.handle>[1]>({}));
 
-  assert.equal(model.records[0].status, "rejected");
+  assert.equal(itemAt(model.records, 0).status, "rejected");
   assert.deepEqual(call.replies[0]?.components, [], "butoanele dispar dupa decizie");
   assert.match(String(call.replies[0]?.content), /Respinsa/);
 });
@@ -458,8 +459,8 @@ test("solicitantul afla in privat ce i s-a aprobat si pana cand, iar un buton ve
   };
 
   assert.match(await press(), /Aprobata.*Notificare directa trimisa/s);
-  assert.match(notices[0], /pana <t:\d+:f>/);
-  assert.match(notices[0], /cantitate: 10/);
+  assert.match(itemAt(notices, 0), /pana <t:\d+:f>/);
+  assert.match(itemAt(notices, 0), /cantitate: 10/);
   assert.match(await press(), /nu mai este activa[^]*#req-termen/);
   assert.equal(notices.length, 1);
 });
@@ -489,7 +490,7 @@ test("o restrictie care schimba tinta e refuzata inainte de a fi persistata (F-0
   });
 
   assert.match(String(outcome.replies[0]?.content ?? ""), /Tinta nu poate fi schimbata/);
-  assert.equal(model.records[0].status, "pending",
+  assert.equal(itemAt(model.records, 0).status, "pending",
     "cererea ramane in asteptare: o restrictie invalida nu are voie sa devina aprobare");
 });
 
@@ -507,8 +508,8 @@ test("o restrictie valida se aplica in continuare (F-08)", async () => {
     [RESTRICTION_INPUT_IDS.amount]: "2"
   });
 
-  assert.equal(model.records[0].status, "approved");
-  assert.equal(model.records[0].approvedAmount, 2, "ingustarea reala ramane posibila");
+  assert.equal(itemAt(model.records, 0).status, "approved");
+  assert.equal(itemAt(model.records, 0).approvedAmount, 2, "ingustarea reala ramane posibila");
 });
 
 test("o cantitate sau o valabilitate scrisa gresit opreste aprobarea, nu o acorda la valoarea ceruta", async () => {
@@ -527,7 +528,7 @@ test("o cantitate sau o valabilitate scrisa gresit opreste aprobarea, nu o acord
       [RESTRICTION_INPUT_IDS.action]: "ban",
       [field]: value
     });
-    assert.equal(model.records[0].status, "pending", value);
+    assert.equal(itemAt(model.records, 0).status, "pending", value);
   }
 });
 
@@ -563,13 +564,13 @@ test("cererea si decizia sunt confirmate la Discord inainte de baza de date si d
     ...later,
     isButton: () => true,
     isChatInputCommand: () => false,
-    customId: `permission-request:reject:${String(model.records[0]._id)}`,
+    customId: `permission-request:reject:${String(itemAt(model.records, 0)._id)}`,
     user: { id: "owner-1" },
     guild: { id: "g1", ownerId: "owner-1", members: { fetch: async () => ({ id: "u1", send: async () => { steps.push("mesaj privat"); } }) } }
   });
   await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(reject), []);
   assert.deepEqual(steps.slice(0, 2), ["confirmat", "mesaj privat"]);
-  assert.match(steps[2], /raspuns: Respinsa/);
+  assert.match(itemAt(steps, 2), /raspuns: Respinsa/);
   assert.equal(create.replies.length + reject.replies.length, 0);
 });
 

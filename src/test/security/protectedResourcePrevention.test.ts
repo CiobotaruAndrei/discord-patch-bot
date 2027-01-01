@@ -14,6 +14,7 @@ import {
 } from "../../features/protected-resources/protectedResourcePrevention.js";
 
 import type { PreventionPort, PreventionTarget } from "../../features/protected-resources/protectedResourcePrevention.js";
+import { itemAt } from "../itemAt.js";
 
 function portFor(channel: unknown): PreventionPort {
   const port = adaptPreventionPort(channel);
@@ -38,7 +39,7 @@ function channel(overwrites: Overwrite[], options: { editable?: boolean; editFai
     : async (targetId: string, permissions: Record<string, boolean | null>) => {
       if (options.editFails?.includes(targetId)) throw new Error("Discord a refuzat");
       const existing = overwrites.find(entry => entry.id === targetId)
-        ?? (overwrites.push({ id: targetId, type: 0, denied: new Set() }), overwrites[overwrites.length - 1]);
+        ?? (overwrites.push({ id: targetId, type: 0, denied: new Set() }), itemAt(overwrites, overwrites.length - 1));
       for (const [name, value] of Object.entries(permissions)) {
         existing.allowed ??= new Set();
         if (value === false) { existing.denied.add(name); existing.allowed.delete(name); }

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 
 import { exportedTypeNames, importedModules, indexSignaturesOf, loadModule, loadModulesIn, loadModulesUnder, membersOf } from "./sourceStructureQueries.js";
+import { entryAt } from "../itemAt.js";
 
 const OWNERS: Readonly<Record<string, readonly string[]>> = {
   "app/health/metricsTypes": ["BotMetrics"],
@@ -55,7 +56,7 @@ test("nu exista un fisier de tipuri comun la radacina, prin care un modul isi as
 
 test("contractele de paginare au o forma, nu doar un nume", () => {
   const pagination = loadModule("features", "command-presentation", "paginationTypes.ts");
-  for (const name of OWNERS["features/command-presentation/paginationTypes"]) {
+  for (const name of entryAt(OWNERS, "features/command-presentation/paginationTypes")) {
     assert.ok(membersOf(pagination, name).length > 0, `${name} nu are niciun camp`);
   }
 });

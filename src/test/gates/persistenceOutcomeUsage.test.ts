@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { loadModulesUnder, comparisons, importedModules } from "./sourceStructureQueries.js";
 import type { ModuleQuery } from "./sourceStructureQueries.js";
+import { itemAt } from "../itemAt.js";
 
 const LAYERS = ["app", "domain", "features", "infra", "sources", "shared"];
 
@@ -16,7 +17,7 @@ function layerModules(): ModuleQuery[] {
 }
 
 function readsWriteCounter(expression: string): boolean {
-  const normalized = expression.replace(/[()\s]/g, "").split(/\?\?|\|\|/)[0];
+  const normalized = itemAt(expression.replace(/[()\s]/g, "").split(/\?\?|\|\|/), 0);
   return WRITE_COUNTERS.test(normalized.replace(/\?\./g, "."));
 }
 

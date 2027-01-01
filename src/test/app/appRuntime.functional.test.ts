@@ -23,7 +23,7 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
   const order: string[] = [];
   const updatesCache: unknown[] = [];
   const dealsCache: Array<[string, unknown]> = [];
-  const shutdownCalls: Array<{ signal: string; code?: number }> = [];
+  const shutdownCalls: Array<{ signal: string; code?: number | undefined }> = [];
   const registered = { count: 0 };
   let eventsOpts: RegisterDiscordEventsDeps | undefined;
   let outboxWorkerOpts: CreateOutboxWorkerDeps | undefined;

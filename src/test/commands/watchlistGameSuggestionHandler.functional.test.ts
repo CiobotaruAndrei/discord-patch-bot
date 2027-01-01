@@ -6,11 +6,12 @@ import { valueAt } from "../recordedValuePath.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 
 import installWatchlistGame from "../../features/admin-records/commands/watchlistGameSuggestionHandler.js";
+import { itemAt } from "../itemAt.js";
 
 type MongoCall = {
   filter: Record<string, unknown>;
   update: Record<string, unknown> | Record<string, unknown>[];
-  options?: Record<string, unknown>;
+  options?: Record<string, unknown> | undefined;
 };
 
 function makeInteraction(subcommand: string, values: { game?: string; numar?: number } = {}) {
@@ -67,8 +68,8 @@ test("/watchlist-game add salveaza jocul propus normalizat", async () => {
   await handler.handleWatchlistGameSuggestion(makeInteraction("add", { game: "  Hollow   Knight Silksong " }));
 
   assert.equal(calls.length, 1);
-  assert.match(JSON.stringify(calls[0].update), /watchlistGameSuggestions/);
-  assert.match(JSON.stringify(calls[0].update), /hollow knight silksong/);
+  assert.match(JSON.stringify(itemAt(calls, 0).update), /watchlistGameSuggestions/);
+  assert.match(JSON.stringify(itemAt(calls, 0).update), /hollow knight silksong/);
   assert.match(String(replies[0]), /hollow knight silksong/);
 });
 
@@ -94,7 +95,7 @@ test("/watchlist-game delete cere admin runtime si sterge propunerea", async () 
 
   await handler.handleWatchlistGameSuggestion(makeInteraction("delete", { game: " Silksong " }));
 
-  const deleteUpdate = calls[0].update;
+  const deleteUpdate = itemAt(calls, 0).update;
   assert.deepEqual(valueAt(deleteUpdate, "$pull"), { watchlistGameSuggestions: { gameName: "silksong" } });
   assert.equal(valueAt(deleteUpdate, "$push"), undefined, "auditul nu mai e $push pe documentul guild");
   const serverAudit = auditDocs.find(doc => doc.kind === "server");

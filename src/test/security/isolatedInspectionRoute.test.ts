@@ -14,6 +14,7 @@ import {
 } from "../../features/threat-inspection/nativeInspectorRouting.js";
 import { DEFAULT_INSPECTION_LIMITS } from "../../features/threat-inspection/passiveArchiveInspection.js";
 import type { InspectionReport } from "../../features/threat-inspection/passiveArchiveInspection.js";
+import { itemAt } from "../itemAt.js";
 
 const BINARY = "/app/src/native/native-inspector";
 
@@ -69,7 +70,7 @@ test("calea explicita din mediu are prioritate fata de cautarea langa addon", ()
 
 test("din locul lui real, modulul cauta binarul in folderul nativ al proiectului", () => {
   const module = new URL("../../features/threat-inspection/isolatedInspection.js", import.meta.url).href;
-  const [besideAddon] = inspectorBinaryCandidates(module, undefined);
+  const besideAddon = itemAt(inspectorBinaryCandidates(module, undefined), 0);
   assert.ok(existsSync(path.join(path.dirname(besideAddon), "Cargo.toml")), `${besideAddon}: o mutare de folder opreste izolarea in productie fara nicio eroare`);
 });
 
@@ -189,7 +190,7 @@ test("oprirea inchide fiecare proces pornit", async () => {
     production: false,
     binaryPath: BINARY,
     processCount: 2,
-    createClient: () => spies[index++].client
+    createClient: () => itemAt(spies, index++).client
   });
 
   await Promise.all([

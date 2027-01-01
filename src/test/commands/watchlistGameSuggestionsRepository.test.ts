@@ -9,6 +9,7 @@ import {
   listWatchlistGameSuggestions,
   saveWatchlistGameSuggestion
 } from "../../features/admin-records/watchlistGameSuggestionsRepository.js";
+import { itemAt } from "../itemAt.js";
 
 function watchlistModel(existing: WatchlistGameSuggestionEntry[], deleteMatchedCount = 1) {
   const calls: Array<{ update: unknown; options?: unknown }> = [];
@@ -35,8 +36,8 @@ test("saveWatchlistGameSuggestion salveaza atomic (pipeline) si raporteaza added
   const result = await saveWatchlistGameSuggestion(model, "guild-1", { gameName: "silksong", createdBy: "u1" });
   assert.equal(result.added, true);
   assert.equal(model.calls.length, 1, "o singura operatie atomica");
-  assert.ok(Array.isArray(model.calls[0].update), "update-ul e un aggregation pipeline (dedupe)");
-  assert.deepEqual(model.calls[0].options, { upsert: true });
+  assert.ok(Array.isArray(itemAt(model.calls, 0).update), "update-ul e un aggregation pipeline (dedupe)");
+  assert.deepEqual(itemAt(model.calls, 0).options, { upsert: true });
 });
 
 test("saveWatchlistGameSuggestion nu dubleaza un joc deja propus (idempotent)", async () => {
@@ -64,9 +65,9 @@ test("listWatchlistGameSuggestions sorteaza descrescator; deleteWatchlistGameSug
   const removed = await deleteWatchlistGameSuggestion(model, auditModel, "guild-1", "  Silksong  ", { userId: "admin-1", action: "watchlist_game_delete", details: "silksong" });
   assert.equal(removed, true);
   assert.deepEqual(model.filters[0], { _id: "guild-1", "watchlistGameSuggestions.gameName": "silksong" }, "filtrul cere existenta propunerii, ca auditul sa nu se scrie pentru un delete inexistent");
-  assert.deepEqual(model.pulls[0].$pull, { watchlistGameSuggestions: { gameName: "silksong" } }, "numele e normalizat (trim + lowercase) inainte de $pull");
-  assert.equal(model.pulls[0].$push, undefined, "auditul nu mai e $push pe documentul guild");
-  assert.equal(auditDocs[0].action, "watchlist_game_delete", "auditul server-log e un document in colectia guildAuditLogs");
+  assert.deepEqual(itemAt(model.pulls, 0).$pull, { watchlistGameSuggestions: { gameName: "silksong" } }, "numele e normalizat (trim + lowercase) inainte de $pull");
+  assert.equal(itemAt(model.pulls, 0).$push, undefined, "auditul nu mai e $push pe documentul guild");
+  assert.equal(itemAt(auditDocs, 0).action, "watchlist_game_delete", "auditul server-log e un document in colectia guildAuditLogs");
 });
 
 test("deleteWatchlistGameSuggestion: propunerea inexistenta => false (matchedCount 0), fara audit scris", async () => {

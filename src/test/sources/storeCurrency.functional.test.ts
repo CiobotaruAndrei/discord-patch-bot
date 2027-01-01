@@ -9,6 +9,7 @@ import { dealPassesFilters } from "../../domain/deals/filtersCore.js";
 import { buildBestDealsEmbed } from "../../features/game-info/commands/dealsEmbeds.js";
 import { formatPrice } from "../../shared/domain.js";
 import { makeDealInfo } from "../typedTestBuilders.js";
+import { itemAt } from "../itemAt.js";
 
 const ECB_XML = "<Cube time='2026-12-22'><Cube currency='USD' rate='1.0690'/><Cube currency='RON' rate='5.3490'/></Cube>";
 const HOUR_MS = 60 * 60_000;
@@ -77,7 +78,7 @@ test("cursurile se reincarca dupa 12 ore, iar un esec pastreaza ultimul curs cel
 
 test("pretul Steam in EUR nu mai este prezentat drept lei pentru serverele cu RON", async () => {
   const { api } = createSource({ featuredcategories: FEATURED, "eurofxref-daily": ECB_XML });
-  const [deal] = await api.fetchDeals({ currency: "RON" });
+  const deal = itemAt(await api.fetchDeals({ currency: "RON" }), 0);
   assert.equal(deal.currency, "EUR");
   assert.deepEqual(deal.convertedPrice, { amount: 208.56, currency: "RON" });
   assert.equal(dealPriceText(deal, "RON", formatPrice), "€38.99 (aprox. 208.56 lei)");
@@ -96,7 +97,7 @@ test("bugetul si pretul maxim compara suma convertita, nu cifra din alta moneda"
 
 test("fara curs valutar nu se compara preturi din monede diferite", async () => {
   const { api } = createSource({ featuredcategories: FEATURED });
-  const [deal] = await api.fetchDeals({ currency: "RON" });
+  const deal = itemAt(await api.fetchDeals({ currency: "RON" }), 0);
   assert.equal(comparableDealPrice(deal, "RON"), null);
   assert.equal(dealPriceText(deal, "RON", formatPrice), "€38.99");
   const guild = { _id: "g1", currency: "RON", minDiscountPercent: 0 };
@@ -118,7 +119,7 @@ test("preturile pentru alerte se cer intr-o singura cerere si ignora jocurile gr
   assert.deepEqual(deals.map(deal => [deal.steamAppID, deal.salePrice, deal.currency, deal.convertedPrice?.amount]), [["1245620", "38.99", "EUR", 208.56]]);
   const priceUrls = urls.filter(url => url.includes("appdetails"));
   assert.equal(priceUrls.length, 1);
-  assert.equal(new URL(priceUrls[0]).searchParams.get("appids"), "1245620,730,999999999");
+  assert.equal(new URL(itemAt(priceUrls, 0)).searchParams.get("appids"), "1245620,730,999999999");
 });
 
 test("cand API-ul GraphQL Epic e blocat, jocurile gratuite vin din lista publica de promotii", async () => {
@@ -139,7 +140,7 @@ test("cand API-ul GraphQL Epic e blocat, jocurile gratuite vin din lista publica
   assert.deepEqual(deals.map(deal => [deal.id, deal.salePrice, deal.normalPrice, deal.currency, deal.link]), [
     ["epic_activ", "0.00", "99.00", "RON", "https://store.epicgames.com/en-US/p/dungeon-clawler-e9f16f"]
   ]);
-  assert.equal(deals[0].partialStoreFeed, true, "lista de rezerva nu tine loc de raspuns complet Epic");
+  assert.equal(itemAt(deals, 0).partialStoreFeed, true, "lista de rezerva nu tine loc de raspuns complet Epic");
   assert.equal(decodePendingDiscountSnapshot(deals[0])?.partialStoreFeed, true, "marcajul ramane si dupa salvarea in snapshot");
 });
 

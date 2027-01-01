@@ -7,6 +7,7 @@ import moderationInteractionHandler from "../../features/moderation/commands/mod
 import { moderationCaseStore } from "../moderationCaseStore.js";
 import { valueAt } from "../recordedValuePath.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { itemAt } from "../itemAt.js";
 
 type TestTarget = {
   id: string;
@@ -14,7 +15,7 @@ type TestTarget = {
   roles?: { highest?: { position?: number } };
   timeout?: (duration: number | null, reason?: string) => Promise<unknown>;
   kick?: (reason?: string) => Promise<unknown>;
-  ban?: (options?: { reason?: string }) => Promise<unknown>;
+  ban?: (options?: { reason?: string | undefined }) => Promise<unknown>;
 };
 
 type TestGuildExtra = {
@@ -58,7 +59,7 @@ function guildWithTarget(
 }
 
 function interaction(path: string, guild: ReturnType<typeof guildWithTarget>, reason: string | null = null) {
-  const [commandName, subcommand = ""] = path.split(" ");
+  const [commandName = "", subcommand = ""] = path.split(" ");
   return {
     commandName,
     isChatInputCommand: () => true,
@@ -139,14 +140,14 @@ test("/warn list grupeaza dupa utilizator: total activ per user, sortat descresc
   await handler.handle(listInteraction);
 
   assert.equal(replies.length, 1);
-  const lines = (replies[0].content ?? "").split("\n");
+  const lines = (itemAt(replies, 0).content ?? "").split("\n");
   assert.equal(lines.length, 2, "un utilizator cu mai multe warn-uri apare O SINGURA data");
-  assert.match(lines[0], /user-1/);
-  assert.match(lines[0], /3 warn-uri active/, "totalul activ e calculat per utilizator");
-  assert.match(lines[0], /repeat-offender-renamed/, "se afiseaza numele de la ultimul warn");
-  assert.match(lines[1], /user-2/);
-  assert.match(lines[1], /1 warn activ/);
-  assert.ok(lines[0].indexOf("user-1") >= 0 && lines[1].indexOf("user-2") >= 0, "sortare descrescatoare dupa numarul de warn-uri");
+  assert.match(itemAt(lines, 0), /user-1/);
+  assert.match(itemAt(lines, 0), /3 warn-uri active/, "totalul activ e calculat per utilizator");
+  assert.match(itemAt(lines, 0), /repeat-offender-renamed/, "se afiseaza numele de la ultimul warn");
+  assert.match(itemAt(lines, 1), /user-2/);
+  assert.match(itemAt(lines, 1), /1 warn activ/);
+  assert.ok(itemAt(lines, 0).indexOf("user-1") >= 0 && itemAt(lines, 1).indexOf("user-2") >= 0, "sortare descrescatoare dupa numarul de warn-uri");
 });
 
 test("warn-ul compenseaza exact inregistrarea curenta daca livrarea pe canal esueaza", async () => {
@@ -280,7 +281,7 @@ test("warn: daca livrarea SI compensarea esueaza, userul afla ca warn-ul ramane 
 });
 
 test("unban foloseste API-ul de bans al guild-ului fara a cere membrul prezent", async () => {
-  const removals: Array<{ userId: string; reason?: string }> = [];
+  const removals: Array<{ userId: string; reason?: string | undefined }> = [];
   const replies: unknown[] = [];
   const handler = moderationHandlerWith({
     logger: () => undefined,
@@ -332,8 +333,8 @@ test("remove-timeout refuza un mute si indica exact comanda opusa fara sa modifi
   await showingRefusal(handler.handle(interaction("timeout remove", guildWithTarget(target))), text => replies.push(text));
 
   assert.equal(timeoutCalls, 0);
-  assert.match(replies[0], /are mute/);
-  assert.match(replies[0], /mute remove/);
+  assert.match(itemAt(replies, 0), /are mute/);
+  assert.match(itemAt(replies, 0), /mute remove/);
 });
 
 test("eliminarea sanctiunii refuza starea corupta cu timeout si mute simultan", async () => {
@@ -357,7 +358,7 @@ test("eliminarea sanctiunii refuza starea corupta cu timeout si mute simultan", 
   await showingRefusal(handler.handle(interaction("mute remove", guildWithTarget(target))), text => replies.push(text));
 
   assert.equal(timeoutCalls, 0);
-  assert.match(replies[0], /simultan timeout si mute/);
+  assert.match(itemAt(replies, 0), /simultan timeout si mute/);
 });
 
 test("warn configureaza atomic canalul selectat numai dupa verificarea permisiunilor", async () => {
@@ -413,7 +414,7 @@ test("warn nu salveaza canalul si avertismentul cand permisiunile nu pot fi veri
   await showingRefusal(handler.handle(warnInteraction), text => replies.push(text));
 
   assert.equal(writes, 0);
-  assert.match(replies[0], /Lipsesc/);
+  assert.match(itemAt(replies, 0), /Lipsesc/);
 });
 
 test("warn-ban-limit afiseaza valoarea anterioara si valoarea noua", async () => {
@@ -437,7 +438,7 @@ test("warn-ban-limit afiseaza valoarea anterioara si valoarea noua", async () =>
 
   await handler.handle(command);
 
-  assert.match(replies[0], /3 -> 5/);
+  assert.match(itemAt(replies, 0), /3 -> 5/);
 });
 
 test("/warn add nu schimba canalul de avertismente cand Discord nu raspunde, ci doar cand canalul nu mai exista", async () => {

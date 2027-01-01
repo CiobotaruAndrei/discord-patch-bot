@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import fs from "fs";
 import path from "path";
+import { itemAt } from "../itemAt.js";
 
 const srcRoot = process.cwd();
 const repoRoot = path.resolve(srcRoot, "..");
@@ -54,7 +55,7 @@ function shellLinesUnderNestedWorkingDirectory(workflow: string): ShellLine[] {
 
     const jobHeader = /^(\s{2})([A-Za-z0-9_-]+):\s*$/.exec(line);
     if (jobHeader) {
-      job = jobHeader[2];
+      job = itemAt(jobHeader, 2);
       jobIndent = indent;
       nested = false;
       stepOverride = null;
@@ -73,8 +74,8 @@ function shellLinesUnderNestedWorkingDirectory(workflow: string): ShellLine[] {
 
     const workingDirectory = /^working-directory:\s*(\S+)/.exec(trimmed);
     if (workingDirectory) {
-      if (stepIndent >= 0) stepOverride = workingDirectory[1];
-      else nested = workingDirectory[1] !== "." && !workingDirectory[1].includes("workspace");
+      if (stepIndent >= 0) stepOverride = itemAt(workingDirectory, 1);
+      else nested = workingDirectory[1] !== "." && !itemAt(workingDirectory, 1).includes("workspace");
       continue;
     }
 
@@ -121,7 +122,7 @@ test("lista comuna de pachete apt e citita cu o cale care exista din directorul 
     const reads = text.split("\n").filter(line => line.includes("paste") && line.includes("native-apt-packages.txt"));
     assert.equal(reads.length, 1, `${workflow} trebuie sa citeasca lista de pachete exact o data`);
     assert.ok(
-      ANCHORS.some(anchor => reads[0].includes(anchor)),
+      ANCHORS.some(anchor => itemAt(reads, 0).includes(anchor)),
       `${workflow} ruleaza pasul din src/, deci lista din .github/workflows trebuie ancorata la radacina repo`
     );
   }

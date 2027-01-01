@@ -6,6 +6,7 @@ import { GAME_INFO_COMMAND_ACCESS, GAME_INFO_CATALOG_HELP } from "../../features
 import { NOTIFICATIONS_COMMAND_ACCESS, NOTIFICATIONS_CATALOG_HELP } from "../../features/command-catalog/notificationsCatalog.js";
 import { YOUTUBE_COMMAND_ACCESS, YOUTUBE_CATALOG_HELP } from "../../features/command-catalog/youtubeCatalog.js";
 import { ADMIN_COMMAND_ACCESS, ADMIN_CATALOG_HELP } from "../../features/command-catalog/adminCatalog.js";
+import { firstPart } from "../../shared/firstPart.js";
 
 type CommandCatalogDomain = "core" | "game-info" | "notifications" | "youtube" | "admin";
 
@@ -29,7 +30,7 @@ const DOMAIN_SLICES: ReadonlyArray<{
 ];
 
 function topLevelOf(helpCommand: string): string {
-  return helpCommand.replace(/^\/+/, "").split(" ")[0];
+  return firstPart(helpCommand.replace(/^\/+/, ""), " ");
 }
 
 function buildDescriptors(): CommandModuleDescriptor[] {

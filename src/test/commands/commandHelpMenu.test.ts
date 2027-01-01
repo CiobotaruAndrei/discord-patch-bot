@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { COMMAND_CATALOG_HELP } from "../../features/command-catalog/commandCatalog.js";
 import { buildHelpMenuSections, compactCommandPaths } from "../../features/command-help/commandHelpMenu.js";
+import { itemAt } from "../itemAt.js";
 
 function commandsIn(text: string): string[] {
-  return Array.from(text.matchAll(/`([^`]+)`/g), match => match[1]).flatMap(path => {
+  return Array.from(text.matchAll(/`([^`]+)`/g), match => itemAt(match, 1)).flatMap(path => {
     const split = path.lastIndexOf(" ");
     return split < 0 ? [path] : path.slice(split + 1).split("|").map(ending => `${path.slice(0, split)} ${ending}`);
   });

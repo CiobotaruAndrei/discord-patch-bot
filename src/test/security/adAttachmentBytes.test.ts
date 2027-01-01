@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 
 import { createAttachmentBytesReader } from "../../infra/http/attachmentBytes.js";
 import { MAX_HASHED_ATTACHMENT_BYTES } from "../../features/ad-protection/adAttachmentHash.js";
+import { itemAt } from "../itemAt.js";
 
 function streamOf(chunks: readonly Uint8Array[]): ReadableStream<Uint8Array> {
   let index = 0;
   return new ReadableStream<Uint8Array>({
     pull(controller) {
       if (index >= chunks.length) { controller.close(); return; }
-      controller.enqueue(chunks[index]);
+      controller.enqueue(itemAt(chunks, index));
       index += 1;
     }
   });

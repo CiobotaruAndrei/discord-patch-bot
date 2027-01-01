@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { ChannelType } from "discord.js";
 
 import { returnChannelToPlace, returnToOrder } from "../../app/runtime/listPosition.js";
+import { entryAt, itemAt } from "../itemAt.js";
 
 function guildWithChannels(moved: number) {
   const asked: number[] = [];
@@ -64,7 +65,7 @@ test("canalele se ordoneaza separat in fiecare categorie, iar pozitiile egale pr
 
 test("un refuz al Discord la ordonare este raportat ca esec", async () => {
   const { guild } = guildWithOrder("roles", [{ id: "1", position: 1 }, { id: "2", position: 2 }]);
-  Object.assign(guild.roles, { setPositions: async () => { throw new Error("Missing Permissions"); } });
+  Object.assign(entryAt(guild, "roles"), { setPositions: async () => { throw new Error("Missing Permissions"); } });
   assert.equal(await returnToOrder(guild, "role", ["2", "1"], "raid"), false);
 });
 
@@ -77,14 +78,14 @@ test("un rol de peste rolul botului se spune ca nu poate fi asezat, dar celelalt
 
 test("cand Discord este cazut, ordonarea se reincearca in loc sa fie declarata imposibila", async () => {
   const { guild } = guildWithOrder("roles", [{ id: "1", position: 1 }, { id: "2", position: 2 }]);
-  Object.assign(guild.roles, { setPositions: async () => { throw Object.assign(new Error("Service Unavailable"), { status: 503 }); } });
+  Object.assign(entryAt(guild, "roles"), { setPositions: async () => { throw Object.assign(new Error("Service Unavailable"), { status: 503 }); } });
   await assert.rejects(returnToOrder(guild, "role", ["2", "1"], "raid"), /Service Unavailable/);
 });
 
 test("ordinea se compara cu starea reala de la Discord, nu cu cea din memorie ramasa in urma", async () => {
   const items = [{ id: "1", position: 1 }, { id: "2", position: 2 }];
   const { guild, asked } = guildWithOrder("roles", items);
-  Object.assign(guild.roles, { fetch: async () => { [items[0].position, items[1].position] = [2, 1]; } });
+  Object.assign(entryAt(guild, "roles"), { fetch: async () => { [itemAt(items, 0).position, itemAt(items, 1).position] = [2, 1]; } });
   assert.equal(await returnToOrder(guild, "role", ["1", "2"], "raid"), true);
   assert.deepEqual(asked, [[{ role: "1", position: 1 }, { role: "2", position: 2 }]]);
 });

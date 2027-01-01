@@ -6,6 +6,7 @@ import fs from "fs";
 import path from "path";
 
 import { decodeOrThrow, executorsFrom, schemaVersionsFrom } from "../../features/operation-journal/operationCodec.js";
+import { entryAt } from "../itemAt.js";
 
 type Map = { alfa: { guildId: string }; beta: { guildId: string } };
 
@@ -38,7 +39,7 @@ test("un payload care nu trece decodorul opreste operatia cu versiunea in mesaj"
   const executors = executorsFrom<Map>(tabel(executate));
 
   await assert.rejects(
-    executors.beta({ orice: 1 }, "op-1"),
+    entryAt(executors, "beta")({ orice: 1 }, "op-1"),
     /payload invalid pentru operatia 'beta' \(schemaVersion 5\)/,
     "mesajul trebuie sa spuna ce versiune astepta, altfel un payload vechi ramas in jurnal se depaneaza greu"
   );
@@ -48,7 +49,7 @@ test("un payload care nu trece decodorul opreste operatia cu versiunea in mesaj"
 test("un payload valid ajunge decodat la executor", async () => {
   const executate: string[] = [];
   const executors = executorsFrom<Map>(tabel(executate));
-  await executors.alfa({ guildId: "g1" }, "op-2");
+  await entryAt(executors, "alfa")({ guildId: "g1" }, "op-2");
   assert.deepEqual(executate, ["g1"]);
 });
 test("decodeOrThrow nu lasa un `null` sa treaca drept payload", () => {

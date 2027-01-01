@@ -76,9 +76,9 @@ test("createConditionalGet: 200 stocheaza validatori, 304 reuseaza rezultatul, p
   assert.equal(parseCount, 1, "parse ruleaza doar la 200, nu si la 304");
   assert.deepEqual(r1, { id: "r", raw: { v: 1 } });
   assert.deepEqual(r2, r1, "304 intoarce rezultatul cached");
-  assert.equal(sentHeaders[0]["If-None-Match"], undefined, "prima cerere fara validatori");
-  assert.equal(sentHeaders[1]["If-None-Match"], '"abc"', "a doua cerere trimite If-None-Match");
-  assert.equal(sentHeaders[1]["If-Modified-Since"], "Wed, 21 Oct 2025 07:28:00 GMT");
+  assert.equal(itemAt(sentHeaders, 0)["If-None-Match"], undefined, "prima cerere fara validatori");
+  assert.equal(itemAt(sentHeaders, 1)["If-None-Match"], '"abc"', "a doua cerere trimite If-None-Match");
+  assert.equal(itemAt(sentHeaders, 1)["If-Modified-Since"], "Wed, 21 Oct 2025 07:28:00 GMT");
 });
 
 test("createConditionalGet: evictie LRU la depasirea maxSize (intrarea cea mai veche e evinsa)", async () => {
@@ -105,6 +105,7 @@ import { createInflightTracker } from "../../infra/http/inflightTracker.js";
 import { createProxyClient } from "../../infra/http/proxyClient.js";
 import { createContentNormalization } from "../../infra/http/contentNormalization.js";
 import * as cheerioModule from "cheerio";
+import { itemAt } from "../itemAt.js";
 
 test("inflightTracker: timeout-ul respinge promisiunile blocate si curata timerul la settle (R[Arh] #8)", async () => {
   const tracker = createInflightTracker(15);
@@ -130,7 +131,7 @@ test("proxyClient: itereaza template-urile la esec, extrage contents pentru allo
   const body = await client.fetchWithProxy("https://target.example/pagina");
   assert.equal(body, "<html>ok</html>", "raspunsul allorigins e despachetat din .contents");
   assert.equal(calls.length, 2, "primul template picat => se trece la urmatorul");
-  assert.match(calls[0], /p1\.example/);
+  assert.match(itemAt(calls, 0), /p1\.example/);
 
   const empty = createProxyClient({ proxyTemplates: [], httpReq: async () => { throw new Error("nu se ajunge"); }, assertSafeTarget: async raw => raw });
   await assert.rejects(() => empty.fetchWithProxy("https://target.example"), /neconfigurat/);

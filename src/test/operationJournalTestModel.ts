@@ -23,13 +23,13 @@ function dateField(fields: Record<string, unknown>, key: string, fallback: Date)
   return value instanceof Date ? value : fallback;
 }
 
-function nullableText(fields: Record<string, unknown>, key: string, fallback: string | null | undefined): string | null | undefined {
+function nullableText(fields: Record<string, unknown>, key: string, fallback: string | null): string | null {
   if (!(key in fields)) return fallback;
   const value = fields[key];
   return value === null ? null : typeof value === "string" ? value : fallback;
 }
 
-function nullableDate(fields: Record<string, unknown>, key: string, fallback: Date | null | undefined): Date | null | undefined {
+function nullableDate(fields: Record<string, unknown>, key: string, fallback: Date | null): Date | null {
   if (!(key in fields)) return fallback;
   const value = fields[key];
   return value === null ? null : value instanceof Date ? value : fallback;
@@ -50,9 +50,9 @@ export function withFields(base: OperationJournalDoc, fields: Record<string, unk
     status: statusField(fields, base.status),
     attempts: numberField(fields, "attempts", base.attempts),
     leaseVersion: numberField(fields, "leaseVersion", base.leaseVersion),
-    lockedBy: nullableText(fields, "lockedBy", base.lockedBy),
-    lockedUntil: nullableDate(fields, "lockedUntil", base.lockedUntil),
-    lastError: nullableText(fields, "lastError", base.lastError),
+    lockedBy: nullableText(fields, "lockedBy", base.lockedBy ?? null),
+    lockedUntil: nullableDate(fields, "lockedUntil", base.lockedUntil ?? null),
+    lastError: nullableText(fields, "lastError", base.lastError ?? null),
     createdAt: dateField(fields, "createdAt", base.createdAt),
     updatedAt: dateField(fields, "updatedAt", base.updatedAt)
   };

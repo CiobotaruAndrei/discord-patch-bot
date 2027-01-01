@@ -8,6 +8,7 @@ import type { FetchResult, NormalizedUpdate } from "../../sources/sourceTypes.js
 import { createUpdatesFetchOrchestrator } from "../../sources/updates/updatesFetchOrchestrator.js";
 import attachUpdates from "../../sources/updates/index.js";
 import type { UpdatesDeps } from "../../sources/updates/updatesContracts.js";
+import { itemAt } from "../itemAt.js";
 
 type UpdatesContext = UpdatesDeps;
 type GetLatest = (games: GameConfig[]) => Promise<FetchResult[]>;
@@ -17,7 +18,7 @@ class TestSchemaDriftError extends Error {
   source?: string;
   constructor(message: string, source?: string) {
     super(message);
-    this.source = source;
+    if (source !== undefined) this.source = source;
   }
 }
 
@@ -36,7 +37,7 @@ function makeUpdatesContext() {
     adminAlert: async () => true,
     runConcurrent: async (items, concurrency, fn) => {
       runCalls.push({ group: "", count: items.length, concurrency });
-      for (let i = 0; i < items.length; i++) await fn(items[i], i);
+      for (let i = 0; i < items.length; i++) await fn(itemAt(items, i), i);
       return { processed: items.length, errors: [] };
     },
     SchemaDriftError: TestSchemaDriftError,

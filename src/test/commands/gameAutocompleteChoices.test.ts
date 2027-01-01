@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { buildGameChoices } from "../../features/autocomplete/commands/gameAutocompleteChoices.js";
 import { createGameLookupCache } from "../../features/command-presentation/gameLookupCache.js";
 import { scoreTitleSuggestion } from "../../shared/gameTitleMatching.js";
+import { itemAt } from "../itemAt.js";
 
 test("autocomplete tie-break e ordinal (uppercase inaintea lowercase), nu locale", () => {
 
@@ -26,15 +27,15 @@ test("autocomplete: scor mai mare castiga inaintea tie-break-ului pe nume", () =
 
   const choices = buildGameChoices(games, "cs2", false);
   assert.ok(choices.length >= 1);
-  assert.match(choices[0].name, /Counter-Strike 2/, "match-ul cu scor mare e primul");
+  assert.match(itemAt(choices, 0).name, /Counter-Strike 2/, "match-ul cu scor mare e primul");
 });
 
 test("autocomplete: value=key default, value=name cand useNameAsValue", () => {
   const games = [{ key: "cs2", name: "Counter-Strike 2" }];
   const byKey = buildGameChoices(games, "cs", false);
-  assert.equal(byKey[0].value, "cs2");
+  assert.equal(itemAt(byKey, 0).value, "cs2");
   const byName = buildGameChoices(games, "cs", true);
-  assert.equal(byName[0].value, "Counter-Strike 2");
+  assert.equal(itemAt(byName, 0).value, "Counter-Strike 2");
 });
 
 test("autocomplete: cel mult 25 de optiuni, limita Discord", () => {

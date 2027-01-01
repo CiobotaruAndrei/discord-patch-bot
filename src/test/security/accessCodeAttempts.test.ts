@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { createAccessCodeAttempts } from "../../features/admin-access/accessCodeAttempts.js";
+import { itemAt } from "../itemAt.js";
 
 const MINUTE_MS = 60_000;
 
@@ -18,7 +19,7 @@ test("al cincilea cod gresit blocheaza utilizatorul si anunta o singura data", (
   const { attempts } = attemptsAt();
   const outcomes = fail(attempts, "u1", 6);
   assert.deepEqual(outcomes.map(outcome => outcome.justLocked), [false, false, false, false, true, false]);
-  assert.equal(outcomes[4].count, 5);
+  assert.equal(itemAt(outcomes, 4).count, 5);
   assert.equal(attempts.isLocked("u1"), true);
   assert.equal(attempts.isLocked("u2"), false);
 });

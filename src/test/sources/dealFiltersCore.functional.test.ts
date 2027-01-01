@@ -4,6 +4,7 @@ import { dealPassesFilters, mapToObject, rotateAfter, toEntries } from "../../do
 import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../../features/notification-cycle/pendingQueueNormalization.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
+import { itemAt } from "../itemAt.js";
 
 function dateOf(value: unknown): Date {
   assert.ok(value instanceof Date, `asteptam un Date, am primit ${String(value)}`);
@@ -18,6 +19,7 @@ const baseDeal: DealInfo = {
   normalPrice: "19.99",
   savings: 50
 };
+const { savings: _savings, ...withoutSavings } = baseDeal;
 
 test("deal filter core applies store, price, discount and free/paid rules directly", () => {
   const guild: GuildSettings = {
@@ -45,7 +47,7 @@ test("deal filter rejects deals with non-finite savings", () => {
   };
 
   assert.equal(
-    dealPassesFilters({ ...baseDeal, savings: undefined }, guild),
+    dealPassesFilters(withoutSavings, guild),
     false,
     "deal with undefined savings must fail the min-discount gate"
   );
@@ -56,7 +58,7 @@ test("deal filter rejects deals with non-finite savings", () => {
   );
 
   assert.equal(
-    dealPassesFilters({ ...baseDeal, salePrice: "0", savings: undefined }, guild),
+    dealPassesFilters({ ...withoutSavings, salePrice: "0" }, guild),
     true,
     "free deals skip the savings gate even when savings is invalid"
   );
@@ -69,8 +71,8 @@ test("pending normalizers drop invalid entries and keep stable fields", () => {
   ]);
 
   assert.equal(updates.length, 1);
-  assert.equal(updates[0].id, "u1");
-  assert.equal(updates[0].attempts, 2);
+  assert.equal(itemAt(updates, 0).id, "u1");
+  assert.equal(itemAt(updates, 0).attempts, 2);
 
   const discounts = normalizePendingDiscountArray([
     { hash: "h1", attempts: 3 },
@@ -78,8 +80,8 @@ test("pending normalizers drop invalid entries and keep stable fields", () => {
   ]);
 
   assert.equal(discounts.length, 1);
-  assert.equal(discounts[0].hash, "h1");
-  assert.equal(discounts[0].attempts, 3);
+  assert.equal(itemAt(discounts, 0).hash, "h1");
+  assert.equal(itemAt(discounts, 0).attempts, 3);
 });
 
 test("entry helpers support Map, plain objects and rotation", () => {
@@ -108,8 +110,8 @@ test("normalizePendingUpdateArray coerces invalid createdAt to a fresh Date", ()
     assert.ok(ts >= before && ts <= after, `${item.id}: createdAt invalid trebuie inlocuit cu now`);
   }
 
-  assert.equal(dateOf(items[5].createdAt).getTime(), 0, "1970-01-01 trebuie pastrat");
-  assert.equal(dateOf(items[6].createdAt).toISOString(), "2024-01-01T00:00:00.000Z");
+  assert.equal(dateOf(itemAt(items, 5).createdAt).getTime(), 0, "1970-01-01 trebuie pastrat");
+  assert.equal(dateOf(itemAt(items, 6).createdAt).toISOString(), "2024-01-01T00:00:00.000Z");
 });
 
 test("normalizePendingDiscountArray coerces invalid lastSeenAt to a fresh Date", () => {

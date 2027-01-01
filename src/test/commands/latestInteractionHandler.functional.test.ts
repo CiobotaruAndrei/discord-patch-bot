@@ -14,6 +14,7 @@ import { normalizedUpdate } from "../notificationServiceTestKit.js";
 
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { entryAt } from "../itemAt.js";
 
 type Recorded = { name: string; args: unknown[] };
 type HandlerDeps = Parameters<typeof latestHandlerModule.buildCommandHandler>[0];
@@ -113,7 +114,7 @@ test("/latest updates arata intai update-ul cel mai recent, nu ordinea din catal
     order = listOf(args[3]).map(item => String(valueAt(item, "game", "key")));
   };
   const { context } = makeContext({
-    getLatestForAllGames: async games => games.map(game => ({ game, latest: normalizedUpdate({ id: game.key, title: "x", timestamp: published[game.key] }), error: null })),
+    getLatestForAllGames: async games => games.map(game => ({ game, latest: normalizedUpdate({ id: game.key, title: "x", timestamp: entryAt(published, game.key) }), error: null })),
     handlePagination: rememberOrder
   });
   await context.handleInteraction(makeInteraction({ sub: "updates" }), Object.keys(published).map(key => ({ key, name: key })));

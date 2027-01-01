@@ -5,6 +5,7 @@ import attachSetup from "../../features/guild-config/commands/setupInteractionHa
 import type { ComponentCollector, MessageComponentInteraction } from "../../features/command-presentation/paginationTypes.js";
 import { listOf, recordOf, textOf } from "../../shared/unknownValues.js";
 import { subscriptionTestDeps } from "../subscriptionTestKit.js";
+import { itemAt } from "../itemAt.js";
 
 async function openSetup(canSend = true, failedEdits = 0) {
   const { deps, calls } = subscriptionTestDeps({ _id: "g1", dlcSubscribed: true, dlcChannelId: "c1" });
@@ -38,7 +39,7 @@ async function openSetup(canSend = true, failedEdits = 0) {
     commandName: "setup", guild: { id: "g1" }, channel: { id: "c1" }, user: { id: "admin" }, client: { user: { id: "bot" } },
     isChatInputCommand: () => true, options: { getSubcommand: () => "" }
   }, [{ key: "cs2", name: "CS2", appId: "730" }]);
-  const controls = listOf(panels[0].components).flatMap(row => listOf(recordOf(row).components)).map(control => textOf(recordOf(control).custom_id));
+  const controls = listOf(itemAt(panels, 0).components).flatMap(row => listOf(recordOf(row).components)).map(control => textOf(recordOf(control).custom_id));
   const press = async (action: string, values: string[] = [], userId = "admin") => collect({
     user: { id: userId }, values,
     customId: controls.find(id => id.startsWith(`setup_${action}_`)) ?? "",
@@ -57,7 +58,7 @@ test("/setup porneste modulul ales in canalul ales, cu rolul lui", async () => {
   await setup.press("start");
   const written = setup.calls.map(call => recordOf(call.update.$set));
   assert.deepEqual(written[0], { notificationRoleId: "r1" });
-  assert.equal(written[1].notificationChannelId, "c2");
+  assert.equal(itemAt(written, 1).notificationChannelId, "c2");
   assert.match(setup.shown(), /Update-uri automate activate/);
 });
 
@@ -79,7 +80,7 @@ test("/setup nu reporneste un modul deja pornit in acelasi canal, dar il poate o
   assert.match(setup.shown(), /deja pornit in <#c1>/);
   await setup.press("modules", ["dlc"]);
   await setup.press("stop");
-  assert.equal(recordOf(setup.calls[0].update.$set).dlcSubscribed, false);
+  assert.equal(recordOf(itemAt(setup.calls, 0).update.$set).dlcSubscribed, false);
 });
 
 test("/setup refuza alt utilizator si un canal fara permisiuni", async () => {

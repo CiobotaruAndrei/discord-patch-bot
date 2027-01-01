@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { createCronController, computeCronDelay } from "../../app/scheduler/cron.js";
 import type { PeriodicCheck } from "../../features/notification-delivery/periodicCheck.js";
 import { fakeTimer } from "../fakeTimer.js";
+import { entryAt, itemAt } from "../itemAt.js";
 
 function cronCommands(updates: () => Promise<unknown>, discounts: () => Promise<unknown> = async () => undefined) {
   return {
@@ -126,7 +127,7 @@ test("cron cycle waits for both jobs when one rejects (Promise.allSettled)", asy
     assert.equal(metrics.cronErrors, 1, "one cycle-level error counted regardless of how many jobs failed");
     assert.equal(metrics.cronAborted, 0);
     assert.equal(adminAlertCalls.length, 1, "single combined admin alert");
-    assert.match(adminAlertCalls[0].body, /checkForUpdates: boom-updates/);
+    assert.match(itemAt(adminAlertCalls, 0).body, /checkForUpdates: boom-updates/);
     assert.ok(loggedErrors.some(e => /checkForUpdates/.test(e.message)));
   } finally {
     mock.restoreAll();
@@ -337,7 +338,7 @@ test("cron stop() anuleaza si asteapta ciclul in curs, inclusiv eliberarea lock-
 
 function controllerWith(checks: PeriodicCheck[], options: { lockFails?: boolean; timeLimitMs?: number; intervalMs?: number; shared?: Map<string, string> } = {}) {
   const locks = options.shared ?? new Map<string, string>();
-  const alerts: Array<{ kind: string; subject?: string }> = [];
+  const alerts: Array<{ kind: string; subject?: string | undefined }> = [];
   const signals = new Map<string, AbortSignal | undefined>();
   const metrics = createMetrics();
   const controller = createCronController({
@@ -358,7 +359,7 @@ function controllerWith(checks: PeriodicCheck[], options: { lockFails?: boolean;
     lifecycle: { isShuttingDown: false },
     errorMessage: String,
     errorDetail: String,
-    requestContext: { run: async (store, callback) => { signals.set(store.requestId.split("-")[1], store.abortSignal); return callback(); } }
+    requestContext: { run: async (store, callback) => { signals.set(itemAt(store.requestId.split("-"), 1), store.abortSignal); return callback(); } }
   });
   return { controller, locks, alerts, metrics, signals };
 }
@@ -422,8 +423,8 @@ test("esecurile unei verificari ii amana doar ei rularea", async () => {
   assert.equal(healthy, 3);
   assert.deepEqual(alerts, [{ kind: "cron:fatal", subject: "youtube" }, { kind: "cron:fatal", subject: "youtube" }]);
   const health = controller.getHealthSnapshot();
-  assert.equal(health.checks.youtube.successRatio, 0);
-  assert.equal(health.checks.dlc.successRatio, 100);
+  assert.equal(entryAt(health.checks, "youtube").successRatio, 0);
+  assert.equal(entryAt(health.checks, "dlc").successRatio, 100);
   assert.equal(health.successRatio, 50);
   await controller.stop();
 });
@@ -450,7 +451,7 @@ test("o baza de date care nu raspunde la blocare amana verificarea, fara sa opre
   assert.equal(runs, 0);
   assert.equal(metrics.cronErrors, 1);
   assert.deepEqual(alerts, [{ kind: "cron:lock", subject: undefined }]);
-  assert.equal(controller.getHealthSnapshot().checks.dlc.successRatio, 0);
+  assert.equal(entryAt(controller.getHealthSnapshot().checks, "dlc").successRatio, 0);
   options.lockFails = false;
   t.mock.timers.tick(30 * 60_000);
   await settle();

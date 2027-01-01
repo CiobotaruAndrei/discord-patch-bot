@@ -7,6 +7,7 @@ import { createThreatInspectionService, describeResponseCompleteness } from "../
 import { extractUrls } from "../../shared/messageLinks.js";
 import { hasObfuscatedPdfActionName, inspectCompoundFileBinary } from "../../features/threat-inspection/passiveArchiveInspection.js";
 import { isRecentAccount, recentAccountCutoff } from "../../features/account-security/recentAccountPolicy.js";
+import { itemAt } from "../itemAt.js";
 
 function storedZip(entries: Array<{ name: string; data: Buffer; declaredSize?: number }>): Buffer {
   return Buffer.concat(entries.map(({ name, data, declaredSize }) => {
@@ -220,7 +221,7 @@ test("cu un motor de reputatie configurat care raporteaza malware, verdictul esc
 
   assert.equal(result.verdict, "confirmed", "motorul de reputatie ridica verdictul la malware confirmat");
   assert.match(result.reason, /motorul extern de reputatie/);
-  assert.equal(scanInputs[0].kind, "executable", "motorul primeste tipul de fisier detectat");
+  assert.equal(itemAt(scanInputs, 0).kind, "executable", "motorul primeste tipul de fisier detectat");
 });
 
 test("un motor de reputatie care raporteaza clean/unknown NU escaladeaza; erorile lui nu strica verdictul de baza", async () => {

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHarness, makeInteraction } from "../youtubeInteractionTestKit.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { itemAt } from "../itemAt.js";
 
 test("/youtube notify channel valideaza permisiunile si /youtube notify on cere configuratie completa", async () => {
   const channelId = "UC1234567890123456789012";
@@ -23,9 +24,9 @@ test("/youtube notify channel valideaza permisiunile si /youtube notify on cere 
     group: "notify",
     subcommand: "on"
   }));
-  assert.match(JSON.stringify(harness.writes[0].update), /youtubeNotificationChannelId/);
-  assert.match(JSON.stringify(harness.writes[1].update), /youtubeNotificationsEnabled/);
-  assert.match(JSON.stringify(harness.writes[1].update), /youtubeHasActivated/);
+  assert.match(JSON.stringify(itemAt(harness.writes, 0).update), /youtubeNotificationChannelId/);
+  assert.match(JSON.stringify(itemAt(harness.writes, 1).update), /youtubeNotificationsEnabled/);
+  assert.match(JSON.stringify(itemAt(harness.writes, 1).update), /youtubeHasActivated/);
 });
 
 test("/youtube filter actualizeaza filtrele si status afiseaza configuratia", async () => {
@@ -44,8 +45,8 @@ test("/youtube filter actualizeaza filtrele si status afiseaza configuratia", as
     group: "filter",
     subcommand: "status"
   }));
-  assert.match(JSON.stringify(harness.writes[0].update), /excludeShorts/);
-  assert.match(JSON.stringify(harness.writes[1].update), /minDurationSeconds/);
+  assert.match(JSON.stringify(itemAt(harness.writes, 0).update), /excludeShorts/);
+  assert.match(JSON.stringify(itemAt(harness.writes, 1).update), /minDurationSeconds/);
   assert.match(String(harness.replies[2]), /durata minima/);
 });
 
@@ -72,7 +73,7 @@ test("/youtube channel-route gestioneaza rute multiple si revenirea la canalul p
     strings: { canal: youtubeChannelId },
     channelId: "123456789012345678"
   }));
-  assert.match(JSON.stringify(addHarness.writes[0].update), /youtubeChannelRoutes/);
+  assert.match(JSON.stringify(itemAt(addHarness.writes, 0).update), /youtubeChannelRoutes/);
 
   const removeHarness = createHarness({
     ...baseSettings,
@@ -86,7 +87,7 @@ test("/youtube channel-route gestioneaza rute multiple si revenirea la canalul p
     subcommand: "channel-route",
     strings: { canal: youtubeChannelId, discord: "toate" }
   }));
-  assert.match(JSON.stringify(removeHarness.writes[0].update), /\$pull/);
+  assert.match(JSON.stringify(itemAt(removeHarness.writes, 0).update), /\$pull/);
   assert.match(String(removeHarness.replies[0]), /canalul principal/);
 });
 
@@ -144,8 +145,8 @@ test("/youtube title-filter gestioneaza lista inclusiva fara duplicate", async (
     subcommand: "title-filter",
     strings: { word: "Patch Notes" }
   }));
-  assert.ok(Array.isArray(harness.writes[0].update), "title-filter add salveaza printr-un pipeline atomic");
-  assert.match(JSON.stringify(harness.writes[0].update), /patch notes/);
+  assert.ok(Array.isArray(itemAt(harness.writes, 0).update), "title-filter add salveaza printr-un pipeline atomic");
+  assert.match(JSON.stringify(itemAt(harness.writes, 0).update), /patch notes/);
   assert.match(String(harness.replies[0]), /a fost adaugat/);
 
   const listed = createHarness({ youtubeTitleIncludeWords: ["patch notes", "update"] });
@@ -162,7 +163,7 @@ test("/youtube add title-filter refuza la limita atinsa concurent (atomic) (R[Me
     findOneAndUpdate: async () => ({ youtubeTitleIncludeWords: Array.from({ length: 10 }, (_unused, index) => `w${index}`) })
   });
   await showingRefusal(harness.handler.handleYouTubeInteraction(makeInteraction({ group: "add", subcommand: "title-filter", strings: { word: "Patch Notes" } })), text => harness.replies.push(text));
-  assert.ok(Array.isArray(harness.writes[0].update), "title-filter add foloseste pipeline atomic");
+  assert.ok(Array.isArray(itemAt(harness.writes, 0).update), "title-filter add foloseste pipeline atomic");
   assert.match(String(harness.replies.at(-1)), /comanda concurenta/, "daca o comanda concurenta a umplut limita, raspunde eroare in loc sa depaseasca");
 });
 
@@ -176,7 +177,7 @@ test("/youtube channel-route add refuza fanout-ul atins concurent (atomic) (R[Me
     findOneAndUpdate: async () => ({ youtubeChannelRoutes: [{ channelId: youtubeChannelId, discordChannelIds: ["100", "200", "300", "400", "500"] }] })
   });
   await showingRefusal(harness.handler.handleYouTubeInteraction(makeInteraction({ group: "add", subcommand: "channel-route", strings: { canal: youtubeChannelId }, channelId: "999999999999999999" })), text => harness.replies.push(text));
-  assert.ok(Array.isArray(harness.writes[0].update), "ruta se adauga printr-un pipeline atomic");
+  assert.ok(Array.isArray(itemAt(harness.writes, 0).update), "ruta se adauga printr-un pipeline atomic");
   assert.match(String(harness.replies.at(-1)), /limita/, "daca o comanda concurenta a umplut fanout-ul, raspunde eroare in loc sa depaseasca");
 });
 

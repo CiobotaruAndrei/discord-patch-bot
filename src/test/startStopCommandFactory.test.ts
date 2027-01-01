@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createStartStopHandlers } from "../features/subscriptions/commands/startStopCommandFactory.js";
 import type { SubscriptionFamily, SubscriptionInteraction } from "../features/subscriptions/commands/subscriptionCommandContracts.js";
 import { showingRefusal } from "./shownReplyText.js";
+import { itemAt } from "./itemAt.js";
 
 type FactoryDeps = Parameters<typeof createStartStopHandlers>[0];
 
@@ -70,7 +71,7 @@ test("subcomanda necunoscuta la start raspunde cu eroare si logheaza WARN, fara 
   await showingRefusal(handlers.handleStartInteraction(makeInteraction("start", "necunoscut"), []), text => deps.edits.push(text));
   assert.equal(calls.length, 0);
   assert.equal(deps.warns.length, 1);
-  assert.ok(deps.edits[0].includes("nu este recunoscuta"));
+  assert.ok(itemAt(deps.edits, 0).includes("nu este recunoscuta"));
 });
 
 test("start refuza cand botul nu poate posta embed-uri pe canal, fara sa apeleze familia", async () => {

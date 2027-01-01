@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 
 import fs from "fs";
 import path from "path";
+import { itemAt } from "./itemAt.js";
 
 const srcRoot = process.cwd();
 const repoRoot = path.resolve(srcRoot, "..");
@@ -18,7 +19,7 @@ function emittedMetricNames(): Set<string> {
   const names = new Set<string>();
   const re = /pushMetric\(lines, seenMetricNames, "([a-z_0-9]+)"/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(text)) !== null) names.add(m[1]);
+  while ((m = re.exec(text)) !== null) names.add(itemAt(m, 1));
   for (const [, histogram] of text.matchAll(/pushDurations\(lines, "([a-z_0-9]+)"/g)) {
     for (const suffix of ["", "_bucket", "_sum", "_count"]) names.add(`${histogram}${suffix}`);
   }

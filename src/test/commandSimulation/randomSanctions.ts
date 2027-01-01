@@ -7,6 +7,7 @@ import type { ModerationCase } from "../../features/moderation/moderationCaseRep
 import { resolveChannel, resolveUser } from "./optionValues.js";
 import { seededRandom } from "./randomCommandsRun.js";
 import { SIMULATED_IDS, simulatedMember, type SimulatedMember } from "./simulatedGuild.js";
+import { itemAt } from "../itemAt.js";
 
 type Sanction = "timeout" | "mute" | "kick" | "ban" | "warn";
 type Button = { component: Record<string, unknown>; shownIn: RecordedMessage };
@@ -58,7 +59,7 @@ const MEMBERS = {
 
 export async function runRandomSanctions(simulation: CommandSimulation, { seed, actions, trouble, plannedUnbans, casesOf }: RandomSanctionsPlan): Promise<string[]> {
   const random = seededRandom(seed);
-  const pick = <Item>(items: readonly Item[]): Item => items[Math.floor(random() * items.length)];
+  const pick = <Item>(items: readonly Item[]): Item => itemAt(items, Math.floor(random() * items.length));
   const recent = <Item>(items: readonly Item[]): readonly Item[] => random() < OLD_SHARE ? items : items.slice(-RECENT);
   const { guild, structure } = simulation;
   const history: string[] = [];
@@ -280,7 +281,7 @@ export async function runRandomSanctions(simulation: CommandSimulation, { seed, 
     if (!open.length || uncertain(expected.silenced) || uncertain(expected.banned)) return;
     const chosen = pick(recent(open));
     const accepted = random() < 0.7;
-    const pressed = chosen.decide[accepted ? 0 : 1];
+    const pressed = itemAt(chosen.decide, accepted ? 0 : 1);
     const press = (): Promise<SimulatedRun> => simulation.press(pressed.component, pressed.shownIn);
     let result = await press();
     inspect("decizie", result);
@@ -359,7 +360,7 @@ export async function runRandomSanctions(simulation: CommandSimulation, { seed, 
     const chosen = pick(choices);
     const index = Math.floor(random() * members.length);
     history.push(chosen === "time" || chosen === "limit" ? chosen : `${chosen} ${index}`);
-    const work = (): Promise<void> => chosen === "time" ? passTime() : chosen === "limit" ? changeLimit() : perMember[chosen](members[index]);
+    const work = (): Promise<void> => chosen === "time" ? passTime() : chosen === "limit" ? changeLimit() : perMember[chosen](itemAt(members, index));
     failed = false;
     if (trouble === "stops" && chosen !== "comeBack" && random() < STOP_SHARE) {
       const changes = 1 + Math.floor(random() * CHANGES_BEFORE_STOP);

@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 
 import fs from "fs";
 import path from "path";
+import { entryAt, itemAt } from "../itemAt.js";
 
 const srcRoot = process.cwd();
 const repoRoot = path.resolve(srcRoot, "..");
@@ -45,10 +46,10 @@ function documentedCommandPaths(): string[] {
   const out: string[] = [];
   let m: RegExpExecArray | null;
   while ((m = re.exec(section)) !== null) {
-    const cleaned = m[1].slice(1).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    const cleaned = itemAt(m, 1).slice(1).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
     if (!cleaned) continue;
     const alternatives = cleaned.split("|").map(p => p.trim()).filter(Boolean);
-    const head = alternatives[0].split(/\s+/);
+    const head = itemAt(alternatives, 0).split(/\s+/);
     const command = head[0];
     out.push(head.join(" "));
     for (let i = 1; i < alternatives.length; i++) {
@@ -62,7 +63,7 @@ function documentedNpmScripts(): string[] {
   const re = /npm run ([a-z0-9:_-]+)/g;
   const out = new Set<string>();
   let m: RegExpExecArray | null;
-  while ((m = re.exec(readme)) !== null) out.add(m[1]);
+  while ((m = re.exec(readme)) !== null) out.add(itemAt(m, 1));
   return [...out];
 }
 
@@ -109,7 +110,7 @@ test("package.json: orice 'npm run X' referit din alt script exista (compunerile
     const re = /npm run ([a-z0-9:_-]+)/g;
     let m: RegExpExecArray | null;
     while ((m = re.exec(command)) !== null) {
-      assert.ok(names.has(m[1]), `scriptul '${name}' refera 'npm run ${m[1]}', care nu exista in package.json`);
+      assert.ok(names.has(itemAt(m, 1)), `scriptul '${name}' refera 'npm run ${m[1]}', care nu exista in package.json`);
     }
   }
 });
@@ -119,9 +120,9 @@ test("scripturile de conveniena R8: exista, iar audit:strict e mai strict decat 
   for (const name of ["clean", "rebuild", "check:quick", "test:notifications", "audit:strict"]) {
     assert.ok(typeof scripts[name] === "string" && scripts[name].length > 0, `scriptul '${name}' exista`);
   }
-  assert.ok(!scripts["audit:strict"].includes("--audit-level"), "audit:strict nu are prag de severitate — esueaza la orice vulnerabilitate");
-  assert.ok(scripts["audit"].includes("--audit-level=moderate"), "audit ramane pe pragul moderate");
-  assert.ok(scripts["clean"].includes("rmSync") && scripts["clean"].includes("dist"), "clean sterge dist/ cross-platform prin node, nu prin rm");
+  assert.ok(!entryAt(scripts, "audit:strict").includes("--audit-level"), "audit:strict nu are prag de severitate — esueaza la orice vulnerabilitate");
+  assert.ok(entryAt(scripts, "audit").includes("--audit-level=moderate"), "audit ramane pe pragul moderate");
+  assert.ok(entryAt(scripts, "clean").includes("rmSync") && entryAt(scripts, "clean").includes("dist"), "clean sterge dist/ cross-platform prin node, nu prin rm");
 });
 
 test("Docker: imaginea ruleaza direct `node dist/app/main.js`, fara npm", () => {

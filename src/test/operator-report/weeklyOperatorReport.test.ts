@@ -7,6 +7,7 @@ import { buildWeeklyOperatorReport, createWeeklyOperatorReport, type OperatorRep
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import { createMetrics } from "../../app/health/metrics.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
+import { itemAt } from "../itemAt.js";
 
 const MONDAY_MORNING = new Date("2026-12-28T09:00:00Z");
 const ENTRIES: OperatorActivityEntry[] = [
@@ -57,7 +58,7 @@ test("raportul arata serverele, comenzile cele mai folosite, sursele cu probleme
   await run();
 
   assert.equal(sent.length, 1);
-  const embed = sent[0].embeds[0];
+  const embed = itemAt(itemAt(sent, 0).embeds, 0);
   assert.equal(embed.title, "Raport saptamanal 21.12 – 27.12");
   assert.deepEqual(embed.fields, [
     { name: "Servere", value: "12 (+2 fata de saptamana trecuta)" },
@@ -65,7 +66,7 @@ test("raportul arata serverele, comenzile cele mai folosite, sursele cu probleme
     { name: "Surse cu probleme", value: "Acum: `steam` raspunde cu erori\nAcum: YouTube nu mai raspunde\nEpic nu mai raspunde — 2×" },
     { name: "Ce s-a stricat", value: "Cron a esuat — 1×" }
   ]);
-  assert.deepEqual(sent[0].allowed_mentions, { parse: [] });
+  assert.deepEqual(itemAt(sent, 0).allowed_mentions, { parse: [] });
 });
 
 test("raportul pleaca o singura data pe saptamana", async () => {
@@ -109,20 +110,20 @@ test("raportul nu pleaca luni noaptea, fara conexiune la Discord sau dupa o sapt
 
 test("o saptamana linistita spune explicit ca nu a fost nimic, iar listele lungi raman in limita Discord", () => {
   const facts = { week: "2026-12-21", servers: 5, serversBefore: 5, entries: [], unhealthySources: [], silentSources: [] };
-  const quiet = buildWeeklyOperatorReport(facts, MONDAY_MORNING).embeds[0].fields.map(field => field.value);
+  const quiet = itemAt(buildWeeklyOperatorReport(facts, MONDAY_MORNING).embeds, 0).fields.map(field => field.value);
   assert.deepEqual(quiet, ["5 (la fel ca saptamana trecuta)", "Nicio comanda folosita.", "Nicio sursa cu probleme.", "Nimic."]);
 
   const many = Array.from({ length: 20 }, (_, index): OperatorActivityEntry => ({ kind: "problem", title: `${index} ${"x".repeat(195)}`, count: 1, failures: 0 }));
-  const crowded = buildWeeklyOperatorReport({ ...facts, entries: many }, MONDAY_MORNING).embeds[0].fields[3].value;
+  const crowded = itemAt(itemAt(buildWeeklyOperatorReport({ ...facts, entries: many }, MONDAY_MORNING).embeds, 0).fields, 3).value;
   assert.ok(crowded.length <= 1024);
   assert.match(crowded, /…si inca 16$/);
 });
 
 test("raportul are varianta engleza", () => {
   const report = inLanguage("en", () => buildWeeklyOperatorReport({ week: "2026-12-21", servers: 5, serversBefore: 6, entries: ENTRIES, unhealthySources: [], silentSources: [] }, MONDAY_MORNING));
-  assert.equal(report.embeds[0].title, "Weekly report 21.12 – 27.12");
-  assert.equal(report.embeds[0].fields[0].value, "5 (-1 compared to last week)");
-  assert.equal(report.embeds[0].fields[1].name, "Commands used: 43 (2 with an error)");
+  assert.equal(itemAt(report.embeds, 0).title, "Weekly report 21.12 – 27.12");
+  assert.equal(itemAt(itemAt(report.embeds, 0).fields, 0).value, "5 (-1 compared to last week)");
+  assert.equal(itemAt(itemAt(report.embeds, 0).fields, 1).name, "Commands used: 43 (2 with an error)");
 });
 
 test("fiecare comanda ajunge si in metrici, si in raport", () => {

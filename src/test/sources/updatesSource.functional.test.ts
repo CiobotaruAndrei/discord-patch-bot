@@ -8,6 +8,7 @@ import { moduleContext } from "../moduleContextStub.js";
 import type { ConcurrentRunOptions } from "../../shared/concurrencyPort.js";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { itemAt } from "../itemAt.js";
 
 type GameShape = GameConfig;
 interface FetchResultShape { game: GameShape; latest: { id: string } | null; error: string | null }
@@ -52,7 +53,7 @@ function makeDeps(overrides: Partial<UpdatesDepsShape> = {}): { deps: UpdatesDep
     runConcurrent: async (items, concurrency, fn, options) => {
       runCalls.push({ count: items.length, concurrency });
       for (let i = 0; i < items.length; i++) {
-        try { await fn(items[i], i); } catch (err) { options?.errorLogger?.(items[i], err); }
+        try { await fn(itemAt(items, i), i); } catch (err) { options?.errorLogger?.(itemAt(items, i), err); }
       }
       return { errors: [] };
     },
@@ -351,7 +352,7 @@ test("createUpdates: coalescing-ul inflight e per instanta, nu partajat intre in
   let resolveA!: (value: FetchResult[]) => void;
   const aPending = new Promise<FetchResult[]>(resolve => { resolveA = resolve; });
   const bCalls: string[] = [];
-  const apiA = createUpdatesFetchOrchestrator(makeDeps().deps, () => aPending.then(results => results[0]));
+  const apiA = createUpdatesFetchOrchestrator(makeDeps().deps, () => aPending.then(results => itemAt(results, 0)));
   const apiB = createUpdatesFetchOrchestrator(makeDeps().deps, async game => {
     bCalls.push(game.key);
     return { game, latest: updateNamed("din-B"), error: null };
@@ -361,7 +362,7 @@ test("createUpdates: coalescing-ul inflight e per instanta, nu partajat intre in
   const bResults = await apiB.getLatestForAllGames(games);
   assert.equal(bCalls.length, 1, "instanta B isi ruleaza propriul fetch, nu refoloseste promisiunea inflight a instantei A");
   assert.equal(bResults[0]?.latest?.id, "din-B");
-  resolveA([{ game: games[0], latest: updateNamed("din-A"), error: null }]);
+  resolveA([{ game: itemAt(games, 0), latest: updateNamed("din-A"), error: null }]);
   await aPromise;
 });
 

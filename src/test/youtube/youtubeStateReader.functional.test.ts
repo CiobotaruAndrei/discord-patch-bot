@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createYoutubeStateReader } from "../../features/youtube/youtubeStateReader.js";
 import type { YoutubeGuildReaderModel, YoutubeSliceDocument, YoutubeSliceReaderModel } from "../../features/youtube/youtubeStateReader.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
+import { itemAt } from "../itemAt.js";
 
 interface RecordedFind {
   filter: Record<string, unknown>;
@@ -54,8 +55,8 @@ test("enumerarea citeste starea YouTube doar din colectia ei", async () => {
   const guilds = await reader.listActiveGuilds();
 
   assert.equal(guilds.length, 1);
-  assert.equal(guilds[0].youtubeNotificationChannelId, "nou");
-  assert.equal(guilds[0].youtubeNotificationsEnabled, true);
+  assert.equal(itemAt(guilds, 0).youtubeNotificationChannelId, "nou");
+  assert.equal(itemAt(guilds, 0).youtubeNotificationsEnabled, true);
 });
 
 test("campurile de guild din afara feliei vin din documentul serverului", async () => {
@@ -71,8 +72,8 @@ test("campurile de guild din afara feliei vin din documentul serverului", async 
 
   const guilds = await reader.listActiveGuilds();
 
-  assert.equal(guilds[0].timezone, "UTC");
-  assert.equal(guilds[0].notificationChannelId, "canal-general");
+  assert.equal(itemAt(guilds, 0).timezone, "UTC");
+  assert.equal(itemAt(guilds, 0).notificationChannelId, "canal-general");
 });
 
 test("un guild activ doar in colectia dedicata e enumerat cu restul setarilor lui", async () => {
@@ -88,9 +89,9 @@ test("un guild activ doar in colectia dedicata e enumerat cu restul setarilor lu
   const guilds = await reader.listActiveGuilds();
 
   assert.equal(guilds.length, 1);
-  assert.equal(guilds[0]._id, "g1");
-  assert.equal(guilds[0].youtubeNotificationChannelId, "nou");
-  assert.equal(guilds[0].timezone, "UTC");
+  assert.equal(itemAt(guilds, 0)._id, "g1");
+  assert.equal(itemAt(guilds, 0).youtubeNotificationChannelId, "nou");
+  assert.equal(itemAt(guilds, 0).timezone, "UTC");
 });
 
 test("un server fara document propriu ramane enumerat", async () => {

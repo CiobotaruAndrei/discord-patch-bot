@@ -1,5 +1,6 @@
 import * as ts from "typescript";
 import { eachNode, loadModulesUnder, type ModuleQuery } from "./sourceStructureQueries.js";
+import { itemAt } from "../itemAt.js";
 
 const TEXT_ROOTS = ["features", "app", "domain", "shared", "sources", "infra"] as const;
 const SHOWN_PROPERTIES = new Set(["content", "title", "description", "placeholder", "label", "text", "reason"]);
@@ -43,7 +44,7 @@ export function collectLanguageTexts(modules: readonly ModuleQuery[]): LanguageT
         if (!insideFunction(node)) found.evaluatedAtLoad.push(placeOf(query, node));
       }
       if (!ts.isCallExpression(node) || node.expression.getText() !== "msg") return;
-      const [text] = node.arguments;
+      const text = itemAt(node.arguments, 0);
       if (ts.isStringLiteralLike(text)) found.uses.push({ key: text.text, place: placeOf(query, node) });
       else found.computedDeferred.push(placeOf(query, node));
     });

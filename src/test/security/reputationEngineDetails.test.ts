@@ -7,6 +7,7 @@ import {
   readEngineText,
   type ReputationEngineDetails
 } from "../../features/threat-inspection/reputationEngine.js";
+import { itemAt } from "../itemAt.js";
 
 const ENV = { THREAT_REPUTATION_TIMEOUT_MS: 8_000, THREAT_REPUTATION_URL: "https://gateway.example.test/scan", THREAT_REPUTATION_TOKEN: "token-suficient" };
 
@@ -41,10 +42,10 @@ test("semnatura si versiunile motorului antivirus ajung in auditul local", async
 
   assert.equal(verdict, "malware");
   assert.equal(captured.length, 1);
-  assert.equal(captured[0].signature, "Win.Test.EICAR_HDB-1");
-  assert.equal(captured[0].engineVersion, "1.4.2");
-  assert.equal(captured[0].databaseVersion, "27234");
-  assert.equal(captured[0].contentSha256, shaOf(buffer), "detaliile raman legate de hash-ul exact al continutului");
+  assert.equal(itemAt(captured, 0).signature, "Win.Test.EICAR_HDB-1");
+  assert.equal(itemAt(captured, 0).engineVersion, "1.4.2");
+  assert.equal(itemAt(captured, 0).databaseVersion, "27234");
+  assert.equal(itemAt(captured, 0).contentSha256, shaOf(buffer), "detaliile raman legate de hash-ul exact al continutului");
 });
 
 test("un raspuns fara metadate nu inventeaza valori", async () => {
@@ -54,9 +55,9 @@ test("un raspuns fara metadate nu inventeaza valori", async () => {
 
   await scan({ buffer, mime: "text/plain", kind: "other", complete: true });
 
-  assert.equal(captured[0].signature, "");
-  assert.equal(captured[0].engineVersion, "");
-  assert.equal(captured[0].databaseVersion, "");
+  assert.equal(itemAt(captured, 0).signature, "");
+  assert.equal(itemAt(captured, 0).engineVersion, "");
+  assert.equal(itemAt(captured, 0).databaseVersion, "");
 });
 
 test("detaliile poarta si daca obiectul scanat a fost complet", async () => {
@@ -66,7 +67,7 @@ test("detaliile poarta si daca obiectul scanat a fost complet", async () => {
 
   await scan({ buffer, mime: "application/zip", kind: "other", complete: false });
 
-  assert.equal(captured[0].complete, false, "auditul stie ca verdictul s-a dat pe un fragment");
+  assert.equal(itemAt(captured, 0).complete, false, "auditul stie ca verdictul s-a dat pe un fragment");
 });
 
 test("un hash care nu corespunde continutului nu poate produce un verdict util", async () => {
@@ -77,7 +78,7 @@ test("un hash care nu corespunde continutului nu poate produce un verdict util",
   const verdict = await scan({ buffer, mime: "text/plain", kind: "other", complete: true });
 
   assert.equal(verdict, "unknown", "legarea de hash ramane singura sursa de adevar");
-  assert.equal(captured[0].verdict, "unknown", "auditul consemneaza verdictul efectiv, nu cel pretins de raspuns");
+  assert.equal(itemAt(captured, 0).verdict, "unknown", "auditul consemneaza verdictul efectiv, nu cel pretins de raspuns");
 });
 
 test("campurile de text din raspuns sunt plafonate, nu preluate oricat de lungi", () => {

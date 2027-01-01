@@ -10,6 +10,7 @@ import { MODERATION_GUARD_ENFORCERS } from "../gates/moderationGuardEnforcers.js
 import { resolveSanctionActor } from "../../app/runtime/sanctionActorAdapter.js";
 
 import type { SanctionActorLike, SanctionRole } from "../../features/moderation-guard/elevatedRoleSanction.js";
+import { itemAt } from "../itemAt.js";
 
 function role(id: string, name: string, position: number, elevated: boolean, managed = false): SanctionRole {
   return { id, name, position, managed, elevated };
@@ -49,7 +50,7 @@ test("sanctiunea raporteaza rolurile ramase dupa re-citire, nu ce a planificat (
   const outcome = await executeElevatedRoleSanction({ failures: silentFailures,
     resolveActor: async () => {
       call += 1;
-      return call === 1 ? actor(roles, () => undefined) : actor([roles[1]], () => undefined);
+      return call === 1 ? actor(roles, () => undefined) : actor([itemAt(roles, 1)], () => undefined);
     },
     botHighestRolePosition: () => 50,
     everyoneRoleId: "everyone",

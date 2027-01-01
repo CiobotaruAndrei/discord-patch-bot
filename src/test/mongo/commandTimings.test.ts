@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { attachMongoCommandTimings } from "../../infra/mongo/commandTimings.js";
 import type { DurationHistograms } from "../../shared/durationHistogram.js";
+import { entryAt } from "../itemAt.js";
 
 interface CommandEventMap {
   commandStarted: [{ requestId: number; commandName: string; command: unknown }];
@@ -24,8 +25,8 @@ test("attachMongoCommandTimings: masoara pe colectie si operatie, inclusiv comen
   client.emit("commandStarted", { requestId: 2, commandName: "update", command: { update: "guilds", updates: [{ q: { _id: "g1" } }] } });
   client.emit("commandSucceeded", { requestId: 1, duration: 7 });
   client.emit("commandFailed", { requestId: 2, duration: 30 });
-  assert.equal(durations["guilds.find"].sumMs, 7);
-  assert.equal(durations["guilds.update"].count, 1);
+  assert.equal(entryAt(durations, "guilds.find").sumMs, 7);
+  assert.equal(entryAt(durations, "guilds.update").count, 1);
 });
 
 test("attachMongoCommandTimings: raportul de lentoare contine numele campurilor, nu valorile lor", () => {

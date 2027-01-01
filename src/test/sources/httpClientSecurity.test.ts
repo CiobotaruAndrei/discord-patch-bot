@@ -6,6 +6,7 @@ import { loggableUrl } from "../../shared/loggableUrl.js";
 
 import { fakeDnsLookup, stubHttpClientDeps } from "../httpClientTestKit.js";
 import { isBlockedIpAddress, assertSafeExternalUrl } from "../../infra/http/ssrfGuard.js";
+import { entryAt, itemAt } from "../itemAt.js";
 
 function createHttpClientTestContext(
   respond: (signal?: AbortSignal) => Promise<{ data: string }> = async () => ({ data: "ok" }),
@@ -248,8 +249,8 @@ test("logul unei cereri esuate ascunde cheia proxy-ului, dar pastreaza sursa cer
   await assert.rejects(() => context.httpReq("GET", "https://proxy.example/fetch?api_key=foarte-secret&url=https%3A%2F%2Fexample.com%2Fpatch", {}, 0));
 
   assert.equal(lines.length, 1);
-  assert.doesNotMatch(lines[0], /foarte-secret/);
-  assert.match(lines[0], /example\.com%2Fpatch/);
+  assert.doesNotMatch(itemAt(lines, 0), /foarte-secret/);
+  assert.match(itemAt(lines, 0), /example\.com%2Fpatch/);
 });
 
 test("o adresa fara parametri secreti ramane neschimbata in log", () => {
@@ -260,10 +261,10 @@ test("o adresa fara parametri secreti ramane neschimbata in log", () => {
 test("HTTP client: durata fiecarei cereri ajunge in metrica sursei, inclusiv cand cererea esueaza", async () => {
   const ok = createHttpClientTestContext();
   await ok.context.httpReq("GET", "https://store.steampowered.com/api/storesearch/?term=x");
-  assert.equal(ok.context.getHttpMetrics().sourceRequestDurations.steam.count, 1);
+  assert.equal(entryAt(ok.context.getHttpMetrics().sourceRequestDurations, "steam").count, 1);
   const failing = createHttpClientTestContext(async () => { throw Object.assign(new Error("respins"), { response: { status: 404 } }); });
   await assert.rejects(failing.context.httpReq("GET", "https://store.steampowered.com/x", {}, 0));
-  assert.equal(failing.context.getHttpMetrics().sourceRequestDurations.steam.count, 1);
+  assert.equal(entryAt(failing.context.getHttpMetrics().sourceRequestDurations, "steam").count, 1);
 });
 
 test("isPrivateIPv6 blocheaza forme necanonice, compatibile IPv4 si NAT64 si nu confunda prefixe cu ::", () => {

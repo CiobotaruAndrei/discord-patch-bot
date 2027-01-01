@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { parseSnoozeDuration } from "../../features/command-snooze/commandSnoozeState.js";
 import { valueAt } from "../recordedValuePath.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { itemAt } from "../itemAt.js";
 
 type UpdateCall = {
   filter: unknown;
@@ -65,9 +66,9 @@ test("/snooze salveaza comanda si durata in commandSnoozes", async () => {
 
   assert.equal(replies.length, 0);
   assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].filter, { _id: "guild-1" });
-  assert.deepEqual(calls[0].options, { upsert: true });
-  const update = calls[0].update;
+  assert.deepEqual(itemAt(calls, 0).filter, { _id: "guild-1" });
+  assert.deepEqual(itemAt(calls, 0).options, { upsert: true });
+  const update = itemAt(calls, 0).update;
   assert.ok(valueAt(update, "$set", "commandSnoozes.latest__updates") instanceof Date);
   assert.match(String(edits[0]), /\/latest updates.*pauza/);
 });
@@ -78,9 +79,9 @@ test("/unsnooze sterge pauza pentru comanda aleasa", async () => {
 
   await runtime.handleSnoozeInteraction(interaction);
 
-  assert.equal(valueAt(calls[0].filter, "_id"), "guild-1");
-  assert.ok(valueAt(calls[0].filter, "commandSnoozes.latest__updates", "$gt") instanceof Date);
-  assert.deepEqual(calls[0].update, { $unset: { "commandSnoozes.latest__updates": "" } });
+  assert.equal(valueAt(itemAt(calls, 0).filter, "_id"), "guild-1");
+  assert.ok(valueAt(itemAt(calls, 0).filter, "commandSnoozes.latest__updates", "$gt") instanceof Date);
+  assert.deepEqual(itemAt(calls, 0).update, { $unset: { "commandSnoozes.latest__updates": "" } });
   assert.match(String(edits[0]), /nu mai este in pauza/);
 });
 

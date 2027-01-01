@@ -7,6 +7,7 @@ import {
   runDiscordStartupPhase,
   runHttpStartupPhase
 } from "../../app/lifecycle/bootPhases.js";
+import { itemAt } from "../itemAt.js";
 
 function makeLog() {
   const lines: Array<{ level: string; context: string; message: string }> = [];
@@ -97,7 +98,7 @@ test("httpStartup: leaga handler-ul de eroare (cu adminAlert) si porneste listen
   });
   assert.equal(listenPort, 8081);
   assert.equal(errorListeners.length, 1, "handler-ul de eroare e legat inainte de listen");
-  errorListeners[0](new Error("EADDRINUSE"));
+  itemAt(errorListeners, 0)(new Error("EADDRINUSE"));
   assert.deepEqual(alerts, ["http:listen"]);
 });
 

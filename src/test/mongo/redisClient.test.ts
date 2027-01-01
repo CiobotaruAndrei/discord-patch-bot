@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import * as mod from "../../infra/redis/redisClient.js";
 import type { RedisClientLike, RedisClientFactory, RedisClientOptions } from "../../infra/redis/redisClient.js";
 import type { LoggerFunction } from "../../shared/logging.js";
+import { itemAt } from "../itemAt.js";
 
 function makeFakeClient(opts: { isOpen?: boolean; isReady?: boolean } = {}) {
   const calls = { connect: 0, quit: 0, destroy: 0, errorListeners: [] as Array<(err: unknown) => void> };
@@ -93,6 +94,6 @@ test("createRedisRuntime: evenimentul 'error' al clientului e logat ca ERROR", (
   mod.createRedisRuntime({ REDIS_URL: "redis://h:6379" }, logger, factory);
 
   assert.equal(calls.errorListeners.length, 1, "un singur listener pe evenimentul 'error'");
-  calls.errorListeners[0](new Error("boom"));
+  itemAt(calls.errorListeners, 0)(new Error("boom"));
   assert.equal(errors.length, 1, "eroarea de client e logata ca ERROR in contextul REDIS");
 });

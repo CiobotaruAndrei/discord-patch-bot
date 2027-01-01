@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "fs";
 import path from "path";
 import * as mod from "../../scripts/check-rules-sync.js";
+import { itemAt } from "../itemAt.js";
 const { parseAlertRules, analyzeRulesSync, extractEmittedMetrics, extractMetricNames } = mod;
 
 const VALID_RULE = `groups:
@@ -46,8 +47,8 @@ test("parseAlertRules semnaleaza regula incompleta (lipsa summary)", () => {
 `;
   const { malformed } = parseAlertRules(yaml);
   assert.equal(malformed.length, 1);
-  assert.match(malformed[0], /NoSummary/);
-  assert.match(malformed[0], /summary/);
+  assert.match(itemAt(malformed, 0), /NoSummary/);
+  assert.match(itemAt(malformed, 0), /summary/);
 });
 
 test("parseAlertRules semnaleaza nume de alerta duplicat", () => {

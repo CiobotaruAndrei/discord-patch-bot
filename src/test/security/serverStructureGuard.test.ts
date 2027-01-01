@@ -19,6 +19,7 @@ import { antiRaidEvents } from "../../app/lifecycle/gatewayEvents/antiRaidEvents
 import { createGuildEventFeed } from "../../app/lifecycle/guildEventFeed.js";
 import { createIncomingMessageFeed } from "../../app/lifecycle/incomingMessageFeed.js";
 import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
+import { itemAt } from "../itemAt.js";
 
 const NOW = Date.parse("2026-08-02T13:00:00.000Z");
 
@@ -135,7 +136,7 @@ test("o aprobare server-structure exacta lasa modificarea sa treaca fara semnal 
 
   assert.equal(outcome.kind, "allowed-approval");
   assert.deepEqual(setup.signals, [], "operatiunea aprobata nu alimenteaza detectorul de raid");
-  assert.equal(approvals.records[0].status, "used", "aprobarea este de unica folosinta");
+  assert.equal(itemAt(approvals.records, 0).status, "used", "aprobarea este de unica folosinta");
 });
 
 test("evenimentele Discord spun protectiei structurii care roluri sunt gestionate de integrari", async () => {
@@ -172,7 +173,7 @@ for (const kind of ["roleCreate", "roleDelete"] as const) {
       assert.deepEqual(setup.removedRoles, [], "cine a adaugat sau a dat afara botul isi pastreaza rolurile");
       assert.deepEqual([...setup.removedResources, ...setup.recreated], []);
       assert.deepEqual(setup.published, []);
-      assert.equal(approvals.records[0].status, "approved", "aprobarea de structura nu este consumata");
+      assert.equal(itemAt(approvals.records, 0).status, "approved", "aprobarea de structura nu este consumata");
       assert.equal(setup.signals.length, 1, "anti-raid il numara in continuare");
     }
   });
@@ -187,7 +188,7 @@ test("o aprobare pentru alta resursa nu acopera modificarea", async () => {
   assert.equal(outcome.kind, "sanctioned");
   assert.deepEqual(setup.signals, [{ guildId: "g1", resourceId: "chan-7" }]);
   assert.deepEqual(setup.signalledAt, [NOW - 8_000], "anti-raid numara dupa momentul schimbarii, nu dupa cat a durat aflarea autorului");
-  assert.equal(approvals.records[0].status, "approved", "aprobarea pentru alta resursa ramane neconsumata");
+  assert.equal(itemAt(approvals.records, 0).status, "approved", "aprobarea pentru alta resursa ramane neconsumata");
 });
 
 test("o aprobare pentru alta actiune nu acopera modificarea", async () => {
@@ -197,7 +198,7 @@ test("o aprobare pentru alta actiune nu acopera modificarea", async () => {
   const outcome = await setup.runtime.handleStructureChange(setup.guild, "channelDelete", "chan-9");
 
   assert.equal(outcome.kind, "sanctioned");
-  assert.equal(approvals.records[0].status, "approved");
+  assert.equal(itemAt(approvals.records, 0).status, "approved");
 });
 
 test("modificare neaprobata cu poarta activa: semnal anti-raid PLUS sanctiunea moderation-guard", async () => {
@@ -369,9 +370,9 @@ test("cand autorul e necunoscut, structura se repara oricum (F-14)", async () =>
   assert.deepEqual(setup.removedResources, ["chan-nou"], "o modificare neautorizata ramane neautorizata si cand Audit Log nu da autorul");
   assert.deepEqual(setup.removedRoles, [], "fara autor identificat nu se sanctioneaza nimeni");
   assert.equal(setup.published.length, 1, "ownerul afla de ce i-a disparut canalul");
-  assert.match(setup.published[0], /Audit Log nu a aratat autorul/);
-  assert.match(setup.published[0], /canal creat `chan-nou`/);
-  assert.match(setup.published[0], /a fost stearsa si absenta ei e confirmata/);
+  assert.match(itemAt(setup.published, 0), /Audit Log nu a aratat autorul/);
+  assert.match(itemAt(setup.published, 0), /canal creat `chan-nou`/);
+  assert.match(itemAt(setup.published, 0), /a fost stearsa si absenta ei e confirmata/);
   assert.deepEqual(setup.audits.map(entry => entry.action), ["server-structure-unknown-actor-reverted"]);
 });
 
@@ -471,7 +472,7 @@ test("o aprobare de lot acopera mai multe resurse, nu se epuizeaza la primul eve
     assert.ok(claimed, `evenimentul pentru ${resourceId} trebuie acoperit de lot`);
   }
 
-  assert.equal(approvals.records[0].status, "used", "dupa a treia operatiune lotul e consumat complet");
+  assert.equal(itemAt(approvals.records, 0).status, "used", "dupa a treia operatiune lotul e consumat complet");
 });
 
 test("lotul se epuizeaza exact la cantitatea aprobata (F-49)", async () => {
@@ -510,12 +511,12 @@ test("decrementul lotului e vizibil intre operatiuni, nu doar la final (F-49)", 
   const requests = createPermissionRequestRepository(approvals, silentFailures);
 
   await requests.consume("g1", "server-structure", "mod-1", { target: batchTarget("role"), action: "delete", resourceKind: "role" }, new Date(NOW));
-  const afterOne = approvals.records[0].remainingAmount;
+  const afterOne = itemAt(approvals.records, 0).remainingAmount;
   await requests.consume("g1", "server-structure", "mod-1", { target: batchTarget("role"), action: "delete", resourceKind: "role" }, new Date(NOW));
 
   assert.equal(afterOne, 2, "fara decrement persistat, o repornire ar reda lotului cantitatea initiala");
-  assert.equal(approvals.records[0].remainingAmount, 1);
-  assert.equal(approvals.records[0].status, "approved", "lotul ramane activ cat timp mai are capacitate");
+  assert.equal(itemAt(approvals.records, 0).remainingAmount, 1);
+  assert.equal(itemAt(approvals.records, 0).status, "approved", "lotul ramane activ cat timp mai are capacitate");
 });
 
 test("in runtime, o aprobare exacta e preferata lotului (F-49)", async () => {
@@ -543,8 +544,8 @@ test("doi executanti concurenti pe ultima unitate inchid lotul ca used, nu il la
   const [first, second] = await Promise.all([attempt(), attempt()]);
 
   assert.ok(first && second, "ambele operatiuni incap in cantitatea aprobata");
-  assert.equal(approvals.records[0].remainingAmount, 0);
-  assert.equal(approvals.records[0].status, "used",
+  assert.equal(itemAt(approvals.records, 0).remainingAmount, 0);
+  assert.equal(itemAt(approvals.records, 0).status, "used",
     "un lot ajuns la zero dar ramas approved ar fi listat ca activ si ar expira in loc sa se inchida");
 });
 
@@ -579,7 +580,7 @@ test("o eroare la cautarea aprobarii exacte nu consuma lotul (review PR #989)", 
   );
 
   assert.ok(await consumeWithBatch("chan-1"), "pe calea sanatoasa lotul acopera evenimentul");
-  assert.equal(approvals.records[0].remainingAmount, 2, "lotul scade o singura unitate per eveniment");
+  assert.equal(itemAt(approvals.records, 0).remainingAmount, 2, "lotul scade o singura unitate per eveniment");
 });
 
 test("cand aprobarea nu poate fi citita, modificarea este anulata fara sanctiune", async () => {
@@ -624,7 +625,7 @@ test("o modificare de structura neverificata fiindca setarile nu pot fi citite r
   const outcome = await setup.runtime.handleStructureChange(setup.guild, "channelCreate", "chan-1");
   assert.deepEqual(outcome, { kind: "guard-unavailable" });
   assert.equal(setup.logs.length, 1);
-  assert.match(setup.logs[0], /nu a fost verificata/);
+  assert.match(itemAt(setup.logs, 0), /nu a fost verificata/);
 });
 
 test("fara acces la Audit Log, botul isi recunoaste propria stergere si propria recreare, deci nu intra in bucla", async () => {

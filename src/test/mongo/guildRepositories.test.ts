@@ -10,9 +10,10 @@ import { buildResetConfiguration } from "../../features/guild-config/guildConfig
 import { valueAt } from "../recordedValuePath.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import type { PriceAlertRule } from "../../features/guild-config/notificationSettingsTypes.js";
+import { itemAt } from "../itemAt.js";
 
 test("guildConfigRepository: scrierile /set (config/watchlist/snooze) pastreaza forma exacta a fiecarui operator (runda 10)", async () => {
-  const calls: Array<{ filter: object; update: object; options?: object }> = [];
+  const calls: Array<{ filter: object; update: object; options?: object | undefined }> = [];
   const model = {
     updateOne: async (filter: object, update: object, options?: object) => {
       calls.push({ filter, update, options });
@@ -21,35 +22,35 @@ test("guildConfigRepository: scrierile /set (config/watchlist/snooze) pastreaza 
   };
 
   await savePreferences(model, "g1", { notificationMode: "compact", language: "en" });
-  assert.deepEqual(calls[0].filter, { _id: "g1" });
-  assert.deepEqual(valueAt(calls[0].update, "$set"), { notificationMode: "compact", language: "en" });
-  assert.equal(valueAt(calls[0].options, "upsert"), true, "config-ul /set face upsert implicit");
+  assert.deepEqual(itemAt(calls, 0).filter, { _id: "g1" });
+  assert.deepEqual(valueAt(itemAt(calls, 0).update, "$set"), { notificationMode: "compact", language: "en" });
+  assert.equal(valueAt(itemAt(calls, 0).options, "upsert"), true, "config-ul /set face upsert implicit");
 
   await clearNotificationRole(model, "g1", "notificationRoleId");
-  assert.deepEqual(valueAt(calls[1].update, "$set"), { notificationRoleId: null });
-  assert.equal(valueAt(calls[1].options, "upsert"), false, "eliminarea rolului nu face upsert (paritate cu handler-ul)");
+  assert.deepEqual(valueAt(itemAt(calls, 1).update, "$set"), { notificationRoleId: null });
+  assert.equal(valueAt(itemAt(calls, 1).options, "upsert"), false, "eliminarea rolului nu face upsert (paritate cu handler-ul)");
 
   await addWatchlistGame(model, "g1", "cs2");
-  assert.deepEqual(valueAt(calls[2].update, "$addToSet"), { enabledGames: "cs2" });
-  assert.equal(valueAt(calls[2].options, "upsert"), true);
+  assert.deepEqual(valueAt(itemAt(calls, 2).update, "$addToSet"), { enabledGames: "cs2" });
+  assert.equal(valueAt(itemAt(calls, 2).options, "upsert"), true);
 
   const removed = await removeWatchlistGame(model, "g1", "dota");
-  assert.deepEqual(valueAt(calls[3].update, "$pull"), { enabledGames: "dota" });
-  assert.equal(calls[3].options, undefined, "remove-ul nu face upsert");
+  assert.deepEqual(valueAt(itemAt(calls, 3).update, "$pull"), { enabledGames: "dota" });
+  assert.equal(itemAt(calls, 3).options, undefined, "remove-ul nu face upsert");
   assert.equal(removed.modifiedCount, 1, "raporteaza modifiedCount pentru mesajul de negasit din handler");
 
   await setCommandSnooze(model, "g1", "start:updates", new Date("2026-07-05T12:00:00.000Z"));
-  assert.ok(valueAt(calls[4].update, "$set") && valueAt(calls[4].update, "$set", "commandSnoozes.start:updates") instanceof Date);
-  assert.equal(valueAt(calls[4].options, "upsert"), true);
+  assert.ok(valueAt(itemAt(calls, 4).update, "$set") && valueAt(itemAt(calls, 4).update, "$set", "commandSnoozes.start:updates") instanceof Date);
+  assert.equal(valueAt(itemAt(calls, 4).options, "upsert"), true);
 
   await clearCommandSnooze(model, "g1", "start:updates");
-  assert.deepEqual(valueAt(calls[5].update, "$unset"), { "commandSnoozes.start:updates": "" });
-  assert.equal(calls[5].options, undefined, "unsnooze nu face upsert");
+  assert.deepEqual(valueAt(itemAt(calls, 5).update, "$unset"), { "commandSnoozes.start:updates": "" });
+  assert.equal(itemAt(calls, 5).options, undefined, "unsnooze nu face upsert");
 
 });
 
 test("guildConfigRepository: reset-ul scrie valorile implicite cu upsert si auditul in colectia guildAuditLogs (R7 #3 + #6 audit split)", async () => {
-  const calls: Array<{ filter: object; update: object; options?: object }> = [];
+  const calls: Array<{ filter: object; update: object; options?: object | undefined }> = [];
   const auditDocs: GuildAuditLogRecord[] = [];
   const auditModel = {
     create: async (doc: GuildAuditLogRecord) => { auditDocs.push(doc); return doc; },
@@ -62,23 +63,23 @@ test("guildConfigRepository: reset-ul scrie valorile implicite cu upsert si audi
   const deadLetterModel = { deleteMany: async (filter: Record<string, unknown>) => { deadLetterDeletes.push(filter); return { deletedCount: 1 }; } };
   await resetGuildConfigurationWithAudit(model, auditModel, youtubeErrorModel, deadLetterModel, "g1", "EUR", { userId: "u1", action: "reset_config", details: "test" }, "reset:g1:test");
   assert.equal(calls.length, 1, "reset = o singura scriere pe guild, fara $push de audit");
-  const setDoc = recordOf(valueAt(calls[0].update, "$set"));
+  const setDoc = recordOf(valueAt(itemAt(calls, 0).update, "$set"));
   assert.equal(setDoc.subscribed, false);
   assert.equal(setDoc.currency, "EUR");
   assert.deepEqual(setDoc, buildResetConfiguration("EUR"), "reset-ul foloseste exact sursa unica de valori implicite");
-  assert.equal(valueAt(calls[0].update, "$push"), undefined);
+  assert.equal(valueAt(itemAt(calls, 0).update, "$push"), undefined);
   assert.deepEqual(errorLogDeletes, [{ guildId: "g1" }], "reset-ul goleste si jurnalul de erori YouTube din colectia dedicata");
   assert.deepEqual(deadLetterDeletes, [{ guildId: "g1" }], "reset-ul goleste si auditul dead-letter din colectia dedicata");
   assert.equal(auditDocs.length, 1);
-  assert.equal(auditDocs[0].kind, "server");
-  assert.match(String(auditDocs[0].action), /reset_config/);
-  assert.equal(valueAt(calls[0].options, "upsert"), true);
+  assert.equal(itemAt(auditDocs, 0).kind, "server");
+  assert.match(String(itemAt(auditDocs, 0).action), /reset_config/);
+  assert.equal(valueAt(itemAt(calls, 0).options, "upsert"), true);
 
   await setAdminAlertChannel(model, "g1", "c9");
   await setAdminAlertChannel(model, "g1", null);
-  assert.deepEqual(valueAt(calls[1].update, "$set"), { adminAlertChannelId: "c9" });
-  assert.deepEqual(valueAt(calls[2].update, "$set"), { adminAlertChannelId: null });
-  assert.equal(valueAt(calls[2].options, "upsert"), true);
+  assert.deepEqual(valueAt(itemAt(calls, 1).update, "$set"), { adminAlertChannelId: "c9" });
+  assert.deepEqual(valueAt(itemAt(calls, 2).update, "$set"), { adminAlertChannelId: null });
+  assert.equal(valueAt(itemAt(calls, 2).options, "upsert"), true);
 });
 
 test("adminAccessRepository: save/delete scriu regula pe guild si auditul in colectia guildAuditLogs (R6 #6 + #7 + #6 audit split)", async () => {
@@ -98,10 +99,10 @@ test("adminAccessRepository: save/delete scriu regula pe guild si auditul in col
     audit: { userId: "u1", action: "admin_access_set", details: "test" }
   });
   assert.equal(calls.length, 1);
-  assert.ok(valueAt(calls[0].update, "$set"), "regula in $set");
-  assert.ok(valueAt(calls[0].update, "$unset"), "cheile legacy curatate in aceeasi scriere");
-  assert.equal(valueAt(calls[0].update, "$push"), undefined, "auditul nu mai e $push pe documentul guild");
-  assert.match(String(auditDocs[0].action), /admin_access_set/);
+  assert.ok(valueAt(itemAt(calls, 0).update, "$set"), "regula in $set");
+  assert.ok(valueAt(itemAt(calls, 0).update, "$unset"), "cheile legacy curatate in aceeasi scriere");
+  assert.equal(valueAt(itemAt(calls, 0).update, "$push"), undefined, "auditul nu mai e $push pe documentul guild");
+  assert.match(String(itemAt(auditDocs, 0).action), /admin_access_set/);
 
   await deleteAdminAccessRule(model, auditModel, "g1", {
     scope: "global",
@@ -109,8 +110,8 @@ test("adminAccessRepository: save/delete scriu regula pe guild si auditul in col
     audit: { userId: "u1", action: "admin_access_delete", details: "global" }
   });
   assert.equal(calls.length, 2);
-  assert.deepEqual(valueAt(calls[1].update, "$set", "adminCommandAccess"), null);
-  assert.match(String(auditDocs[1].action), /admin_access_delete/);
+  assert.deepEqual(valueAt(itemAt(calls, 1).update, "$set", "adminCommandAccess"), null);
+  assert.match(String(itemAt(auditDocs, 1).action), /admin_access_delete/);
 });
 
 test("adminAccessRepository: loadAdminAccessDoc citeste lean cand exista si intoarce null pe doc lipsa", async () => {

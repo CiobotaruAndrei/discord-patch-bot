@@ -6,6 +6,7 @@ import { pressableComponents } from "./simulatedDiscordApi.js";
 import { SIMULATED_IDS } from "./simulatedGuild.js";
 import { resolveAttachment, resolveChannel, resolveRole, resolveUser, type OptionDefinition, type ResolvedOptions } from "./optionValues.js";
 import { romanianText } from "./romanianWords.js";
+import { itemAt } from "../itemAt.js";
 
 interface RandomCommandsPlan {
   seed: number;
@@ -35,7 +36,7 @@ export function seededRandom(seed: number): () => number {
 
 export async function runRandomCommands(simulation: CommandSimulation, plan: RandomCommandsPlan): Promise<string[]> {
   const random = seededRandom(plan.seed);
-  const pick = <Item>(items: readonly Item[]): Item => items[Math.floor(random() * items.length)];
+  const pick = <Item>(items: readonly Item[]): Item => itemAt(items, Math.floor(random() * items.length));
   const commands = simulation.commands.filter(command => !NEVER_RANDOM.has(command.path));
   const storedIds: string[] = [];
   const found = new Map<string, string>();

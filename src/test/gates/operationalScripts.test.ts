@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import fs from "node:fs";
 import path from "node:path";
+import { itemAt } from "../itemAt.js";
 
 const srcRoot = process.cwd();
 const packageText = fs.readFileSync(path.join(srcRoot, "package.json"), "utf8");
@@ -10,7 +11,7 @@ const packageText = fs.readFileSync(path.join(srcRoot, "package.json"), "utf8");
 function scriptValue(name: string): string {
   const match = packageText.match(new RegExp(`"${name}"\\s*:\\s*"([^"]+)"`));
   assert.ok(match, `Scriptul ${name} trebuie sa existe`);
-  return match[1];
+  return itemAt(match, 1);
 }
 
 test("scripturile operationale compileaza o singura data si ruleaza gate-urile direct", () => {

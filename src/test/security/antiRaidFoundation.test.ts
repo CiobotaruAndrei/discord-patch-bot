@@ -177,7 +177,7 @@ test("un participant nu se dubleaza, iar sanctiunile se noteaza o singura data",
   await repository.recordSanction(id, "u1", "timeout", true, null);
 
   const stored = await repository.read(id);
-  assert.deepEqual(stored?.participants[0].failedSteps, ["mute"]);
+  assert.deepEqual(stored?.participants[0]?.failedSteps, ["mute"]);
   assert.deepEqual(stored?.participants[0].appliedSteps, ["timeout"]);
   assert.equal(stored?.participants[0].state, "stopped");
 });
@@ -194,7 +194,7 @@ test("canalele blocate se noteaza cu starea dinainte, ca restaurarea sa nu ghice
   assert.equal(await repository.markChannelRestored(id, "c1"), false, "restaurarea e idempotenta");
 
   const stored = await repository.read(id);
-  assert.equal(stored?.lockedChannels[0].previousSendMessages, true);
+  assert.equal(stored?.lockedChannels[0]?.previousSendMessages, true);
   assert.ok(stored?.lockedChannels[0].restoredAt);
 });
 
@@ -211,7 +211,7 @@ test("incidentul activ e regasit dupa repornire, cu sanctiunile deja aplicate", 
 
   assert.equal(resumed?._id, id);
   assert.equal(resumed?.stage, "containment");
-  assert.deepEqual(resumed?.participants[0].appliedSteps, ["mute"], "repornirea nu are voie sa repete sanctiunile deja aplicate");
+  assert.deepEqual(resumed?.participants[0]?.appliedSteps, ["mute"], "repornirea nu are voie sa repete sanctiunile deja aplicate");
 });
 
 test("doua force-start concurente nu pot crea doua incidente active", async () => {

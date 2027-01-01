@@ -9,7 +9,7 @@ export interface RaidIncidentStore extends RaidIncidentModelLike {
 
 function pathValue(record: Doc, path: string): unknown {
   if (!path.includes(".")) return record[path];
-  const [head, ...rest] = path.split(".");
+  const [head = "", ...rest] = path.split(".");
   const branch = record[head];
   if (!Array.isArray(branch)) return undefined;
   const tail = rest.join(".");
@@ -71,7 +71,7 @@ function applySet(record: Doc, set: Doc): void {
       record[key] = value;
       continue;
     }
-    const [head, , field] = key.split(".");
+    const [head = "", , field = ""] = key.split(".");
     const branch = record[head];
     if (!Array.isArray(branch)) continue;
     const index = Number(record.__positional ?? -1);
@@ -83,7 +83,7 @@ function applySet(record: Doc, set: Doc): void {
 function applyPush(record: Doc, push: Doc): void {
   for (const [key, value] of Object.entries(push)) {
     if (key.includes(".$.")) {
-      const [head, , field] = key.split(".");
+      const [head = "", , field = ""] = key.split(".");
       const branch = record[head];
       const index = Number(record.__positional ?? -1);
       const entry = Array.isArray(branch) && index >= 0 ? branch[index] : undefined;

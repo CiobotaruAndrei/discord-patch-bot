@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { buildSourcesTuningEnv, buildCycleTuningEnv, buildSchedulerTuningEnv, buildCacheTuningEnv } from "../../shared/envTuning.js";
 
 type Limits = { min?: number; max?: number };
-type Call = { name: string; def: number; limits?: Limits };
+type Call = { name: string; def: number; limits?: Limits | undefined };
 
 function recordingParseEnvNumber() {
   const calls: Call[] = [];

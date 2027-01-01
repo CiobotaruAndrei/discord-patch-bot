@@ -28,7 +28,7 @@ interface Harness {
   acquireCalls: number;
   lockTtls: number[];
   alertKinds: string[];
-  lastShouldAbort?: (() => boolean);
+  lastShouldAbort?: (() => boolean) | undefined;
   metrics: BotMetrics;
 }
 

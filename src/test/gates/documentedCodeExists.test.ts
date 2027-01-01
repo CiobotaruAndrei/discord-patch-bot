@@ -4,6 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { allStringLiterals, identifierNames, loadModulesUnder } from "./sourceStructureQueries.js";
+import { firstPart } from "../../shared/firstPart.js";
+import { itemAt } from "../itemAt.js";
 
 const REPO_ROOT = path.resolve(process.cwd(), "..");
 const DOCUMENTS = ["README.md", "OPERATIONS.md", "docs/architecture/CONTEXT_REPO_CLEAN.md", "docs/architecture/FUNCTION_MAP_CLEAN.md"];
@@ -45,7 +47,7 @@ const wordsOf = (text: string): readonly string[] => text.match(/[A-Za-z_]\w*/g)
 
 function knownCode(): KnownCode {
   const files = filesUnder(REPO_ROOT);
-  const names = new Set(files.map(file => path.basename(file).split(".")[0]));
+  const names = new Set(files.map(file => firstPart(path.basename(file), ".")));
   for (const file of files.filter(name => !TYPESCRIPT.test(name) && path.basename(name) !== "package-lock.json")) {
     for (const name of wordsOf(fs.readFileSync(file, "utf8"))) names.add(name);
   }
@@ -64,7 +66,7 @@ function fileExists(name: string, { paths }: KnownCode): boolean {
 }
 
 function missingFrom(text: string, code: KnownCode): string[] {
-  const missing = [...text.matchAll(/`([^`\n]+)`/g)].map(match => match[1]).filter(named => {
+  const missing = [...text.matchAll(/`([^`\n]+)`/g)].map(match => itemAt(match, 1)).filter(named => {
     if (DEFINED_ELSEWHERE.has(named)) return false;
     if (NAMED_FILE.test(named)) return !fileExists(named, code);
     return NAMED_SYMBOL.test(named) && LOOKS_LIKE_CODE.test(named) && !code.names.has(named.replace("()", ""));

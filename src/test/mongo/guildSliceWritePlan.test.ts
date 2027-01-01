@@ -88,7 +88,7 @@ test("o scriere mixta se imparte pe toate domeniile si pastreaza sesiunea tranza
 });
 
 test("o stergere sau o cale pozitionala nu creeaza un document dedicat gol", () => {
-  const upsertOf = (update: Record<string, unknown>) => planGuildWrite(SLICES, { _id: "g" }, update)?.[0].options?.upsert;
+  const upsertOf = (update: Record<string, unknown>) => planGuildWrite(SLICES, { _id: "g" }, update)?.[0]?.options?.upsert;
   assert.equal(upsertOf({ $pull: { moderationMutes: { userId: "u" } } }), false);
   assert.equal(upsertOf({ $set: { "botObservations.$[entry].lastActivityAt": 1 } }), false);
   assert.equal(upsertOf({ $set: { newAccountAlertChannelId: "canal-1" } }), true);

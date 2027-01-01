@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 
 import rolePingInteractionsModule from "../../features/subscriptions/commands/rolePingHandlers.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { itemAt } from "../itemAt.js";
 const rolePingInteractions = rolePingInteractionsModule;
 
 type MongoCall = unknown[];
@@ -51,9 +52,9 @@ test("role ping factory writes /set role updates through explicit deps", async (
 
   await handlers.handleSetRole(makeSetRoleInteraction("updates"), "updates", "guild-1");
 
-  assert.deepEqual(calls[0][0], { _id: "guild-1" });
-  assert.deepEqual(calls[0][1], { $set: { notificationRoleId: "role-1" } });
-  assert.deepEqual(calls[0][2], { upsert: true });
+  assert.deepEqual(itemAt(calls, 0)[0], { _id: "guild-1" });
+  assert.deepEqual(itemAt(calls, 0)[1], { $set: { notificationRoleId: "role-1" } });
+  assert.deepEqual(itemAt(calls, 0)[2], { upsert: true });
   assert.equal(replies[0], "OK: Rol pentru update-uri: <@&role-1> *(ping doar la prima notificare per ciclu)*");
 });
 
@@ -73,8 +74,8 @@ test("role ping factory clears /set role discounts when role is omitted", async 
 
   await handlers.handleSetRole(makeSetRoleInteraction("discounts", null), "discounts", "guild-1");
 
-  assert.deepEqual(calls[0][0], { _id: "guild-1" });
-  assert.deepEqual(calls[0][1], { $set: { discountRoleId: null } });
+  assert.deepEqual(itemAt(calls, 0)[0], { _id: "guild-1" });
+  assert.deepEqual(itemAt(calls, 0)[1], { $set: { discountRoleId: null } });
   assert.equal(replies[0], "OK: Rol pentru reduceri eliminat (fara ping).");
 });
 
@@ -116,7 +117,7 @@ test("role ping installer intercepts only /set role commands", async () => {
     options: { getSubcommandGroup: () => null, getSubcommand: () => "", getRole: () => null }
   }, []);
 
-  assert.deepEqual(calls[0][1], { $set: { notificationRoleId: "role-1" } });
+  assert.deepEqual(itemAt(calls, 0)[1], { $set: { notificationRoleId: "role-1" } });
   assert.equal(replies[0], "OK: Rol pentru update-uri: <@&role-1> *(ping doar la prima notificare per ciclu)*");
   assert.deepEqual(delegated, ["latest"]);
   assert.equal(result, "delegated");

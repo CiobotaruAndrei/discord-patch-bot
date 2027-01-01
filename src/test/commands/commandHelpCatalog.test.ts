@@ -8,6 +8,7 @@ import { COMMAND_HELP_ENTRIES, normalizeCommandHelpQuery, buildCommandHelpChoice
 
 import fs from "fs";
 import path from "path";
+import { itemAt } from "../itemAt.js";
 
 function slashCommandPaths(): string[] {
   const defs = realSlashCommandDefinitions();
@@ -62,7 +63,7 @@ function normalizeDocCommand(command: string): string {
 test("command help catalog: setul de comenzi din tabelul docs/Comenzi Functionalitate.md coincide BIDIRECTIONAL cu catalogul (anti-drift, nu doar includes)", () => {
   const doc = fs.readFileSync(path.join(process.cwd(), "..", "docs", "Comenzi Functionalitate.md"), "utf8");
   const docCommands = new Set<string>();
-  for (const match of doc.matchAll(/^\|\s*`(\/[^`]+)`/gm)) docCommands.add(normalizeDocCommand(match[1]));
+  for (const match of doc.matchAll(/^\|\s*`(\/[^`]+)`/gm)) docCommands.add(normalizeDocCommand(itemAt(match, 1)));
   const catalogCommands = new Set(COMMAND_HELP_ENTRIES.map(entry => normalizeDocCommand(entry.command)));
   assert.ok(docCommands.size > 10, "tabelul de comenzi a fost parsat");
 
@@ -78,7 +79,7 @@ test("command help catalog: permisiunea declarata (Admin/Public) coincide cu set
   const admin = adminTopLevelCommands();
   assert.ok(admin.size > 0, "slash definitions au comenzi admin (sanity)");
   for (const entry of COMMAND_HELP_ENTRIES) {
-    const topLevel = entry.command.replace(/^\//, "").split(/\s+/)[0];
+    const topLevel = itemAt(entry.command.replace(/^\//, "").split(/\s+/), 0);
     const isAdmin = admin.has(topLevel);
     const runtimeAdmin = entry.permissions.includes("Admin runtime");
     assert.equal(entry.permissions.startsWith("Admin") && !runtimeAdmin, isAdmin, `${entry.command}: catalogul declara permisiunea "${entry.permissions}" dar slash definitions impun ${isAdmin ? "Admin" : "Public"} la nivel top-level`);

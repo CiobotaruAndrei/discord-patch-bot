@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 
 import { paginateTextLines, sendInPages, sendPaginatedEdit, sendPaginatedEditFlags, sendTextPages } from "../../shared/textPagination.js";
 import { recordOf } from "../../shared/unknownValues.js";
+import { itemAt } from "../itemAt.js";
 
 test("paginateTextLines: o intrare individuala mai lunga decat bugetul e SPARTA in segmente, nu trunchiata (audit #3, 154)", () => {
   const giant = "x".repeat(2500);
@@ -29,7 +30,7 @@ test("sendPaginatedEditFlags: paginare cu ephemeral prin flags, fara trunchiere 
   assert.equal(edits.length, 1, "prima pagina prin safeEdit");
   assert.ok(followUps.length >= 1, "restul paginilor prin followUp - lista nu e taiata");
   assert.ok(followUps.every(payload => payload.flags === 64), "followUp-urile raman ephemeral prin flags");
-  const combined = edits[0].content + "\n" + followUps.map(payload => payload.content).join("\n");
+  const combined = itemAt(edits, 0).content + "\n" + followUps.map(payload => payload.content).join("\n");
   for (let index = 0; index < 40; index++) {
     assert.ok(combined.includes(`regula-${index}-`), `regula ${index} trebuie sa fie vizibila pe o pagina`);
   }
@@ -73,7 +74,7 @@ test("sendPaginatedEdit: o lista lunga NU e trunchiata - fiecare intrare apare p
 
   assert.equal(edits.length, 1, "prima pagina merge prin safeEdit");
   assert.ok(followUps.length >= 1, "restul paginilor merg prin followUp - lista nu e taiata la o singura pagina");
-  const combined = edits[0].content + "\n" + followUps.map(page => page.content).join("\n");
+  const combined = itemAt(edits, 0).content + "\n" + followUps.map(page => page.content).join("\n");
   for (let index = 0; index < 40; index++) {
     assert.ok(combined.includes(`intrarea-numarul-${index}-`), `intrarea ${index} trebuie sa fie vizibila pe o pagina`);
   }
@@ -94,8 +95,8 @@ test("sendPaginatedEdit: lista goala afiseaza mesajul gol, allowedMentions e pro
 
   assert.equal(edits.length, 1);
   assert.equal(followUps.length, 0, "o lista goala e o singura pagina, fara followUp");
-  assert.equal(edits[0].content, "nimic de afisat");
-  assert.equal(edits[0].allowedMentions, marker, "allowedMentions (public) e trimis pe prima pagina");
+  assert.equal(itemAt(edits, 0).content, "nimic de afisat");
+  assert.equal(itemAt(edits, 0).allowedMentions, marker, "allowedMentions (public) e trimis pe prima pagina");
 });
 
 test("sendInPages imparte un mesaj peste limita Discord si pastreaza mentiunile doar pe prima pagina", async () => {

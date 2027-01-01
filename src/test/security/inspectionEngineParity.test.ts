@@ -11,6 +11,7 @@ import { textLinkIndicators } from "../../features/threat-inspection/archiveCont
 import { inspectContent } from "./inProcessInspection.js";
 import { buildInspectionFixtures, buildHeavyFixture, inspectionParityMismatches } from "../../scripts/inspectionBenchmark.js";
 import { isNativeAddonAvailable } from "../../native/nativeAddon.js";
+import { itemAt } from "../itemAt.js";
 
 test("motorul Rust si fallback-ul TS dau acelasi raport pe tot corpusul de fixtures (paritate batch)", async () => {
   const mismatches = await inspectionParityMismatches();
@@ -73,8 +74,8 @@ test("inspectiile concurente nu se contamineaza intre ele (buget per apel, nu gl
   const reports = await Promise.all(fixtures.map(fixture => inspectContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode)));
   const sequential = fixtures.map(fixture => inspectUntrustedContentFallback(fixture.bytes, fixture.filename, fixture.mime, fixture.mode));
   reports.forEach((report, index) => {
-    assert.equal(report.status, sequential[index].status, `${fixtures[index].name}: status identic sub concurenta`);
-    assert.equal(report.entriesInspected, sequential[index].entriesInspected, `${fixtures[index].name}: bugetul de intrari nu e partajat intre task-uri`);
+    assert.equal(report.status, itemAt(sequential, index).status, `${itemAt(fixtures, index).name}: status identic sub concurenta`);
+    assert.equal(report.entriesInspected, itemAt(sequential, index).entriesInspected, `${itemAt(fixtures, index).name}: bugetul de intrari nu e partajat intre task-uri`);
   });
 });
 

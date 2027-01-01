@@ -9,6 +9,7 @@ import { escapeInlineText } from "../../shared/discordText.js";
 
 import installSuggestCommand, { renderSuggestedCommandLines } from "../../features/admin-records/commands/suggestCommandInteractionHandler.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { itemAt } from "../itemAt.js";
 
 function makeInteraction(subcommand: string, values: { name?: string; description?: string; numar?: number } = {}) {
   const commandName = subcommand === "list" ? "list" : subcommand === "delete" ? "delete" : "suggest-command";
@@ -100,9 +101,9 @@ test("/suggest-command salveaza numele normalizat si descrierea in colectia guil
   }));
 
   assert.equal(suggestionDocs.length, 1, "sugestia e un document in colectia dedicata, nu pe documentul guild");
-  assert.equal(suggestionDocs[0].guildId, "guild-1");
-  assert.equal(suggestionDocs[0].commandName, "calendar updates");
-  assert.equal(suggestionDocs[0].description, "Sa afiseze update-uri programate");
+  assert.equal(itemAt(suggestionDocs, 0).guildId, "guild-1");
+  assert.equal(itemAt(suggestionDocs, 0).commandName, "calendar updates");
+  assert.equal(itemAt(suggestionDocs, 0).description, "Sa afiseze update-uri programate");
   assert.match(String(replies[0]), /calendar updates/);
 });
 
@@ -214,7 +215,7 @@ test("/add suggestion (verb in fata) ruteaza la handleAdd si salveaza propunerea
   };
   await handler.handleSuggestCommandInteraction(verb);
   assert.equal(suggestionDocs.length, 1, "/add suggestion deriva actiunea add din commandName");
-  assert.equal(suggestionDocs[0].commandName, "calendar updates");
+  assert.equal(itemAt(suggestionDocs, 0).commandName, "calendar updates");
 });
 
 test("/add suggestion deduplica: comanda deja propusa nu se adauga din nou si nu e rescrisa (R[Medium] #2)", async () => {
@@ -228,7 +229,7 @@ test("/add suggestion deduplica: comanda deja propusa nu se adauga din nou si nu
   await handler.handleSuggestCommandInteraction(makeInteraction("direct", { name: "/ Calendar   Updates ", description: "alta descriere" }));
   assert.match(String(replies[0]), /deja in lista/, "comanda existenta (normalizata identic) nu se dubleaza");
   assert.equal(suggestionDocs.length, 1);
-  assert.equal(suggestionDocs[0].description, "x", "propunerea duplicata nu rescrie intrarea originala");
+  assert.equal(itemAt(suggestionDocs, 0).description, "x", "propunerea duplicata nu rescrie intrarea originala");
 });
 
 test("/add suggestion respecta cooldown-ul per user (R[Medium] #2)", async () => {
@@ -245,7 +246,7 @@ test("renderSuggestedCommandLines: o linie per intrare, fara sa ascunda intrari 
   }));
   const lines = renderSuggestedCommandLines(entries);
   assert.equal(lines.length, 4, "un header + cate o linie per intrare");
-  assert.match(lines[0], /Comenzi sugerate \(3\)/);
+  assert.match(itemAt(lines, 0), /Comenzi sugerate \(3\)/);
   assert.ok(lines.slice(1).every(line => /^- `\//.test(line)), "fiecare intrare are propria linie");
   assert.deepEqual(renderSuggestedCommandLines([]), ["Nu exista comenzi sugerate pentru acest server."]);
 });

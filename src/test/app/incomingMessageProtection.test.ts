@@ -15,6 +15,7 @@ import type { GatewayEventContext } from "../../app/lifecycle/gatewayEvents/gate
 import type { AdMessage } from "../../features/ad-protection/adProtectionRuntime.js";
 import { calls, loadModulesUnder } from "../gates/sourceStructureQueries.js";
 import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
+import { itemAt } from "../itemAt.js";
 
 function forwardedMessage() {
   const original = {
@@ -54,11 +55,11 @@ test("un mesaj redirectionat este verificat ca unul scris direct, de reclame, am
 
   await emit("messageCreate", forwardedMessage());
 
-  assert.equal(ads[0].content, "Intra pe discord.gg/abcd");
-  assert.deepEqual([ads[0].attachmentUrl, ads[0].attachmentName, ads[0].attachmentSize, ads[0].attachmentCount], ["https://cdn/promo.png", "promo.png", 12, 1]);
-  assert.deepEqual([observed[0].content, observed[0].attachmentCount], ["Intra pe discord.gg/abcd", 1]);
-  assert.equal(inspected[0].text, "Intra pe discord.gg/abcd");
-  assert.equal(inspected[0].attachments[0].url, "https://cdn/promo.png");
+  assert.equal(itemAt(ads, 0).content, "Intra pe discord.gg/abcd");
+  assert.deepEqual([itemAt(ads, 0).attachmentUrl, itemAt(ads, 0).attachmentName, itemAt(ads, 0).attachmentSize, itemAt(ads, 0).attachmentCount], ["https://cdn/promo.png", "promo.png", 12, 1]);
+  assert.deepEqual([itemAt(observed, 0).content, itemAt(observed, 0).attachmentCount], ["Intra pe discord.gg/abcd", 1]);
+  assert.equal(itemAt(inspected, 0).text, "Intra pe discord.gg/abcd");
+  assert.equal(itemAt(itemAt(inspected, 0).attachments, 0).url, "https://cdn/promo.png");
 });
 
 test("mesajul se citeste o singura data, oricate protectii il verifica, iar mesajele botului se ignora", async () => {

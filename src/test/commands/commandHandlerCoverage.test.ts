@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { itemAt } from "../itemAt.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
@@ -12,8 +13,8 @@ const { createAppServices } = await import("../../features/command-registry/appS
 
 type CanHandle = (interaction: unknown) => boolean;
 
-interface SlashJsonOption { type: number; name: string; options?: SlashJsonOption[] }
-interface SlashJsonCommand { name: string; options?: SlashJsonOption[] }
+interface SlashJsonOption { type: number; name: string; options?: SlashJsonOption[] | undefined }
+interface SlashJsonCommand { name: string; options?: SlashJsonOption[] | undefined }
 
 function slashCommandProbePaths(defs: SlashJsonCommand[]): Array<{ label: string; commandName: string; group: string | null; sub: string }> {
   const paths: Array<{ label: string; commandName: string; group: string | null; sub: string }> = [];
@@ -68,12 +69,12 @@ test("fiecare comanda slash e revendicata de un handler dedicat, nu de fallback 
   const { commandHandlers } = commandRegistry.buildCommandHandlerList(ctx);
   assert.ok(commandHandlers.length > 10, "lista de handler-e a fost construita");
 
-  const fallback = commandHandlers[commandHandlers.length - 1];
+  const fallback = itemAt(commandHandlers, commandHandlers.length - 1);
   const fallbackClaims = (fallback.canHandle as CanHandle)(makeProbe("comanda-inexistenta", null, ""));
   assert.equal(fallbackClaims, true, "ultimul handler e catch-all-ul (fallback), altfel dispatch-ul poate pierde interactiuni");
 
   const dedicated = commandHandlers.slice(0, -1);
-  const defs = ctx.buildSlashCommandDefinitions() as SlashJsonCommand[];
+  const defs = ctx.buildSlashCommandDefinitions();
   const paths = slashCommandProbePaths(defs);
   assert.ok(paths.length > 40, "caile de comenzi au fost extrase din slash definitions");
 

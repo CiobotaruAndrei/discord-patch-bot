@@ -8,6 +8,7 @@ import type { ObserveSource } from "../../sources/sourceActivity.js";
 import { errorMessage } from "../../shared/errors.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { unobservedSource } from "./unobservedSource.js";
+import { itemAt } from "../itemAt.js";
 
 const FORTNITE: GameConfig = { key: "fortnite", name: "Fortnite", type: "epic_games" };
 const ROBLOX: GameConfig = { key: "roblox", name: "Roblox", type: "roblox" };
@@ -44,7 +45,7 @@ test("statusul Roblox este citit din pagina lui oficiala, inclusiv mentenanta si
     labels.push(status.label);
   }
   assert.deepEqual(labels, ["Online", "In mentenanta", "Degradat", "Degradat", "Necunoscut"]);
-  const statusUrl = new URL(urls[0]);
+  const statusUrl = new URL(itemAt(urls, 0));
   assert.equal(statusUrl.hostname, "4277980205320394.hostedstatus.com");
   assert.ok(statusUrl.pathname.startsWith("/1.0/status/"));
 });
