@@ -8,7 +8,7 @@ import { createModerationStore } from "../../features/moderation/moderationStore
 import { getModerationState } from "../../features/moderation/moderationStateReader.js";
 import { sanctionIntentOf, type SanctionStep } from "../../features/moderation/sanctionIntent.js";
 import { addWarning } from "../../features/moderation/warningRepository.js";
-import { createCommandIntents } from "../../features/operation-journal/unfinishedCommands.js";
+import { createCommandIntents } from "../../shared/unfinishedCommands.js";
 import { createOperationJournal } from "../../shared/operationJournalEngine.js";
 import { testMongoModels } from "../mongoModelsTestKit.js";
 

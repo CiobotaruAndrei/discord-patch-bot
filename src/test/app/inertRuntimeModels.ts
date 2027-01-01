@@ -19,7 +19,7 @@ const emptyDocument = { sort: () => emptyDocument, lean: async () => null };
 export const inertModel = {
   find: () => emptyQuery,
   findOne: () => emptyDocument,
-  findOneAndUpdate: () => Object.assign(Promise.resolve(null), { lean: async () => null }),
+  findOneAndUpdate: async () => null,
   updateOne: async () => ({ matchedCount: 0, modifiedCount: 0, upsertedCount: 0 }),
   updateMany: async () => ({ matchedCount: 0, modifiedCount: 0 }),
   deleteOne: async () => ({ deletedCount: 0 }),
@@ -28,6 +28,8 @@ export const inertModel = {
   create: async () => ({}),
   exists: async () => null
 };
+
+const inertJournal = { ...inertModel, findOneAndUpdate: () => ({ lean: async () => null }) };
 
 type ModelKey = Extract<keyof GatewayMongoContext | keyof SchedulerMongoContext, `${string}Model`>;
 type InertModels = Pick<GatewayMongoContext & SchedulerMongoContext, ModelKey | "departedGuildStore" | "operatorActivity" | "loadSourceHealth" | "loadSourceActivity" | "sendOperatorReport" | "getGuildSettings">;
@@ -54,7 +56,7 @@ export function inertRuntimeModels(): InertModels {
     loadSourceActivity: async () => ({}),
     sendOperatorReport: async () => undefined,
     GuildModel: inertModel,
-    OperationJournalModel: inertModel,
+    OperationJournalModel: inertJournal,
     GuildModerationModel: inertModel,
     GuildAuditLogModel: inertModel,
     PermissionRequestModel: inertModel,

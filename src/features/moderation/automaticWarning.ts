@@ -11,7 +11,7 @@ import { createModerationCaseRepository, type ModerationCaseModelLike } from "./
 import type { ModerationGuildModel } from "./moderationModel.js";
 import { createGuildSanctionNotice } from "./guildSanctionNotice.js";
 import { sanctionIntentOf } from "./sanctionIntent.js";
-import { createCommandIntents } from "../operation-journal/unfinishedCommands.js";
+import { createCommandIntents } from "../../shared/unfinishedCommands.js";
 import type { OperationJournalModelLike } from "../../shared/operationJournalContracts.js";
 import { addWarning } from "./warningRepository.js";
 

@@ -14,8 +14,9 @@ import { displayAdminCommandAccessScope, resolveAdminCommandAccessForScope } fro
 import adminPermissionGuard from "../../admin-access/adminPermissionGuard.js";
 import type { AdminGuardInteraction, GuildModelLike } from "../../admin-access/adminGuardContracts.js";
 import { createAcceptedAppealLift, type AppealLift } from "../acceptedAppealLift.js";
-import { createCommandIntents } from "../../operation-journal/unfinishedCommands.js";
+import { createCommandIntents } from "../../../shared/unfinishedCommands.js";
 import type { OperationJournalModelLike } from "../../../shared/operationJournalContracts.js";
+import type { AppealLiftIntent } from "../unfinishedAppealLift.js";
 import { contestableSanction } from "../contestableSanctions.js";
 import { appealChannelId, type AppealChannelSettings } from "../appealChannel.js";
 import { SUBMITTED_APPEAL_STATUSES, createModerationCaseRepository, type AppealDecision, type ModerationCase, type ModerationCaseModelLike } from "../moderationCaseRepository.js";
@@ -217,7 +218,7 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
     if (moderatorId === record.userId) return interaction.reply(ephemeral(tr`Nu poti decide propria contestatie.`));
     await interaction.deferUpdate?.();
     const lift = decision === "accepted"
-      ? await recorded("appeal-lift", { guildId: guild.id, caseId: record._id, moderatorId }, () => acceptAppeal(guild, record, moderatorId))
+      ? await recorded("appeal-lift", { guildId: guild.id, caseId: record._id, moderatorId } satisfies AppealLiftIntent, () => acceptAppeal(guild, record, moderatorId))
       : await cases.decideAppeal(guild.id, record._id, decision, moderatorId) ? null : "already-decided";
     if (lift === "already-decided") return interaction.followUp?.(ephemeral(tr`Contestatia a fost deja decisa.`));
     const notified = await Promise.resolve(interaction.client?.users.send(record.userId, {

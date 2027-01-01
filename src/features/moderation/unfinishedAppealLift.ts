@@ -3,9 +3,8 @@ import { createFailureLog } from "../../shared/failureLog.js";
 import { fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { isRecord, textOf, textOrNull } from "../../shared/unknownValues.js";
-import type { createAcceptedAppealLift } from "./acceptedAppealLift.js";
-import { appealDecisionNotice } from "./commands/moderationAppealMessages.js";
-import type { ModerationCaseRepository } from "./moderationCaseRepository.js";
+import type { AppealLift, createAcceptedAppealLift } from "./acceptedAppealLift.js";
+import type { ModerationCase, ModerationCaseRepository } from "./moderationCaseRepository.js";
 import type { ModerationGuild } from "./moderationInteractionAdapters.js";
 
 export interface AppealLiftIntent {
@@ -19,6 +18,7 @@ interface UnfinishedAppealLiftDeps {
   liftAppealed: ReturnType<typeof createAcceptedAppealLift>;
   readGuild(guildId: string): unknown;
   sendPrivately(userId: string, payload: { content: string; allowedMentions: { parse: [] } }): Promise<unknown>;
+  noticeFor(record: ModerationCase, lift: AppealLift, guildName: string): string;
   logger: LoggerFunction;
 }
 
@@ -64,7 +64,7 @@ export function createUnfinishedAppealLiftSettlement(deps: UnfinishedAppealLiftD
     const lift = await deps.liftAppealed(guild, record, moderatorId);
     if (lift === "inactive") return;
     deps.logger("INFO", "MODERATION_APPEAL", "Ridicarea unei sanctiuni contestate, intrerupta, a fost terminata", { guildId, userId: record.userId, sanction: record.sanction });
-    await deps.sendPrivately(record.userId, { content: appealDecisionNotice(record, "accepted", lift, guild.name ?? guild.id), allowedMentions: { parse: [] } })
+    await deps.sendPrivately(record.userId, { content: deps.noticeFor(record, lift, guild.name ?? guild.id), allowedMentions: { parse: [] } })
       .catch(failures.instead("users.send", undefined, guildId));
   };
 }

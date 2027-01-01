@@ -44,7 +44,8 @@ import type {
 import { hasActiveThreads, rolesWithExplicitWriting } from "../../channel-lock/channelOpenAccess.js";
 import { readRaidChannelLock } from "../../channel-lock/channelLockRaidState.js";
 import { applyChannelLock, type ChannelLockOutcome } from "../../channel-lock/channelLockUseCase.js";
-import { createCommandIntents } from "../../operation-journal/unfinishedCommands.js";
+import type { ChannelLockIntent } from "../../channel-lock/unfinishedChannelLock.js";
+import { createCommandIntents } from "../../../shared/unfinishedCommands.js";
 import { purgeMessages } from "../../moderation/purgeMessagesUseCase.js";
 import { toggleProtection } from "../toggleProtectionUseCase.js";
 import {
@@ -137,7 +138,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
           }),
         reportUnsavedRevert: createFailureLog(target.logger, "LOCK_CHANNEL").instead("setLockedChannelPermissionState", false, guildId),
         forgetDivergence: async () => unfinished && closeChannelLockRecovery(target.ChannelLockRecoveryModel, createFailureLog(target.logger, "LOCK_CHANNEL"), guildId, channelId),
-        recorded: (previousState, work) => recorded("channel-lock", { guildId, channelId, command, previousState, stateBefore: discordState }, work),
+        recorded: (previousState, work) => recorded("channel-lock", { guildId, channelId, command, previousState, stateBefore: discordState } satisfies ChannelLockIntent, work),
         sendNotice: async reason => {
           const send = channel.send;
           if (typeof send !== "function") throw new Error(tr`Canalul nu mai poate primi mesajul de blocare.`);

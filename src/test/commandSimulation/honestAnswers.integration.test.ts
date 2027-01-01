@@ -4,7 +4,13 @@ import assert from "node:assert/strict";
 import { mongoIsReachable, startCommandSimulation, type CommandSimulation } from "./commandSimulation.js";
 import { findHiddenFailures } from "./honestAnswers.js";
 
+const SANCTIONS = ["/ban", "/kick", "/mute add", "/timeout add", "/warn add"];
+const RECORDS_INTENT = [...SANCTIONS, ...SANCTIONS.filter(name => name !== "/ban").map(name => `${name} -> moderation-appeal:accept`), "/lock-channel", "/unlock-channel"];
+const INTENT_NOT_RECORDED = Object.fromEntries(RECORDS_INTENT.flatMap(name => ["findOneAndUpdate", "updateOne"].map(operation =>
+  [`${name}: operationJournal.${operation}`, "comanda s-a executat intreaga; intentia notata conteaza doar daca botul se opreste la mijloc"])));
+
 const EXPLAINED: Readonly<Record<string, string>> = {
+  ...INTENT_NOT_RECORDED,
   "/deal-score: dealPriceSnapshots.bulkWrite": "pretul de acum se arata corect; lipseste doar din istoricul viitor",
   "/game overview: dealPriceSnapshots.bulkWrite": "pretul de acum se arata corect; lipseste doar din istoricul viitor",
   "/latest update: systems.findOneAndUpdate": "se pierde doar durata estimata a cautarii urmatoare",
