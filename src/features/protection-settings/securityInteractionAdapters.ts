@@ -7,6 +7,7 @@ import { matchesGuildCommand, receivedSubcommand } from "../command-routing/comm
 import { readLockedChannelPermissionState } from "../channel-lock/channelLockRecoveryRuntime.js";
 import { isSecuritySetSubcommand, protectionSubcommandOf } from "../command-catalog/securitySubcommands.js";
 
+import type { ChannelLockRecoveryRecord } from "../channel-lock/channelLockRecoveryRepository.js";
 import type { LockedChannelPermissionState } from "../channel-lock/lockedChannelsRepository.js";
 import { accountAgeLabel, isRecentAccount } from "../account-security/recentAccountPolicy.js";
 import { deliverNewAccountAlert } from "../account-security/newAccountAlertDedup.js";
@@ -46,6 +47,10 @@ export function resultSize(result: unknown): number {
 
 export function permissionState(channel: SecurityChannel, everyoneId: string): LockedChannelPermissionState {
   return readLockedChannelPermissionState(channel, everyoneId);
+}
+
+export function stateBeforeUnfinishedLock(current: LockedChannelPermissionState, unfinished: ChannelLockRecoveryRecord | null): LockedChannelPermissionState {
+  return unfinished?.command === "lock-channel" && unfinished.divergedState === current ? unfinished.desiredState : current;
 }
 
 export function permissionValue(state: LockedChannelPermissionState): boolean | null {

@@ -132,10 +132,14 @@ async function restoreTimeout(target: ModerationTarget, record: ModerationRecord
 async function undoUnsavedTimeout(
   deps: ModerationDeps,
   target: ModerationTarget,
-  previous: ModerationRecord | null
+  command: "timeout" | "mute",
+  previous: { timeout: ModerationRecord | null; mute: ModerationRecord | null }
 ): Promise<void> {
-  const restored = await restoreTimeout(target, previous, deps.now()).catch(() => "expired");
+  const active = previous.timeout ?? previous.mute;
+  const restored = await restoreTimeout(target, active, deps.now()).catch(() => "expired");
   if (restored === "expired") await target.timeout(null);
+  if (active && restored === "restored") await deps.saveSanction(previous.timeout ? "timeout" : "mute", active);
+  else await deps.removeSanction(SANCTION_FIELD[command]);
 }
 
 async function applySanction(
@@ -164,7 +168,7 @@ async function applySanction(
   try {
     await deps.saveSanction(command, record);
   } catch (error: unknown) {
-    await undoUnsavedTimeout(deps, target, previous.timeout ?? previous.mute).catch(() => undefined);
+    await undoUnsavedTimeout(deps, target, command, previous).catch(() => undefined);
     throw error;
   }
   const memberNotice = await deps.announceApplied({ sanction: command, reason: discordReason, appliedAt: record.appliedAt, expiresAt });

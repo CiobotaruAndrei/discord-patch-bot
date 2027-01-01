@@ -76,6 +76,14 @@ export async function recordChannelLockDivergence(
   }
 }
 
+export async function readChannelLockRecovery(
+  model: Pick<ChannelLockRecoveryModelLike, "find">,
+  guildId: string,
+  channelId: string
+): Promise<ChannelLockRecoveryRecord | null> {
+  return (await model.find({ _id: `${guildId}:${channelId}` }).sort({ createdAt: 1 }).limit(1).lean())[0] ?? null;
+}
+
 export async function listChannelLockRecoveries(
   model: Pick<ChannelLockRecoveryModelLike, "find">,
   failures: FailureLog,

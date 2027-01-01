@@ -11,7 +11,7 @@ import { saveAntiRaidThresholds, saveProtectionEnabled, saveSecurityChannel } fr
 import { asyncMethodOf } from "../../../shared/objectMethods.js";
 import { validateModerationText } from "../../moderation/moderationInputPolicy.js";
 import { createNewAccountAlertDelivery } from "../../account-security/newAccountAlertDedup.js";
-import { recordChannelLockDivergence } from "../../channel-lock/channelLockRecoveryRepository.js";
+import { closeChannelLockRecovery, readChannelLockRecovery, recordChannelLockDivergence } from "../../channel-lock/channelLockRecoveryRepository.js";
 import { randomUUID } from "node:crypto";
 import { setSecurityChannel } from "../setSecurityChannelUseCase.js";
 import { protectionToggleGate } from "../protectionReadiness.js";
@@ -26,7 +26,8 @@ import {
   permissionState,
   permissionValue,
   resultSize,
-  revertOverwriteWithRetry
+  revertOverwriteWithRetry,
+  stateBeforeUnfinishedLock
 } from "../securityInteractionAdapters.js";
 import { securityRepositories } from "../securityCommandRepositories.js";
 import { protectionSubcommandOf } from "../../command-catalog/securitySubcommands.js";
@@ -84,7 +85,8 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
     const attachment = command === "lock-channel" ? optionsOf(interaction, "lock-channel").attachmentIfGiven("atasament") : null;
     const currentSettings = await target.getGuildSettings(guildId);
     const raidLock = await readRaidChannelLock(raidIncidents, guildId, channelId);
-    const discordState = permissionState(channel, everyone.id);
+    const unfinished = await readChannelLockRecovery(target.ChannelLockRecoveryModel, guildId, channelId);
+    const discordState = stateBeforeUnfinishedLock(permissionState(channel, everyone.id), unfinished);
     const previous = command === "lock-channel"
       ? raidLock?.previousState ?? discordState
       : currentSettings?.lockedChannelPermissions?.find(item => item.channelId === channelId)?.sendMessages;
@@ -131,6 +133,8 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
             desiredState: command === "lock-channel" ? discordState : "deny",
             desiredLocked: command !== "lock-channel"
           }),
+        reportUnsavedRevert: createFailureLog(target.logger, "LOCK_CHANNEL").instead("setLockedChannelPermissionState", false, guildId),
+        forgetDivergence: async () => unfinished && closeChannelLockRecovery(target.ChannelLockRecoveryModel, createFailureLog(target.logger, "LOCK_CHANNEL"), guildId, channelId),
         sendNotice: async reason => {
           const send = channel.send;
           if (typeof send !== "function") throw new Error(tr`Canalul nu mai poate primi mesajul de blocare.`);

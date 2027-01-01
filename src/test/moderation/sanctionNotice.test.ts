@@ -91,3 +91,48 @@ test("cand baza de date nu raspunde, ban-ul nu se aplica, dar kick-ul si avertis
   assert.deepEqual(await notice.announceApplied(announced({ sanction: "warn", expiresAt: null })), { told: true, canAppeal: false });
   assert.deepEqual(steps, ["dm:fara-buton", "kick", "dm:fara-buton"]);
 });
+
+async function settled(condition: () => boolean): Promise<void> {
+  for (let turn = 0; turn < 50 && !condition(); turn++) await new Promise(resolve => setImmediate(resolve));
+}
+
+function failingFirst(times: number, work: () => Promise<void>): () => Promise<void> {
+  let left = times;
+  return async () => {
+    if (left-- > 0) throw new Error("Mongo picat");
+    await work();
+  };
+}
+
+test("inregistrarea unui ban esuat dispare dupa ce revine baza de date, altfel banul dinainte nu s-ar mai ridica", async () => {
+  const store = moderationCaseStore();
+  const cases = createModerationCaseRepository(store);
+  const pauses: number[] = [];
+  const { notice } = harness({
+    cases: { ...cases, discard: id => discard(id) },
+    wait: async pause => { pauses.push(pause); }
+  });
+  let caseId = "";
+  const attempt = failingFirst(3, () => cases.discard(caseId));
+  const discard = (id: string): Promise<void> => { caseId = id; return attempt(); };
+  await assert.rejects(() => notice.removeAnnounced(announced(), async () => { throw new Error("Discord picat"); }), /Discord picat/);
+  await settled(() => store.records.length === 0);
+  assert.deepEqual(store.records, []);
+  assert.deepEqual(pauses, [1_000, 5_000, 30_000]);
+});
+
+test("motivul unui ban reusit este salvat si daca baza de date raspunde abia mai tarziu", async () => {
+  const store = moderationCaseStore();
+  const cases = createModerationCaseRepository(store);
+  let failed = false;
+  const { notice } = harness({
+    cases: { ...cases, rememberBanReason: async (id, reason) => {
+      if (!failed) { failed = true; throw new Error("Mongo picat"); }
+      await cases.rememberBanReason(id, reason);
+    } },
+    wait: async () => undefined
+  });
+  assert.deepEqual(await notice.removeAnnounced(announced(), async () => undefined), { told: true, canAppeal: true });
+  await settled(() => store.records[0].banReason !== null);
+  assert.equal(store.records[0].banReason, "spam | moderator m1");
+});

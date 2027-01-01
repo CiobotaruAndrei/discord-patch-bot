@@ -55,6 +55,17 @@ test("un ban dat ulterior nu este ridicat de termenul celui vechi", async () => 
   assert.deepEqual(manual.removed, []);
 });
 
+test("un ban nou al carui motiv nu a putut fi retinut nu este ridicat de termenul celui vechi cu acelasi motiv", async () => {
+  const applied = new Date("2026-12-25T12:00:00Z");
+  const permanent = harness([banCase(), banCase({ _id: "c2", banReason: null, expiresAt: null, liftAt: null, appliedAt: applied })]);
+  await permanent.run();
+  assert.deepEqual(permanent.removed, [], "un motiv nesalvat nu inseamna ca banul a esuat");
+
+  const expired = harness([banCase({ liftAt: null }), banCase({ _id: "c2", banReason: null, appliedAt: applied })]);
+  await expired.run();
+  assert.deepEqual(expired.removed, ["u1"], "la termenul lui, banul nou se ridica");
+});
+
 test("cineva debanat deja nu produce alerta", async () => {
   const { store, alerts, run } = harness([banCase()], { remove: async () => { throw Object.assign(new Error("Unknown Ban"), { code: 10026 }); } });
   await run();

@@ -75,7 +75,7 @@ export type SecurityDeps = CommandReplies<unknown> & {
   } | null>;
   logger: LoggerFunction;
   NewAccountAlertDeliveryModel: NewAccountAlertDeliveryModelLike;
-  ChannelLockRecoveryModel: Pick<ChannelLockRecoveryModelLike, "updateOne">;
+  ChannelLockRecoveryModel: Pick<ChannelLockRecoveryModelLike, "updateOne" | "find" | "deleteOne">;
   PermissionRequestModel: PermissionRequestModelLike;
   RaidIncidentModel: RaidIncidentModelLike;
   AdRequestModel: AdRequestModelLike;
