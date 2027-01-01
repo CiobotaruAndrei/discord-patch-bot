@@ -20,8 +20,8 @@ export interface InspectionReport {
   entriesInspected: number;
   expandedBytes: number;
   elapsedMs: number;
-  uninspectableFormat?: string;
-  analysisBlindSpots?: string[];
+  uninspectableFormat?: string | undefined;
+  analysisBlindSpots?: string[] | undefined;
 }
 export { hasObfuscatedPdfActionName } from "./pdfInspection.js";
 export { inspectCompoundFileBinary } from "./compoundFileInspection.js";

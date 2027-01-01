@@ -15,10 +15,10 @@ const DURATION = /^(\d+)\s*(?:de\s+)?([a-z]+)$/;
 
 export function parseDuration(text: string): number | null {
   const plain = text.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
-  const match = DURATION.exec(plain);
-  const unit = match && UNITS.get(match[2]);
-  if (!match || !unit) return null;
-  const total = Number(match[1]) * unit;
+  const [, amount, name = ""] = DURATION.exec(plain) ?? [];
+  const unit = UNITS.get(name);
+  if (!unit) return null;
+  const total = Number(amount) * unit;
   return total > 0 && Number.isSafeInteger(total) ? total : null;
 }
 

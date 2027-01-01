@@ -18,7 +18,7 @@ import { isRefusal, refusal, success } from "../../../shared/commandReply.js";
 type DiscordInteraction = { guild?: InteractionGuildRef | null; options: StringOption } & AlwaysReplies;
 
 interface SteamPriceData {
-  price_overview?: { initial: number; final: number; discount_percent: number; currency?: string } | null;
+  price_overview?: { initial: number; final: number; discount_percent: number; currency?: string | undefined } | null | undefined;
 }
 
 export interface PriceSearchHandlerDeps extends CommandReplies<unknown>, CommandCooldown, CommandLog, GuildSettingsReader {

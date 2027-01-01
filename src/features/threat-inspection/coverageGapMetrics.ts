@@ -9,7 +9,7 @@ export function normalizeCoverageGapLabel(format: string): string | undefined {
 export function countCoverageGap(totals: Record<string, number>, label: string): void {
   const key = normalizeCoverageGapLabel(label);
   if (key === undefined) return;
-  const known = Object.hasOwn(totals, key);
-  if (!known && Object.keys(totals).length >= MAX_TRACKED_LABELS) return;
-  totals[key] = (known ? totals[key] : 0) + 1;
+  const counted = Object.hasOwn(totals, key) ? totals[key] : undefined;
+  if (counted === undefined && Object.keys(totals).length >= MAX_TRACKED_LABELS) return;
+  totals[key] = (counted ?? 0) + 1;
 }

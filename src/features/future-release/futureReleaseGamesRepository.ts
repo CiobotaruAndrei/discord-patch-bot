@@ -166,9 +166,9 @@ interface FutureReleaseStateUpdate {
   notifiedThresholdDays: number[];
   preorderSeen: boolean;
   observedPreorderPrice: string | null;
-  sourceAppId?: string;
-  releaseDate?: string | null;
-  preorderPrice?: string | null;
+  sourceAppId?: string | undefined;
+  releaseDate?: string | null | undefined;
+  preorderPrice?: string | null | undefined;
 }
 
 function literalOr(value: string | null | undefined, existingField: string): string | { $literal: string } {

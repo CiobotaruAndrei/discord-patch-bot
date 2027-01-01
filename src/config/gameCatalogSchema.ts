@@ -26,8 +26,7 @@ export const GameCatalogSchema = z.array(GameSchema).min(1).superRefine((games, 
     if (!existing) seenSearchTerms.set(normalized, { label, path, ownerIndex });
   }
 
-  for (let i = 0; i < games.length; i++) {
-    const game = games[i];
+  for (const [i, game] of games.entries()) {
     const path: IssuePath = [i];
     if (seenKeys.has(game.key)) {
       refinement.addIssue({ code: z.ZodIssueCode.custom, path: [...path, "key"], message: `Cheie duplicata in config: ${game.key}` });
@@ -37,8 +36,7 @@ export const GameCatalogSchema = z.array(GameSchema).min(1).superRefine((games, 
     addSearchTerm(game.name, [...path, "name"], `numele jocului ${game.key}`, i);
 
     const localAliases = new Set<string>();
-    for (let aliasIndex = 0; aliasIndex < (game.aliases?.length ?? 0); aliasIndex++) {
-      const alias = game.aliases?.[aliasIndex] ?? "";
+    for (const [aliasIndex, alias] of (game.aliases ?? []).entries()) {
       const normalizedAlias = alias.toLowerCase().trim();
       if (localAliases.has(normalizedAlias)) {
         refinement.addIssue({ code: z.ZodIssueCode.custom, path: [...path, "aliases", aliasIndex], message: `Alias duplicat pentru ${game.key}: ${alias}` });

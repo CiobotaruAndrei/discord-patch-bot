@@ -3,16 +3,16 @@ import type { LoggerFunction } from "../../shared/logging.js";
 export type TransientFailurePolicy = "continue" | "stop";
 
 type BatchOptions<Candidate, Entry> = {
-  candidates?: readonly Candidate[];
-  pull?: () => Candidate | null;
+  candidates?: readonly Candidate[] | undefined;
+  pull?: (() => Candidate | null) | undefined;
   limit: number;
   context: string;
   logger: LoggerFunction;
   admit: (candidate: Candidate) => Promise<boolean>;
   prepare: (candidate: Candidate) => Entry | Promise<Entry>;
   describe: (candidate: Candidate) => string;
-  onTransientError?: (candidate: Candidate, err: unknown) => Promise<void> | void;
-  transientPolicy?: TransientFailurePolicy;
+  onTransientError?: ((candidate: Candidate, err: unknown) => Promise<void> | void) | undefined;
+  transientPolicy?: TransientFailurePolicy | undefined;
   errorMessage: (err: unknown) => string;
 };
 

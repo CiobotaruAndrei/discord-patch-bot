@@ -121,10 +121,10 @@ export async function materializeBackupResources(
       if (!resource) {
         resource = await manager.create({
           name: entry.createName,
-          permissions: entry.kind === "role" ? [] : undefined,
-          permissionOverwrites: entry.kind === "channel" && entry.references.some(reference => PRIVATE_CHANNEL_REFERENCES.has(reference.path))
-            ? privateOverwrites(guild)
-            : undefined,
+          ...(entry.kind === "role" ? { permissions: [] } : {}),
+          ...(entry.kind === "channel" && entry.references.some(reference => PRIVATE_CHANNEL_REFERENCES.has(reference.path))
+            ? { permissionOverwrites: privateOverwrites(guild) }
+            : {}),
           reason: tr`Restaurare backup: ${entry.references.map(reference => reference.path).join(", ")}`
         });
         existing.push(resource);

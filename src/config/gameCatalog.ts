@@ -10,9 +10,9 @@ export function normalizeGameKey(value: string): string {
 export interface CatalogGame {
   key: string;
   name: string;
-  aliases?: readonly string[];
+  aliases?: readonly string[] | undefined;
   type?: GameType;
-  appId?: string;
+  appId?: string | undefined;
 }
 
 export interface GameCatalog<G extends CatalogGame = NormalizedGameConfig> {

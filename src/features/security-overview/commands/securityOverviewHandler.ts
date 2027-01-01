@@ -53,7 +53,7 @@ interface SecurityOverviewRequest {
   command: "security-log" | "security-status";
   source: SecurityLogSource | null;
   page: number;
-  guild?: SecurityOverviewGuild;
+  guild?: SecurityOverviewGuild | undefined;
 }
 
 export async function runSecurityOverview(

@@ -20,21 +20,17 @@ function tokenHash(token: string): { hi: number; lo: number } {
 }
 
 function simhash(tokens: readonly string[]): { hi: number; lo: number } {
-  const weights = new Int32Array(64);
+  const lowWeights = new Int32Array(32);
+  const highWeights = new Int32Array(32);
   for (const token of tokens) {
     const { hi, lo } = tokenHash(token);
     for (let bit = 0; bit < 32; bit += 1) {
-      weights[bit] += (lo >>> bit) & 1 ? 1 : -1;
-      weights[bit + 32] += (hi >>> bit) & 1 ? 1 : -1;
+      lowWeights[bit] = (lowWeights[bit] ?? 0) + ((lo >>> bit) & 1 ? 1 : -1);
+      highWeights[bit] = (highWeights[bit] ?? 0) + ((hi >>> bit) & 1 ? 1 : -1);
     }
   }
-  let hi = 0;
-  let lo = 0;
-  for (let bit = 0; bit < 32; bit += 1) {
-    if (weights[bit] > 0) lo |= 1 << bit;
-    if (weights[bit + 32] > 0) hi |= 1 << bit;
-  }
-  return { hi: hi >>> 0, lo: lo >>> 0 };
+  const bitsOf = (weights: Int32Array): number => weights.reduce((bits, weight, bit) => weight > 0 ? bits | 1 << bit : bits, 0) >>> 0;
+  return { hi: bitsOf(highWeights), lo: bitsOf(lowWeights) };
 }
 
 function popcount(value: number): number {

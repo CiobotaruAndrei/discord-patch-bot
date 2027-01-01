@@ -27,11 +27,11 @@ export function createUpdatesFetchOrchestrator(deps: UpdatesDeps, executeFetchWi
     const results = new Array<FetchResult | undefined>(list.length);
 
     const groups = new Map<string, Array<{ game: GameConfig; idx: number }>>();
-    for (let idx = 0; idx < list.length; idx++) {
-      const group = sourceConcurrencyGroup(list[idx]);
+    for (const [idx, game] of list.entries()) {
+      const group = sourceConcurrencyGroup(game);
       const bucket = groups.get(group);
-      if (bucket) bucket.push({ game: list[idx], idx });
-      else groups.set(group, [{ game: list[idx], idx }]);
+      if (bucket) bucket.push({ game, idx });
+      else groups.set(group, [{ game, idx }]);
     }
 
     const errorsByIndex = new Map<number, unknown>();
@@ -51,14 +51,14 @@ export function createUpdatesFetchOrchestrator(deps: UpdatesDeps, executeFetchWi
     }));
 
     const completed: FetchResult[] = [];
-    for (let i = 0; i < list.length; i++) {
+    for (const [i, game] of list.entries()) {
       const fetched = results[i];
       if (fetched) {
         completed.push(fetched);
         continue;
       }
       const concurrentErr = errorsByIndex.get(i);
-      completed.push({ game: list[i], latest: null, error: concurrentErr !== undefined ? errorMessage(concurrentErr) : "abort" });
+      completed.push({ game, latest: null, error: concurrentErr !== undefined ? errorMessage(concurrentErr) : "abort" });
     }
     return completed;
   }

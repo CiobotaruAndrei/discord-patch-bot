@@ -47,7 +47,7 @@ export interface TemporaryMute {
 export interface RaidIncidentRecord {
   _id: string;
   guildId: string;
-  activeKey?: string;
+  activeKey?: string | undefined;
   stage: RaidStage;
   startedAt: Date;
   confirmedAt: Date | null;
@@ -62,8 +62,8 @@ export interface RaidIncidentRecord {
   errors: string[];
   raidWebhookIds: string[];
   openChannelIds?: string[];
-  raidCreatedChannelIds?: string[];
-  raidCreatedRoleIds?: string[];
+  raidCreatedChannelIds?: string[] | undefined;
+  raidCreatedRoleIds?: string[] | undefined;
   temporaryMutes?: TemporaryMute[];
   closeRequested?: boolean;
   sanctionsStoppedAt?: Date | null;

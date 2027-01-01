@@ -10,12 +10,11 @@ export type DurationHistograms = Record<string, DurationHistogram>;
 
 export function observeDuration(histograms: DurationHistograms, key: string, durationMs: number): void {
   const elapsed = Number.isFinite(durationMs) ? Math.max(0, durationMs) : 0;
-  const histogram = Object.hasOwn(histograms, key)
-    ? histograms[key]
-    : { count: 0, sumMs: 0, bucketCounts: DURATION_BUCKETS_MS.map(() => 0) };
+  const histogram = (Object.hasOwn(histograms, key) ? histograms[key] : undefined)
+    ?? { count: 0, sumMs: 0, bucketCounts: DURATION_BUCKETS_MS.map(() => 0) };
   histogram.count += 1;
   histogram.sumMs += elapsed;
   const bucket = DURATION_BUCKETS_MS.findIndex(limit => elapsed <= limit);
-  if (bucket >= 0) histogram.bucketCounts[bucket] += 1;
+  if (bucket >= 0) histogram.bucketCounts[bucket] = (histogram.bucketCounts[bucket] ?? 0) + 1;
   histograms[key] = histogram;
 }

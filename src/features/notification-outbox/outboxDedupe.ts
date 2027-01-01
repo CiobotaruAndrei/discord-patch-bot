@@ -13,7 +13,7 @@ function stableStringify(value: unknown): string {
   return `{${keys.map(key => `${JSON.stringify(key)}:${stableStringify(obj[key])}`).join(",")}}`;
 }
 
-export function dedupeKeyFor(job: { guildId: string; channelId: string; kind: OutboxKind; payload: unknown; itemKey?: string; announces?: readonly string[] }): string {
+export function dedupeKeyFor(job: { guildId: string; channelId: string; kind: OutboxKind; payload: unknown; itemKey?: string | undefined; announces?: readonly string[] | undefined }): string {
   const content = job.announces?.length ? `!${job.announces.toSorted().join("|")}` : job.itemKey ? `#${job.itemKey}` : stableStringify(job.payload);
   const source = `${job.guildId}|${job.channelId}|${job.kind}|${content}`;
   return createHash("sha256").update(source).digest("hex");

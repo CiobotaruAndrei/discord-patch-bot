@@ -1,3 +1,4 @@
+import { overwritesById } from "../resource-state/permissionChange.js";
 import { type FailureLog } from "../../shared/failureLog.js";
 import { AuditLogEvent } from "discord.js";
 
@@ -77,7 +78,7 @@ function overwritePart(id: string, before: ProtectedOverwrite | undefined, after
 
 function changedParts(kind: "channel" | "role", before: ProtectedResourceSnapshot, after: ProtectedResourceSnapshot): ChangePart[] {
   const fields = kind === "channel" ? CHANNEL_FIELDS : ROLE_FIELDS;
-  const [previous, next] = [before, after].map(state => new Map(state.overwrites.map(entry => [entry.id, entry])));
+  const [previous, next] = [overwritesById(before.overwrites), overwritesById(after.overwrites)];
   const overwriteIds = [...new Set([...previous.keys(), ...next.keys()])].filter(id => {
     const [old, current] = [previous.get(id), next.get(id)];
     return old?.allow !== current?.allow || old?.deny !== current?.deny;

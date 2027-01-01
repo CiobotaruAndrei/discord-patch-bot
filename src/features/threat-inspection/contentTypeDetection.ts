@@ -1,5 +1,6 @@
 "use strict";
 
+import { firstPart } from "../../shared/firstPart.js";
 import { memberOf } from "../../shared/unknownValues.js";
 import { callNative } from "../../native/nativeCalls.js";
 
@@ -381,7 +382,7 @@ function looksTruncated(buffer: Buffer, kind: DetectedKind, mime: string): boole
 }
 
 export function inspectMagicFallback(buffer: Buffer, filename: string, declaredMime: string): MagicReport {
-  const normalizedDeclared = String(declaredMime || "").split(";")[0].trim().toLowerCase();
+  const normalizedDeclared = firstPart(String(declaredMime || ""), ";").trim().toLowerCase();
   const extension = extensionOf(filename);
   const extensionMime = EXTENSION_MIME.get(extension) ?? "";
   const encoding = detectEncoding(buffer);

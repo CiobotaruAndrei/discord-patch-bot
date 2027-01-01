@@ -10,9 +10,9 @@ import { tr } from "../../../shared/language/botLanguage.js";
 import { steamStoreUrl } from "../../../sources/steam/steamStoreLinks.js";
 
 export interface SteamPriceData {
-  name?: string;
-  is_free?: boolean;
-  price_overview?: { initial: number; final: number; discount_percent: number; currency?: string } | null;
+  name?: string | undefined;
+  is_free?: boolean | undefined;
+  price_overview?: { initial: number; final: number; discount_percent: number; currency?: string | undefined } | null | undefined;
 }
 
 type FormatPrice = (value: PriceValue, currencyCode?: string | null) => string;

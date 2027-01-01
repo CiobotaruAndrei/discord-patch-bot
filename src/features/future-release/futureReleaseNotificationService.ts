@@ -41,12 +41,12 @@ type ResolveOutboundChannel = (opts: {
 
 export interface FutureReleaseGuildDoc {
   _id: string | number;
-  futureReleaseChannelId?: string | null;
-  futureReleaseActivationId?: string | null;
-  futureReleaseInitializing?: boolean;
-  futureReleaseGames?: FutureReleaseGameEntry[];
-  currency?: string;
-  language?: string;
+  futureReleaseChannelId?: string | null | undefined;
+  futureReleaseActivationId?: string | null | undefined;
+  futureReleaseInitializing?: boolean | undefined;
+  futureReleaseGames?: FutureReleaseGameEntry[] | undefined;
+  currency?: string | undefined;
+  language?: string | undefined;
 }
 
 type FutureReleaseGuildModel = GuildExistsModel & GuildWriteModel;

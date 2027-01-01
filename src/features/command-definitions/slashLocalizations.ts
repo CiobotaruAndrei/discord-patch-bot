@@ -1,16 +1,18 @@
 import type { LocalizationMap } from "discord.js";
 import { inLanguage, translated } from "../../shared/language/botLanguage.js";
 
+type TranslatedNames = { [Language in keyof LocalizationMap]?: LocalizationMap[Language] | undefined };
+
 interface LocalizableChoice {
   name: string;
-  name_localizations?: LocalizationMap | null;
+  name_localizations?: TranslatedNames | null | undefined;
 }
 
 interface LocalizableNode {
   description?: string;
-  description_localizations?: LocalizationMap | null;
-  options?: readonly LocalizableNode[];
-  choices?: readonly LocalizableChoice[];
+  description_localizations?: TranslatedNames | null | undefined;
+  options?: readonly LocalizableNode[] | undefined;
+  choices?: readonly LocalizableChoice[] | undefined;
 }
 
 function englishLocalizations(romanian: string): LocalizationMap | null {

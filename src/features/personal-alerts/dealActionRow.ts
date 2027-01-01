@@ -36,10 +36,10 @@ function priceWatchId(deal: DealInfo, currency: string): string | null {
 }
 
 export function readPriceWatch(customId: string): PriceWatchRequest | null {
-  const match = PRICE_WATCH.exec(customId);
-  const language = memberOf(BOT_LANGUAGES, match?.[1]);
-  if (!match || !language) return null;
-  return { language, currency: match[2], price: Number(match[3]), game: { name: match[5], appId: match[4] } };
+  const [, languageCode, currency, price, appId, name] = PRICE_WATCH.exec(customId) ?? [];
+  const language = memberOf(BOT_LANGUAGES, languageCode);
+  if (!language || currency === undefined || appId === undefined || name === undefined) return null;
+  return { language, currency, price: Number(price), game: { name, appId } };
 }
 
 export function dealActionRow(deal: DealInfo, currency: string): DealActionRow | null {

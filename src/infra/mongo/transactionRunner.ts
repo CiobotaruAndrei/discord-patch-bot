@@ -10,7 +10,7 @@ type SessionLike = TransactionSession & {
 type MongooseLike = {
   startSession?: () => Promise<SessionLike>;
   connection?: {
-    db?: { admin(): { command(cmd: Record<string, unknown>): Promise<Record<string, unknown>> } } | null;
+    db?: { admin(): { command(cmd: Record<string, unknown>): Promise<Record<string, unknown>> } } | null | undefined;
   };
 };
 export async function detectTransactionSupport(mongoose: MongooseLike): Promise<TransactionSupport> {
@@ -44,12 +44,13 @@ export function createTransactionRunner(
         return await work(null);
       }
       try {
-        const outcomes: T[] = [];
+        const outcomes: { value: T }[] = [];
         await session.withTransaction(async () => {
-          outcomes.splice(0, outcomes.length, await work(session));
+          outcomes.splice(0, outcomes.length, { value: await work(session) });
         });
-        if (outcomes.length === 0) throw new Error(`tranzactia '${label}' s-a incheiat fara sa produca un rezultat`);
-        return outcomes[0];
+        const [outcome] = outcomes;
+        if (!outcome) throw new Error(`tranzactia '${label}' s-a incheiat fara sa produca un rezultat`);
+        return outcome.value;
       } catch (err) {
         logger("WARN", "MONGO_TX", `Tranzactia '${label}' a esuat; jurnalul de operatii ramane calea de recuperare`, err);
         throw err;

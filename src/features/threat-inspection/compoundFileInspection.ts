@@ -51,7 +51,7 @@ export function inspectCompoundFileBinary(buffer: Buffer): string[] {
           indicators.push("obiect OLE incorporat in document OLE (parser structural CFB)");
         }
       }
-      sector = sector < fat.length ? fat[sector] : CFB_END_OF_CHAIN;
+      sector = fat[sector] ?? CFB_END_OF_CHAIN;
     }
   } catch {
     return [...new Set(indicators)];

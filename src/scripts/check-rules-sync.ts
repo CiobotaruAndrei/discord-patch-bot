@@ -28,8 +28,7 @@ export function extractMetricNames(text: string): string[] {
 export function extractEmittedMetrics(metricsSource: string): Set<string> {
   const names = new Set<string>();
   const re = /pushMetric\(lines, seenMetricNames, "([a-z_0-9]+)"/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(metricsSource)) !== null) names.add(m[1]);
+  for (const [, metric = ""] of metricsSource.matchAll(re)) names.add(metric);
   for (const [, histogram] of metricsSource.matchAll(/pushDurations\(lines, "([a-z_0-9]+)"/g)) {
     for (const suffix of ["", "_bucket", "_sum", "_count"]) names.add(`${histogram}${suffix}`);
   }
@@ -52,19 +51,19 @@ export function parseAlertRules(yamlText: string): { rules: AlertRule[]; malform
     current = null;
   };
   for (const line of lines) {
-    const alertMatch = line.match(/^\s*-\s*alert:\s*(.+?)\s*$/);
-    if (alertMatch) {
+    const alert = line.match(/^\s*-\s*alert:\s*(.+?)\s*$/)?.[1];
+    if (alert !== undefined) {
       flush();
-      current = { name: alertMatch[1] };
+      current = { name: alert };
       continue;
     }
     if (!current) continue;
-    const exprMatch = line.match(/^\s*expr:\s*(.+?)\s*$/);
-    if (exprMatch) { current.expr = exprMatch[1]; continue; }
-    const severityMatch = line.match(/^\s*severity:\s*(.+?)\s*$/);
-    if (severityMatch) { current.severity = severityMatch[1]; continue; }
-    const summaryMatch = line.match(/^\s*summary:\s*["']?(.+?)["']?\s*$/);
-    if (summaryMatch) { current.summary = summaryMatch[1]; continue; }
+    const expr = line.match(/^\s*expr:\s*(.+?)\s*$/)?.[1];
+    if (expr !== undefined) { current.expr = expr; continue; }
+    const severity = line.match(/^\s*severity:\s*(.+?)\s*$/)?.[1];
+    if (severity !== undefined) { current.severity = severity; continue; }
+    const summary = line.match(/^\s*summary:\s*["']?(.+?)["']?\s*$/)?.[1];
+    if (summary !== undefined) { current.summary = summary; continue; }
   }
   flush();
   const malformed: string[] = [];

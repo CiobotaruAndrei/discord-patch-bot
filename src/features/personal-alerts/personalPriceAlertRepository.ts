@@ -31,8 +31,8 @@ export interface PersonalPriceAlertModelLike {
 
 export interface WatchedGame {
   name: string;
-  appId?: string | null;
-  aliases?: readonly string[];
+  appId?: string | null | undefined;
+  aliases?: readonly string[] | undefined;
 }
 
 export function watchedGameKey(game: WatchedGame): string {

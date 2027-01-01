@@ -10,7 +10,7 @@ export type FetchAttachmentBytes = (url: string, timeoutMs: number) => Promise<U
 
 interface HashableAttachment {
   url?: string | null;
-  size?: number | null;
+  size?: number | null | undefined;
 }
 
 function tooLargeToHash(attachment: HashableAttachment | null): boolean {

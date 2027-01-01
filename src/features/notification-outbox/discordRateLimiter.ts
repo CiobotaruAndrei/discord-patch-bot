@@ -10,8 +10,8 @@ export interface DiscordRateLimiterOptions {
   intervalMs: number;
   maxWaitMs: number;
   maxQueue?: number;
-  now?: () => number;
-  sleep?: (ms: number) => Promise<void>;
+  now?: (() => number) | undefined;
+  sleep?: ((ms: number) => Promise<void>) | undefined;
 }
 
 type RateLimitRejection = "deadline" | "queue-full";

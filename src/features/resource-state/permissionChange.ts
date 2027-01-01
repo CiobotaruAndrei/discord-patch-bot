@@ -18,8 +18,8 @@ function withOverwriteChanges(
   before: readonly ProtectedOverwrite[],
   after: readonly ProtectedOverwrite[]
 ): ProtectedOverwrite[] {
-  const [previous, next] = [before, after].map(entries => new Map(entries.map(entry => [entry.id, entry])));
-  const result = new Map(kept.map(entry => [entry.id, entry]));
+  const [previous, next] = [overwritesById(before), overwritesById(after)];
+  const result = overwritesById(kept);
   for (const id of previous.keys()) if (!next.has(id)) result.delete(id);
   for (const [id, entry] of next) {
     const earlier = previous.get(id);
@@ -33,6 +33,10 @@ function withOverwriteChanges(
     });
   }
   return [...result.values()].sort((left, right) => left.id.localeCompare(right.id));
+}
+
+export function overwritesById(entries: readonly ProtectedOverwrite[]): Map<string, ProtectedOverwrite> {
+  return new Map(entries.map(entry => [entry.id, entry]));
 }
 
 export function withPermissionChange<State extends PermissionState>(kept: State, before: PermissionState, after: PermissionState): State {

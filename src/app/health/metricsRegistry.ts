@@ -47,16 +47,15 @@ function pushMetric(
 }
 
 function pushDurations(lines: string[], name: string, help: string, histograms: DurationHistograms, labelsOf: (key: string) => Record<string, string>): void {
-  const keys = Object.keys(histograms).sort();
-  if (keys.length === 0) return;
+  const measured = Object.entries(histograms).sort(([left], [right]) => left < right ? -1 : 1);
+  if (measured.length === 0) return;
   const type: PrometheusMetricType = "histogram";
   lines.push(`# HELP ${name} ${help}`, `# TYPE ${name} ${type}`);
-  for (const key of keys) {
-    const { count, sumMs, bucketCounts } = histograms[key];
+  for (const [key, { count, sumMs, bucketCounts }] of measured) {
     const labels = labelsOf(key);
     let cumulative = 0;
     for (const [index, limit] of DURATION_BUCKETS_MS.entries()) {
-      cumulative += bucketCounts[index];
+      cumulative += bucketCounts[index] ?? 0;
       lines.push(`${name}_bucket${formatLabels({ ...labels, le: String(limit) })} ${cumulative}`);
     }
     lines.push(

@@ -3,12 +3,12 @@ import type { CommandHandlerDomain } from "./commandHandlerDescriptors.js";
 interface SlashProbeOption {
   type: number;
   name: string;
-  options?: readonly SlashProbeOption[];
+  options?: readonly SlashProbeOption[] | undefined;
 }
 
 interface SlashProbeDefinition {
   name: string;
-  options?: readonly SlashProbeOption[];
+  options?: readonly SlashProbeOption[] | undefined;
 }
 
 interface CommandOwnershipProbe {

@@ -12,8 +12,8 @@ export function parseNumericPrice(value: number | string | null | undefined): nu
 function withDecimalPoint(amount: string): string {
   const parts = amount.split(/[.,]/);
   if (parts.length <= 2) return parts.join(".");
-  const decimals = parts[parts.length - 1];
-  return decimals.length === 3 ? parts.join("") : `${parts.slice(0, -1).join("")}.${decimals}`;
+  const decimals = parts.pop() ?? "";
+  return `${parts.join("")}${decimals.length === 3 ? "" : "."}${decimals}`;
 }
 
 export function parseNonNegativePrice(value: number | string | null | undefined): number | null {

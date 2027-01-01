@@ -41,7 +41,7 @@ type RedisClientFactory = (options: RedisClientOptions) => RedisClientLike;
 type RedisStatus = "disabled" | "connected" | "disconnected";
 
 interface RedisRuntimeEnv {
-  REDIS_URL?: string;
+  REDIS_URL?: string | undefined;
 }
 
 interface RedisRuntime {

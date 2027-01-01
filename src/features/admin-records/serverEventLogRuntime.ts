@@ -13,7 +13,7 @@ import { recordServerAuditEntry, type GuildAuditLogModelLike } from "./auditLogR
 const MODERATION_MEMORY_MS = 30_000;
 
 type NamedResource = { id?: string | null; name?: string | null; type?: string | number | null } | null | undefined;
-type EventUser = { id?: string | null; tag?: string | null; username?: string | null } | null | undefined;
+type EventUser = { id?: string | null | undefined; tag?: string | null | undefined; username?: string | null } | null | undefined;
 
 interface AuditGuild {
   id?: string | null;

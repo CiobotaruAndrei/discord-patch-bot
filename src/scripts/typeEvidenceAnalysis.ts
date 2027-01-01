@@ -160,7 +160,7 @@ function lineNumberAt(starts: readonly number[], pos: number): number {
   let high = starts.length - 1;
   while (low < high) {
     const mid = (low + high + 1) >> 1;
-    if (starts[mid] <= pos) low = mid;
+    if ((starts[mid] ?? Number.POSITIVE_INFINITY) <= pos) low = mid;
     else high = mid - 1;
   }
   return low + 1;
@@ -213,9 +213,7 @@ function createEvidenceReader(project: Project, checker: Checker) {
     typeCache.clear();
     if (nodes.length === 0) return;
     const types = checker.getTypeAtLocation(nodes);
-    for (let i = 0; i < nodes.length; i += 1) {
-      typeCache.set(nodes[i], types[i]);
-    }
+    for (const [index, node] of nodes.entries()) typeCache.set(node, types[index]);
   };
 
   const isLibraryPath = (filePath: PathKey): boolean => {

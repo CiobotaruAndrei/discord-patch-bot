@@ -11,7 +11,7 @@ import { tr } from "../../../shared/language/botLanguage.js";
 import { savedYouTubeChannel } from "../../youtube/commands/followedYouTubeChannel.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 
-export type AutocompleteGame = { key: string; name: string; aliases?: readonly string[] } & Record<string, unknown>;
+export type AutocompleteGame = { key: string; name: string; aliases?: readonly string[] | undefined } & Record<string, unknown>;
 export type AutocompleteChoice = { name: string; value: string };
 export type GuildSettingsLite = {
   enabledGames?: string[];

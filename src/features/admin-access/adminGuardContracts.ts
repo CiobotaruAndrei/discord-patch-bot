@@ -6,6 +6,12 @@ import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository
 import type { AdminCommandAccessByCommand, AdminCommandAccessConfig } from "../guild-config/adminAccessSettingsTypes.js";
 
 import type { MaybePromise } from "../../shared/concurrentWork.js";
+interface AdminGuardAnswers {
+  followUp(payload: AdminGuardPayload): Promise<unknown>;
+  deferReply(payload?: unknown): Promise<unknown>;
+  editReply(payload: unknown): Promise<unknown>;
+}
+
 type AdminGuardGameConfig = { key: string; name: string } & Record<string, unknown>;
 export type AdminGuardPayload = { content: string; flags: number };
 
@@ -16,9 +22,9 @@ export type ModalSubmitLike = {
   replied?: boolean;
   fields?: { getTextInputValue?: (customId: string) => string };
   reply?(payload: AdminGuardPayload): Promise<unknown>;
-  followUp?(payload: AdminGuardPayload): Promise<unknown>;
-  deferReply?(payload?: unknown): Promise<unknown>;
-  editReply?(payload: unknown): Promise<unknown>;
+  followUp?: AdminGuardAnswers["followUp"] | undefined;
+  deferReply?: AdminGuardAnswers["deferReply"] | undefined;
+  editReply?: AdminGuardAnswers["editReply"] | undefined;
 };
 
 type GuildOwnerMember = {
@@ -49,9 +55,9 @@ export type AdminGuardInteraction = {
   deferred?: boolean;
   replied?: boolean;
   reply?(payload: AdminGuardPayload): Promise<unknown>;
-  followUp?(payload: AdminGuardPayload): Promise<unknown>;
-  deferReply?(payload?: unknown): Promise<unknown>;
-  editReply?(payload: unknown): Promise<unknown>;
+  followUp?: AdminGuardAnswers["followUp"] | undefined;
+  deferReply?: AdminGuardAnswers["deferReply"] | undefined;
+  editReply?: AdminGuardAnswers["editReply"] | undefined;
   showModal?(modal: unknown): Promise<unknown>;
   awaitModalSubmit?(options: { filter: (interaction: ModalSubmitLike) => boolean; time: number }): Promise<ModalSubmitLike>;
   options?: {

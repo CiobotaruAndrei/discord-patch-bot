@@ -7,7 +7,7 @@ interface ChannelLanesOptions<J extends ChannelJob> {
   concurrency: number;
   claim(busyChannelIds: readonly string[]): Promise<J | null>;
   process(job: J): Promise<"continue" | "stop">;
-  shouldAbort?: () => boolean;
+  shouldAbort?: (() => boolean) | undefined;
 }
 
 export async function drainChannelLanes<J extends ChannelJob>(options: ChannelLanesOptions<J>): Promise<number> {

@@ -20,16 +20,16 @@ const SteamDetailsSummarySchema = z.object({
 }).passthrough();
 const SteamDetailsResponseSchema = z.record(z.string(), z.object({ data: SteamDetailsSummarySchema.optional() }).optional());
 
-export function decodeSteamSearchResponse(value: unknown): { items?: SteamSearchItem[] } {
+export function decodeSteamSearchResponse(value: unknown): { items?: SteamSearchItem[] | undefined } {
   const parsed = SteamSearchResponseSchema.safeParse(value);
   if (!parsed.success) return {};
   return { ...parsed.data, items: parsed.data.items?.map(item => ({ ...item })) };
 }
 
-export function decodeSteamDetailsResponse(value: unknown): Record<string, { data?: SteamAppDetailsSummary } | undefined> {
+export function decodeSteamDetailsResponse(value: unknown): Record<string, { data?: SteamAppDetailsSummary | undefined } | undefined> {
   const parsed = SteamDetailsResponseSchema.safeParse(value);
   if (!parsed.success) return {};
-  const result: Record<string, { data?: SteamAppDetailsSummary } | undefined> = {};
+  const result: Record<string, { data?: SteamAppDetailsSummary | undefined } | undefined> = {};
   Object.entries(parsed.data).forEach(([key, entry]) => { result[key] = entry; });
   return result;
 }
@@ -110,18 +110,18 @@ export function decodeEpicFreePromotions(value: unknown): EpicFreePromotion[] {
 }
 
 export interface EpicStoreElement {
-  id?: string | null; title?: string | null; urlSlug?: string | null;
-  keyImages?: Array<{ type?: string | null; url?: string | null }> | null;
-  price?: { totalPrice?: { discountPrice?: number | null; originalPrice?: number | null; currencyCode?: string | null } | null } | null;
-  promotions?: { promotionalOffers?: Array<{ promotionalOffers?: Array<{ endDate?: string | null }> | null }> | null } | null;
+  id?: string | null | undefined; title?: string | null | undefined; urlSlug?: string | null | undefined;
+  keyImages?: Array<{ type?: string | null | undefined; url?: string | null | undefined }> | null | undefined;
+  price?: { totalPrice?: { discountPrice?: number | null | undefined; originalPrice?: number | null | undefined; currencyCode?: string | null | undefined } | null | undefined } | null | undefined;
+  promotions?: { promotionalOffers?: Array<{ promotionalOffers?: Array<{ endDate?: string | null | undefined }> | null | undefined }> | null | undefined } | null | undefined;
 }
 
 export interface EpicGraphqlResponse {
-  data?: { Catalog?: { searchStore?: { elements?: Array<EpicStoreElement | null> | null } | null } | null } | null;
+  data?: { Catalog?: { searchStore?: { elements?: Array<EpicStoreElement | null> | null | undefined } | null | undefined } | null | undefined } | null | undefined;
 }
 
-export interface FortnitePost { slug?: string; title?: string; shareDescription?: string; date?: string; }
-export interface FortniteBlogResponse { blogList?: FortnitePost[]; }
+export interface FortnitePost { slug?: string | undefined; title?: string | undefined; shareDescription?: string | undefined; date?: string | undefined; }
+export interface FortniteBlogResponse { blogList?: FortnitePost[] | undefined; }
 
 const EpicElementSchema = z.object({
   id: z.string().nullable().optional(), title: z.string().nullable().optional(), urlSlug: z.string().nullable().optional(),
@@ -246,7 +246,7 @@ const HostedStatusSchema = z.object({
   }).optional()
 }).passthrough();
 
-export function decodeHostedStatusResponse(value: unknown): { status?: string; status_code?: number } {
+export function decodeHostedStatusResponse(value: unknown): { status?: string | undefined; status_code?: number | undefined } {
   const parsed = HostedStatusSchema.safeParse(value);
   return parsed.success ? parsed.data.result?.status_overall ?? {} : {};
 }

@@ -7,7 +7,7 @@ import { callMethod, hasMethod } from "../shared/objectMethods.js";
 import { recordsIn, textOrNull } from "../shared/unknownValues.js";
 import attachSlashCommands from "../features/command-definitions/slashCommandDefinitions.js";
 
-interface NamedCommand { name?: string }
+interface NamedCommand { name?: string | undefined }
 interface CommandsEval { ok: boolean; count: number; missing: string[] }
 interface PermsEval { ok: boolean; missing: string[] }
 

@@ -1,3 +1,4 @@
+import { firstPart } from "../../shared/firstPart.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { ConditionalGet } from "./updatesContracts.js";
 import { requestOptionsFor, SOURCE_POLICIES } from "../sourcePolicies.js";
@@ -13,7 +14,7 @@ import { decodeMinecraftManifest, decodeRobloxVersion } from "../responseDecoder
 const FORTNITE_INDEX_PAGE = /^\s*Fortnite News\b/i;
 
 function fortniteArticleTitle(cleanedTitle: string): string {
-  return cleanedTitle.split(" - ")[0].trim();
+  return firstPart(cleanedTitle, " - ").trim();
 }
 
 interface PlatformUpdatesDeps {
@@ -39,8 +40,8 @@ function createPlatformUpdates(deps: PlatformUpdatesDeps) {
       const valid = posts.filter((p) =>
         typeof p.slug === "string" && p.slug.toLowerCase() !== "news"
       );
-      if (!valid.length) throw new Error("Nu am găsit postări valide");
       const latest = valid.find((p) => /update|patch|\bv\d+/i.test(String(p.title))) || valid[0];
+      if (!latest) throw new Error("Nu am găsit postări valide");
       const title = cleanText(latest.title);
       const articleTitle = fortniteArticleTitle(title);
       return normalizeUpdate({
@@ -78,13 +79,13 @@ function createPlatformUpdates(deps: PlatformUpdatesDeps) {
   ): Promise<NormalizedUpdate> {
     const { conditionalGet, logger } = deps;
     let lastErr: unknown = null;
-    for (let i = 0; i < urls.length; i++) {
+    for (const [i, url] of urls.entries()) {
       try {
-        return await conditionalGet(urls[i], parse, options);
+        return await conditionalGet(url, parse, options);
       } catch (err) {
         lastErr = err;
         if (i + 1 < urls.length) {
-          logger("WARN", "FETCH_UPDATES", `Mirror-ul ${urls[i]} a esuat, incerc ${urls[i + 1]}`, errorMessage(err));
+          logger("WARN", "FETCH_UPDATES", `Mirror-ul ${url} a esuat, incerc ${urls[i + 1]}`, errorMessage(err));
         }
       }
     }

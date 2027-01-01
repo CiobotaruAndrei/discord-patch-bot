@@ -1,6 +1,6 @@
 export interface DealFilterFields {
   store?: string;
-  salePrice?: string | number;
+  salePrice?: string | number | undefined;
   savings?: string | number;
 }
 

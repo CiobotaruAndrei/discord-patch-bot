@@ -6,21 +6,21 @@ import { isRecord, jsonRecord } from "../shared/unknownValues.js";
 type DependencyField = "dependencies" | "devDependencies";
 
 type PackageJson = {
-  dependencies?: Record<string, string>;
-  devDependencies?: Record<string, string>;
+  dependencies?: Record<string, string> | undefined;
+  devDependencies?: Record<string, string> | undefined;
 };
 
 type LockPackage = {
-  version?: string;
-  resolved?: string;
+  version?: string | undefined;
+  resolved?: string | undefined;
   link?: boolean;
-  dependencies?: Record<string, string>;
-  devDependencies?: Record<string, string>;
+  dependencies?: Record<string, string> | undefined;
+  devDependencies?: Record<string, string> | undefined;
 };
 
 type PackageLock = {
-  lockfileVersion?: number;
-  packages?: Record<string, LockPackage>;
+  lockfileVersion?: number | undefined;
+  packages?: Record<string, LockPackage> | undefined;
 };
 
 function readJson(filePath: string): Record<string, unknown> {

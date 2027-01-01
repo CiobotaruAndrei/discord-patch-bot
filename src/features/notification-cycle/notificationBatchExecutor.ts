@@ -23,8 +23,7 @@ export async function sendEmbedBatch<E>(input: EmbedBatchSendInput<E>): Promise<
     maxEmbedsPerMessage, announcesOf, onQueued, onFailure
   } = input;
   const messageChunks = packEmbedsByBudget(batch, entry => embedCharCost(embedOf(entry)), { maxCount: maxEmbedsPerMessage });
-  for (let ci = 0; ci < messageChunks.length; ci++) {
-    const chunk = messageChunks[ci];
+  for (const [ci, chunk] of messageChunks.entries()) {
     const sendPayload: Record<string, unknown> = { embeds: chunk.map(embedOf) };
     const components = componentsOf?.(chunk) ?? [];
     if (components.length) sendPayload.components = components;

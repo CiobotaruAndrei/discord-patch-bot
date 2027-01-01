@@ -14,9 +14,9 @@ const RATES_MAX_AGE_MS = 7 * 24 * 60 * 60_000;
 
 export function parseEuroRates(xml: unknown): ExchangeRates | null {
   const rates = new Map<string, number>([["EUR", 1]]);
-  for (const match of String(xml ?? "").matchAll(/currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]/g)) {
-    const rate = Number(match[2]);
-    if (Number.isFinite(rate) && rate > 0) rates.set(match[1], rate);
+  for (const [, currency = "", value] of String(xml ?? "").matchAll(/currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]/g)) {
+    const rate = Number(value);
+    if (Number.isFinite(rate) && rate > 0) rates.set(currency, rate);
   }
   return rates.size > 1 ? rates : null;
 }

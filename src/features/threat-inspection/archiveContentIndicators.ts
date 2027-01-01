@@ -1,5 +1,6 @@
 "use strict";
 
+import { firstPart } from "../../shared/firstPart.js";
 import { pdfStructuralIndicators, hasObfuscatedPdfActionName } from "./pdfInspection.js";
 import { ooxmlRelationshipIndicators } from "./ooxmlInspection.js";
 import { inspectCompoundFileBinary } from "./compoundFileInspection.js";
@@ -45,9 +46,8 @@ export function textLinkIndicators(buffer: Buffer): string[] {
   const text = window.toString("utf8");
   const hosts: string[] = [];
   const pattern = new RegExp("(?:https?|ftp)://([^\\s/?#)\"'>,\\\\]+)", "gi");
-  for (const match of text.matchAll(pattern)) {
-    const raw = match[1].split("@").pop() ?? "";
-    const host = raw.split(":")[0].replace(/\.+$/, "").toLowerCase();
+  for (const [, authority = ""] of text.matchAll(pattern)) {
+    const host = firstPart(authority.slice(authority.lastIndexOf("@") + 1), ":").replace(/\.+$/, "").toLowerCase();
     if (host.length === 0 || !host.includes(".") || host.length > 253) continue;
     if (isStandardsHost(host)) continue;
     if (!hosts.includes(host)) hosts.push(host);

@@ -12,7 +12,7 @@ export interface DeclaredIndex {
   unknownFields: string[];
   unique: boolean;
   sparse: boolean;
-  ttlSeconds?: number;
+  ttlSeconds?: number | undefined;
 }
 
 export interface DbIndexReport {

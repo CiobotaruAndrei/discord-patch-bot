@@ -39,8 +39,9 @@ function usesFallbackChannel(
   settings: ChannelSettingsLike | null | undefined
 ): boolean {
   const fields = channelFieldsFor(protectionKey);
-  if (fields.length < 2) return false;
-  const primary = settings?.[fields[0]];
+  const [own, fallback] = fields;
+  if (own === undefined || fallback === undefined) return false;
+  const primary = settings?.[own];
   return !(typeof primary === "string" && primary) && resolveProtectionChannel(protectionKey, settings) !== null;
 }
 

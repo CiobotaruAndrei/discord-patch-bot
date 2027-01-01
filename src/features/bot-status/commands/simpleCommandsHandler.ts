@@ -10,7 +10,7 @@ import type { CommandHandler } from "../../command-routing/commandHandler.js";
 
 import { tr } from "../../../shared/language/botLanguage.js";
 
-type GameConfig = { key: string; name: string; aliases?: readonly string[] } & Record<string, unknown>;
+type GameConfig = { key: string; name: string; aliases?: readonly string[] | undefined } & Record<string, unknown>;
 type DiscordInteraction = BaseChatInputInteraction & AlwaysReplies & AlwaysFollowsUp;
 
 type SimpleCommandsDeps = {

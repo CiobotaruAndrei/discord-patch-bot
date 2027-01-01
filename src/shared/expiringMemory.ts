@@ -12,7 +12,7 @@ export interface ExpiringMemory<T> {
 interface ExpiringMemoryOptions {
   ttlMs?: number | (() => number);
   maxEntries: number;
-  now?: () => number;
+  now?: (() => number) | undefined;
 }
 
 export function createExpiringMemory<T>({ ttlMs = Number.POSITIVE_INFINITY, maxEntries, now = timeNow }: ExpiringMemoryOptions): ExpiringMemory<T> {

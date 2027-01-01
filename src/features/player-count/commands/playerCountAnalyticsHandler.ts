@@ -47,7 +47,7 @@ export function buildSparkline(values: readonly number[], width = 30): string {
   if (!values.length) return "";
   const sampled = values.length <= width
     ? [...values]
-    : Array.from({ length: width }, (_, index) => values[Math.min(values.length - 1, Math.floor(index * values.length / width))]);
+    : Array.from({ length: width }, (_, index) => values[Math.min(values.length - 1, Math.floor(index * values.length / width))] ?? 0);
   const minimum = Math.min(...sampled);
   const maximum = Math.max(...sampled);
   const blocks = "▁▂▃▄▅▆▇█";

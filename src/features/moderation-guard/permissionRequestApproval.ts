@@ -27,14 +27,14 @@ export function parseRequestedValidity(text: string | undefined): number | null 
 function joinPermissionWords(segment: string): string[] {
   const words = segment.split(/\s+/).filter(Boolean);
   const names: string[] = [];
-  for (let index = 0; index < words.length; index += 1) {
-    const pair = index + 1 < words.length ? `${words[index]} ${words[index + 1]}` : "";
-    if (pair && isElevatedPermissionName(pair)) {
-      names.push(pair);
-      index += 1;
-    } else {
-      names.push(words[index]);
-    }
+  let pairedUntil = 0;
+  for (const [index, word] of words.entries()) {
+    if (index < pairedUntil) continue;
+    const following = words[index + 1];
+    const pair = `${word} ${following}`;
+    const isPair = following !== undefined && isElevatedPermissionName(pair);
+    names.push(isPair ? pair : word);
+    if (isPair) pairedUntil = index + 2;
   }
   return names;
 }

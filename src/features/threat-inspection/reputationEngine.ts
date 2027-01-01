@@ -13,8 +13,8 @@ type ReputationHttpRequest = (
 ) => Promise<ReputationHttpResponse>;
 
 interface ReputationEngineEnv {
-  THREAT_REPUTATION_URL?: string;
-  THREAT_REPUTATION_TOKEN?: string;
+  THREAT_REPUTATION_URL?: string | undefined;
+  THREAT_REPUTATION_TOKEN?: string | undefined;
   THREAT_REPUTATION_TIMEOUT_MS: number;
 }
 

@@ -10,22 +10,22 @@ export async function runConcurrent<T>(
 ): Promise<ConcurrentRunResult<T>> {
   if (!Array.isArray(items) || items.length === 0) return { processed: 0, errors: [] };
   const workerCount = Math.min(Math.max(1, concurrency), items.length);
-  let nextIndex = 0;
+  const queue = items.entries();
   let processed = 0;
   const errors: ConcurrentRunResult<T>["errors"] = [];
 
   async function worker(): Promise<void> {
-    while (true) {
-      if (shouldAbort && shouldAbort()) return;
-      const myIndex = nextIndex++;
-      if (myIndex >= items.length) return;
+    while (!shouldAbort?.()) {
+      const next = queue.next();
+      if (next.done) return;
+      const [index, item] = next.value;
       try {
-        await fn(items[myIndex], myIndex);
+        await fn(item, index);
         processed++;
       } catch (err) {
-        errors.push({ index: myIndex, item: items[myIndex], error: err });
+        errors.push({ index, item, error: err });
         if (errorLogger) {
-          try { errorLogger(items[myIndex], err); } catch {}
+          try { errorLogger(item, err); } catch {}
         }
       }
     }
@@ -40,13 +40,9 @@ export async function mapWithConcurrency<T, R>(items: readonly T[], concurrency:
   const results = new Array<R>(items.length);
   if (items.length === 0) return results;
   const workerCount = Math.min(Math.max(1, concurrency), items.length);
-  let nextIndex = 0;
+  const queue = items.entries();
   async function worker(): Promise<void> {
-    while (true) {
-      const myIndex = nextIndex++;
-      if (myIndex >= items.length) return;
-      results[myIndex] = await mapper(items[myIndex], myIndex);
-    }
+    for (const [index, item] of queue) results[index] = await mapper(item, index);
   }
   await Promise.all(Array.from({ length: workerCount }, () => worker()));
   return results;

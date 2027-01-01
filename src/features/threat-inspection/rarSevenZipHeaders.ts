@@ -27,7 +27,7 @@ function readVint(buffer: Buffer, offset: number): { value: number; used: number
   let shift = 1;
   let cursor = offset;
   while (cursor < buffer.length && cursor - offset < 10) {
-    const byte = buffer[cursor];
+    const byte = buffer.readUInt8(cursor);
     value += (byte & 0x7f) * shift;
     cursor++;
     if ((byte & 0x80) === 0) return { value, used: cursor - offset };

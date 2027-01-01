@@ -167,7 +167,7 @@ async function applySanction(
     moderatorId: input.moderatorId,
     appliedAt: new Date(deps.now()),
     expiresAt,
-    reason: discordReason
+    ...(discordReason === undefined ? {} : { reason: discordReason })
   };
 
   const duration = input.duration;

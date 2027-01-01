@@ -35,8 +35,8 @@ interface ChangeAuthorSearch {
   types: readonly number[];
   eventTime: number;
   concerns(entry: AuditEntry): boolean;
-  isExactChange?(entry: AuditEntry): boolean;
-  wait?: (milliseconds: number) => Promise<void>;
+  isExactChange?: ((entry: AuditEntry) => boolean) | undefined;
+  wait?: ((milliseconds: number) => Promise<void>) | undefined;
   isAlreadyKnown?: () => boolean;
   reportFailure?: (error: unknown) => void;
 }
@@ -70,10 +70,10 @@ export async function findMissedChangeAuthor(
     const authors = withExecutor(entries).filter(concerns);
     if (authors.length === 0) continue;
     const settled = await missed.settled(authors.flatMap(author => author.id ?? []));
-    const [earlier, unseen] = [true, false].map(done => authors.filter(author => (author.id !== null && settled.has(author.id)) === done));
+    const unseen = authors.filter(author => author.id === null || !settled.has(author.id));
     return unseen.length > 0
       ? foundAuthor(onlyAuthor(unseen, timeNow(), selfBotId))
-      : foundAuthor(onlyAuthor(earlier, timeNow(), selfBotId), true);
+      : foundAuthor(onlyAuthor(authors, timeNow(), selfBotId), true);
   }
   return null;
 }

@@ -10,7 +10,7 @@ export interface ConcurrentRunResult<T> {
 }
 
 export interface ConcurrentRunOptions<T> {
-  shouldAbort?: (() => boolean) | null;
+  shouldAbort?: ((() => boolean) | null) | undefined;
   errorLogger?: ((item: T, err: unknown) => void) | null;
 }
 

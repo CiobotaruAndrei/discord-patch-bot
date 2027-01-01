@@ -12,7 +12,7 @@ type ServerStatusProvider = "epic" | "roblox";
 
 export interface ServerStatusReading {
   state: GameServerState;
-  description?: string;
+  description?: string | undefined;
   checkedAt: Date;
 }
 

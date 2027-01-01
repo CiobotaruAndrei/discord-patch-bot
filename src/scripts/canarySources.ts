@@ -11,7 +11,7 @@ export interface CanaryGameResult {
   key: string;
   type: string;
   ok: boolean;
-  error?: string;
+  error?: string | undefined;
 }
 
 export interface CanaryTypeSummary {
@@ -128,9 +128,10 @@ export async function findSteamFailures(
       failures.push(`config.json: ${game.key} are appId ${game.appId}, care pe Steam este "${details.name}", nu "${game.name}"`);
     }
   }
-  if (steamGames.length > 0) {
-    const reviews = await sources.fetchSteamReviewData(String(steamGames[0].appId));
-    if (!reviews.success) failures.push(`recenziile Steam nu se mai pot citi (verificat pe ${steamGames[0].key})`);
+  const [sampled] = steamGames;
+  if (sampled) {
+    const reviews = await sources.fetchSteamReviewData(String(sampled.appId));
+    if (!reviews.success) failures.push(`recenziile Steam nu se mai pot citi (verificat pe ${sampled.key})`);
   }
   return failures;
 }

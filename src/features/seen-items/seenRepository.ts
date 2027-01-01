@@ -35,8 +35,8 @@ const SEEN_DISCOUNT_REFRESH_MS = 7 * 24 * 60 * 60_000;
 export interface SeenUpdateEntry {
   gameKey: string;
   updateId: string;
-  publishedAt?: string | Date | null;
-  aliasIds?: readonly string[];
+  publishedAt?: string | Date | null | undefined;
+  aliasIds?: readonly string[] | undefined;
 }
 
 function otherIds(updateId: string, aliasIds: readonly string[] | undefined): string[] {

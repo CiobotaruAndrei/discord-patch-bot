@@ -7,10 +7,11 @@ interface EventSource {
   emit?(event: string, ...args: readonly unknown[]): boolean;
 }
 
-const GUILD_POSITION: Readonly<Record<string, number>> = { guildCreate: 0, guildAuditLogEntryCreate: 1 };
+const GUILD_POSITION: ReadonlyMap<string, number> = new Map([["guildCreate", 0], ["guildAuditLogEntryCreate", 1]]);
 
 function guildIdOf(event: string, args: readonly unknown[]): string | null {
-  if (Object.hasOwn(GUILD_POSITION, event)) return identifierAt(args[GUILD_POSITION[event]], "id");
+  const position = GUILD_POSITION.get(event);
+  if (position !== undefined) return identifierAt(args[position], "id");
   const [subject] = args;
   return identifierAt(subject, "guildId") ?? identifierAt(recordOf(subject).guild, "id");
 }

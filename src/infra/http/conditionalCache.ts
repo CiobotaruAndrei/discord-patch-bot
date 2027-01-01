@@ -6,8 +6,8 @@ type ConditionalHttpResponse = { status?: number; data?: unknown; headers?: unkn
 type ConditionalHttpReq = (method: string, url: string, options?: HttpRequestOptions) => Promise<ConditionalHttpResponse>;
 
 interface ConditionalCacheEntry<T> {
-  etag?: string;
-  lastModified?: string;
+  etag?: string | undefined;
+  lastModified?: string | undefined;
   result: T;
 }
 

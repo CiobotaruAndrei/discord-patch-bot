@@ -87,9 +87,8 @@ export function createSteamDeals(deps: SteamDealsDeps) {
         }
       }
 
-      for (let i = 0; i < steamSpecials.length; i++) {
-        const item = steamSpecials[i];
-        const revData = reviewsData[i];
+      for (const [i, item] of steamSpecials.entries()) {
+        const revData = reviewsData[i] ?? NO_REVIEWS;
         if (
           typeof item.original_price !== "number" ||
           !Number.isFinite(item.original_price) ||

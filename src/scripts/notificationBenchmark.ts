@@ -45,18 +45,17 @@ interface BenchmarkOptions {
 }
 
 async function runConcurrent<T>(items: T[], concurrency: number, fn: (item: T, idx: number) => unknown | Promise<unknown>): Promise<ConcurrentRunResult<T>> {
-  let cursor = 0;
+  const queue = items.entries();
   let processed = 0;
   const errors: ConcurrentRunResult<T>["errors"] = [];
   const limit = Math.max(1, Math.min(concurrency, items.length));
   const workers = Array.from({ length: limit }, async () => {
-    while (cursor < items.length) {
-      const idx = cursor++;
+    for (const [index, item] of queue) {
       try {
-        await fn(items[idx], idx);
+        await fn(item, index);
         processed++;
       } catch (error) {
-        errors.push({ index: idx, item: items[idx], error });
+        errors.push({ index, item, error });
       }
     }
   });

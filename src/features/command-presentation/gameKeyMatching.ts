@@ -12,20 +12,19 @@ function normalizeCommandText(value: unknown): string {
 function editDistance(a: string, b: string): number {
   if (a.length === 0) return b.length;
   if (b.length === 0) return a.length;
-  const row = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (let i = 0; i < a.length; i++) {
-    let prevDiag = row[0];
-    row[0] = i + 1;
-    for (let j = 0; j < b.length; j++) {
-      const prevAbove = row[j + 1];
-      const insertion = row[j] + 1;
-      const deletion = prevAbove + 1;
-      const substitution = prevDiag + (a[i] === b[j] ? 0 : 1);
-      row[j + 1] = Math.min(insertion, deletion, substitution);
-      prevDiag = prevAbove;
-    }
+  let row = Array.from({ length: b.length }, (_, index) => index + 1);
+  let distance = b.length;
+  for (const [i, letter] of Array.from({ length: a.length }, (_, index) => a.charCodeAt(index)).entries()) {
+    let diagonal = i;
+    distance = i + 1;
+    row = row.map((above, j) => {
+      const substitution = diagonal + (letter === b.charCodeAt(j) ? 0 : 1);
+      distance = Math.min(distance + 1, above + 1, substitution);
+      diagonal = above;
+      return distance;
+    });
   }
-  return row[b.length];
+  return distance;
 }
 
 export function findGameKeys(text: unknown, games: readonly GameConfig[], maxInput: number): FuzzyMatchKeys {

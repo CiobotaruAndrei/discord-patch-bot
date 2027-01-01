@@ -105,7 +105,7 @@ export async function recordServerAuditEntry(
 ): Promise<void> {
   const actorId = entry.actorId || entry.userId || "";
   const document: GuildAuditLogRecord = {
-    operationId,
+    ...(operationId ? { operationId } : {}),
     guildId,
     kind: "server",
     userId: actorId,

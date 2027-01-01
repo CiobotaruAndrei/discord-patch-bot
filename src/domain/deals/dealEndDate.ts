@@ -45,8 +45,8 @@ export function parseDealEnd(text: string, now: number): DealEnd | null {
 }
 
 interface DealEndSource {
-  endsAt?: string | Date | null;
-  endDateStr?: string | null;
+  endsAt?: string | Date | null | undefined;
+  endDateStr?: string | null | undefined;
 }
 
 export function dealEndOf({ endsAt, endDateStr }: DealEndSource, now: number): DealEnd | null {

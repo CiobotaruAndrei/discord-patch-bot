@@ -84,7 +84,7 @@ function memberAsTarget(guild: ModerationGuild, actor: ModerationActor, member: 
     isTimedOut: (member.communicationDisabledUntilTimestamp ?? 0) > timeNow(),
     timeout: (duration, reason) => member.timeout?.(duration, reason) ?? Promise.resolve(undefined),
     kick: reason => member.kick?.(reason) ?? Promise.resolve(undefined),
-    ban: reason => member.ban?.({ reason }) ?? Promise.resolve(undefined)
+    ban: reason => member.ban?.(reason === undefined ? {} : { reason }) ?? Promise.resolve(undefined)
   };
 }
 
@@ -105,7 +105,7 @@ export function resolveTargetPort(
 export function banAbsentPort(guild: ModerationGuild, userId: string): ((reason: string | undefined) => Promise<unknown>) | null {
   const bans = guild.bans;
   if (typeof bans?.create !== "function") return null;
-  return async reason => bans.create?.(userId, { reason });
+  return async reason => bans.create?.(userId, reason === undefined ? {} : { reason });
 }
 
 export function unbanPort(guild: ModerationGuild, userId: string): ((reason: string | undefined) => Promise<boolean>) | null {

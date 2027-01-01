@@ -26,7 +26,7 @@ type ChannelLockInput = {
   rawReason: string | null;
   hasAttachment: boolean;
   isLocked: boolean;
-  raidIncidentId?: string | null;
+  raidIncidentId?: string | null | undefined;
 };
 
 export type ChannelLockDeps = {

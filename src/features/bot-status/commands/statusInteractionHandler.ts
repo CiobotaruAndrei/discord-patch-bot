@@ -82,16 +82,8 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
       endLog("no_supported_games");
       return safeEdit(interaction, notice(tr`niciun joc din watchlist nu are o sursa de server status integrata.`));
     }
-    const settled = await Promise.allSettled(watched.map(async game => ({
-      game,
-      status: await deps.fetchGameStatusSummary(game)
-    })));
-    const results = settled.map((result, index) => result.status === "fulfilled"
-      ? result.value
-      : {
-          game: watched[index],
-          status: { state: "unknown", label: tr`Necunoscut`, detail: errorMessage(result.reason), checkedAt: dateNow(), statusUrl: "" } as GameServerStatus
-        });
+    const unread = (error: unknown): GameServerStatus => ({ state: "unknown", label: tr`Necunoscut`, detail: errorMessage(error), checkedAt: dateNow(), statusUrl: "" });
+    const results = await Promise.all(watched.map(async game => ({ game, status: await deps.fetchGameStatusSummary(game).catch(unread) })));
     const render = (page: number, totalPages: number) => {
       const chunk = results.slice(page * STATUS_PAGE_SIZE, (page + 1) * STATUS_PAGE_SIZE);
       return [{

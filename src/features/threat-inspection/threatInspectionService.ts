@@ -1,5 +1,7 @@
 "use strict";
 
+import { mapWithConcurrency } from "../../shared/concurrentWork.js";
+import { firstPart } from "../../shared/firstPart.js";
 import { extractUrls } from "../../shared/messageLinks.js";
 import { discordInviteIn } from "../../shared/discordInvites.js";
 import { memberOf } from "../../shared/unknownValues.js";
@@ -45,7 +47,7 @@ type HttpRequest = (
 export type ReputationVerdict = "malware" | "phishing" | "fraud" | "data-theft" | "exploit" | "clean" | "unknown";
 
 export interface ReputationScanInput {
-  url?: string;
+  url?: string | undefined;
   mime: string;
   buffer: Buffer | null;
   kind: "executable" | "archive" | "document" | "script" | "other";
@@ -103,7 +105,7 @@ interface ThreatInspectionDeps {
   inspectContent: InspectContent;
   httpReq: HttpRequest;
   maxResources?: number;
-  reputationScan?: ReputationScan;
+  reputationScan?: ReputationScan | undefined;
 }
 const EXECUTABLE_MIME = new Set([
   "application/x-msdownload",
@@ -135,7 +137,7 @@ const DOCUMENT_MIME = new Set([
 ]);
 
 function normalizeMime(value: unknown): string {
-  return typeof value === "string" ? value.split(";")[0].trim().toLowerCase() : "";
+  return typeof value === "string" ? firstPart(value, ";").trim().toLowerCase() : "";
 }
 
 function toBuffer(value: unknown): Buffer | null {
@@ -159,7 +161,7 @@ function harmlessWhenPartial(mime: string, detectedKind: DetectedKind | undefine
   return isLink && detectedKind === "text" && WEB_PAGE_MIME.has(mime);
 }
 
-async function classifyResource(inspectContent: InspectContent, mime: string, buffer: Buffer | null, filename = ""): Promise<ThreatInspectionResult & { kind: ResourceKind; detectedKind?: DetectedKind }> {
+async function classifyResource(inspectContent: InspectContent, mime: string, buffer: Buffer | null, filename = ""): Promise<ThreatInspectionResult & { kind: ResourceKind; detectedKind?: DetectedKind | undefined }> {
   const detection = buffer ? inspectMagic(buffer, filename, mime) : null;
   const magic: ResourceKind = detection ? toResourceKind(detection.kind) : "other";
   const mismatchNotes = detection ? describeMismatches(detection) : [];
@@ -251,21 +253,7 @@ function contentType(headers: Record<string, unknown> | undefined): string {
   return normalizeMime(headers["content-type"] ?? headers["Content-Type"]);
 }
 
-async function mapWithConcurrency<T, R>(items: readonly T[], limit: number, worker: (item: T) => Promise<R>): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  let cursor = 0;
-  const runnerCount = Math.max(1, Math.min(limit, items.length));
-  const runners = Array.from({ length: runnerCount }, async () => {
-    while (cursor < items.length) {
-      const index = cursor++;
-      results[index] = await worker(items[index]);
-    }
-  });
-  await Promise.all(runners);
-  return results;
-}
-
-type ScanCandidate = { url?: string; mime: string; buffer: Buffer | null; kind: ResourceKind; complete: boolean; totalLength: number | null };
+type ScanCandidate = { url?: string | undefined; mime: string; buffer: Buffer | null; kind: ResourceKind; complete: boolean; totalLength: number | null };
 type ClassifiedResource = { base: ThreatInspectionResult; scan: ScanCandidate | null };
 type InspectionOrigin = "link" | "attachment";
 type ResourceRef = { type: "url"; url: string } | { type: "attachment"; attachment: DirectAttachment };
@@ -397,12 +385,12 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
     const findings = results
       .filter(result => result.verdict !== "safe")
       .sort((left, right) => VERDICT_SEVERITY[right.verdict] - VERDICT_SEVERITY[left.verdict]);
-    if (!findings.length) {
+    const [top] = findings;
+    if (!top) {
       return capped.length
         ? { verdict: "safe", reason: tr`toate resursele inspectate au trecut verificarile`, source: "content" }
         : { verdict: "safe", reason: tr`mesaj fara resurse inspectabile`, source: "content" };
     }
-    const top = findings[0];
     const unreachable = findings.every(finding => finding.unreachableHosts)
       ? { unreachableHosts: [...new Set(findings.flatMap(finding => finding.unreachableHosts ?? []))] }
       : {};

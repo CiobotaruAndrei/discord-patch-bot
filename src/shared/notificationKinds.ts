@@ -98,7 +98,7 @@ interface SubscriptionFilterInput {
   kind: NotificationKind;
   guildId: string;
   channelId: string;
-  manual?: boolean;
+  manual?: boolean | undefined;
 }
 
 export function queuedMessageFilterFor(input: SubscriptionFilterInput): SubscriptionFilter {

@@ -4,10 +4,9 @@ const PDF_DANGEROUS_NAMES = new Set(["JavaScript", "JS", "OpenAction", "AA", "La
 
 export function hasObfuscatedPdfActionName(text: string): boolean {
   const nameToken = /\/((?:[A-Za-z0-9._-]|#[0-9A-Fa-f]{2}){1,64})/g;
-  let match: RegExpExecArray | null;
-  while ((match = nameToken.exec(text)) !== null) {
-    if (!match[1].includes("#")) continue;
-    const decoded = match[1].replace(/#([0-9A-Fa-f]{2})/g, (_full, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
+  for (const [, name = ""] of text.matchAll(nameToken)) {
+    if (!name.includes("#")) continue;
+    const decoded = name.replace(/#([0-9A-Fa-f]{2})/g, (_full, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
     if (PDF_DANGEROUS_NAMES.has(decoded)) return true;
   }
   return false;

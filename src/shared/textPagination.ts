@@ -69,9 +69,9 @@ export async function sendPaginatedEdit(
 ): Promise<unknown> {
   const flags = options.ephemeral ?? true ? MessageFlags.Ephemeral : undefined;
   const mentions = options.allowedMentions;
-  const pages = paginateTextLines(lines.length ? lines : [options.emptyMessage ?? tr`Lista este goala.`]);
-  const first = await safeEdit(mentions !== undefined ? { content: pages[0], allowedMentions: mentions } : { content: pages[0] });
-  for (const page of pages.slice(1)) {
+  const [firstPage = "", ...rest] = paginateTextLines(lines.length ? lines : [options.emptyMessage ?? tr`Lista este goala.`]);
+  const first = await safeEdit(mentions !== undefined ? { content: firstPage, allowedMentions: mentions } : { content: firstPage });
+  for (const page of rest) {
     if (interaction.followUp) {
       await interaction.followUp(mentions !== undefined ? { content: page, flags, allowedMentions: mentions } : { content: page, flags });
     }
@@ -86,9 +86,9 @@ export async function sendPaginatedEditFlags(
   lines: readonly string[],
   emptyMessage = tr`Lista este goala.`
 ): Promise<unknown> {
-  const pages = paginateTextLines(lines.length ? lines : [emptyMessage]);
-  const first = await safeEdit({ content: pages[0] });
-  for (const page of pages.slice(1)) {
+  const [firstPage = "", ...rest] = paginateTextLines(lines.length ? lines : [emptyMessage]);
+  const first = await safeEdit({ content: firstPage });
+  for (const page of rest) {
     if (interaction.followUp) await interaction.followUp({ content: page, flags: ephemeralFlag });
   }
   return first;

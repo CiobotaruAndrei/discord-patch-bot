@@ -103,8 +103,8 @@ export async function promptGlobalAccessCode<T extends AdminGuardInteraction>(ta
 
 function answerThroughModal(granted: AdminGuardInteraction, submit: ModalSubmitLike): void {
   const syncState = (): void => {
-    granted.deferred = submit.deferred;
-    granted.replied = submit.replied;
+    granted.deferred = submit.deferred === true;
+    granted.replied = submit.replied === true;
   };
   const relay = <A extends unknown[]>(send: ((...args: A) => Promise<unknown>) | undefined) =>
     send ? async (...args: A): Promise<unknown> => {
