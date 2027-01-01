@@ -1,5 +1,4 @@
 import { pathToFileURL as __pathToFileURL } from "node:url";
-"use strict";
 
 import fs from "fs";
 import path from "path";

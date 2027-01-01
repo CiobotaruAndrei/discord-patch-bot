@@ -1,7 +1,6 @@
 import { pathToFileURL as __pathToFileURL } from "node:url";
 import * as fs from "node:fs";
 import * as path from "node:path";
-"use strict";
 
 export interface AlertRule {
   name: string;

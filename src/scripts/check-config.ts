@@ -4,8 +4,6 @@ import { readFileSync } from "node:fs";
 const __filename = __fileURLToPath(import.meta.url);
 const __dirname = __pathDirname(__filename);
 
-"use strict";
-
 import path from "path";
 import { validateConfig } from "../config/configValidator.js";
 

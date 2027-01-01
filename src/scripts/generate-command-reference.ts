@@ -1,7 +1,6 @@
 import { pathToFileURL as __pathToFileURL } from "node:url";
 import * as fs from "node:fs";
 import * as path from "node:path";
-"use strict";
 
 import { renderCommandReferenceDoc, COMMAND_REFERENCE_DOC_RELATIVE_PATH } from "../features/command-catalog/commandReferenceDoc.js";
 

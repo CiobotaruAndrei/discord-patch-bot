@@ -1,5 +1,4 @@
 import { pathToFileURL as __pathToFileURL } from "node:url";
-"use strict";
 
 import { loadNativeAddon, isNativeAddonAvailable } from "../native/nativeAddon.js";
 import { dealHashFallback, stableUpdateIdFallback, extractAndRankListingCandidatesFallback } from "../native/typescriptFallbacks.js";
