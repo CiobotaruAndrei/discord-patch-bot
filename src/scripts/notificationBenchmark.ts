@@ -2,8 +2,6 @@ import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../f
 import { pathToFileURL as __pathToFileURL } from "node:url";
 import type { ConcurrentRunResult } from "../shared/concurrencyPort.js";
 
-"use strict";
-
 import { createUpdateNotificationService } from "../features/update-notifications/updateNotificationService.js";
 import { createDiscountNotificationService } from "../features/discount-notifications/discountNotificationService.js";
 import type { GameConfig } from "../config/configTypes.js";
