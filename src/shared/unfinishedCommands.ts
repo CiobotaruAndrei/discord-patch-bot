@@ -39,21 +39,25 @@ export function createCommandIntents(deps: UnfinishedCommandsDeps) {
   const { store, execution } = createIntentJournal(deps);
   const finished = finishedIn(deps.OperationJournalModel);
 
-  async function open(kind: DiscordCommandKind, intent: unknown) {
-    const key = `${kind}:${randomUUID()}`;
+  async function open(key: string, kind: DiscordCommandKind, intent: unknown) {
     const at = dateNow();
     await store.ensurePending(key, kind, intent, at);
     return store.claim(key, at);
   }
 
   return async function recorded<Result>(kind: DiscordCommandKind, intent: object, work: () => Promise<Result>): Promise<Result> {
-    const entry = await open(kind, intent).catch(failures.instead("open", null));
-    if (!entry) return work();
+    const key = `${kind}:${randomUUID()}`;
+    const entry = await open(key, kind, intent).catch(failures.instead("open", null));
+    if (!entry) {
+      const result = await work();
+      finished.add(key);
+      return result;
+    }
     const heartbeat = execution.startHeartbeat(entry);
     try {
       const result = await work();
       await store.markTerminal(entry, "done").catch((error: unknown) => {
-        finished.add(entry._id);
+        finished.add(key);
         failures.note("markTerminal", error);
       });
       return result;

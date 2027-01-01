@@ -11,6 +11,7 @@ import { SET_CHANNEL_FIELDS } from "../../features/protection-settings/securityC
 import { moduleContext } from "../moduleContextStub.js";
 import { valueAt } from "../recordedValuePath.js";
 import { moderationCaseStore } from "../moderationCaseStore.js";
+import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
 
 const AT = new Date("2026-12-20T10:00:00Z");
@@ -33,6 +34,7 @@ async function runSecurity(input: SecurityInput) {
   const handler = securityModule.buildCommandHandler(moduleContext({
     logger: () => undefined,
     RaidIncidentModel: { findOne: () => ({ sort: () => ({ lean: async () => null }) }) },
+    OperationJournalModel: createOperationJournalTestModel(),
     ChannelLockRecoveryModel: {
       find: () => ({ sort: () => ({ limit: () => ({ lean: async () => input.recovery ? [input.recovery] : [] }) }) }),
       deleteOne: async (filter: unknown) => { forgotten.push(filter); return { deletedCount: 1 }; }
@@ -150,6 +152,7 @@ function moderationHarness(state: Record<string, unknown> = {}, options: { failS
     logger: () => undefined,
     GuildModel: model,
     GuildModerationModel: model,
+    OperationJournalModel: createOperationJournalTestModel(),
     ModerationCaseModel: moderationCaseStore(),
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => ({ warningChannelId: "warns" }),
