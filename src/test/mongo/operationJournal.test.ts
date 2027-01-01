@@ -9,6 +9,7 @@ import {
 import type { OperationKindMap, ResetConfigPayload, BackupDeletePayload } from "../../features/operation-journal/operationJournalRuntime.js";
 import { fakeJournalModel, journalDoc } from "./operationJournalTestKit.js";
 import type { JournalFilter, JournalUpdate } from "./operationJournalTestKit.js";
+import { requiredNumber } from "../requiredValues.js";
 
 const resetKindIsTyped: [OperationKindMap["reset-config"]] extends [ResetConfigPayload]
   ? ([ResetConfigPayload] extends [OperationKindMap["reset-config"]] ? true : never)
@@ -209,7 +210,7 @@ test("la recuperare, fiecare operatie e rezervata cu ora la care incepe, nu cu o
     schemaVersions: {},
     JournalModel: model, logger: () => undefined, leaseMs: 5 * 60_000,
     executors: { reset: async (_payload, operationId) => {
-      leases.push(Number(model.docs.get(operationId)?.lockedUntil) - at);
+      leases.push(requiredNumber(model.docs.get(operationId)?.lockedUntil) - at);
       at += 6 * 60_000;
     } }
   });

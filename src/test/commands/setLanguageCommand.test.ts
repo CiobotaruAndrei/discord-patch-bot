@@ -10,6 +10,8 @@ import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { realSlashCommandDefinitions } from "../slashDefinitionsTestKit.js";
 import { commandInputWith } from "./commandTestInput.js";
+import { requiredText } from "../requiredValues.js";
+import { describeValue, textFrom } from "../../shared/plainValues.js";
 
 async function answerTo(commandName: string, guildId: string, language: string): Promise<string> {
   const guildLanguages = createGuildLanguages(async id => { guildLanguages.remember(id, language); });
@@ -39,7 +41,7 @@ test("limba aleasa intra in backup-ul configuratiei", () => {
 test("numele comenzilor sunt aceleasi in ambele limbi, doar descrierile se traduc", () => {
   const named = (node: Record<string, unknown>): Record<string, unknown>[] => [node, ...listOf(node.options).map(recordOf).flatMap(named)];
   for (const command of realSlashCommandDefinitions().map(recordOf)) {
-    for (const node of named(command)) assert.equal(node.name_localizations ?? undefined, undefined, String(node.name));
+    for (const node of named(command)) assert.equal(node.name_localizations ?? undefined, undefined, requiredText(node.name));
   }
 });
 
@@ -49,7 +51,7 @@ function nodesOf(node: unknown): Record<string, unknown>[] {
 }
 
 function longest(text: unknown, localized: unknown): number {
-  return Math.max(...[text, ...Object.values(recordOf(localized))].map(value => String(value ?? "").length));
+  return Math.max(...[text, ...Object.values(recordOf(localized))].map(value => textFrom(value).length));
 }
 
 test("descrierile comenzilor au varianta engleza si incap in limitele Discord", () => {
@@ -57,13 +59,13 @@ test("descrierile comenzilor au varianta engleza si incap in limitele Discord", 
     let total = 0;
     for (const node of nodesOf(command)) {
       if (node.description) {
-        const english = ENGLISH_TEXTS[String(node.description)];
+        const english = ENGLISH_TEXTS[requiredText(node.description)];
         const localized = english === node.description ? undefined : { "en-US": english, "en-GB": english };
-        assert.deepEqual(node.description_localizations ?? undefined, localized, `${command.name}: ${node.description}`);
-        assert.ok(longest(node.description, node.description_localizations) <= 100, `${command.name}: ${node.description}`);
+        assert.deepEqual(node.description_localizations ?? undefined, localized, `${command.name}: ${describeValue(node.description)}`);
+        assert.ok(longest(node.description, node.description_localizations) <= 100, `${command.name}: ${describeValue(node.description)}`);
       }
       assert.ok(longest(node.name, node.name_localizations) <= 100);
-      total += longest(node.name, node.name_localizations) + longest(node.description, node.description_localizations) + String(node.value ?? "").length;
+      total += longest(node.name, node.name_localizations) + longest(node.description, node.description_localizations) + textFrom(node.value).length;
     }
     assert.ok(total <= 8000, `/${command.name} are ${total} caractere`);
   }

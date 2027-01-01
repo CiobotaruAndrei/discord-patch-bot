@@ -6,6 +6,7 @@ import { createCronController, computeCronDelay } from "../../app/scheduler/cron
 import type { PeriodicCheck } from "../../features/notification-delivery/periodicCheck.js";
 import { fakeTimer } from "../fakeTimer.js";
 import { entryAt, itemAt } from "../itemAt.js";
+import { errorMessage } from "../../shared/errors.js";
 
 function cronCommands(updates: () => Promise<unknown>, discounts: () => Promise<unknown> = async () => undefined) {
   return {
@@ -28,7 +29,7 @@ test("computeCronDelay: jitterul ramane in [interval-jitter, interval+jitter] cu
   assert.equal(computeCronDelay(500, 5_000, () => 0), 1000, "delay-ul nu coboara sub 1000ms");
 });
 
-test("cron stop clears the scheduled timer handle", () => {
+test("cron stop clears the scheduled timer handle", async () => {
   const handles: unknown[] = [];
   let cleared = 0;
 
@@ -58,16 +59,16 @@ test("cron stop clears the scheduled timer handle", () => {
       config: { games: [], checkIntervalMinutes: 30 },
       metrics: createMetricRecorders(createMetrics()).cron,
       lifecycle: { isShuttingDown: false },
-      errorMessage: err => String(err),
-      errorDetail: err => String(err),
+      errorMessage: err => errorMessage(err),
+      errorDetail: err => errorMessage(err),
       requestContext: { run: async (_store, callback) => callback() }
     });
 
     controller.scheduleNextCron();
     assert.equal(handles.length, 1);
 
-    controller.stop();
-    controller.stop();
+    await controller.stop();
+    await controller.stop();
     assert.equal(cleared, 1);
   } finally {
     mock.restoreAll();
@@ -112,8 +113,8 @@ test("cron cycle waits for both jobs when one rejects (Promise.allSettled)", asy
       config: { games: [], checkIntervalMinutes: 30 },
       metrics: createMetricRecorders(metrics).cron,
       lifecycle: { isShuttingDown: false },
-      errorMessage: (err: unknown) => err instanceof Error ? err.message : String(err),
-      errorDetail: (err: unknown) => err instanceof Error ? err.message : String(err),
+      errorMessage: (err: unknown) => errorMessage(err),
+      errorDetail: (err: unknown) => errorMessage(err),
       requestContext: { run: async (_store, callback) => callback() }
     });
 
@@ -173,8 +174,8 @@ test("cron heartbeat tolerates one transient renew throw but aborts on the secon
       config: { games: [], checkIntervalMinutes: 30 },
       metrics: createMetricRecorders(metrics).cron,
       lifecycle: { isShuttingDown: false },
-      errorMessage: (err: unknown) => err instanceof Error ? err.message : String(err),
-      errorDetail: (err: unknown) => err instanceof Error ? err.message : String(err),
+      errorMessage: (err: unknown) => errorMessage(err),
+      errorDetail: (err: unknown) => errorMessage(err),
       requestContext: { run: async (_store, callback) => callback() }
     });
 
@@ -229,8 +230,8 @@ test("cron heartbeat aborts immediately when renew returns false (lock genuinely
       config: { games: [], checkIntervalMinutes: 30 },
       metrics: createMetricRecorders(metrics).cron,
       lifecycle: { isShuttingDown: false },
-      errorMessage: (err: unknown) => err instanceof Error ? err.message : String(err),
-      errorDetail: (err: unknown) => err instanceof Error ? err.message : String(err),
+      errorMessage: (err: unknown) => errorMessage(err),
+      errorDetail: (err: unknown) => errorMessage(err),
       requestContext: { run: async (_store, callback) => callback() }
     });
 
@@ -277,8 +278,8 @@ test("heartbeat tick care se reia in fereastra de release NU mai renew-uie lock-
       config: { games: [], checkIntervalMinutes: 30 },
       metrics: createMetricRecorders(metrics).cron,
       lifecycle: { isShuttingDown: false },
-      errorMessage: (err: unknown) => err instanceof Error ? err.message : String(err),
-      errorDetail: (err: unknown) => err instanceof Error ? err.message : String(err),
+      errorMessage: (err: unknown) => errorMessage(err),
+      errorDetail: (err: unknown) => errorMessage(err),
       requestContext: { run: async (_store, callback) => callback() }
     });
 
@@ -315,8 +316,8 @@ test("cron stop() anuleaza si asteapta ciclul in curs, inclusiv eliberarea lock-
     config: { games: [], checkIntervalMinutes: 30 },
     metrics: createMetricRecorders(createMetrics()).cron,
     lifecycle,
-    errorMessage: (err: unknown) => String(err),
-    errorDetail: (err: unknown) => String(err),
+    errorMessage: (err: unknown) => errorMessage(err),
+    errorDetail: (err: unknown) => errorMessage(err),
     requestContext: { run: async (_store, callback) => callback() }
   });
 

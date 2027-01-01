@@ -10,6 +10,7 @@ import type { PriceAlertRule } from "../../features/guild-config/notificationSet
 import { queueingChannel } from "../outboundChannelTestKit.js";
 import { makeNotificationDiscordClient } from "../typedTestBuilders.js";
 import { itemAt } from "../itemAt.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const alert: PriceAlertRule = {
   gameKey: "elden-ring",
@@ -64,7 +65,7 @@ function makeService(waiting = true, rearmAbsentCycles = 3) {
       channel: queueingChannel("deals-channel", async payload => { sent.push(recordOf(payload)); }, queued)
     }),
     disableDiscountsForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
-    formatPrice: (value, currency) => `${value} ${currency}`,
+    formatPrice: (value, currency) => `${value} ${describeValue(currency)}`,
     rearmAbsentCycles
   });
   return { service, updates, sent, questions, queued };
@@ -251,7 +252,7 @@ test("price alert: o alerta care nu se poate evalua nu le pierde pe cele deja de
     logger: (_level, _context, message) => { warnings.push(message); },
     resolveOutboundChannel: async () => ({ abort: false, channel: queueingChannel("deals-channel", async payload => { sent.push(payload); }) }),
     disableDiscountsForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
-    formatPrice: (value, currency) => `${value} ${currency}`,
+    formatPrice: (value, currency) => `${value} ${describeValue(currency)}`,
     rearmAbsentCycles: 3
   });
   const hades: PriceAlertRule = { ...alert, gameKey: "hades", gameName: "Hades", appId: "1145360", aliases: [] };

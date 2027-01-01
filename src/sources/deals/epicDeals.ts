@@ -86,7 +86,8 @@ export function createEpicDeals(deps: EpicDealsDeps) {
       for (const item of epicElements) {
         const priceInfo = item?.price?.totalPrice;
         if (
-          !item ||
+          !item?.id ||
+          !item.title ||
           !priceInfo ||
           typeof priceInfo.originalPrice !== "number" ||
           !Number.isFinite(priceInfo.originalPrice) ||
@@ -125,7 +126,7 @@ export function createEpicDeals(deps: EpicDealsDeps) {
         deals.push({
           id: `epic_${item.id}`,
           steamAppID: null,
-          title: item.title ?? undefined,
+          title: item.title,
           salePrice, normalPrice, savings,
           store: "Epic Games",
           link: `https://store.epicgames.com/en-US/p/${urlSlug}`,

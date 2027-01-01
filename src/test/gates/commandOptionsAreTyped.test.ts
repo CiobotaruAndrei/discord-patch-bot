@@ -9,6 +9,8 @@ import type { Proven } from "../../shared/dependencyKeyContract.js";
 import { SUPPORTED_CURRENCIES } from "../../shared/domain.js";
 import { recordsIn, textOf } from "../../shared/unknownValues.js";
 import { eachNode, loadModulesUnder, parseModule, type ModuleQuery } from "./sourceStructureQueries.js";
+import { requiredNumber } from "../requiredValues.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const KIND_BY_DISCORD_TYPE: Readonly<Record<number, OptionKind>> = {
   3: "string", 4: "integer", 5: "boolean", 6: "user", 7: "channel", 8: "role", 10: "number", 11: "attachment"
@@ -19,11 +21,11 @@ const ONLY_READER = "features/command-routing/receivedOptions.ts";
 
 function optionsByPath(path: string, node: Record<string, unknown>): [string, Record<string, string>][] {
   const options = recordsIn(node.options);
-  const inner = options.filter(option => SUBCOMMAND_TYPES.has(Number(option.type)));
+  const inner = options.filter(option => SUBCOMMAND_TYPES.has(requiredNumber(option.type)));
   if (inner.length > 0) return inner.flatMap(option => optionsByPath(`${path} ${textOf(option.name)}`, option));
   if (options.length === 0) return [];
   return [[path, Object.fromEntries(options.map(option =>
-    [textOf(option.name), `${KIND_BY_DISCORD_TYPE[Number(option.type)]}${option.required === true ? "" : "?"}`]))]];
+    [textOf(option.name), `${describeValue(KIND_BY_DISCORD_TYPE[requiredNumber(option.type)])}${option.required === true ? "" : "?"}`]))]];
 }
 
 function directReads(query: ModuleQuery): string[] {

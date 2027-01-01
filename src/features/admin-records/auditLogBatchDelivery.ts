@@ -1,6 +1,8 @@
 "use strict";
 
 import { paginateTextLines } from "../../shared/textPagination.js";
+import { createFailureLog } from "../../shared/failureLog.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export type ScheduledAuditBatch = { cancel(): void };
@@ -41,10 +43,13 @@ export function batchStatusLine(
     : tr`Livrare finalizata: lot ${batchNumber}, ${visibleCount} intrari.`;
 }
 
-export function defaultAuditBatchScheduler(task: () => Promise<void>, delayMs: number): ScheduledAuditBatch {
-  const timer = setTimeout(() => { void task(); }, delayMs);
-  timer.unref?.();
-  return { cancel: () => clearTimeout(timer) };
+export function createAuditBatchScheduler(logger: LoggerFunction): AuditBatchScheduler {
+  const failures = createFailureLog(logger, "AUDIT_LOG_BATCH");
+  return (task, delayMs) => {
+    const timer = setTimeout(() => { task().catch(failures.instead("deliver", undefined)); }, delayMs);
+    timer.unref?.();
+    return { cancel: () => clearTimeout(timer) };
+  };
 }
 
 export async function deliverAuditBatches(

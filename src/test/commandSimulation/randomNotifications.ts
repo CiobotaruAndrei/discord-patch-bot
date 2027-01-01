@@ -13,6 +13,7 @@ import { seededRandom } from "./randomCommandsRun.js";
 import { pageSourcesOver } from "./simulatedSources.js";
 import { createSimulatedOutages, type OutageKind } from "./simulatedOutages.js";
 import { itemAt } from "../itemAt.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const BETWEEN_CYCLES_MS = 31 * 60_000;
 const NEW_UPDATE_SHARE = 0.3;
@@ -54,7 +55,7 @@ export interface ChangingSources {
   published: readonly Publication[];
 }
 
-const futureGameName = (index: number): string => `viitorul ${["alfa", "beta", "gama", "delta", "omega"][index]}`;
+const futureGameName = (index: number): string => `viitorul ${describeValue(["alfa", "beta", "gama", "delta", "omega"][index])}`;
 
 export function createChangingSources(random: () => number): ChangingSources {
   const latest = new Map<string, Publication>();
@@ -211,7 +212,7 @@ export async function runRandomNotifications(
       if (option.name === "channel") resolved.channels[SIMULATED_IDS.channel] = { ...simulation.guild.channels[0], permissions: "8" };
       return values[option.name];
     });
-    problems.push(...result.problems.map(problem => `/${path}: ${problem}`), ...(result.refusal ?? result.failure ? [`/${path}: ${result.refusal ?? result.failure}`] : []));
+    problems.push(...result.problems.map(problem => `/${path}: ${problem}`), ...(result.refusal ?? result.failure ? [`/${path}: ${describeValue(result.refusal ?? result.failure)}`] : []));
   }
 
   function shutdownDuringCycle(): () => boolean {

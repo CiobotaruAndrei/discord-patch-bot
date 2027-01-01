@@ -233,7 +233,7 @@
   "{0}:rotating_light: INCIDENT CRITIC: botul neaprobat {1} ({2}) NU a putut fi eliminat (rolul botului de securitate e sub rolul botului adaugat sau lipseste Kick Members). Muta botul de securitate mai sus in ierarhie sau elimina manual botul. Solicitant audit: {3}.\n{4}": "{0}:rotating_light: CRITICAL INCIDENT: the unapproved bot {1} ({2}) could NOT be removed (the security bot's role is below the added bot's role or Kick Members is missing). Move the security bot higher in the hierarchy or remove the bot manually. Requested by (audit): {3}.\n{4}",
   "nedetectat dupa reincercari": "not detected after retries",
   "{0}:shield: Bot neaprobat eliminat. Bot: {1} ({2}). Solicitant audit: {3}.\n{4}": "{0}:shield: Unapproved bot removed. Bot: {1} ({2}). Requested by (audit): {3}.\n{4}",
-  "{0}:white_check_mark: Bot aprobat adaugat. Bot: {1} ({2}). Solicitant audit: <@{3}>. Aprobarea one-time a fost consumata.": "{0}:white_check_mark: Approved bot added. Bot: {1} ({2}). Requested by (audit): <@{3}>. The one-time approval was used.",
+  "{0}:white_check_mark: Bot aprobat adaugat. Bot: {1} ({2}). Solicitant audit: {3}. Aprobarea one-time a fost consumata.": "{0}:white_check_mark: Approved bot added. Bot: {1} ({2}). Requested by (audit): {3}. The one-time approval was used.",
   "owner direct": "owner directly",
   "valida si consumata": "valid and used",
   "{0}:rotating_light: Bot cu risc ridicat detectat (scor {1}). Bot: {2} ({3}). Semnale: {4}.": "{0}:rotating_light: High-risk bot detected (score {1}). Bot: {2} ({3}). Signals: {4}.",

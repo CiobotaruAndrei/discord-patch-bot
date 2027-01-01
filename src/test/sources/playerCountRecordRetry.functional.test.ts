@@ -6,6 +6,8 @@ import type { PlayerCountRecordLeanDoc } from "../../features/player-count/playe
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 import { createPlayerCountWatchCollection } from "../playerCountWatchTestKit.js";
+import { requiredNumber } from "../requiredValues.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 const HOUR_MS = 3_600_000;
 
@@ -30,12 +32,12 @@ function harness(record: PlayerCountRecordLeanDoc) {
         state.record = {
           _id: "10",
           gameKey: "cs2",
-          playerCount: Number(next.playerCount),
+          playerCount: requiredNumber(next.playerCount),
           ...(reachedAt instanceof Date ? { reachedAt } : {}),
           ...(announcedAt instanceof Date ? { announcedAt } : {}),
           ...(missed ? { missedAnnouncement: {
-            previousCount: Number(valueAt(missed, "previousCount")),
-            guildIds: valueAt(missed, "guildIds") === null ? null : listOf(valueAt(missed, "guildIds")).map(String)
+            previousCount: requiredNumber(valueAt(missed, "previousCount")),
+            guildIds: valueAt(missed, "guildIds") === null ? null : listOf(valueAt(missed, "guildIds")).map(textFrom)
           } } : {})
         };
         return {};

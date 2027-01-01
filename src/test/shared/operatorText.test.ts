@@ -6,6 +6,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { operatorLanguage, operatorText, technicalText } from "../../shared/language/operatorText.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
 import { auditDetailText, auditResultText } from "../../features/admin-records/auditLogDetailText.js";
+import { requiredText } from "../requiredValues.js";
 
 function withOperatorLanguage<Result>(language: string | undefined, run: () => Result): Result {
   const before = process.env.BOT_OPERATOR_LANGUAGE;
@@ -22,7 +23,7 @@ function withOperatorLanguage<Result>(language: string | undefined, run: () => R
 function loggedLine(run: (logger: ReturnType<typeof createLogging>["logger"]) => void): string {
   const original = console.error;
   const lines: string[] = [];
-  console.error = (line: unknown) => { lines.push(String(line)); };
+  console.error = (line: unknown) => { lines.push(requiredText(line)); };
   try {
     run(createLogging({ AsyncLocalStorage }).logger);
   } finally {

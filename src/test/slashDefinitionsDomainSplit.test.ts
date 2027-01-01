@@ -11,6 +11,7 @@ import { buildNotificationCommandDefinitions } from "../features/command-definit
 import { buildYouTubeCommandDefinitions } from "../features/command-definitions/youtubeCommandDefinitions.js";
 import { buildModerationCommandDefinitions } from "../features/command-definitions/moderationCommandDefinitions.js";
 import attachSlashCommands from "../features/command-definitions/slashCommandDefinitions.js";
+import { describeValue } from "../shared/plainValues.js";
 
 const tools: SlashDefinitionTools = {
   SlashCommandBuilder,
@@ -60,7 +61,7 @@ test("fiecare modul de domeniu contribuie cu cel putin o comanda si numele nu se
     assert.ok(names.length > 0, `domeniul ${domain} nu contribuie cu nicio comanda`);
     for (const name of names) {
       const owner = seen.get(name);
-      assert.equal(owner, undefined, `comanda ${name} apare si in ${owner}, si in ${domain}`);
+      assert.equal(owner, undefined, `comanda ${name} apare si in ${describeValue(owner)}, si in ${domain}`);
       seen.set(name, domain);
     }
   }

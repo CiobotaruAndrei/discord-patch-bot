@@ -6,6 +6,7 @@ import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { inLanguage, tr } from "../../shared/language/botLanguage.js";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { requiredNumber } from "../requiredValues.js";
 
 
 type CooldownDoc = { _id: string; lastSentAt: Date };
@@ -112,7 +113,7 @@ test("adminAlert resets cooldown when webhook POST fails (transient 5xx / timeou
 
   assert.equal(posts.length, 1, "webhook trebuie sa fie incercat");
 
-  const resetCall = updates.find(u => Number(valueAt(u.update, "$set", "lastSentAt")) === 0);
+  const resetCall = updates.find(u => requiredNumber(valueAt(u.update, "$set", "lastSentAt")) === 0);
   assert.ok(resetCall, "cooldown trebuie resetat la epoch dupa webhook fail");
   assert.equal(valueAt(resetCall.filter, "_id"), "cron:fatal");
 
@@ -133,7 +134,7 @@ test("adminAlert does NOT reset cooldown when webhook succeeds", async () => {
   await adminAlert("boot:fatal", "Boot esuat", "config invalid");
 
   assert.equal(posts.length, 1);
-  const resetCall = updates.find(u => Number(valueAt(u.update, "$set", "lastSentAt")) === 0);
+  const resetCall = updates.find(u => requiredNumber(valueAt(u.update, "$set", "lastSentAt")) === 0);
   assert.equal(resetCall, undefined, "pe success NU resetam cooldown-ul");
   const state = getCooldownState();
   assert.ok(state && state.lastSentAt.getTime() > 0,

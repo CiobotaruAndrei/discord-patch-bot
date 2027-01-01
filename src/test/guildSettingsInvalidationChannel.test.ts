@@ -4,6 +4,7 @@ import { createGuildSettingsInvalidationChannel, GUILD_SETTINGS_CHANNEL } from "
 import { createGuildSettingsEventBus } from "../infra/mongo/guildSettingsEventBus.js";
 import type { GuildSettingsChangedListener, GuildSettingsRemotePublisher } from "../infra/mongo/guildSettingsEventBus.js";
 import type { RedisRuntime, RedisClientLike, RedisSubscriberLike } from "../infra/redis/redisClient.js";
+import { requiredText } from "./requiredValues.js";
 
 type SubscribeListener = (message: string) => void;
 
@@ -52,7 +53,7 @@ function makeFakeRedis() {
 test("publish local ajunge si pe canalul Redis; mesajul remote invalideaza local FARA republish (fara bucla)", async () => {
   const { runtime, published, fireRemote, isSubscriberOpen } = makeFakeRedis();
   const logs: string[] = [];
-  const channel = createGuildSettingsInvalidationChannel({ redis: runtime, logger: (_l: string, _c: string, msg: unknown) => { logs.push(String(msg)); }, bus });
+  const channel = createGuildSettingsInvalidationChannel({ redis: runtime, logger: (_l: string, _c: string, msg: unknown) => { logs.push(requiredText(msg)); }, bus });
   await channel.start();
   const seen: string[] = [];
   const un = subscribeGuildSettingsChanged((g: string) => seen.push(g));
@@ -72,7 +73,7 @@ test("publish local ajunge si pe canalul Redis; mesajul remote invalideaza local
 test("Redis dezactivat: canalul ramane pe TTL, publish-ul local functioneaza fara publisher remote", async () => {
   const logs: string[] = [];
   const disabled: RedisRuntime = { enabled: false, getClient: () => null, status: () => "disabled", connect: async () => undefined, close: async () => undefined };
-  const channel = createGuildSettingsInvalidationChannel({ redis: disabled, logger: (_l: string, _c: string, msg: unknown) => { logs.push(String(msg)); }, bus });
+  const channel = createGuildSettingsInvalidationChannel({ redis: disabled, logger: (_l: string, _c: string, msg: unknown) => { logs.push(requiredText(msg)); }, bus });
   await channel.start();
   assert.ok(logs.some(m => m.includes("TTL")), "fallback-ul pe TTL e logat explicit");
   const seen: string[] = [];

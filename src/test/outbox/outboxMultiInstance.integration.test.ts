@@ -4,6 +4,7 @@ import { createOutboxRuntime, DeliverResult } from "../../features/notification-
 
 import mongoose from "mongoose";
 import { testMongoModels } from "../mongoModelsTestKit.js";
+import { requiredText } from "../requiredValues.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 
@@ -55,7 +56,7 @@ test("real Mongo: canalele se dreneaza in paralel, iar in fiecare canal ordinea 
         peak = Math.max(peak, running);
         await new Promise<void>(resolve => setTimeout(resolve, 40));
         running -= 1;
-        delivered.push(String(job.dedupeKey));
+        delivered.push(requiredText(job.dedupeKey));
         return { ok: true };
       },
       recordDeadLetter: async () => undefined,
@@ -98,7 +99,7 @@ test("real Mongo: doi workeri care drenaza simultan NU livreaza acelasi job de d
     const deliveredCounts = new Map<string, number>();
     let totalDelivered = 0;
     const deliver = async (job: { dedupeKey?: string }): Promise<DeliverResult> => {
-      const key = String(job.dedupeKey);
+      const key = requiredText(job.dedupeKey);
       deliveredCounts.set(key, (deliveredCounts.get(key) || 0) + 1);
       totalDelivered++;
       return { ok: true };

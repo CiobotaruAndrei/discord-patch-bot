@@ -7,6 +7,7 @@ import type { LifecycleDiscordChannel } from "../../app/lifecycle/lifecycleContr
 import { COMMAND_CATALOG_HELP } from "../../features/command-catalog/commandCatalog.js";
 import * as mod from "../../app/lifecycle/guildOnboarding.js";
 import { itemAt } from "../itemAt.js";
+import { errorMessage } from "../../shared/errors.js";
 const { buildOnboardingEmbed, selectOnboardingChannel, createGuildOnboarding } = mod;
 
 interface FakeChannel { id: string; sendable: boolean; send?: (payload: unknown) => Promise<unknown>; }
@@ -75,7 +76,7 @@ test("handleGuildCreate trimite embed-ul pe canalul ales si logheaza INFO", asyn
   const onboarding = createGuildOnboarding({
     logger: (level, _ctx, msg) => logs.push(`${level}:${msg}`),
     canSendEmbeds: canSend,
-    errorMessage: err => String(err)
+    errorMessage: err => errorMessage(err)
   });
   const guild = makeGuild({ system: makeChannel("sys", true, payload => sent.push(payload)) });
   await onboarding.handleGuildCreate(guild);
@@ -89,7 +90,7 @@ test("handleGuildCreate nu trimite si nu arunca cand nu exista canal trimisibil"
   const onboarding = createGuildOnboarding({
     logger: (level, _ctx, msg) => logs.push(`${level}:${msg}`),
     canSendEmbeds: canSend,
-    errorMessage: err => String(err)
+    errorMessage: err => errorMessage(err)
   });
   await onboarding.handleGuildCreate(makeGuild({ system: makeChannel("s", false), others: [] }));
   assert.ok(logs.some(l => l.startsWith("INFO:") && /niciun canal/.test(l)));
@@ -100,7 +101,7 @@ test("handleGuildCreate prinde erorile de send (best-effort, logheaza WARN)", as
   const onboarding = createGuildOnboarding({
     logger: (level, _ctx, msg) => logs.push(`${level}:${msg}`),
     canSendEmbeds: canSend,
-    errorMessage: err => String(err)
+    errorMessage: err => errorMessage(err)
   });
   const throwingChannel = { id: "x", sendable: true, send: async () => { throw new Error("forbidden"); } };
   const guild = makeGuild({ system: throwingChannel });
@@ -113,7 +114,7 @@ test("handleGuildCreate iese curat cand clientul nu are inca user.id", async () 
   const onboarding = createGuildOnboarding({
     logger: () => undefined,
     canSendEmbeds: canSend,
-    errorMessage: err => String(err)
+    errorMessage: err => errorMessage(err)
   });
   const guild = makeGuild({ system: makeChannel("sys", true, payload => sent.push(payload)), botId: null });
   await onboarding.handleGuildCreate(guild);

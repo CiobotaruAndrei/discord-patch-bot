@@ -6,6 +6,7 @@ const __filename = __fileURLToPath(import.meta.url);
 const __dirname = __pathDirname(__filename);
 import fs from "fs";
 import path from "path";
+import { errorMessage } from "../shared/errors.js";
 
 export interface NativeAddon {
   stableUpdateId?(title: string, link: string): string;
@@ -144,7 +145,7 @@ export function loadNativeAddon(): NativeAddon | null {
       } catch (err) {
         NATIVE_LOAD_FAILURES.push({
           file: path.join(dir, file),
-          error: err instanceof Error ? err.message : String(err)
+          error: errorMessage(err)
         });
       }
     }

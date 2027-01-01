@@ -1,10 +1,11 @@
 import crypto from "crypto";
 import type { DealInfo } from "../sources/sourceTypes.js";
+import { numberFrom, textFrom } from "../shared/plainValues.js";
 
 export const HASH_VERSION = 2;
 
 export function normalizeTitleForDedupeFallback(value: unknown): string {
-  return String(value || "")
+  return textFrom(value)
     .toLowerCase()
     .replace(/[®©™]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
@@ -13,25 +14,25 @@ export function normalizeTitleForDedupeFallback(value: unknown): string {
 
 function scoreListingCandidateFallback(href: unknown, text: unknown, keywords: unknown): number {
   if (!Array.isArray(keywords) || keywords.length === 0) return 0;
-  const haystack = `${String(href || "")} ${String(text || "")}`.toLowerCase();
+  const haystack = `${textFrom(href)} ${textFrom(text)}`.toLowerCase();
   let score = 0;
   for (const k of keywords) {
-    const kw = String(k || "").toLowerCase();
+    const kw = textFrom(k).toLowerCase();
     if (kw && haystack.includes(kw)) score++;
   }
   return score;
 }
 
 function extractDateScoreFallback(url: unknown): number {
-  const u = String(url || "").toLowerCase();
+  const u = textFrom(url).toLowerCase();
   const dateAt = /(\d{4})[-/](\d{2})[-/](\d{2})/y;
   for (let start = 0; start + 10 <= u.length; start++) {
     dateAt.lastIndex = start;
     const m = dateAt.exec(u);
     if (!m) continue;
-    const year = Number(m[1]);
-    const month = Number(m[2]);
-    const day = Number(m[3]);
+    const year = numberFrom(m[1]);
+    const month = numberFrom(m[2]);
+    const day = numberFrom(m[3]);
     if (!(year >= 2000 && year <= 2100 && month >= 1 && month <= 12 && day >= 1 && day <= 31)) continue;
     const t = Date.UTC(year, month - 1, day);
     if (Number.isNaN(t)) continue;
@@ -47,7 +48,7 @@ const CLEAN_TEXT_ENTITIES: Record<string, string> = {
 };
 
 export function cleanTextFallback(value: unknown): string {
-  const str = String(value || "");
+  const str = textFrom(value);
   if (!str) return "";
   const replaced = str.replace(CLEAN_TEXT_REGEX, (match, entity: string | undefined) => {
     if (entity) {
@@ -60,7 +61,7 @@ export function cleanTextFallback(value: unknown): string {
 }
 
 export function stableUpdateIdFallback(title: unknown, link: unknown): string {
-  const base = `${String(title || "")}|${String(link || "")}`;
+  const base = `${textFrom(title)}|${textFrom(link)}`;
   return crypto.createHash("sha256").update(base).digest("hex").substring(0, 16);
 }
 
@@ -80,7 +81,7 @@ export function dealHashFallback(deal: DealInfo): string {
     const rawId = String(deal.id).replace(/^epic_/, "");
     stableKey = `epic:${rawId}:${normalizeDealStateFallback(deal)}`;
   } else {
-    stableKey = `${deal.store}:${normalizeTitleForDedupeFallback(deal.title)}:${normalizeDealStateFallback(deal)}`;
+    stableKey = `${deal.store ?? ""}:${normalizeTitleForDedupeFallback(deal.title)}:${normalizeDealStateFallback(deal)}`;
   }
   return crypto.createHash("sha256").update(stableKey).digest("hex");
 }

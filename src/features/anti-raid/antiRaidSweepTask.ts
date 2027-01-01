@@ -1,6 +1,8 @@
 "use strict";
 
 import type { LoggerFunction } from "../../shared/logging.js";
+import { errorMessage } from "../../shared/errors.js";
+import { createFailureLog } from "../../shared/failureLog.js";
 const DEFAULT_SWEEP_INTERVAL_MS = 60_000;
 
 interface SweepTimer {
@@ -28,6 +30,7 @@ export function createAntiRaidSweepTask(deps: SweepTaskDeps) {
     clearInterval(intervals.get(timer));
     intervals.delete(timer);
   });
+  const failures = createFailureLog(deps.logger, "ANTI_RAID");
   let handle: SweepTimer | null = null;
   let running = false;
 
@@ -38,7 +41,7 @@ export function createAntiRaidSweepTask(deps: SweepTaskDeps) {
       return await deps.sweep();
     } catch (error: unknown) {
       deps.logger("ERROR", "ANTI_RAID", "Ciclul periodic anti-raid a esuat", {
-        error: error instanceof Error ? error.message : String(error)
+        error: errorMessage(error)
       });
       return [];
     } finally {
@@ -48,7 +51,7 @@ export function createAntiRaidSweepTask(deps: SweepTaskDeps) {
 
   function start(): void {
     if (handle) return;
-    handle = setTimer(() => { void runOnce(); }, intervalMs);
+    handle = setTimer(() => { runOnce().catch(failures.instead("runOnce", undefined)); }, intervalMs);
     handle.unref?.();
   }
 

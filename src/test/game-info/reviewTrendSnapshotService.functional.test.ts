@@ -6,6 +6,7 @@ import {
   selectHistoricalReviewSnapshot
 } from "../../features/game-info/reviewTrendSnapshotService.js";
 import { entryAt, itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 const DAY = 86_400_000;
 
@@ -23,7 +24,7 @@ function createMemoryModel() {
         sort: () => ({
           lean: async () => [...rows.values()].filter(row =>
             (!filter.appId?.$eq || row.appId === filter.appId.$eq)
-            && (!filter.fetchedAt?.$gte || new Date(String(row.fetchedAt)).getTime() >= filter.fetchedAt.$gte.getTime())
+            && (!filter.fetchedAt?.$gte || new Date(requiredText(row.fetchedAt)).getTime() >= filter.fetchedAt.$gte.getTime())
           )
         })
       })

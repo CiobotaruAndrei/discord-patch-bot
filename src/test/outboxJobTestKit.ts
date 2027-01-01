@@ -2,6 +2,7 @@ import type { OutboxJob } from "../features/notification-outbox/notificationOutb
 import { NOTIFICATION_KINDS, OUTBOX_KINDS } from "../shared/notificationKinds.js";
 import { listOf, recordOf, textOf } from "../shared/unknownValues.js";
 import { valueAt } from "./recordedValuePath.js";
+import { requiredNumber, requiredText } from "./requiredValues.js";
 
 export type OutboxJobDoc = OutboxJob & {
   _id: string;
@@ -12,7 +13,7 @@ export type OutboxJobDoc = OutboxJob & {
 
 export function outboxJobDoc(id: string, doc: Record<string, unknown>): OutboxJobDoc {
   const kind = OUTBOX_KINDS.find(candidate => candidate === doc.kind);
-  if (!kind) throw new Error(`kind necunoscut in outbox: ${String(doc.kind)}`);
+  if (!kind) throw new Error(`kind necunoscut in outbox: ${requiredText(doc.kind)}`);
   const history = listOf(doc.history).flatMap(entry => {
     const entryKind = NOTIFICATION_KINDS.find(candidate => candidate === valueAt(entry, "kind"));
     if (!entryKind) return [];
@@ -32,7 +33,7 @@ export function outboxJobDoc(id: string, doc: Record<string, unknown>): OutboxJo
     guildId: textOf(doc.guildId),
     channelId: textOf(doc.channelId),
     payload: doc.payload,
-    attempts: Number(doc.attempts ?? 0),
+    attempts: requiredNumber(doc.attempts ?? 0),
     ...(typeof doc.dedupeKey === "string" ? { dedupeKey: doc.dedupeKey } : {}),
     ...(doc.availableAt instanceof Date ? { availableAt: doc.availableAt } : {}),
     ...(doc.createdAt instanceof Date ? { createdAt: doc.createdAt } : {}),

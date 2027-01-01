@@ -3,6 +3,8 @@
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { DeliverResult, OutboxJob, OutboxLeaseToken } from "../notification-delivery/outboxTypes.js";
+import { textFrom } from "../../shared/plainValues.js";
+import { errorMessage } from "../../shared/errors.js";
 
 interface OutboxDeliveryFinalizerDeps {
   deliver(job: OutboxJob): Promise<DeliverResult>;
@@ -41,8 +43,8 @@ export function createOutboxDeliveryFinalizer({ deliver, markSent, recordDeadLet
       result = await deliver(job);
     } catch (err) {
       logger("WARN", "OUTBOX",
-        `Livrarea jobului ${String(job._id)} a aruncat o exceptie (tratata ca esec tranzitoriu)`,
-        err instanceof Error ? err.message : String(err));
+        `Livrarea jobului ${textFrom(job._id)} a aruncat o exceptie (tratata ca esec tranzitoriu)`,
+        errorMessage(err));
       threw = true;
       result = { ok: false, permanent: false };
     }

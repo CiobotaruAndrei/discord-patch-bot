@@ -4,6 +4,8 @@ import http from "http";
 import https from "https";
 import { buildSmokeResult, writeSmokeResult } from "./smokeResult.js";
 import type { SmokeCheck } from "./smokeResult.js";
+import { textFrom, describeValue } from "../shared/plainValues.js";
+import { errorMessage } from "../shared/errors.js";
 
 interface HealthEval { ok: boolean; problems: string[] }
 interface MetricsEval { ok: boolean; missing: string[] }
@@ -19,10 +21,10 @@ const REQUIRED_METRICS = [
 function evaluateHealthBody(body: unknown): HealthEval {
   const problems: string[] = [];
   const b = recordOf(body);
-  if (b.status !== "ok") problems.push(`status != ok (${String(b.status)})`);
+  if (b.status !== "ok") problems.push(`status != ok (${describeValue(b.status)})`);
   if (typeof b.uptimeMs !== "number") problems.push("uptimeMs lipseste sau nu este numar");
-  if (b.discord !== "ready") problems.push(`discord != ready (${String(b.discord)})`);
-  if (b.mongo !== 1) problems.push(`mongo readyState != 1 (${String(b.mongo)})`);
+  if (b.discord !== "ready") problems.push(`discord != ready (${describeValue(b.discord)})`);
+  if (b.mongo !== 1) problems.push(`mongo readyState != 1 (${describeValue(b.mongo)})`);
   return { ok: problems.length === 0, problems };
 }
 
@@ -44,7 +46,7 @@ function probe(rawUrl: string, headers: Record<string, string> = {}): Promise<Pr
     const req = client.request(url, { method: "GET", headers, timeout: 15000 }, res => {
       let data = "";
       res.setEncoding("utf8");
-      res.on("data", (chunk: unknown) => { data += String(chunk); });
+      res.on("data", (chunk: unknown) => { data += textFrom(chunk); });
       res.on("end", () => resolve({ status: res.statusCode || 0, body: data }));
     });
     req.on("error", reject);
@@ -85,8 +87,8 @@ async function runStagingSmoke(): Promise<number> {
     checks.push({ name: "healthz", ok, detail: ok ? `HTTP ${health.status}` : `HTTP ${health.status}: ${evalH.problems.join("; ") || "raspuns ne-JSON"}` });
     console[ok ? "log" : "error"](`[staging-smoke] /healthz ${ok ? "OK (status=ok, mongo + discord ready)." : "FAIL: " + (evalH.problems.join("; ") || "raspuns ne-JSON")}`);
   } catch (err) {
-    checks.push({ name: "healthz", ok: false, detail: `eroare de retea: ${err instanceof Error ? err.message : String(err)}` });
-    console.error(`[staging-smoke] /healthz eroare de retea: ${err instanceof Error ? err.message : String(err)}`);
+    checks.push({ name: "healthz", ok: false, detail: `eroare de retea: ${errorMessage(err)}` });
+    console.error(`[staging-smoke] /healthz eroare de retea: ${errorMessage(err)}`);
   }
 
   try {
@@ -99,8 +101,8 @@ async function runStagingSmoke(): Promise<number> {
     checks.push({ name: "metrics", ok, detail: ok ? `HTTP ${metrics.status}` : `HTTP ${metrics.status}: metrici lipsa ${evalM.missing.join(", ") || "(verifica auth/token)"}` });
     console[ok ? "log" : "error"](`[staging-smoke] /metrics ${ok ? "OK (metrici cheie prezente)." : "FAIL: metrici lipsa " + (evalM.missing.join(", ") || "(verifica auth/token)")}`);
   } catch (err) {
-    checks.push({ name: "metrics", ok: false, detail: `eroare de retea: ${err instanceof Error ? err.message : String(err)}` });
-    console.error(`[staging-smoke] /metrics eroare de retea: ${err instanceof Error ? err.message : String(err)}`);
+    checks.push({ name: "metrics", ok: false, detail: `eroare de retea: ${errorMessage(err)}` });
+    console.error(`[staging-smoke] /metrics eroare de retea: ${errorMessage(err)}`);
   }
 
   const result = buildSmokeResult("http", false, checks);

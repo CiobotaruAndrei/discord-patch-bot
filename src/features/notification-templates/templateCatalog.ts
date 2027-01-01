@@ -4,6 +4,7 @@ import type { CommandMention } from "../command-catalog/commandPaths.js";
 import { DEFAULT_YOUTUBE_MESSAGE_TEMPLATE } from "../youtube/youtubeDeliveryPolicy.js";
 import type { DeferredText } from "../../shared/language/botLanguage.js";
 import type { MessageTemplateField } from "../guild-config/guildConfigRepository.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 export interface NotificationTemplateSpec {
   command: CommandMention;
@@ -20,7 +21,7 @@ export const NOTIFICATION_TEMPLATE_SPECS: readonly NotificationTemplateSpec[] = 
 ];
 
 function normalizeTemplateCommand(value: unknown): string {
-  return `/${String(value ?? "").replace(/^\/+/, "").replace(/\s+/g, " ").trim().toLocaleLowerCase("ro-RO")}`;
+  return `/${textFrom(value).replace(/^\/+/, "").replace(/\s+/g, " ").trim().toLocaleLowerCase("ro-RO")}`;
 }
 
 export function templateSpecFor(value: unknown): NotificationTemplateSpec | null {

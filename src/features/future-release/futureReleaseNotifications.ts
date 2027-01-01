@@ -1,5 +1,7 @@
 "use strict";
 
+import { numberFrom } from "../../shared/plainValues.js";
+
 export const FUTURE_RELEASE_THRESHOLD_DAYS = [30, 7, 1] as const;
 export type FutureReleaseThresholdDay = (typeof FUTURE_RELEASE_THRESHOLD_DAYS)[number];
 
@@ -49,15 +51,15 @@ export function parseReleaseTimestamp(value: string | null | undefined): number 
   const text = (value ?? "").trim();
   const dayFirst = DAY_FIRST.exec(text);
   if (dayFirst) {
-    const year = Number(dayFirst[3]);
-    return dayStart(year < 100 ? 2000 + year : year, Number(dayFirst[2]), Number(dayFirst[1]));
+    const year = numberFrom(dayFirst[3]);
+    return dayStart(year < 100 ? 2000 + year : year, numberFrom(dayFirst[2]), numberFrom(dayFirst[1]));
   }
   const yearFirst = YEAR_FIRST.exec(text);
-  if (yearFirst) return dayStart(Number(yearFirst[1]), Number(yearFirst[2]), Number(yearFirst[3]));
+  if (yearFirst) return dayStart(numberFrom(yearFirst[1]), numberFrom(yearFirst[2]), numberFrom(yearFirst[3]));
   const dayThenMonth = DAY_THEN_MONTH_NAME.exec(text);
-  if (dayThenMonth) return dayStart(Number(dayThenMonth[3]), monthNumber(dayThenMonth[2] ?? ""), Number(dayThenMonth[1]));
+  if (dayThenMonth) return dayStart(numberFrom(dayThenMonth[3]), monthNumber(dayThenMonth[2] ?? ""), numberFrom(dayThenMonth[1]));
   const monthThenDay = MONTH_NAME_THEN_DAY.exec(text);
-  return monthThenDay ? dayStart(Number(monthThenDay[3]), monthNumber(monthThenDay[1] ?? ""), Number(monthThenDay[2])) : null;
+  return monthThenDay ? dayStart(numberFrom(monthThenDay[3]), monthNumber(monthThenDay[1] ?? ""), numberFrom(monthThenDay[2])) : null;
 }
 
 function daysUntil(releaseTs: number, now: number): number {

@@ -11,6 +11,7 @@ import { APPROVAL_STATUS_LABELS } from "../moderation-guard/approvalStatusLabels
 import { RAID_STAGE_LABELS } from "../anti-raid/raidStateLabels.js";
 import { auditDetailText } from "../admin-records/auditLogDetailText.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 const CRITICAL_AUDIT_MARKERS = ["owner-intervention", "reverted", "sanctioned", "raid"];
 
@@ -21,7 +22,7 @@ function auditSeverity(action: string): SecuritySeverity {
 
 function dateOf(value: unknown): Date {
   if (value instanceof Date) return value;
-  const parsed = new Date(String(value ?? ""));
+  const parsed = new Date(textFrom(value));
   return Number.isFinite(parsed.getTime()) ? parsed : new Date(0);
 }
 

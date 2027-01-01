@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { ENGLISH_TEXTS } from "./english/index.js";
+import { textFrom } from "../plainValues.js";
 
 export const BOT_LANGUAGES = ["ro", "en"] as const;
 export type BotLanguage = (typeof BOT_LANGUAGES)[number];
@@ -39,8 +40,8 @@ function english(key: string): string | undefined {
 
 export function tr(strings: TemplateStringsArray, ...values: readonly unknown[]): string {
   const translated = currentLanguage() === "en" ? english(templateKey(strings)) : undefined;
-  if (translated !== undefined) return translated.replace(/\{(\d+)\}/g, (_match, index: string) => String(values[Number(index)]));
-  return strings.reduce((text, part, index) => `${text}${String(values[index - 1])}${part}`);
+  if (translated !== undefined) return translated.replace(/\{(\d+)\}/g, (_match, index: string) => textFrom(values[Number(index)]));
+  return strings.reduce((text, part, index) => `${text}${textFrom(values[index - 1])}${part}`);
 }
 
 export interface DeferredText {

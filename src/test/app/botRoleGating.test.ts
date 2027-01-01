@@ -9,6 +9,7 @@ import { createMetrics } from "../../app/health/metrics.js";
 import type { BotRole } from "../../shared/botRole.js";
 import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
 import { readAuditEntries } from "../../shared/auditLogReading.js";
+import { errorMessage } from "../../shared/errors.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
@@ -36,8 +37,8 @@ function makeRoleHarness(role: BotRole) {
     requestContext: { run: <T>(_store: { requestId: string }, cb: () => T) => cb() },
     games: [],
     crypto: { randomBytes: () => Buffer.from("abcdef") },
-    errorMessage: (err: unknown) => String(err),
-    errorDetail: (err: unknown) => String(err),
+    errorMessage: (err: unknown) => errorMessage(err),
+    errorDetail: (err: unknown) => errorMessage(err),
     startHousekeeping: () => { calls.startHousekeeping++; },
     scheduleNextCron: () => { calls.scheduleNextCron++; },
     startOutboxWorker: () => { calls.startOutboxWorker++; },

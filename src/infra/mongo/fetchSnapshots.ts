@@ -3,6 +3,7 @@
 import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { dateOrNull, recordOf } from "../../shared/unknownValues.js";
+import { errorMessage } from "../../shared/errors.js";
 
 interface FetchSnapshotDoc {
   _id: string;
@@ -44,7 +45,7 @@ interface FetchSnapshotsContext {
 const DEALS_SNAPSHOT_PREFIX = "deals:";
 
 function errorText(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  return errorMessage(err);
 }
 
 function asFetchSnapshotDoc(value: unknown): FetchSnapshotDoc | null {

@@ -7,6 +7,7 @@ import { Readable } from "node:stream";
 import { readLeadingBytes } from "../../infra/http/leadingBytes.js";
 import attachHttpClient from "../../infra/http/client.js";
 import { fakeDnsLookup, stubHttpClientDeps } from "../httpClientTestKit.js";
+import { requiredText } from "../requiredValues.js";
 
 test("readLeadingBytes se opreste la limita si inchide conexiunea", async () => {
   const body = Readable.from((function* () { for (;;) yield Buffer.alloc(1000, 1); })());
@@ -30,7 +31,7 @@ test("readLeadingBytes intoarce tot raspunsul cand e sub limita si respinge un r
 test("clientul HTTP pastreaza primii octeti cand serverul ignora Range si inchide raspunsurile de eroare", async t => {
   const closed: string[] = [];
   const server = http.createServer((req, res) => {
-    res.on("close", () => closed.push(String(req.url)));
+    res.on("close", () => closed.push(requiredText(req.url)));
     res.writeHead(req.url === "/lipsa" ? 404 : 200, { "Content-Type": "text/html" });
     res.write(Buffer.alloc(300_000, 0x61));
   });

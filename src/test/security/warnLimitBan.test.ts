@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { announceWarningOrBan } from "../../features/moderation/warnLimitBan.js";
+import { errorMessage } from "../../shared/errors.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const AT = new Date("2027-01-01T12:00:00Z");
 
@@ -13,14 +15,14 @@ async function reach(count: number, limit: number, options: { canBan?: boolean; 
       if (options.banFails) throw new Error("Missing Permissions");
       steps.push(`ban:${reason}`);
     },
-    reportFailedAutoBan: error => { steps.push(`raportat:${String(error)}`); },
+    reportFailedAutoBan: error => { steps.push(`raportat:${errorMessage(error)}`); },
     removeAnnounced: async (sanction, act) => {
       steps.push(`anunt:${sanction.sanction}:${sanction.appliedAt.getTime()}`);
       await act();
       return { told: true, canAppeal: true };
     },
     announceApplied: async sanction => {
-      steps.push(`anunt:${sanction.sanction}:${sanction.reason}:${sanction.warningId}:${sanction.warningCount}`);
+      steps.push(`anunt:${sanction.sanction}:${describeValue(sanction.reason)}:${describeValue(sanction.warningId)}:${describeValue(sanction.warningCount)}`);
       return { told: false, canAppeal: true };
     }
   });
@@ -46,5 +48,5 @@ test("un ban imposibil este sarit, iar unul refuzat de Discord ajunge in jurnal 
   const skipped = await reach(3, 3, { canBan: false });
   assert.deepEqual([skipped.autoBan, ...skipped.steps], ["skipped", "anunt:warn:spam:w1:3"]);
   const failed = await reach(3, 3, { banFails: true });
-  assert.deepEqual([failed.autoBan, ...failed.steps.slice(1)], ["failed", "raportat:Error: Missing Permissions", "anunt:warn:spam:w1:3"]);
+  assert.deepEqual([failed.autoBan, ...failed.steps.slice(1)], ["failed", "raportat:Missing Permissions", "anunt:warn:spam:w1:3"]);
 });

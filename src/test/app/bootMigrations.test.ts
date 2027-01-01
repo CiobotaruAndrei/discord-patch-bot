@@ -2,13 +2,14 @@ import { createBootSequence } from "../../app/appRuntime.js";
 import { moduleContext } from "../moduleContextStub.js";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { requiredText } from "../requiredValues.js";
 
 
 function buildBoot(runMigrations: () => Promise<{ applied: number[] }>, continueOnError = false) {
   const calls = { login: 0, listen: 0, measured: 0 };
   const deps = {
-    errorMessage: (e: unknown) => String(e),
-    errorDetail: (e: unknown) => String(e),
+    errorMessage: (e: unknown) => requiredText(e),
+    errorDetail: (e: unknown) => requiredText(e),
     mongoose: { connect: async () => undefined, connection: { readyState: 1 } },
     redis: { connect: async () => undefined, close: async () => undefined },
     commands: { setUpdatesCache() { }, setDealsCache() { } },

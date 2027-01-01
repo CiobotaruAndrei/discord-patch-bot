@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { createModerationCleanupTask, MODERATION_CLEANUP_INTERVAL_MS } from "../../app/scheduler/moderationCleanupTask.js";
 import { itemAt } from "../itemAt.js";
+import { errorMessage } from "../../shared/errors.js";
 
 type Harness = {
   runs: number;
@@ -21,8 +22,8 @@ function makeHarness(cleanupExpired: () => Promise<void>) {
     },
     logger: (level, _context, message) => { harness.logs.push({ level, message }); },
     adminAlert: async (kind, title) => { harness.alerts.push({ kind, title }); },
-    errorMessage: err => String(err),
-    errorDetail: err => String(err)
+    errorMessage: err => errorMessage(err),
+    errorDetail: err => errorMessage(err)
   });
   return { runner, harness };
 }

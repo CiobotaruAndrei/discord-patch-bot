@@ -3,6 +3,7 @@ import type { DealInfo } from "../sources/sourceTypes.js";
 import type { ComponentCollector, InteractionMessage } from "../features/command-presentation/paginationTypes.js";
 import { valueAt } from "./recordedValuePath.js";
 import type { CircuitBreakerStore } from "../sources/updates/circuitBreakerStore.js";
+import { textFrom } from "../shared/plainValues.js";
 
 export function makeNotificationDiscordClient(overrides: Partial<NotificationDiscordClient> = {}): NotificationDiscordClient {
   return {
@@ -47,7 +48,7 @@ export function idleInteractionMessage(): InteractionMessage {
 }
 
 export function modalCustomIdOf(modal: unknown): string {
-  return String(valueAt(modal, "data", "custom_id") ?? "");
+  return textFrom(valueAt(modal, "data", "custom_id"));
 }
 
 export function unusedCircuitBreakerStore(): CircuitBreakerStore {

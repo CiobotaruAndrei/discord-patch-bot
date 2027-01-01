@@ -11,6 +11,7 @@ import { createOperationJournalTestModel } from "../operationJournalTestModel.js
 import { memberOf, recordOf } from "../../shared/unknownValues.js";
 import { showingRefusal } from "../shownReplyText.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 type StoredAccess = {
   mode: "role" | "role-or-higher";
@@ -343,13 +344,13 @@ test("/set si /delete admin-command-access scriu regula pe guild si auditul admi
   assert.equal(JSON.stringify(itemAt(setHarness.updateCalls, 0).update).includes("$push"), false);
   assert.equal(setHarness.auditDocs.length, 1);
   assert.equal(itemAt(setHarness.auditDocs, 0).kind, "server");
-  assert.match(String(itemAt(setHarness.auditDocs, 0).action), /admin_access_set/);
+  assert.match(requiredText(itemAt(setHarness.auditDocs, 0).action), /admin_access_set/);
 
   const deleteHarness = makeHarness({ mode: "role", roleId: "role-global", updatedBy: "owner", updatedAt: new Date() });
   await deleteHarness.handler.handleAdminCommandAccess(interaction("delete", "admin-command-access", true));
   assert.equal(deleteHarness.updateCalls.length, 1, "stergerea regulii = un singur updateOne pe guild");
   assert.equal(deleteHarness.auditDocs.length, 1);
-  assert.match(String(itemAt(deleteHarness.auditDocs, 0).action), /admin_access_delete/);
+  assert.match(requiredText(itemAt(deleteHarness.auditDocs, 0).action), /admin_access_delete/);
 });
 
 test("/delete admin-command-access numeste fallback-ul real si nu anunta stergerea unei reguli inexistente", async () => {

@@ -11,6 +11,7 @@ const publishChangedGuild = guildChangePublisher(cacheBus);
 
 import { createGuildSettings } from "../../infra/mongo/guildSettings.js";
 import { itemAt } from "../itemAt.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 test("hook-ul post-query al schemei guild publica GuildSettingsChanged pentru _id string si _id.$in (inclusiv updateMany)", () => {
   const published: string[] = [];
@@ -60,7 +61,7 @@ test("guildSettingsCache evicts oldest entries past GUILD_CACHE_MAX_SIZE", async
 
   await context.getGuildSettings(itemAt(ids, 0));
   assert.equal(fetched.filter(id => id === ids[0]).length, 2,
-    `${ids[0]} must be re-fetched after eviction past cap`);
+    `${describeValue(ids[0])} must be re-fetched after eviction past cap`);
 });
 
 test("touching an entry refreshes its LRU position", async () => {
@@ -80,9 +81,9 @@ test("touching an entry refreshes its LRU position", async () => {
   await context.getGuildSettings(itemAt(ids, 1));
 
   assert.equal(fetched.filter(id => id === ids[0]).length, 1,
-    `${ids[0]} stayed cached after the touch (only fetched once)`);
+    `${describeValue(ids[0])} stayed cached after the touch (only fetched once)`);
   assert.equal(fetched.filter(id => id === ids[1]).length, 2,
-    `${ids[1]} was evicted by the bump, then re-fetched`);
+    `${describeValue(ids[1])} was evicted by the bump, then re-fetched`);
 });
 
 test("GuildSettingsChanged invalideaza intrarea si forteaza recitirea din Mongo", async () => {

@@ -9,15 +9,12 @@ const logger: LoggerFunction = (level, context, message) => console.log(`[${leve
 
 const runtime = createRedisRuntime({ REDIS_URL: process.env.REDIS_URL }, logger);
 
-runRedisConnectivityCheck(runtime).then(result => {
-  if (result.status === "disabled") {
-    console.log(`Redis: ${result.message}`);
-  } else if (result.ok) {
-    console.log(`Redis OK: ${result.message}`);
-  } else {
-    console.error(`Redis: ${result.message}`);
-  }
-  process.exit(result.ok ? 0 : 1);
-});
-
-export {};
+const result = await runRedisConnectivityCheck(runtime);
+if (result.status === "disabled") {
+  console.log(`Redis: ${result.message}`);
+} else if (result.ok) {
+  console.log(`Redis OK: ${result.message}`);
+} else {
+  console.error(`Redis: ${result.message}`);
+}
+process.exit(result.ok ? 0 : 1);

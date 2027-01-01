@@ -7,6 +7,7 @@ import type { DealInfo } from "../../sources/sourceTypes.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { noneQueued } from "../outboundChannelTestKit.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 test("DiscountService: trimite reduceri noi care nu sunt in seenDiscounts", async () => {
   const { deps, sentPayloads, marked } = makeDiscountDeps();
@@ -233,7 +234,7 @@ test("DiscountService: notificarea are butoane pentru fiecare reducere si istori
   const shown: DealInfo[] = [];
   const { deps, sentPayloads } = makeDiscountDeps({
     readDealPriceHistory: async () => Array.from({ length: 10 }, (_, day) => ({ price: day === 3 ? 1 : 5, at: new Date(Date.now() - day * 86_400_000) })),
-    buildDealEmbed: deal => { shown.push(deal); return { title: String(deal.title) }; }
+    buildDealEmbed: deal => { shown.push(deal); return { title: requiredText(deal.title) }; }
   });
   const deals: DiscountDeals = Array.from({ length: 6 }, (_, index) => ({
     id: `d${index}`, title: `Game ${index}`, appId: String(index + 1), salePrice: "2", currency: "EUR", store: "Steam", link: "https://store.steampowered.com/app/1"

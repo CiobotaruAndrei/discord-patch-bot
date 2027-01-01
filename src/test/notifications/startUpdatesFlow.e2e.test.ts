@@ -26,6 +26,7 @@ import attachInteractions from "../../features/subscriptions/commands/subscripti
 import attachNotifications from "../../features/notifications/index.js";
 import type { NotificationsRuntimeDeps } from "../../features/notifications/notificationRuntimeContracts.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 const games: Game[] = [
   { key: "cs2", name: "Counter-Strike 2" },
@@ -109,7 +110,7 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
     setUpdatesCache: (data: unknown) => { updatesCache.push(data); },
     getDealsCacheData: () => null,
     setDealsCache: () => undefined,
-    normalizeCurrencyKey: (currency: unknown) => String(currency || "USD"),
+    normalizeCurrencyKey: (currency: unknown) => requiredText(currency || "USD"),
     normalizePendingUpdateArray,
     normalizePendingDiscountArray,
     toEntries,

@@ -4,6 +4,8 @@ import { queueingChannel } from "../outboundChannelTestKit.js";
 import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video } from "../youtubeServiceTestKit.js";
 import { createYouTubeDeliveryExecutor } from "../../features/youtube/youtubeDeliveryExecutor.js";
 import { noneQueued } from "../outboundChannelTestKit.js";
+import { requiredText } from "../requiredValues.js";
+import { errorMessage } from "../../shared/errors.js";
 
 const metadata = { durationSeconds: 120, isShort: false, isLive: false, isPremiere: false };
 
@@ -37,12 +39,12 @@ function harness(routes: string[]) {
     removeRouteForChannelError: async () => ({}),
     resolveOutboundChannel: async ({ channelId }) => ({
       abort: false,
-      channel: queueingChannel(String(channelId), async () => {
-        if (failing.has(String(channelId))) throw new Error("Discord 503");
-        sent.push(String(channelId));
+      channel: queueingChannel(requiredText(channelId), async () => {
+        if (failing.has(requiredText(channelId))) throw new Error("Discord 503");
+        sent.push(requiredText(channelId));
       }, queued)
     }),
-    transientErrorMessage: error => String(error),
+    transientErrorMessage: error => errorMessage(error),
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1,
     youtubeBatchDelayMs: 0,

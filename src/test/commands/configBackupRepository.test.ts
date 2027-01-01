@@ -25,6 +25,7 @@ import { backupFieldsOf, loadConfigBackup, saveConfigBackup } from "../configBac
 import { GUILD_SETTINGS_FIELD_ROLES } from "./guildSettingsFieldRoles.js";
 import attachModels from "../../infra/mongo/models.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 let cachedGuildFields: Set<string> | null = null;
 
@@ -87,7 +88,7 @@ function makeBackupModel(initial: GuildConfigBackupRecord[] = []) {
         return { matchedCount: 1, modifiedCount: 1 };
       }
       if (options?.upsert === true) {
-        docs.push({ guildId: String(filter.guildId), name: String(filter.name), ...set });
+        docs.push({ guildId: requiredText(filter.guildId), name: requiredText(filter.name), ...set });
         return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
       }
       return { matchedCount: 0, modifiedCount: 0 };

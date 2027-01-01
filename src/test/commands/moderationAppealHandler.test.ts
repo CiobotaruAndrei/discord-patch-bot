@@ -9,6 +9,8 @@ import { createModerationCaseRepository } from "../../features/moderation/modera
 import { moderationCaseStore } from "../moderationCaseStore.js";
 import { valueAt } from "../recordedValuePath.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const APPLIED = new Date("2026-12-28T10:00:00Z");
 const EXPIRES = new Date(Date.now() + 3_600_000);
@@ -63,7 +65,7 @@ function harness(record: Record<string, unknown>, options: HarnessOptions = {}, 
     getGuildSettings: async guildId => options.settings ?? { adminAlertChannelId: `staff-${guildId}` },
     logger: () => undefined
   });
-  const note = (payload: unknown): void => { replies.push(String(valueAt(payload, "content"))); };
+  const note = (payload: unknown): void => { replies.push(requiredText(valueAt(payload, "content"))); };
   const press = (customId: string, userId: string, inGuild = true) => {
     let modalId = "";
     return handler.handle({
@@ -74,8 +76,8 @@ function harness(record: Record<string, unknown>, options: HarnessOptions = {}, 
       guild: inGuild ? {
         id: "g1",
         name: "Serverul meu",
-        members: { fetch: async () => { if (options.absent) throw Object.assign(new Error("Unknown Member"), { code: 10007 }); return { id: "u1", timeout: async (duration: number | null) => { effects.push(`timeout:${duration}`); } }; } },
-        bans: { fetch: async () => ({ reason: options.currentBanReason ?? null }), remove: options.removeBan ?? (async (userId: string, reason?: string) => { effects.push(`unban:${userId}:${reason}`); }) }
+        members: { fetch: async () => { if (options.absent) throw Object.assign(new Error("Unknown Member"), { code: 10007 }); return { id: "u1", timeout: async (duration: number | null) => { effects.push(`timeout:${describeValue(duration)}`); } }; } },
+        bans: { fetch: async () => ({ reason: options.currentBanReason ?? null }), remove: options.removeBan ?? (async (userId: string, reason?: string) => { effects.push(`unban:${userId}:${describeValue(reason)}`); }) }
       } : null,
       client: {
         channels: { fetch: async channelId => ({ send: async (payload: unknown) => { channelIds.push(channelId); if (options.channelFails) throw new Error("canal lipsa"); channel.push(payload); } }) },
@@ -85,7 +87,7 @@ function harness(record: Record<string, unknown>, options: HarnessOptions = {}, 
       followUp: async payload => note(payload),
       deferUpdate: async () => undefined,
       editReply: async payload => { edits.push(payload); },
-      showModal: async modal => { modalId = String(valueAt(modal, "data", "custom_id")); },
+      showModal: async modal => { modalId = requiredText(valueAt(modal, "data", "custom_id")); },
       awaitModalSubmit: async ({ filter }) => {
         const submit = {
           customId: modalId, user: { id: userId },

@@ -5,9 +5,10 @@ import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../.
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 function dateOf(value: unknown): Date {
-  assert.ok(value instanceof Date, `asteptam un Date, am primit ${String(value)}`);
+  assert.ok(value instanceof Date, `asteptam un Date, am primit ${requiredText(value)}`);
   return value;
 }
 

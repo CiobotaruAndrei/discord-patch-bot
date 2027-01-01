@@ -43,7 +43,7 @@ test("manifest: discordAdminPermissions coincide cu setDefaultMemberPermissions 
     assert.equal(
       rule.discordAdminPermissions,
       byName.get(rule.command),
-      `/${rule.command}: manifestul declara discordAdminPermissions=${rule.discordAdminPermissions}, slash definitions au ${byName.get(rule.command)}`
+      `/${rule.command}: manifestul declara discordAdminPermissions=${rule.discordAdminPermissions}, slash definitions au ${describeValue(byName.get(rule.command))}`
     );
   }
 });
@@ -87,6 +87,7 @@ test("manifest: derivarile sensitive si owner-only pastreaza exact comportamentu
 import fs from "fs";
 import path from "path";
 import { itemAt } from "../itemAt.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 function docsCommandRows(): Array<{ command: string; permissions: string | null }> {
   const doc = fs.readFileSync(path.join(process.cwd(), "..", "docs", "Comenzi Functionalitate.md"), "utf8");

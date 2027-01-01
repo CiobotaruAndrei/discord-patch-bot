@@ -3,6 +3,7 @@
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { dateNow } from "../../shared/clock.js";
 import type { DeadLetterKind } from "../../shared/notificationKinds.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 export const NOTIFICATION_DEAD_LETTER_LIMIT = 50;
 
@@ -29,16 +30,16 @@ interface DeadLetterInput {
 
 export function deadLetterTitleFromPayload(payload: unknown): string {
   const { embeds, content } = recordOf(payload);
-  return String(recordOf(listOf(embeds)[0]).title ?? content ?? "").slice(0, 200);
+  return textFrom(recordOf(listOf(embeds)[0]).title ?? content).slice(0, 200);
 }
 
 export function buildDeadLetterEntry(input: DeadLetterInput): DeadLetterEntry {
   return {
     kind: input.kind,
-    itemId: String(input.itemId ?? ""),
-    title: String(input.title ?? "").slice(0, 200),
-    channelId: String(input.channelId ?? ""),
-    dedupeKey: String(input.dedupeKey ?? ""),
+    itemId: textFrom(input.itemId),
+    title: textFrom(input.title).slice(0, 200),
+    channelId: textFrom(input.channelId),
+    dedupeKey: textFrom(input.dedupeKey),
     reason: input.reason,
     attempts: input.attempts,
     failedAt: dateNow()

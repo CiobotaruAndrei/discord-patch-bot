@@ -36,6 +36,7 @@ function createHousekeeping({
   errorMessage
 }: CreateHousekeepingDeps): HousekeepingController {
   const runner = createScheduledTaskRunner({
+    logger,
     intervalMs: env.HOUSEKEEPING_INTERVAL_MS,
     task: () => {
       try { commands.cleanCache(); } catch (e) { logger("WARN", "HOUSEKEEPING", "cleanCache eroare", errorMessage(e)); }

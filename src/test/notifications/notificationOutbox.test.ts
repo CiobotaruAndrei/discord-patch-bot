@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { createOutboxRuntime, OutboxJob, DeliverResult, applyDedupeMarker, isDeliverableOutboxPayload, messageHasDedupeMarker, outboxDedupeMarker } from "../../features/notification-outbox/notificationOutbox.js";
 import { makeRuntime, type OutboxModelMock, type OutboxSentModelMock } from "../outboxTestKit.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 test("enqueueOutbox creeaza un job cu attempts 0, createdAt si availableAt", async () => {
   const { runtime, created } = makeRuntime([]);
@@ -17,7 +18,7 @@ test("enqueueOutbox creeaza un job cu attempts 0, createdAt si availableAt", asy
   assert.ok(itemAt(created, 0).availableAt instanceof Date);
   assert.ok(itemAt(created, 0).createdAt instanceof Date);
   assert.equal(typeof itemAt(created, 0).dedupeKey, "string", "jobul primeste un dedupeKey stabil");
-  assert.match(String(itemAt(created, 0).dedupeKey), /^[0-9a-f]{64}$/, "dedupeKey este un hash SHA-256 (64 hex)");
+  assert.match(requiredText(itemAt(created, 0).dedupeKey), /^[0-9a-f]{64}$/, "dedupeKey este un hash SHA-256 (64 hex)");
 });
 
 test("enqueueOutbox: dedupeKey e stabil indiferent de ordinea cheilor din payload", async () => {
@@ -32,7 +33,7 @@ test("enqueueOutbox: nu re-enqueue daca dedupeKey a fost livrat recent (idempote
   const probe = makeRuntime([]);
   const dedupeKey = (await (async () => {
     await probe.runtime.enqueueOutbox({ guildId: "g1", channelId: "c1", kind: "update", payload: { x: 1 } });
-    return String(itemAt(probe.created, 0).dedupeKey);
+    return requiredText(itemAt(probe.created, 0).dedupeKey);
   })());
   const { runtime, created } = makeRuntime([], [dedupeKey]);
   await runtime.enqueueOutbox({ guildId: "g1", channelId: "c1", kind: "update", payload: { x: 1 } });
@@ -52,12 +53,12 @@ test("applyDedupeMarker: adauga un marker dedupeKey in footer-ul ultimului embed
   const dedupeKey = "abcdef0123456789ffff";
   const marked = applyDedupeMarker(payload, dedupeKey);
   const marker = outboxDedupeMarker(dedupeKey);
-  const lastFooter = String(valueAt(marked, "embeds", 1, "footer", "text"));
+  const lastFooter = requiredText(valueAt(marked, "embeds", 1, "footer", "text"));
   assert.ok(lastFooter.includes(marker), "marker pus in footer-ul ultimului embed");
   assert.ok(lastFooter.includes("deal"), "footer-ul existent e pastrat");
   assert.equal(valueAt(marked, "embeds", 0, "footer"), undefined, "embed-urile anterioare raman neatinse");
   const again = applyDedupeMarker(marked, dedupeKey);
-  const count = (String(valueAt(again, "embeds", 1, "footer", "text")).match(/id:/g) || []).length;
+  const count = (requiredText(valueAt(again, "embeds", 1, "footer", "text")).match(/id:/g) || []).length;
   assert.equal(count, 1, "nu dubleaza marker-ul daca e deja prezent");
 });
 

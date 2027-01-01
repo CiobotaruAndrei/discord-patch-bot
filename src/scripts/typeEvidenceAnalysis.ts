@@ -64,6 +64,8 @@ import {
   isWhileStatement
 } from "@typescript/native/ast/is";
 
+import { callbackIn, convertedValues, createHiddenValueReader } from "./hiddenValueChecks.js";
+
 export interface TypeFinding {
   file: string;
   line: number;
@@ -76,17 +78,15 @@ export interface AnalysisShard {
   count: number;
 }
 
-export interface TypeEvidence {
+export const FINDING_CATEGORIES = [
+  "declarations", "expressions", "assertions", "predicates", "indexLosses", "nonNull", "writes", "hiddenText", "lostPromises", "directives"
+] as const;
+
+export type FindingCategory = typeof FINDING_CATEGORIES[number];
+
+export interface TypeEvidence extends Record<FindingCategory, TypeFinding[]> {
   files: number;
   discovered: number;
-  declarations: TypeFinding[];
-  expressions: TypeFinding[];
-  assertions: TypeFinding[];
-  predicates: TypeFinding[];
-  indexLosses: TypeFinding[];
-  nonNull: TypeFinding[];
-  writes: TypeFinding[];
-  directives: TypeFinding[];
 }
 
 const ITERATORS = /^(Iterable|Iterator|IterableIterator|AsyncIterable|AsyncIterator|AsyncIterableIterator|Generator|AsyncGenerator|IteratorObject|ArrayIterator|SetIterator|MapIterator)$/;
@@ -442,8 +442,11 @@ function createEvidenceReader(project: Project, checker: Checker) {
     return Boolean(type && !type.isUnionType() && (type.flags & (TypeFlags.StringLiteral | TypeFlags.NumberLiteral | TypeFlags.UniqueESSymbol)) !== 0);
   };
 
+  const hidden = createHiddenValueReader(checker, typeOf);
+
   return {
     primeTypes,
+    hidden,
     declaration(node: Node): { name: Identifier; type: Type } | null {
       const name = declaredName(node);
       if (!name) return null;
@@ -514,9 +517,12 @@ function collectBatchTargets(source: SourceFile): Node[] {
         && !("propertyName" in parent && parent.propertyName === node)) {
         add(node);
       }
-    } else if (isAsExpression(node) || isTypeAssertion(node)) {
+    } else if (isAsExpression(node) || isTypeAssertion(node) || isExpressionStatement(node) || isVoidExpression(node)) {
       add(node.expression);
     }
+    for (const value of convertedValues(node)) add(value);
+    const callback = callbackIn(node);
+    if (callback) add(callback);
     node.forEachChild(visit);
   };
   visit(source);
@@ -524,7 +530,7 @@ function collectBatchTargets(source: SourceFile): Node[] {
 }
 
 export function emptyEvidence(): TypeEvidence {
-  return { files: 0, discovered: 0, declarations: [], expressions: [], assertions: [], predicates: [], indexLosses: [], nonNull: [], writes: [], directives: [] };
+  return { files: 0, discovered: 0, declarations: [], expressions: [], assertions: [], predicates: [], indexLosses: [], nonNull: [], writes: [], hiddenText: [], lostPromises: [], directives: [] };
 }
 
 export function analyzeTypeEvidence(root: string, tsconfig = "tsconfig.json", shard: AnalysisShard = { index: 0, count: 1 }): TypeEvidence {
@@ -546,13 +552,13 @@ export function analyzeTypeEvidence(root: string, tsconfig = "tsconfig.json", sh
       const source = project.program.getSourceFile(fileName);
       if (!source) continue;
       evidence.files += 1;
-      const text = source.text;
-      const lineStarts = buildLineStarts(text);
+      const sourceText = source.text;
+      const lineStarts = buildLineStarts(sourceText);
       reader.primeTypes(collectBatchTargets(source));
 
       const finding = (node: Node, subject: string, detail: string): TypeFinding => ({
         file: relative,
-        line: lineNumberAt(lineStarts, nodeStartPos(text, node)),
+        line: lineNumberAt(lineStarts, nodeStartPos(sourceText, node)),
         subject: subject.replace(/\s+/g, " ").slice(0, 70),
         detail: detail.replace(/\s+/g, " ").slice(0, 140)
       });
@@ -561,23 +567,27 @@ export function analyzeTypeEvidence(root: string, tsconfig = "tsconfig.json", sh
         const declared = reader.declaration(node);
         if (declared) evidence.declarations.push(finding(node, declared.name.text, reader.typeText(declared.type)));
         const used = reader.expression(node);
-        if (used) evidence.expressions.push(finding(node, nodeText(text, node), used));
+        if (used) evidence.expressions.push(finding(node, nodeText(sourceText, node), used));
         const loss = reader.indexLoss(node);
-        if (loss) evidence.indexLosses.push(finding(node, nodeText(text, node), loss));
-        const asserted = reader.assertion(node, text);
-        if (asserted) evidence.assertions.push(finding(node, nodeText(text, node), asserted));
+        if (loss) evidence.indexLosses.push(finding(node, nodeText(sourceText, node), loss));
+        const asserted = reader.assertion(node, sourceText);
+        if (asserted) evidence.assertions.push(finding(node, nodeText(sourceText, node), asserted));
         const write = reader.write(node);
-        if (write) evidence.writes.push(finding(node, nodeText(text, node), write));
+        if (write) evidence.writes.push(finding(node, nodeText(sourceText, node), write));
+        const text = reader.hidden.text(node);
+        if (text) evidence.hiddenText.push(finding(node, nodeText(sourceText, node), text));
+        const promise = reader.hidden.promise(node);
+        if (promise) evidence.lostPromises.push(finding(node, nodeText(sourceText, node), promise));
         if (isTypePredicateNode(node) && node.parent && "body" in node.parent && node.parent.body) {
-          evidence.predicates.push(finding(node, nodeText(text, node), node.assertsModifier ? "asserts" : "is"));
+          evidence.predicates.push(finding(node, nodeText(sourceText, node), node.assertsModifier ? "asserts" : "is"));
         }
-        if (isNonNullExpression(node)) evidence.nonNull.push(finding(node, nodeText(text, node), "!"));
+        if (isNonNullExpression(node)) evidence.nonNull.push(finding(node, nodeText(sourceText, node), "!"));
         node.forEachChild(visit);
       };
       visit(source);
 
-      if (text.includes("@ts-")) {
-        for (const match of text.matchAll(DIRECTIVE)) {
+      if (sourceText.includes("@ts-")) {
+        for (const match of sourceText.matchAll(DIRECTIVE)) {
           const line = lineNumberAt(lineStarts, match.index ?? 0);
           evidence.directives.push({ file: relative, line, subject: match[0], detail: "directiva" });
         }

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { renderPrometheusMetrics } from "../../app/health/metricsRegistry.js";
 import type { BotMetrics } from "../../app/health/metricsTypes.js";
 import { entryAt } from "../itemAt.js";
+import { requiredNumber } from "../requiredValues.js";
 
 function makeMetrics(overrides: Partial<BotMetrics> = {}): BotMetrics {
   return {
@@ -69,7 +70,7 @@ test("renderPrometheusMetrics: uptime deriva din startedAt (secunde intregi >= 0
   const body = renderPrometheusMetrics({ metrics: makeMetrics({ startedAt: Date.now() - 12_000 }), ...baseInput });
   const match = body.match(/\nbot_uptime_seconds (\d+)/);
   assert.ok(match, "bot_uptime_seconds prezent");
-  assert.ok(Number(match[1]) >= 12, "uptime reflecta startedAt");
+  assert.ok(requiredNumber(match[1]) >= 12, "uptime reflecta startedAt");
 });
 
 test("renderPrometheusMetrics: duratele apar ca histograma Prometheus cumulativa, pe colectie si operatie", () => {

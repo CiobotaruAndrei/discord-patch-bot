@@ -7,6 +7,7 @@ import { realSlashCommandDefinitions } from "../slashDefinitionsTestKit.js";
 import { recordOf, listOf } from "../../shared/unknownValues.js";
 import { collectAdminAlertTexts, collectLanguageTexts, placeholdersOf, productionModules, untranslatedAlertTemplates, untranslatedInsertedWords, untranslatedShownTexts } from "./languageTexts.js";
 import { parseModule } from "./sourceStructureQueries.js";
+import { requiredText } from "../requiredValues.js";
 
 const modules = productionModules();
 const texts = collectLanguageTexts(modules);
@@ -37,7 +38,7 @@ test("listele de traduceri nu pastreaza texte care nu mai exista in cod", () => 
   const used = new Set([...[...texts.uses, ...ALERT_TEXTS].map(use => use.key), ...HELP_TEXTS, ...SLASH_TEXTS]);
   const choiceNames = new Set(realSlashCommandDefinitions().flatMap(function names(node: unknown): string[] {
     const { choices, options } = recordOf(node);
-    return [...listOf(choices).map(choice => String(recordOf(choice).name)), ...listOf(options).flatMap(names)];
+    return [...listOf(choices).map(choice => requiredText(recordOf(choice).name)), ...listOf(options).flatMap(names)];
   }));
   assert.deepEqual(Object.keys(ENGLISH_TEXTS).filter(key => !used.has(key) && !choiceNames.has(key)), []);
 });

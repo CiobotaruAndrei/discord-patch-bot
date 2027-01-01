@@ -10,6 +10,7 @@ import { resolveWatchedGames } from "../../player-count/playerCountWatchlist.js"
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { refusal, success } from "../../../shared/commandReply.js";
+import { textFrom } from "../../../shared/plainValues.js";
 export function createPlayerCountSubscriptionFamily(deps: SubscriptionInteractionDeps): SubscriptionFamily {
   const { getGuildSettings, safeEdit, formatUserError, fetchSteamCurrentPlayers } = deps;
   const service = createSubscriptionService(deps);
@@ -23,11 +24,11 @@ export function createPlayerCountSubscriptionFamily(deps: SubscriptionInteractio
       const outcome = await service.startPlayerCount(guildId, channel.id, async () => {
         const fetchedAt = dateNow();
         const values = await Promise.all(eligible.map(async game => {
-          const result = await fetchSteamCurrentPlayers(String(game.appId)).catch((error: unknown) => {
+          const result = await fetchSteamCurrentPlayers(textFrom(game.appId)).catch((error: unknown) => {
             deps.logger("WARN", "START_PLAYER_COUNT", `Linia de start pentru ${game.key} nu a putut fi citita; o va seta prima verificare`, errorMessage(error));
             return null;
           });
-          return result?.success ? { gameKey: game.key, appId: String(game.appId), playerCount: result.playerCount, fetchedAt } : null;
+          return result?.success ? { gameKey: game.key, appId: textFrom(game.appId), playerCount: result.playerCount, fetchedAt } : null;
         }));
         return values.filter((value) => value !== null);
       }, activeSubscriptionChannel({ subscribed: settings?.playerCountSubscribed, channelId: settings?.playerCountChannelId, initializing: settings?.playerCountInitializing }));

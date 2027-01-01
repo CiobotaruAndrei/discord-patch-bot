@@ -6,6 +6,8 @@ import { textOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 import helpHandler from "../../features/command-help/commands/helpInteractionHandler.js";
 import { showingRefusal } from "../shownReplyText.js";
+import { requiredText } from "../requiredValues.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 function makeHelpInteraction(commandValue?: string | null) {
   const replies: unknown[] = [];
@@ -41,9 +43,9 @@ test("help handler replies ephemeral with command-specific details", async () =>
   await handlers.handleHelpInteraction(interaction);
   const payload = replies[0];
   assert.equal(valueAt(payload, "flags"), 64);
-  assert.match(String(valueAt(payload, "content")), /\/set add games/);
-  assert.match(String(valueAt(payload, "content")), /Permisiuni: Admin/);
-  assert.match(String(valueAt(payload, "content")), /joc:cs2/);
+  assert.match(requiredText(valueAt(payload, "content")), /\/set add games/);
+  assert.match(requiredText(valueAt(payload, "content")), /Permisiuni: Admin/);
+  assert.match(requiredText(valueAt(payload, "content")), /joc:cs2/);
 });
 
 test("help handler reports unknown command values as refusals", async () => {
@@ -53,7 +55,7 @@ test("help handler reports unknown command values as refusals", async () => {
     MessageFlags: { Ephemeral: 64 }
   });
   await showingRefusal(handlers.handleHelpInteraction(interaction), text => replies.push(text));
-  assert.match(String(replies[0]), /Eroare: Nu am gasit comanda/);
+  assert.match(requiredText(replies[0]), /Eroare: Nu am gasit comanda/);
 });
 
 test("help handler installer intercepts only /help", async () => {
@@ -105,7 +107,7 @@ test("help handler real listeaza suita noua si nu mai afiseaza comenzile elimina
   const runtime = { handleInteraction: routeThrough(helpHandler.buildCommandHandler(context)) };
   await runtime.handleInteraction(interaction, []);
   const payload = replies[0];
-  const text = listOf(valueAt(payload, "embeds", 0, "fields")).map(field => `${valueAt(field, "name")}\n${valueAt(field, "value")}`).join("\n");
+  const text = listOf(valueAt(payload, "embeds", 0, "fields")).map(field => `${describeValue(valueAt(field, "name"))}\n${describeValue(valueAt(field, "value"))}`).join("\n");
   assert.match(text, /\/game crossplay\|platforms\|co-op\|size\|overview/);
   assert.match(text, /\/anti-raid status/);
   assert.match(text, /\/template set/);

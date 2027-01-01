@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHarness, makeInteraction } from "../youtubeInteractionTestKit.js";
 import { showingRefusal } from "../shownReplyText.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 test("/youtube notify channel valideaza permisiunile si /youtube notify on cere configuratie completa", async () => {
   const channelId = "UC1234567890123456789012";
@@ -47,7 +48,7 @@ test("/youtube filter actualizeaza filtrele si status afiseaza configuratia", as
   }));
   assert.match(JSON.stringify(itemAt(harness.writes, 0).update), /excludeShorts/);
   assert.match(JSON.stringify(itemAt(harness.writes, 1).update), /minDurationSeconds/);
-  assert.match(String(harness.replies[2]), /durata minima/);
+  assert.match(requiredText(harness.replies[2]), /durata minima/);
 });
 
 test("/youtube clear-errors curata jurnalul operational", async () => {
@@ -88,7 +89,7 @@ test("/youtube channel-route gestioneaza rute multiple si revenirea la canalul p
     strings: { canal: youtubeChannelId, discord: "toate" }
   }));
   assert.match(JSON.stringify(itemAt(removeHarness.writes, 0).update), /\$pull/);
-  assert.match(String(removeHarness.replies[0]), /canalul principal/);
+  assert.match(requiredText(removeHarness.replies[0]), /canalul principal/);
 });
 
 test("/youtube channel-route add refuza un nou canal Discord peste limita de fanout per canal YouTube", async () => {
@@ -112,7 +113,7 @@ test("/youtube channel-route add refuza un nou canal Discord peste limita de fan
     channelId: "999999999999999999"
   })), text => harness.replies.push(text));
   assert.equal(harness.writes.length, 0, "nu se scrie nicio ruta noua peste limita de fanout");
-  assert.match(String(harness.replies[0]), /limita/);
+  assert.match(requiredText(harness.replies[0]), /limita/);
 });
 
 test("/youtube channel-route add accepta re-adaugarea unui canal deja existent (idempotent, nu numara dublu)", async () => {
@@ -147,7 +148,7 @@ test("/youtube title-filter gestioneaza lista inclusiva fara duplicate", async (
   }));
   assert.ok(Array.isArray(itemAt(harness.writes, 0).update), "title-filter add salveaza printr-un pipeline atomic");
   assert.match(JSON.stringify(itemAt(harness.writes, 0).update), /patch notes/);
-  assert.match(String(harness.replies[0]), /a fost adaugat/);
+  assert.match(requiredText(harness.replies[0]), /a fost adaugat/);
 
   const listed = createHarness({ youtubeTitleIncludeWords: ["patch notes", "update"] });
   await listed.handler.handleYouTubeInteraction(makeInteraction({
@@ -164,7 +165,7 @@ test("/youtube add title-filter refuza la limita atinsa concurent (atomic) (R[Me
   });
   await showingRefusal(harness.handler.handleYouTubeInteraction(makeInteraction({ group: "add", subcommand: "title-filter", strings: { word: "Patch Notes" } })), text => harness.replies.push(text));
   assert.ok(Array.isArray(itemAt(harness.writes, 0).update), "title-filter add foloseste pipeline atomic");
-  assert.match(String(harness.replies.at(-1)), /comanda concurenta/, "daca o comanda concurenta a umplut limita, raspunde eroare in loc sa depaseasca");
+  assert.match(requiredText(harness.replies.at(-1)), /comanda concurenta/, "daca o comanda concurenta a umplut limita, raspunde eroare in loc sa depaseasca");
 });
 
 test("/youtube channel-route add refuza fanout-ul atins concurent (atomic) (R[Medium] #2)", async () => {
@@ -178,7 +179,7 @@ test("/youtube channel-route add refuza fanout-ul atins concurent (atomic) (R[Me
   });
   await showingRefusal(harness.handler.handleYouTubeInteraction(makeInteraction({ group: "add", subcommand: "channel-route", strings: { canal: youtubeChannelId }, channelId: "999999999999999999" })), text => harness.replies.push(text));
   assert.ok(Array.isArray(itemAt(harness.writes, 0).update), "ruta se adauga printr-un pipeline atomic");
-  assert.match(String(harness.replies.at(-1)), /limita/, "daca o comanda concurenta a umplut fanout-ul, raspunde eroare in loc sa depaseasca");
+  assert.match(requiredText(harness.replies.at(-1)), /limita/, "daca o comanda concurenta a umplut fanout-ul, raspunde eroare in loc sa depaseasca");
 });
 
 test("/youtube notify channel blocheaza configurarea fara View Channel (R[Medium] #3)", async () => {
@@ -187,7 +188,7 @@ test("/youtube notify channel blocheaza configurarea fara View Channel (R[Medium
   });
   await showingRefusal(harness.handler.handleYouTubeInteraction(makeInteraction({ group: "notify", subcommand: "channel", channelId: "111111111111111111" })), text => harness.replies.push(text));
   assert.equal(harness.writes.length, 0, "fara View Channel nu se salveaza canalul");
-  assert.match(String(harness.replies.at(-1)), /View Channel/, "mesajul listeaza permisiunea lipsa View Channel");
+  assert.match(requiredText(harness.replies.at(-1)), /View Channel/, "mesajul listeaza permisiunea lipsa View Channel");
 });
 
 test("un cuvant nevalid pentru filtru primeste motivul, fara stack-ul erorii", async () => {
@@ -208,5 +209,5 @@ test("o eroare a bazei de date la filtru ajunge la plasa comenzii, nu este arata
     subcommand: "title-filter",
     strings: { word: "trailer" }
   })), /mongo-host-intern/);
-  assert.equal(harness.replies.some(reply => String(reply).includes("mongo-host-intern")), false);
+  assert.equal(harness.replies.some(reply => requiredText(reply).includes("mongo-host-intern")), false);
 });

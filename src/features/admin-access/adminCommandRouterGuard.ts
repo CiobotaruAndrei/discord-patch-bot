@@ -29,6 +29,7 @@ import { MessageFlags } from "discord.js";
 import defaultRequireGuildAdminModule from "./adminPermissionGuard.js";
 import { msg, translated } from "../../shared/language/botLanguage.js";
 import { failureText } from "../../shared/commandReply.js";
+import { errorMessage } from "../../shared/errors.js";
 const defaultRequireGuildAdmin: DefaultRequireGuildAdmin = defaultRequireGuildAdminModule;
 const ADMIN_OUTSIDE_GUILD_MESSAGE = msg("Comenzile administrative sunt disponibile doar pe servere, nu in mesaje directe.");
 const ADMIN_SENSITIVE_USER_MESSAGE = msg("Acces refuzat.");
@@ -123,7 +124,7 @@ function createAdminCommandGuard(
         }
         return result;
       } catch (err: unknown) {
-        await recordAdminAudit(target, interaction, "Error.", String(err instanceof Error ? err.message : err));
+        await recordAdminAudit(target, interaction, "Error.", errorMessage(err));
         throw err;
       }
     }

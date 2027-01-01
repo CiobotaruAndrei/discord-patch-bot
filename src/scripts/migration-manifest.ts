@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 import { MIGRATION_MANIFEST } from "../infra/mongo/migrations/migrationManifest.js";
+import { numberFrom } from "../shared/plainValues.js";
 
 type ManifestEntry = { checksum: string; equivalentTo?: readonly string[] };
 type Manifest = Record<number, ManifestEntry>;
@@ -27,7 +28,7 @@ export function migrationChecksum(source: string): string {
 export function readMigrationChecksums(migrationsDir: string): Map<number, string> {
   const checksums = new Map<number, string>();
   for (const name of fs.readdirSync(migrationsDir)) {
-    const id = Number(MIGRATION_FILE.exec(name)?.[1]);
+    const id = numberFrom(MIGRATION_FILE.exec(name)?.[1]);
     if (!Number.isInteger(id)) continue;
     if (checksums.has(id)) throw new Error(`Doua migrari folosesc ID-ul ${id}; redenumeste-o pe cea noua`);
     checksums.set(id, migrationChecksum(fs.readFileSync(path.join(migrationsDir, name), "utf8")));

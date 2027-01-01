@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadNotificationFeed } from "../../features/notification-cycle/notificationFeedLoader.js";
+import { errorMessage } from "../../shared/errors.js";
 
 const decodeNumber = (value: unknown): number | null => typeof value === "number" ? value : null;
 
@@ -122,8 +123,8 @@ test("un snapshot care nu poate fi citit este anuntat separat, iar eroarea surse
     decodeItem: decodeNumber,
     loadSnapshot: async () => { throw new Error("baza oprita"); },
     maxSnapshotAgeMs: 1000,
-    onSnapshotUnreadable: error => { unreadable.push(String(error)); },
+    onSnapshotUnreadable: error => { unreadable.push(errorMessage(error)); },
     onFallback: () => assert.fail("nu exista snapshot")
   }), /sursa oprita/);
-  assert.deepEqual(unreadable, ["Error: baza oprita"]);
+  assert.deepEqual(unreadable, ["baza oprita"]);
 });

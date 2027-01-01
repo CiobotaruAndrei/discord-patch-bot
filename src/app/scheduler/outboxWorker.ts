@@ -91,7 +91,7 @@ function createOutboxWorker({
   const timer = createRearmingTimer({
     isShuttingDown: () => lifecycle.isShuttingDown,
     delayMs: () => moreWaiting ? 0 : intervalMs,
-    onTick: drainTick
+    onTick: () => { drainTick().catch(failures.instead("drainTick", undefined)); }
   });
   const heartbeat = createLockHeartbeat({
     lockName: OUTBOX_DRAIN_LOCK_NAME,

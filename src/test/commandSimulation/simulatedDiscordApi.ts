@@ -5,6 +5,7 @@ import { neverAnswered, processStopped, stopsAfterThisChange } from "./simulated
 import { SIMULATED_IDS, simulatedUser, type SimulatedGuild } from "./simulatedGuild.js";
 import type { SimulatedMessages, StoredMessage } from "./simulatedMessages.js";
 import type { SimulatedStructure } from "./simulatedStructure.js";
+import { requiredNumber } from "../requiredValues.js";
 
 type Payload = Record<string, unknown>;
 
@@ -241,7 +242,7 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
     { method: "POST", pattern: /^\/channels\/(\d+)\/webhooks$/, answer: ({ body, reason }, [id]) => channelById(id) ? json(structure.createWebhook(bot, id, body, reason)) : refused(unknown("Channel", 10003)) },
     { method: "GET", pattern: /^\/guilds\/\d+\/(?:invites|integrations)$/, answer: () => json([]) },
     { method: "GET", pattern: /^\/channels\/\d+\/invites$/, answer: () => json([]) },
-    { method: "GET", pattern: /^\/guilds\/\d+\/audit-logs$/, answer: ({ query }) => json({ audit_log_entries: structure.auditLog(query.has("action_type") ? Number(query.get("action_type")) : null).filter(entry => !query.get("before") || BigInt(textOf(entry.id)) < BigInt(query.get("before") ?? "0")).slice(0, Number(query.get("limit") ?? 50)), users: guild.members.map(member => member.user), webhooks: [], integrations: [], guild_scheduled_events: [], threads: [], application_commands: [], auto_moderation_rules: [] }) },
+    { method: "GET", pattern: /^\/guilds\/\d+\/audit-logs$/, answer: ({ query }) => json({ audit_log_entries: structure.auditLog(query.has("action_type") ? requiredNumber(query.get("action_type")) : null).filter(entry => !query.get("before") || BigInt(textOf(entry.id)) < BigInt(query.get("before") ?? "0")).slice(0, Number(query.get("limit") ?? 50)), users: guild.members.map(member => member.user), webhooks: [], integrations: [], guild_scheduled_events: [], threads: [], application_commands: [], auto_moderation_rules: [] }) },
     { method: "GET", pattern: /^\/guilds\/\d+\/channels$/, answer: () => json(guild.channels) },
     { method: "POST", pattern: /^\/guilds\/\d+\/channels$/, answer: ({ body, reason }) => json(structure.createChannel(bot, body, reason)) },
     { method: "PATCH", pattern: /^\/guilds\/\d+\/channels$/, answer: ({ list, reason }) => {

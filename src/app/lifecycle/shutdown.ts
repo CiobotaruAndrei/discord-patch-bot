@@ -194,14 +194,15 @@ function createShutdownController({
     ]).finally(() => {
       if (budgetTimer) clearTimeout(budgetTimer);
     });
-    alertWithBudget.finally(() => { shutdown(kind, 1); });
+    alertWithBudget.then(() => shutdown(kind, 1)).catch(failures.instead("shutdown", undefined));
 
     setTimeout(() => process.exit(1), 10_000).unref();
   }
 
   function registerProcessHandlers(): void {
-    process.on("SIGINT", () => shutdown("SIGINT"));
-    process.on("SIGTERM", () => shutdown("SIGTERM"));
+    for (const signal of ["SIGINT", "SIGTERM"] as const) {
+      process.on(signal, () => { shutdown(signal).catch((error: unknown) => handleFatalProcessError("unhandledRejection", error)); });
+    }
     process.on("uncaughtException", (err) => handleFatalProcessError("uncaughtException", err));
     process.on("unhandledRejection", (reason) => handleFatalProcessError("unhandledRejection", reason));
   }

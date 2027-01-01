@@ -11,6 +11,7 @@ interface WeeklyOperatorReportTaskDeps {
 
 export function createWeeklyOperatorReportTask({ sendIfDue, logger, errorDetail }: WeeklyOperatorReportTaskDeps): ScheduledTaskRunner {
   return createScheduledTaskRunner({
+    logger,
     intervalMs: CHECK_INTERVAL_MS,
     task: () => sendIfDue(),
     onResult: result => {

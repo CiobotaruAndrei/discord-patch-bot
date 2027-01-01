@@ -2,6 +2,7 @@ import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { msg, tr, translated } from "../../shared/language/botLanguage.js";
 import type { YouTubeChannelSubscription } from "../guild-config/youtubeSettingsTypes.js";
 import type { YouTubeVideo } from "../../sources/youtube/youtubeTypes.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 export const DEFAULT_YOUTUBE_MESSAGE_TEMPLATE = msg("Videoclip nou de la {channel}: {title}\n{url}");
 export const YOUTUBE_BATCH_SIZE = 5;
@@ -61,7 +62,7 @@ export function isAnnounceableYouTubeVideo(channel: YouTubeChannelSubscription, 
 
 export function parseDiscordChannelReference(value: string): string | null {
   const match = value.trim().match(CHANNEL_REFERENCE_PATTERN);
-  return match ? String(match[1] || match[2]) : null;
+  return match ? textFrom(match[1] || match[2]) : null;
 }
 
 export const MAX_YOUTUBE_ROUTE_DESTINATIONS = 5;

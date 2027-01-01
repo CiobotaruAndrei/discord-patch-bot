@@ -9,6 +9,7 @@ import { runOwnerCommand } from "./runOwnerCommand.js";
 import { createSimulatedOutages, type OutageKind } from "./simulatedOutages.js";
 import { SIMULATED_IDS, simulatedMember } from "./simulatedGuild.js";
 import { itemAt } from "../itemAt.js";
+import { requiredNumber, requiredText } from "../requiredValues.js";
 
 interface RandomRaidsPlan {
   seed: number;
@@ -62,13 +63,13 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
   const categories = (): Item[] => ordinary(guild.channels).filter(channel => channel.type === CATEGORY);
   const channels = (): Item[] => ordinary(guild.channels).filter(channel => channel.type !== CATEGORY);
   const roles = (): Item[] => ordinary(guild.roles);
-  const nameOf = (items: readonly Item[], id: unknown): string => textOf(items.find(item => item.id === id)?.name, String(id));
+  const nameOf = (items: readonly Item[], id: unknown): string => textOf(items.find(item => item.id === id)?.name, requiredText(id));
   const memberById = (id: string) => guild.members.find(member => member.user.id === id);
 
   function described(channelsOf: readonly Item[] = guild.channels, rolesOf: readonly Item[] = guild.roles, hooks: readonly Record<string, unknown>[] = structure.webhooks(null)): Map<string, string> {
     const result = new Map<string, string>();
     const note = (key: string, value: string): void => { result.set(result.has(key) ? `${key} (inca unul)` : key, value); };
-    const ordered = (items: readonly Item[]): Item[] => [...items].sort((left, right) => Number(left.position) - Number(right.position) || Number(BigInt(left.id) - BigInt(right.id)));
+    const ordered = (items: readonly Item[]): Item[] => [...items].sort((left, right) => requiredNumber(left.position) - requiredNumber(right.position) || Number(BigInt(left.id) - BigInt(right.id)));
     for (const channel of channelsOf) {
       const holderExists = (entry: Record<string, unknown>): boolean => entry.type !== 0 || entry.id === guildId || rolesOf.some(role => role.id === entry.id);
       const overwrites = recordsIn(channel.permission_overwrites).filter(entry => holderExists(entry) && (entry.allow !== "0" || entry.deny !== "0"))
@@ -81,7 +82,7 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
     }
     for (const hook of hooks) note(`webhook ${textOf(hook.name)}`, nameOf(channelsOf, hook.channel_id));
     result.set("ordinea rolurilor", ordered(rolesOf.filter(role => !role.managed)).map(role => textOf(role.name)).join(" < "));
-    const lists = Map.groupBy(channelsOf, channel => channel.type === CATEGORY ? "categoriilor" : `canalelor din ${channel.parent_id ? nameOf(channelsOf, channel.parent_id) : "afara"}, tip ${String(channel.type)}`);
+    const lists = Map.groupBy(channelsOf, channel => channel.type === CATEGORY ? "categoriilor" : `canalelor din ${channel.parent_id ? nameOf(channelsOf, channel.parent_id) : "afara"}, tip ${requiredText(channel.type)}`);
     for (const [list, members] of lists) result.set(`ordinea ${list}`, ordered(members).map(channel => textOf(channel.name)).join(" < "));
     return result;
   }
@@ -143,12 +144,12 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
   }
 
   async function ownerChanges(): Promise<void> {
-    while (categories().length < 2) createCategory(owner)();
-    while (channels().filter(channel => channel.type !== VOICE).length < 4) createChannel(owner, fresh("canal"))();
-    while (roles().length < 4) createRole(owner)();
-    while (structure.webhooks(null).length < 2) createWebhook(owner)();
+    while (categories().length < 2) await createCategory(owner)();
+    while (channels().filter(channel => channel.type !== VOICE).length < 4) await createChannel(owner, fresh("canal"))();
+    while (roles().length < 4) await createRole(owner)();
+    while (structure.webhooks(null).length < 2) await createWebhook(owner)();
     for (let change = between(0, 4); change > 0; change -= 1) {
-      pick([...edits(owner), createChannel(owner), createRole(owner), on(() => pickIfAny(channels()), channel => { structure.deleteChannel(owner, channel.id); })])();
+      await pick([...edits(owner), createChannel(owner), createRole(owner), on(() => pickIfAny(channels()), channel => { structure.deleteChannel(owner, channel.id); })])();
       if (chance(0.5)) await guarded.settled();
     }
     await guarded.settled();
@@ -214,13 +215,13 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
 
   function structureAttack(by: string): Step[] {
     const [addChannel, addRole] = [createChannel(by), createRole(by)];
-    const deleteChannel = (): void => {
+    const deleteChannel: Step = async () => {
       const channel = pick([...channels(), ...categories()]);
-      if (channel) structure.deleteChannel(by, channel.id); else addChannel();
+      if (channel) structure.deleteChannel(by, channel.id); else await addChannel();
     };
-    const deleteRole = (): void => {
+    const deleteRole: Step = async () => {
       const role = pickIfAny(roles());
-      if (role) structure.deleteRole(by, role.id); else addRole();
+      if (role) structure.deleteRole(by, role.id); else await addRole();
     };
     const waves: readonly Step[][] = [[addChannel, deleteChannel], [addRole, deleteRole]];
     const wave = pick(waves);
@@ -292,7 +293,7 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
         if (permitted) { steps.push("schimbare permisa"); await permitted(); }
       }
       if (!inBurst && chance(0.3)) await guarded.settled();
-      if (chance(0.06)) { const name = fresh("pastrat"); kept.push(name); createChannel(owner, name)(); }
+      if (chance(0.06)) { const name = fresh("pastrat"); kept.push(name); await createChannel(owner, name)(); }
       if (chance(0.1)) {
         const name = fresh("pastrat");
         const by = guardStarted && chance(0.5) ? bystander : owner;
@@ -300,7 +301,7 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
         keptWebhooks.push(name);
         structure.createWebhook(by, SIMULATED_IDS.channel, { name });
       }
-      if (chance(0.06)) { const name = fresh("pastrat"); if (!guardStarted && kept.length === 0) { kept.push(name); createChannel(bystander, name)(); } }
+      if (chance(0.06)) { const name = fresh("pastrat"); if (!guardStarted && kept.length === 0) { kept.push(name); await createChannel(bystander, name)(); } }
     }
     await guarded.settled();
     steps.push(`atacatori ${attackers.join(" si ")}`);

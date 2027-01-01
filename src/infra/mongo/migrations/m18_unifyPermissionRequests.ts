@@ -1,11 +1,12 @@
 import type { Migration } from "./migrationTypes.js";
 import { listOf, recordOf } from "../../../shared/unknownValues.js";
+import { textFrom } from "../../../shared/plainValues.js";
 
 const KNOWN_STATUSES = new Set(["pending", "approved", "rejected", "used", "expired", "cancelled"]);
 
 function validDate(value: unknown): Date | null {
   if (value === undefined || value === null) return null;
-  const date = value instanceof Date ? new Date(value.getTime()) : new Date(String(value));
+  const date = value instanceof Date ? new Date(value.getTime()) : new Date(textFrom(value));
   return Number.isFinite(date.getTime()) ? date : null;
 }
 

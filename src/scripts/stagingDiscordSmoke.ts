@@ -6,6 +6,7 @@ import type { CurrencyRegistry } from "../shared/currencyTypes.js";
 import { callMethod, hasMethod } from "../shared/objectMethods.js";
 import { recordsIn, textOrNull } from "../shared/unknownValues.js";
 import attachSlashCommands from "../features/command-definitions/slashCommandDefinitions.js";
+import { errorMessage } from "../shared/errors.js";
 
 interface NamedCommand { name?: string | undefined }
 interface CommandsEval { ok: boolean; count: number; missing: string[] }
@@ -112,8 +113,8 @@ async function runDiscordSmoke(): Promise<number> {
         console.log(`[discord-smoke] Slash commands OK (${evalC.count} inregistrate; toate cele ${REQUIRED_COMMANDS.length} comenzi din buildSlashCommandDefinitions prezente).`);
       }
     } catch (err) {
-      checks.push({ name: "commands", ok: false, detail: `eroare la citire: ${err instanceof Error ? err.message : String(err)}` });
-      console.error(`[discord-smoke] Eroare la citirea slash commands: ${err instanceof Error ? err.message : String(err)}`);
+      checks.push({ name: "commands", ok: false, detail: `eroare la citire: ${errorMessage(err)}` });
+      console.error(`[discord-smoke] Eroare la citirea slash commands: ${errorMessage(err)}`);
     }
 
     try {
@@ -140,8 +141,8 @@ async function runDiscordSmoke(): Promise<number> {
               checks.push({ name: "send", ok: true, detail: "embed trimis si sters" });
               console.log("[discord-smoke] Trimitere notificare reala OK (embed trimis si sters).");
             } catch (err) {
-              checks.push({ name: "send", ok: false, detail: `trimiterea/stergerea reala a esuat: ${err instanceof Error ? err.message : String(err)}` });
-              console.error(`[discord-smoke] Trimitere notificare reala FAIL: ${err instanceof Error ? err.message : String(err)}`);
+              checks.push({ name: "send", ok: false, detail: `trimiterea/stergerea reala a esuat: ${errorMessage(err)}` });
+              console.error(`[discord-smoke] Trimitere notificare reala FAIL: ${errorMessage(err)}`);
             }
           } else {
             const detail = sendabilityFailureDetail(channel);
@@ -151,12 +152,12 @@ async function runDiscordSmoke(): Promise<number> {
         }
       }
     } catch (err) {
-      checks.push({ name: "permissions", ok: false, detail: `eroare canal/permisiuni: ${err instanceof Error ? err.message : String(err)}` });
-      console.error(`[discord-smoke] Eroare la verificarea canalului/permisiunilor: ${err instanceof Error ? err.message : String(err)}`);
+      checks.push({ name: "permissions", ok: false, detail: `eroare canal/permisiuni: ${errorMessage(err)}` });
+      console.error(`[discord-smoke] Eroare la verificarea canalului/permisiunilor: ${errorMessage(err)}`);
     }
   } catch (err) {
-    checks.push({ name: "login", ok: false, detail: `login/gateway esuat: ${err instanceof Error ? err.message : String(err)}` });
-    console.error(`[discord-smoke] Login/gateway esuat: ${err instanceof Error ? err.message : String(err)}`);
+    checks.push({ name: "login", ok: false, detail: `login/gateway esuat: ${errorMessage(err)}` });
+    console.error(`[discord-smoke] Login/gateway esuat: ${errorMessage(err)}`);
   } finally {
     await client.destroy().catch(() => undefined);
   }

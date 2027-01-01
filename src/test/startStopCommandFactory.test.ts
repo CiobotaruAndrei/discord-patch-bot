@@ -5,6 +5,7 @@ import { createStartStopHandlers } from "../features/subscriptions/commands/star
 import type { SubscriptionFamily, SubscriptionInteraction } from "../features/subscriptions/commands/subscriptionCommandContracts.js";
 import { showingRefusal } from "./shownReplyText.js";
 import { itemAt } from "./itemAt.js";
+import { requiredText } from "./requiredValues.js";
 
 type FactoryDeps = Parameters<typeof createStartStopHandlers>[0];
 
@@ -16,7 +17,7 @@ function makeDeps(overrides: Partial<FactoryDeps> = {}): FactoryDeps & { edits: 
     warns,
     logger: (level, _context, message) => { if (level === "WARN") warns.push(message); },
     safeDefer: async () => {},
-    safeEdit: async (_interaction, payload) => { edits.push(String(payload)); return payload; },
+    safeEdit: async (_interaction, payload) => { edits.push(requiredText(payload)); return payload; },
     canSendEmbeds: () => true,
     listMissingChannelPerms: () => null,
     missingChannelPermsMessage: () => "LIPSA PERMISIUNI",

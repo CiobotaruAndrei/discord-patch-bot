@@ -12,6 +12,8 @@ import path from "path";
 import Parser from "rss-parser";
 import * as cheerio from "cheerio";
 import { createContentNormalization } from "../../infra/http/contentNormalization.js";
+import { describeValue, textFrom } from "../../shared/plainValues.js";
+import { requiredNumber, requiredText } from "../requiredValues.js";
 
 
 const fixturesDir = path.join(process.cwd(), "test", "fixtures");
@@ -26,14 +28,14 @@ function fixtureJson(name: string): unknown {
 
 function normalizeUpdate(data: Record<string, unknown>): Record<string, unknown> {
   return {
-    id: String(data.id || ""),
-    title: String(data.title || ""),
-    link: String(data.link || ""),
-    excerpt: String(data.excerpt || ""),
-    fullText: String(data.fullText || ""),
+    id: textFrom(data.id),
+    title: textFrom(data.title),
+    link: textFrom(data.link),
+    excerpt: textFrom(data.excerpt),
+    fullText: textFrom(data.fullText),
     image: data.image || null,
     thumbnail: data.thumbnail || null,
-    timestamp: String(data.timestamp || "")
+    timestamp: textFrom(data.timestamp)
   };
 }
 
@@ -53,9 +55,9 @@ function makeUpdatesDeps(overrides: Record<string, unknown> = {}): Record<string
     FETCH_CONCURRENCY_DRIVER: 2,
     conditionalGet: async <T>(_url: string, parse: (raw: unknown) => T | Promise<T>) => parse({}),
     normalizeUpdate,
-    cleanText: (text: unknown) => String(text == null ? "" : text).replace(/\s+/g, " ").trim(),
+    cleanText: (text: unknown) => requiredText(text == null ? "" : text).replace(/\s+/g, " ").trim(),
     rssParser: new Parser(),
-    stableUpdateId: (title: unknown, link: unknown) => `stable:${String(title)}:${String(link)}`,
+    stableUpdateId: (title: unknown, link: unknown) => `stable:${requiredText(title)}:${requiredText(link)}`,
     ...overrides
   };
 }
@@ -96,7 +98,7 @@ test("fixture Roblox client-version real: fetchRobloxUpdate citeste clientVersio
   assert.equal(update.id, valueAt(fixture, "clientVersionUpload"));
   const version = textOf(valueAt(fixture, "version"));
   assert.equal(update.title, `Roblox ${version}`);
-  assert.equal(update.link, `https://create.roblox.com/docs/release-notes/release-notes-${version.split(".")[1]}`);
+  assert.equal(update.link, `https://create.roblox.com/docs/release-notes/release-notes-${describeValue(version.split(".")[1])}`);
 });
 
 test("fixture Google News RSS real (NVIDIA): fetchNvidiaUpdate parseaza feed-ul cu rss-parser real", async () => {
@@ -209,18 +211,18 @@ test("fixture deals reale: fetchDeals combina Steam specials + Epic GraphQL si c
   const deals = await api.fetchDeals({ currency: "USD" });
 
   const firstSpecial = valueAt(featured, "specials", "items", 0);
-  const finalPrice = Number(valueAt(firstSpecial, "final_price"));
-  const steamDeal = deals.find(deal => deal.id === `steam_${valueAt(firstSpecial, "id")}`);
+  const finalPrice = requiredNumber(valueAt(firstSpecial, "final_price"));
+  const steamDeal = deals.find(deal => deal.id === `steam_${describeValue(valueAt(firstSpecial, "id"))}`);
   assert.ok(steamDeal, "oferta Steam din fixture-ul real e prezenta");
   assert.equal(steamDeal.savings, valueAt(firstSpecial, "discount_percent"));
   assert.equal(steamDeal.salePrice, (finalPrice / 100).toFixed(2));
-  assert.equal(steamDeal.endsAt, new Date(Number(valueAt(firstSpecial, "discount_expiration")) * 1000).toISOString(), "Steam publica momentul exact al expirarii");
+  assert.equal(steamDeal.endsAt, new Date(requiredNumber(valueAt(firstSpecial, "discount_expiration")) * 1000).toISOString(), "Steam publica momentul exact al expirarii");
 
   const firstEpic = valueAt(epic, "data", "Catalog", "searchStore", "elements", 0);
-  const epicDeal = deals.find(deal => deal.id === `epic_${valueAt(firstEpic, "id")}`);
+  const epicDeal = deals.find(deal => deal.id === `epic_${describeValue(valueAt(firstEpic, "id"))}`);
   assert.ok(epicDeal, "oferta Epic din fixture-ul real e prezenta");
-  const originalPrice = Number(valueAt(firstEpic, "price", "totalPrice", "originalPrice"));
-  const discountPrice = Number(valueAt(firstEpic, "price", "totalPrice", "discountPrice"));
+  const originalPrice = requiredNumber(valueAt(firstEpic, "price", "totalPrice", "originalPrice"));
+  const discountPrice = requiredNumber(valueAt(firstEpic, "price", "totalPrice", "discountPrice"));
   assert.equal(epicDeal.savings, Math.max(0, Math.round(((originalPrice - discountPrice) / originalPrice) * 100)));
   assert.equal(epicDeal.salePrice, (discountPrice / 100).toFixed(2));
 });

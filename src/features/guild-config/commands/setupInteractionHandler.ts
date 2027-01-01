@@ -15,6 +15,7 @@ import { createSubscriptionFamilies } from "../../subscriptions/commands/subscri
 import { rolePingProblem } from "../../subscriptions/commands/rolePingHandlers.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { failureText, refusal, success, isRefusal } from "../../../shared/commandReply.js";
+import { textFrom } from "../../../shared/plainValues.js";
 
 type SetupInteraction = SubscriptionInteraction & { user?: { id: string } | null };
 
@@ -34,7 +35,7 @@ function buildSetupCommandHandler(target: SetupContext) {
   async function familyResult(run: (deps: SubscriptionInteractionDeps) => Promise<unknown>): Promise<string> {
     const texts: string[] = [];
     try {
-      await run({ ...target, safeEdit: async (_interaction, payload) => { texts.push(typeof payload === "string" ? payload : String(payload.content ?? "")); } });
+      await run({ ...target, safeEdit: async (_interaction, payload) => { texts.push(typeof payload === "string" ? payload : textFrom(payload.content)); } });
     } catch (err: unknown) {
       if (!isRefusal(err)) target.logger("ERROR", "SETUP", "Un modul nu a putut fi schimbat din /setup", errorDetail(err));
       texts.push(target.formatUserError(err, tr`Eroare la baza de date.`));
@@ -128,16 +129,16 @@ function buildSetupCommandHandler(target: SetupContext) {
 
     const reportFailure = (err: unknown) => target.logger("WARN", "SETUP", "Panoul /setup nu a putut fi actualizat", errorMessage(err));
     const collector = message.createMessageComponentCollector({ time: Math.min(target.COLLECTOR_TIMEOUT_MS, INTERACTION_EDIT_WINDOW_MS) });
-    collector.on("collect", component => {
-      if (component.user.id !== interaction.user?.id) {
-        return component.reply({ content: tr`Doar cine a rulat /setup poate folosi panoul.`, flags: target.MessageFlags.Ephemeral }).catch(reportFailure);
-      }
-      return react(message, component).catch(reportFailure);
-    });
-    collector.on("end", () => {
+    async function answer(panel: InteractionMessage, component: MessageComponentInteraction): Promise<void> {
+      if (component.user.id === interaction.user?.id) return react(panel, component);
+      await component.reply({ content: tr`Doar cine a rulat /setup poate folosi panoul.`, flags: target.MessageFlags.Ephemeral });
+    }
+    async function close(panel: InteractionMessage): Promise<void> {
       ended = true;
-      return busy ? undefined : refresh(message).catch(reportFailure);
-    });
+      if (!busy) await refresh(panel);
+    }
+    collector.on("collect", component => answer(message, component).catch(reportFailure));
+    collector.on("end", () => close(message).catch(reportFailure));
     return message;
   }
 

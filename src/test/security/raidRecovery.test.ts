@@ -14,6 +14,7 @@ import type { RecoveryGuildPort } from "../../features/anti-raid/raidRecoveryRun
 import type { CurrentServerState, RaidSnapshot, SnapshotProtections } from "../../features/anti-raid/raidSnapshotTypes.js";
 import type { RaidSnapshotModelLike } from "../../features/anti-raid/raidSnapshotRepository.js";
 import { itemAt } from "../itemAt.js";
+import { requiredNumber, requiredText } from "../requiredValues.js";
 
 const NOW = Date.parse("2026-08-02T15:00:00.000Z");
 const INCIDENT = "raid-1";
@@ -23,11 +24,11 @@ function snapshotModel(): RaidSnapshotModelLike & { docs: Map<string, Record<str
   return {
     docs,
     findOne(filter: Record<string, unknown>) {
-      const found = docs.get(String(filter._id)) ?? null;
+      const found = docs.get(requiredText(filter._id)) ?? null;
       return { lean: async () => (found ? { ...found } : null) };
     },
     async updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) {
-      const id = String(filter._id);
+      const id = requiredText(filter._id);
       const existing = docs.get(id);
       if (!existing) {
         const seedSource = update.$setOnInsert ?? update.$set;
@@ -57,7 +58,7 @@ function snapshotModel(): RaidSnapshotModelLike & { docs: Map<string, Record<str
             if (!(actual instanceof Date && clause.$lt instanceof Date && actual < clause.$lt)) return { matchedCount: 0, modifiedCount: 0 };
             continue;
           }
-          if ("$gt" in clause && !(typeof actual === "number" && actual > Number(clause.$gt))) {
+          if ("$gt" in clause && !(typeof actual === "number" && actual > requiredNumber(clause.$gt))) {
             return { matchedCount: 0, modifiedCount: 0 };
           }
           continue;
@@ -587,7 +588,7 @@ async function recoveryAfterStop(createdByBot: boolean | null) {
   const restored: string[] = [];
   let recreated = 0;
   const answered = moduleContext<RecoveryGuildPort>({ ...setup.guild, restoreOrder: async () => true, recreateChannel: () => { recreated += 1; return new Promise<never>(() => undefined); } });
-  void setup.runtime.restore(answered, INCIDENT);
+  setup.runtime.restore(answered, INCIDENT).catch(assert.fail);
   while (recreated === 0) await new Promise(resolve => setImmediate(resolve));
 
   const newId = String((BigInt(NOW - 1_420_070_400_000) << 22n) + 5n);
@@ -654,14 +655,14 @@ function recoveryGuild(options: {
 
   const build = (channelId: string, caps: { createWebhook?: boolean; createInvite?: boolean }) => ({
     createWebhook: caps.createWebhook === false ? undefined : async (payload: Record<string, unknown>) => {
-      createdWebhooks.push({ channelId, name: String(payload.name) });
+      createdWebhooks.push({ channelId, name: requiredText(payload.name) });
       return { id: `wh-nou-${createdWebhooks.length}`, url: `https://discord.com/api/webhooks/wh-nou-${createdWebhooks.length}/token` };
     },
     createInvite: caps.createInvite === false ? undefined : async (payload: Record<string, unknown>) => {
       createdInvites.push({
         channelId,
-        maxAge: Number(payload.maxAge),
-        maxUses: Number(payload.maxUses),
+        maxAge: requiredNumber(payload.maxAge),
+        maxUses: requiredNumber(payload.maxUses),
         temporary: payload.temporary === true
       });
       return { code: `cod-nou-${createdInvites.length}` };
@@ -757,7 +758,7 @@ test("un avatar respins nu impinge webhook-ul la owner: se recreeaza fara el (re
           createWebhook: async (payload: Record<string, unknown>) => {
             attempts += 1;
             if (payload.avatar !== undefined) {
-              rejected.push(String(payload.avatar));
+              rejected.push(requiredText(payload.avatar));
               throw new Error("avatar invalid");
             }
             return { id: "wh-fara-avatar" };
@@ -898,7 +899,7 @@ function roleGuild(options: { positionFails?: boolean; withoutSetPosition?: bool
     roles: {
       cache: new Map(["r2", "r9", "everyone"].map((id, index) => [id, { id, rawPosition: [2, 9, 0][index] }])),
       create: async (payload: Record<string, unknown>) => {
-        created.push({ name: String(payload.name), hadPosition: payload.position !== undefined });
+        created.push({ name: requiredText(payload.name), hadPosition: payload.position !== undefined });
         return {
           id: `rol-nou-${created.length}`,
           setPosition: options.withoutSetPosition
@@ -1538,7 +1539,7 @@ test("un canal de voce sters in raid este recreat cu bitrate-ul, limita si motiv
   assert.equal(await port?.recreateChannel(VOICE_CHANNEL), "voce-nou");
   assert.equal(itemAt(payloads, 0).bitrate, 96000);
   assert.equal(itemAt(payloads, 0).userLimit, 5);
-  assert.match(String(itemAt(payloads, 0).reason), /Recovery anti-raid/);
+  assert.match(requiredText(itemAt(payloads, 0).reason), /Recovery anti-raid/);
 });
 
 test("limita schimbata a unui canal de voce este restaurata, dar un snapshot vechi fara limite nu cere nimic", () => {
@@ -1633,7 +1634,7 @@ test("daca schimbarile permise nu pot fi citite, refacerea asteapta in loc sa le
   const setup = trackedRecovery(snapshotWith({ channels: [lostChannel] }));
   await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
   const find = setup.model.findOne;
-  setup.model.findOne = filter => String(filter._id).startsWith("permitted:") ? { lean: async () => { throw new Error("mongo cazut"); } } : find(filter);
+  setup.model.findOne = filter => requiredText(filter._id).startsWith("permitted:") ? { lean: async () => { throw new Error("mongo cazut"); } } : find(filter);
 
   assert.deepEqual([await setup.runtime.restore(setup.guild, INCIDENT), setup.created], [{ kind: "unavailable" }, []]);
 });

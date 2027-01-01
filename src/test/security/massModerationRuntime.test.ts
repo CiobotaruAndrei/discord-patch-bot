@@ -16,6 +16,7 @@ import type { MassModerationDeps, MassModerationGuild } from "../../features/mas
 import type { MassModerationEvent } from "../../features/mass-moderation/massModerationTypes.js";
 import type { MassModerationModelLike } from "../../features/mass-moderation/massModerationRepository.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 const NOW = Date.parse("2026-08-02T12:00:00.000Z");
 
@@ -24,11 +25,11 @@ function windowModel(): MassModerationModelLike & { docs: Map<string, Record<str
   return {
     docs,
     findOne(filter: Record<string, unknown>) {
-      const found = docs.get(String(filter._id)) ?? null;
+      const found = docs.get(requiredText(filter._id)) ?? null;
       return { lean: async () => (found ? { ...found } : null) };
     },
     async updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) {
-      const id = String(filter._id);
+      const id = requiredText(filter._id);
       const existing = docs.get(id);
       if (!existing && !options?.upsert) return { matchedCount: 0, modifiedCount: 0 };
       if (!existing) {

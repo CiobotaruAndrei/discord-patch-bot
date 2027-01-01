@@ -6,6 +6,7 @@ import * as cheerio from "cheerio";
 import { decodeSteamDetailsResponse } from "../../sources/responseDecoders.js";
 import type { SteamAppDetailsSummary } from "../../sources/sourceApis.js";
 import { isRecord, jsonRecord, recordOf, textOf } from "../../shared/unknownValues.js";
+import { requiredNumber } from "../requiredValues.js";
 
 export interface RecordedResponse {
   status: number;
@@ -59,7 +60,7 @@ export function readRecording(file = RECORDING_FILE): Recording {
   const stored = jsonRecord(fs.readFileSync(file, "utf8"));
   const responses = Object.entries(recordOf(stored.responses)).map(([key, value]): [string, RecordedResponse] => {
     const response = recordOf(value);
-    return [key, { status: Number(response.status), contentType: textOf(response.contentType), body: response.body }];
+    return [key, { status: requiredNumber(response.status), contentType: textOf(response.contentType), body: response.body }];
   });
   return { recordedAt: textOf(stored.recordedAt), responses: Object.fromEntries(responses) };
 }

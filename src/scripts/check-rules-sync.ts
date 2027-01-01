@@ -29,7 +29,7 @@ export function extractEmittedMetrics(metricsSource: string): Set<string> {
   const names = new Set<string>();
   const re = /pushMetric\(lines, seenMetricNames, "([a-z_0-9]+)"/g;
   for (const [, metric = ""] of metricsSource.matchAll(re)) names.add(metric);
-  for (const [, histogram] of metricsSource.matchAll(/pushDurations\(lines, "([a-z_0-9]+)"/g)) {
+  for (const [, histogram = ""] of metricsSource.matchAll(/pushDurations\(lines, "([a-z_0-9]+)"/g)) {
     for (const suffix of ["", "_bucket", "_sum", "_count"]) names.add(`${histogram}${suffix}`);
   }
   return names;

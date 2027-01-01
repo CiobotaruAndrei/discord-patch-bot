@@ -1,6 +1,7 @@
 import { dateNow } from "../../shared/clock.js";
 import { dateOrNull, isRecord, listOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import type { PendingDiscount, PendingUpdate } from "../guild-config/notificationSettingsTypes.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 function coerceValidDate(raw: unknown): Date {
   return (raw === "" ? null : dateOrNull(raw)) ?? dateNow();
@@ -17,10 +18,10 @@ function pendingAliasIds(value: unknown): { aliasIds?: string[] } {
 
 export function normalizePendingUpdateArray(arr: unknown): PendingUpdate[] {
   return recordsIn(arr).filter(candidate => Boolean(candidate.id)).map(candidate => ({
-    id: String(candidate.id),
-    title: String(candidate.title || ""),
-    link: String(candidate.link || ""),
-    excerpt: String(candidate.excerpt || ""),
+    id: textFrom(candidate.id),
+    title: textFrom(candidate.title),
+    link: textFrom(candidate.link),
+    excerpt: textFrom(candidate.excerpt),
     thumbnail: textOf(candidate.thumbnail) || null,
     image: textOf(candidate.image) || null,
     timestamp: candidate.timestamp instanceof Date ? candidate.timestamp : textOf(candidate.timestamp),
@@ -33,7 +34,7 @@ export function normalizePendingUpdateArray(arr: unknown): PendingUpdate[] {
 
 export function normalizePendingDiscountArray(arr: unknown): PendingDiscount[] {
   return recordsIn(arr).filter(candidate => Boolean(candidate.hash)).map(candidate => ({
-    hash: String(candidate.hash),
+    hash: textFrom(candidate.hash),
     snapshot: isRecord(candidate.snapshot) ? candidate.snapshot : null,
     lastSeenAt: coerceValidDate(candidate.lastSeenAt),
     attempts: countOf(candidate.attempts)

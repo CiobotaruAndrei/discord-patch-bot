@@ -15,6 +15,7 @@ import {
 } from "../../features/ad-protection/adRequestTypes.js";
 import { createAdProtectionRepository } from "../../features/ad-protection/adProtectionRepository.js";
 import { adStore } from "./adStore.js";
+import { requiredText } from "../requiredValues.js";
 
 const T0 = new Date("2026-08-01T12:00:00.000Z");
 
@@ -30,7 +31,7 @@ test("invitatia mascata in adresa este recunoscuta ca invitatia pe care o deschi
     "https://discord.com/%69nvite/abc", "https://discord.gg./abc", "[joc](https://discord.gg/x/../abc)"
   ];
   for (const link of links) {
-    assert.match(String(extractInvite(link)), /(?:discord\.gg|discord\.com\/invite)\/(?:abc|x)$/, link);
+    assert.match(requiredText(extractInvite(link)), /(?:discord\.gg|discord\.com\/invite)\/(?:abc|x)$/, link);
     assert.equal(detectAd(link, 0).isAd, true, link);
   }
   for (const link of ["https://discord.com/channels/1/2", "https://discord.gg/", "https://site.test/%zz"]) assert.equal(extractInvite(link), null, link);

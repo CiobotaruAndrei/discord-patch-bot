@@ -6,6 +6,7 @@ import { isRecord, listOf, recordOf } from "../../shared/unknownValues.js";
 import type { UpdateDeps, UpdateGuild, UpdateResults } from "../notificationServiceTestKit.js";
 import { noneQueued } from "../outboundChannelTestKit.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 test("UpdateService: buildOptimizedGameList filtreaza la jocurile active pe macar un guild", () => {
   const { deps } = makeUpdateDeps();
@@ -159,7 +160,7 @@ test("UpdateService: buildUpdateEmbed care arunca lasa update-ul nemarcat si dea
   assert.equal(deadLetterDocs.length, 1, "dupa epuizarea incercarilor itemul ajunge ca document in colectia guildDeadLetters, nu se pierde tacut");
   assert.equal(itemAt(deadLetterDocs, 0).guildId, "guild-1");
   assert.equal(itemAt(deadLetterDocs, 0).itemId, "u-1");
-  assert.match(String(itemAt(deadLetterDocs, 0).reason), /embed corupt/);
+  assert.match(requiredText(itemAt(deadLetterDocs, 0).reason), /embed corupt/);
 });
 
 test("UpdateService: livrarea care epuizeaza retry-urile intra in dead-letter (document in colectia dedicata)", async () => {

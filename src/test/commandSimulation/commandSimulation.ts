@@ -21,6 +21,8 @@ import { neverAnswered, processStopped, runUntilStopped } from "./simulatedProce
 import type { SourceRegistryApi } from "../../sources/sourceRegistryFactory.js";
 import type { SourceCondition } from "./simulatedSources.js";
 import { noResolvedOptions, optionDefinition, type OptionDefinition, type ResolvedOptions } from "./optionValues.js";
+import { requiredNumber, requiredText } from "../requiredValues.js";
+import { errorMessage } from "../../shared/errors.js";
 
 type Payload = Record<string, unknown>;
 
@@ -131,7 +133,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   const logged: string[] = [];
   const keepLog = (line: unknown): void => {
     const entry = typeof line === "string" && line.startsWith("{") ? jsonRecord(line) : { level: "ERROR", message: line };
-    if (REPORTED_LEVELS.has(textOf(entry.level))) logged.push(`${String(entry.level)} ${String(entry.context)}: ${String(entry.message)} ${JSON.stringify(entry.meta ?? "").slice(0, 600)}`);
+    if (REPORTED_LEVELS.has(textOf(entry.level))) logged.push(`${requiredText(entry.level)} ${requiredText(entry.context)}: ${requiredText(entry.message)} ${JSON.stringify(entry.meta ?? "").slice(0, 600)}`);
   };
   for (const method of ["log", "info", "warn", "error"] as const) mock.method(console, method, keepLog);
 
@@ -205,7 +207,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     };
   }
 
-  async function submitOpenModals(activity: DiscordActivity, options: RunOptions): Promise<void> {
+  function submitOpenModals(activity: DiscordActivity, options: RunOptions): void {
     for (const modal of activity.modals.splice(0)) {
       const components = recordsIn(modal.components).map(row => ({
         type: 1, components: recordsIn(row.components).map(input => ({ type: 4, custom_id: input.custom_id, value: textOf(input.value) || "text de proba" }))
@@ -225,7 +227,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     const work = handled;
     const modalWatch = setInterval(() => {
       if (processStopped()) clearInterval(modalWatch);
-      else void submitOpenModals(activity, options);
+      else submitOpenModals(activity, options);
     }, 5);
     let deadline: NodeJS.Timeout | undefined;
     try {
@@ -239,7 +241,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
       await Promise.race([collectorWork.settled(), tooLong]);
     } catch (error: unknown) {
       if (processStopped()) return neverAnswered();
-      problems.push(`exceptie: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
+      problems.push(`exceptie: ${error instanceof Error ? error.stack ?? error.message : errorMessage(error)}`);
     } finally {
       clearInterval(modalWatch);
       clearTimeout(deadline);
@@ -270,12 +272,12 @@ export async function startCommandSimulation(sources: SourceCondition = "working
       const inSubcommand = command.subcommand ? [{ name: command.subcommand, type: SUBCOMMAND, options: values }] : values;
       const nested = command.group ? [{ name: command.group, type: SUBCOMMAND_GROUP, options: inSubcommand }] : inSubcommand;
       const run = await interact({ type: 2, data: { id: nextId(), name: command.name, type: 1, options: nested, resolved } }, options);
-      const hidden = Number(recordOf(run.activity.acknowledgements[0]?.data).flags ?? 0) & EPHEMERAL;
+      const hidden = requiredNumber(recordOf(run.activity.acknowledgements[0]?.data).flags ?? 0) & EPHEMERAL;
       if (command.adminOnly && !hidden) run.problems.push("raspunsul unei comenzi de administrare este vizibil tuturor");
       return run;
     },
     press(component, shownIn, options = {}) {
-      const kind = Number(component.type);
+      const kind = requiredNumber(component.type);
       const values = kind === TEXT_SELECT ? [recordOf(recordsIn(component.options)[0]).value]
         : kind === CHANNEL_SELECT ? [SIMULATED_IDS.channel] : kind === ROLE_SELECT ? [SIMULATED_IDS.role] : undefined;
       const resolved = kind === CHANNEL_SELECT ? { channels: { [SIMULATED_IDS.channel]: guild.channels[0] } }
@@ -313,7 +315,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
       logged.length = 0;
       const problems: string[] = [];
       const keepFailure = (label: string, error: unknown): void => {
-        problems.push(`${label}: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
+        problems.push(`${label}: ${error instanceof Error ? error.stack ?? error.message : errorMessage(error)}`);
       };
       const jobs = startCronJobs(registry.periodicChecks, check => check.run({ client, games, shouldAbort }));
       for (const { label, reason } of await runCronJobs(jobs)) keepFailure(label, reason);

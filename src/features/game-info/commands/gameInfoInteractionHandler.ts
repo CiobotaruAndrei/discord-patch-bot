@@ -217,7 +217,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
         endLog("refused", { reason: errorMessage(err) });
         throw err;
       }
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = errorMessage(err);
       deps.logger("WARN", "GAME_INFO", `Eroare la /${command}`, { errorMsg: msg });
       endLog("error", { errorMsg: msg });
       throw commandFailure(err, tr`Nu am putut procesa comanda acum. Incearca din nou peste cateva minute.`);

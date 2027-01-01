@@ -6,6 +6,7 @@ import type { ModerationGuildModel } from "./moderationModel.js";
 import { getModerationState } from "./moderationStateReader.js";
 import { cleanupExpiredModeration, pullModerationRecords } from "./sanctionRepository.js";
 import { planSanctionRemovals } from "./sanctionReconciliationPolicy.js";
+import { errorMessage } from "../../shared/errors.js";
 
 type ReconciliationMember = { id: string; communicationDisabledUntil?: Date | null };
 type ReconciliationMemberCollection = { values(): IterableIterator<ReconciliationMember> };
@@ -41,7 +42,7 @@ export function createModerationLifecycleRuntime(GuildModel: ModerationGuildMode
         try {
           return await reconcileGuild(guild);
         } catch (error) {
-          logger("WARN", "MODERATION_RECONCILIATION", "Reconcilierea sanctiunilor a esuat pentru un server", { guildId: guild.id, error: error instanceof Error ? error.message : String(error) });
+          logger("WARN", "MODERATION_RECONCILIATION", "Reconcilierea sanctiunilor a esuat pentru un server", { guildId: guild.id, error: errorMessage(error) });
           return 0;
         }
       }));

@@ -8,6 +8,7 @@ import { SUBSCRIPTION_CHANNEL_LOSS } from "../subscriptions/subscriptionChannelL
 import { stopModuleAfterChannelLoss, type ChannelLossSpec } from "../notification-delivery/channelLoss.js";
 import { saveSeenHashVersion, type SeenHashVersionField } from "../subscriptions/subscriptionStateRepository.js";
 import { dlcSeenDedupKey, type SeenDlcEntry } from "./seenDlcKeys.js";
+import { textFrom } from "../../shared/plainValues.js";
 type MongoFilter = Record<string, unknown>;
 type MongoUpdate = Record<string, unknown>;
 type MongoProjection = Record<string, unknown>;
@@ -145,7 +146,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
       gameKey: { $in: Array.from(new Set(candidates.map(entry => entry.gameKey))) },
       updateId: { $in: Array.from(new Set(candidates.map(entry => entry.updateId))) }
     }, { gameKey: 1, updateId: 1 }).lean();
-    return docs.flatMap(doc => doc.gameKey && doc.updateId ? [{ gameKey: String(doc.gameKey), updateId: String(doc.updateId) }] : []);
+    return docs.flatMap(doc => doc.gameKey && doc.updateId ? [{ gameKey: textFrom(doc.gameKey), updateId: textFrom(doc.updateId) }] : []);
   }
 
   function disableUpdatesForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts> {
@@ -177,7 +178,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
 
   async function keepActiveDiscountsSeen(guildId: string, docs: ReadonlyArray<{ dealHash?: unknown; seenAt?: unknown }>): Promise<void> {
     const staleBefore = new Date(timeNow() - SEEN_DISCOUNT_REFRESH_MS);
-    const stale = docs.flatMap(doc => doc.seenAt instanceof Date && doc.seenAt < staleBefore ? [String(doc.dealHash)] : []);
+    const stale = docs.flatMap(doc => doc.seenAt instanceof Date && doc.seenAt < staleBefore ? [textFrom(doc.dealHash)] : []);
     if (!stale.length) return;
     await GuildSeenDiscountModel.updateMany({ guildId, dealHash: { $in: stale } }, { $set: { seenAt: dateNow() } }).catch(() => undefined);
   }
@@ -191,7 +192,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     }
     const docs = await GuildSeenDiscountModel.find(filter, { dealHash: 1, seenAt: 1 }).lean();
     if (Array.isArray(candidateHashes)) await keepActiveDiscountsSeen(guildId, docs);
-    return docs.map(doc => String(doc.dealHash || "")).filter(Boolean);
+    return docs.map(doc => textFrom(doc.dealHash)).filter(Boolean);
   }
 
   function disableDiscountsForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts> {
@@ -226,7 +227,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
 
   async function loadSeenDlcs(guildId: string): Promise<SeenDlcEntry[]> {
     const docs = await GuildSeenDlcModel.find({ guildId }, { gameKey: 1, dlcKey: 1 }).lean();
-    return docs.flatMap(doc => doc.gameKey && doc.dlcKey ? [{ gameKey: String(doc.gameKey), dlcKey: String(doc.dlcKey) }] : []);
+    return docs.flatMap(doc => doc.gameKey && doc.dlcKey ? [{ gameKey: textFrom(doc.gameKey), dlcKey: textFrom(doc.dlcKey) }] : []);
   }
 
   function disableDlcForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts> {

@@ -29,6 +29,7 @@ export function createAlertingScheduledTask(deps: AlertingScheduledTaskDeps): Sc
   const alertThreshold = deps.alertAfterConsecutiveFailures ?? ALERT_AFTER_CONSECUTIVE_FAILURES;
   let consecutiveFailures = 0;
   return createScheduledTaskRunner({
+    logger: deps.logger,
     intervalMs: deps.intervalMs,
     task: signal => deps.task(signal),
     shutdownTimeoutMs: deps.shutdownTimeoutMs,

@@ -4,7 +4,7 @@ import { unobservedSource } from "./unobservedSource.js";
 import { createEpicDeals } from "../../sources/deals/epicDeals.js";
 import { createSteamDeals } from "../../sources/deals/steamDeals.js";
 
-test("fetchEpicSpecials omite ofertele cu pret null fara sa le transforme in gratuite", async () => {
+test("fetchEpicSpecials omite ofertele fara pret, fara id sau fara titlu", async () => {
   const { fetchEpicSpecials } = createEpicDeals({
     EPIC_SPECIALS_LIMIT: 10,
     logger: () => {},
@@ -25,6 +25,15 @@ test("fetchEpicSpecials omite ofertele cu pret null fara sa le transforme in gra
                   title: "Unknown Original",
                   urlSlug: "unknown-original",
                   price: { totalPrice: { originalPrice: null, discountPrice: 999 } }
+                },
+                {
+                  title: "Oferta fara id",
+                  price: { totalPrice: { originalPrice: 1999, discountPrice: 999 } }
+                },
+                {
+                  id: "fara-titlu",
+                  title: null,
+                  price: { totalPrice: { originalPrice: 1999, discountPrice: 999 } }
                 },
                 {
                   id: "valid-free",

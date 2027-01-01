@@ -1,6 +1,7 @@
 import type { OperationJournalDoc, OperationJournalModelLike, OperationJournalStatus } from "../shared/operationJournalEngine.js";
 import { recordOf } from "../shared/unknownValues.js";
 import { valueAt } from "./recordedValuePath.js";
+import { requiredNumber, requiredText } from "./requiredValues.js";
 
 const JOURNAL_STATUSES: readonly OperationJournalStatus[] = ["pending", "leased", "done", "superseded", "failed"];
 
@@ -71,7 +72,7 @@ export function createOperationJournalTestModel(): OperationJournalModelLike {
   return {
     findOne(filter) {
       return { lean: async () => {
-        if (filter._id !== undefined) return clone(rows.get(String(filter._id)) ?? null);
+        if (filter._id !== undefined) return clone(rows.get(requiredText(filter._id)) ?? null);
         const resourceKey = filter.resourceKey;
         const after = valueAt(filter, "resourceVersion", "$gt");
         return clone(Array.from(rows.values()).find(row => row.resourceKey === resourceKey && typeof after === "string" && row.resourceVersion > after) ?? null);
@@ -80,15 +81,15 @@ export function createOperationJournalTestModel(): OperationJournalModelLike {
     findOneAndUpdate(filter, update) {
       return {
         lean: async () => {
-          const key = String(filter._id);
+          const key = requiredText(filter._id);
           const current = rows.get(key);
           if (!current || current.status === "done") return null;
           const increment = recordOf(update.$inc);
           const updated = withFields(current, recordOf(update.$set));
           const next: OperationJournalDoc = {
             ...updated,
-            attempts: current.attempts + Number(increment.attempts ?? 0),
-            leaseVersion: current.leaseVersion + Number(increment.leaseVersion ?? 0)
+            attempts: current.attempts + requiredNumber(increment.attempts ?? 0),
+            leaseVersion: current.leaseVersion + requiredNumber(increment.leaseVersion ?? 0)
           };
           rows.set(key, next);
           return clone(next);
@@ -96,7 +97,7 @@ export function createOperationJournalTestModel(): OperationJournalModelLike {
       };
     },
     async updateOne(filter, update, options) {
-      const key = String(filter._id);
+      const key = requiredText(filter._id);
       const current = rows.get(key);
       const insert = update.$setOnInsert && typeof update.$setOnInsert === "object" ? recordOf(update.$setOnInsert) : null;
       if (!current && options?.upsert === true && insert) {

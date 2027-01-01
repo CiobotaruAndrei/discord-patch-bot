@@ -16,6 +16,7 @@ import { announcedPriceAlert } from "../notification-delivery/announcements.js";
 import { cheapestMatchingDeal, dealMatchesPriceAlert } from "../../domain/deals/priceAlertMatching.js";
 import { errorMessage } from "../../shared/errors.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { numberFrom } from "../../shared/plainValues.js";
 
 type ResolveOutboundChannel = (options: {
   client: NotificationDiscordClient;
@@ -118,7 +119,7 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
     if (!selected) {
       const priceUnknown = pricesIncomplete || deals.some(deal => dealMatchesPriceAlert(deal, alert));
       if (alert.triggeredAt && !priceUnknown) {
-        await registerAbsentObservation(guildId, alert, (Number(alert.absentCycles) || 0) + 1);
+        await registerAbsentObservation(guildId, alert, (numberFrom(alert.absentCycles) || 0) + 1);
       }
       return null;
     }

@@ -7,6 +7,7 @@ import { MODERATION_GUARD_ENFORCERS } from "./moderationGuardEnforcers.js";
 import { calls, loadModule } from "./sourceStructureQueries.js";
 import type { PermissionRequestType } from "../../features/moderation-guard/permissionRequestTypes.js";
 import { entryAt } from "../itemAt.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const READINESS_EFFECTS: Readonly<Record<PermissionRequestType, readonly string[]>> = {
   "bot-add": ["kick", "sanctiune roluri"],
@@ -51,7 +52,7 @@ test("permisiunile declarate acopera fiecare efect al subprotectiei (F-18)", () 
   const gaps = moderationGuardReadiness({ permissions: { has: () => false } }).flatMap(entry =>
     READINESS_EFFECTS[entry.type]
       .filter(effect => !entry.missing.includes(entryAt(EFFECT_PERMISSION, effect)))
-      .map(effect => `${entry.type}: ${effect} cere ${EFFECT_PERMISSION[effect]}`));
+      .map(effect => `${entry.type}: ${effect} cere ${describeValue(EFFECT_PERMISSION[effect])}`));
 
   assert.deepEqual(
     gaps,

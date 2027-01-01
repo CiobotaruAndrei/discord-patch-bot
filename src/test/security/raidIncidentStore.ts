@@ -1,5 +1,6 @@
 import { isRecord, listOf, recordOf } from "../../shared/unknownValues.js";
 import type { RaidIncidentModelLike } from "../../features/anti-raid/antiRaidIncidentRepository.js";
+import { requiredNumber } from "../requiredValues.js";
 
 type Doc = Record<string, unknown>;
 
@@ -30,10 +31,10 @@ function clauseMatches(actual: unknown, clause: Doc): boolean {
     return actual !== expected;
   }
   if ("$lte" in clause) {
-    const limit = Number(clause.$lte);
-    return Array.isArray(actual) ? actual.some(item => Number(item) <= limit) : Number(actual) <= limit;
+    const limit = requiredNumber(clause.$lte);
+    return Array.isArray(actual) ? actual.some(item => requiredNumber(item) <= limit) : requiredNumber(actual) <= limit;
   }
-  if ("$gt" in clause) return Number(actual) > Number(clause.$gt);
+  if ("$gt" in clause) return requiredNumber(actual) > requiredNumber(clause.$gt);
   if ("$exists" in clause) return (actual !== undefined) === clause.$exists;
   return false;
 }
@@ -74,7 +75,7 @@ function applySet(record: Doc, set: Doc): void {
     const [head = "", , field = ""] = key.split(".");
     const branch = record[head];
     if (!Array.isArray(branch)) continue;
-    const index = Number(record.__positional ?? -1);
+    const index = requiredNumber(record.__positional ?? -1);
     const entry = index >= 0 ? branch[index] : undefined;
     if (isRecord(entry)) entry[field] = value;
   }
@@ -85,7 +86,7 @@ function applyPush(record: Doc, push: Doc): void {
     if (key.includes(".$.")) {
       const [head = "", , field = ""] = key.split(".");
       const branch = record[head];
-      const index = Number(record.__positional ?? -1);
+      const index = requiredNumber(record.__positional ?? -1);
       const entry = Array.isArray(branch) && index >= 0 ? branch[index] : undefined;
       if (isRecord(entry)) {
         const target = entry[field];

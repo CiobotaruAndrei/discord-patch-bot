@@ -29,6 +29,7 @@ import type { ProtectedResourceRecord } from "./protectedResourceTypes.js";
 import type { ProtectedResourceSnapshot, ResourceChangeAction } from "../resource-state/resourceState.js";
 import type { SanctionServer } from "../moderation-guard/elevatedRoleSanction.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { errorMessage } from "../../shared/errors.js";
 
 interface ProtectedResourceGuardGate extends GuardSituationReader {
   consumeResourceApproval(
@@ -167,7 +168,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       deps.logger("WARN", "PROTECTED_RESOURCE", "Nu s-a putut verifica daca resursa este protejata; modificarea nu a fost evaluata", {
         guildId,
         resourceId,
-        error: error instanceof Error ? error.message : String(error)
+        error: errorMessage(error)
       });
       return { record: null, unreadable: true };
     }

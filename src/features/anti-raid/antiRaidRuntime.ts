@@ -22,6 +22,7 @@ import type { AntiRaidThresholds } from "./antiRaidThresholds.js";
 import type { MessageObservation, RaidDetector } from "./antiRaidDetection.js";
 import { tr } from "../../shared/language/botLanguage.js";
 import type { GuildLanguageRunner } from "../../shared/language/guildLanguage.js";
+import { errorMessage } from "../../shared/errors.js";
 
 interface AntiRaidRuntimeDeps {
   RaidIncidentModel: RaidIncidentModelLike;
@@ -183,7 +184,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     const steps = await intervention.advanceIncident(guild, channelIds).catch((error): InterventionStep[] => {
       deps.logger("ERROR", "ANTI_RAID", "Interventia a esuat", {
         guildId,
-        error: error instanceof Error ? error.message : String(error)
+        error: errorMessage(error)
       });
       return [];
     });
@@ -436,7 +437,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     await refreshBaselines();
     await liftExpiredMutes().catch(error => {
       deps.logger("ERROR", "ANTI_RAID", "Ridicarea mute-urilor expirate a esuat", {
-        error: error instanceof Error ? error.message : String(error)
+        error: errorMessage(error)
       });
     });
     return driven;

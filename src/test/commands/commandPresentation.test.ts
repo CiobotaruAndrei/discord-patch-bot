@@ -4,6 +4,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { inLanguage } from "../../shared/language/botLanguage.js";
 import { itemAt } from "../itemAt.js";
+import { textFrom } from "../../shared/plainValues.js";
+import { requiredNumber, requiredText } from "../requiredValues.js";
 
 type RecordingEmbed = Record<string, unknown> & { _state: Record<string, unknown> };
 
@@ -30,10 +32,10 @@ function makePresentationContext() {
     logger: () => undefined,
     checkUserCooldown: () => ({ allowed: true }),
     COLORS: { SUCCESS: 1, ERROR: 2, FREE: 3, DARK: 4 },
-    truncate: (v: unknown, max: number) => String(v ?? "").slice(0, max),
+    truncate: (v: unknown, max: number) => textFrom(v).slice(0, max),
     DEFAULT_CURRENCY: "USD",
     formatPrice: (v: unknown, _cur?: string) => {
-      const n = Number(v);
+      const n = requiredNumber(v);
       return Number.isFinite(n) ? `$${n.toFixed(2)}` : "$—";
     },
     COLLECTOR_TIMEOUT_MS: 60_000,
@@ -57,7 +59,7 @@ test("safeEdit: cand editReply esueaza, trimite un followUp ephemeral de fallbac
   assert.equal(result, null, "safeEdit intoarce null la esec");
   assert.equal(followUps.length, 1, "s-a trimis un followUp de fallback");
   assert.equal(itemAt(followUps, 0).flags, 64, "fallback-ul e ephemeral");
-  assert.match(String(itemAt(followUps, 0).content), /nu am putut afisa/i);
+  assert.match(requiredText(itemAt(followUps, 0).content), /nu am putut afisa/i);
 });
 
 test("safeEdit: daca si followUp-ul de fallback esueaza, nu arunca (best-effort)", async () => {
@@ -81,7 +83,7 @@ test("buildDealEmbed: savings undefined/null/NaN nu produce 'undefined%' sau 'Na
       "detailed",
       "USD"
     );
-    const desc = String(itemAt(embeds, 0)._state.description);
+    const desc = requiredText(itemAt(embeds, 0)._state.description);
     assert.doesNotMatch(desc, /undefined%|NaN%/, `savings=${JSON.stringify(badSavings)} → ${desc}`);
     assert.match(desc, /reducere de \*\*0%\*\*/, "fallback la 0% pe savings invalid");
   }
@@ -94,7 +96,7 @@ test("buildDealEmbed: savings numeric valid se afiseaza rotunjit", () => {
     "detailed",
     "USD"
   );
-  const desc = String(itemAt(embeds, 0)._state.description);
+  const desc = requiredText(itemAt(embeds, 0)._state.description);
   assert.match(desc, /reducere de \*\*50%\*\*/, "savings 49.7 → 50 rotunjit");
   assert.match(desc, /Calitate:\*\* 92% aprecieri/, "qualityScore rotunjit");
   assert.match(desc, /1500 recenzii/);
@@ -107,7 +109,7 @@ test("buildDealEmbed: savings peste 100 e clampat la 100% (snapshot corupt nu pr
     "detailed",
     "USD"
   );
-  const desc = String(itemAt(embeds, 0)._state.description);
+  const desc = requiredText(itemAt(embeds, 0)._state.description);
   assert.match(desc, /reducere de \*\*100%\*\*/, "savings 999 → clampat la 100%");
   assert.doesNotMatch(desc, /999/, "procentul brut corupt nu trebuie sa apara");
 });
@@ -118,15 +120,15 @@ test("data expirarii apare ca data Discord, deci in limba si ora fiecarui citito
   const describe = (deal: { endsAt?: string; endDateStr?: string }) => {
     embeds.length = 0;
     ui.buildDealEmbed({ title: "Game", store: "Steam", salePrice: "10", normalPrice: "20", savings: 50, link: "https://x", ...deal }, "detailed", "USD");
-    return String(itemAt(embeds, 0)._state.description);
+    return requiredText(itemAt(embeds, 0)._state.description);
   };
   assert.ok(describe({ endsAt: "2027-01-04T18:00:00.000Z", endDateStr: "04.01.2027" }).includes(`<t:${end}:f>`));
   assert.match(describe({ endDateStr: "04.01.2027" }), /<t:\d+:D>/);
   assert.doesNotMatch(describe({ endDateStr: "Nespecificat" }), /Expira/);
   embeds.length = 0;
   inLanguage("en", () => ui.buildSteamPriceEmbed({ type: "game", name: "Demo", is_free: false, price_overview: { initial: 2000, final: 1000, discount_percent: 50 } }, 1, null));
-  assert.match(String(itemAt(embeds, 0)._state.description), /unknown/);
-  assert.doesNotMatch(String(itemAt(embeds, 0)._state.description), /Nespecificat/);
+  assert.match(requiredText(itemAt(embeds, 0)._state.description), /unknown/);
+  assert.doesNotMatch(requiredText(itemAt(embeds, 0)._state.description), /Nespecificat/);
 });
 
 test("buildDealEmbed: qualityScore string nu produce 'NaN% aprecieri'", () => {
@@ -136,7 +138,7 @@ test("buildDealEmbed: qualityScore string nu produce 'NaN% aprecieri'", () => {
     "detailed",
     "USD"
   );
-  const desc = String(itemAt(embeds, 0)._state.description);
+  const desc = requiredText(itemAt(embeds, 0)._state.description);
   assert.doesNotMatch(desc, /NaN/, "qualityScore invalid nu trebuie sa apara ca NaN");
 
   assert.doesNotMatch(desc, /Calitate:/);
@@ -150,7 +152,7 @@ test("buildSteamPriceEmbed: price_overview cu initial/final lipsa → 'Pretul nu
     null,
     "USD"
   );
-  const desc = String(itemAt(embeds, 0)._state.description);
+  const desc = requiredText(itemAt(embeds, 0)._state.description);
   assert.match(desc, /Pretul nu este disponibil/, "fara initial/final → indisponibil, nu NaN");
   assert.doesNotMatch(desc, /NaN/);
 });
@@ -163,7 +165,7 @@ test("buildSteamPriceEmbed: discount_percent lipsa dar final < initial → deriv
     null,
     "USD"
   );
-  const desc = String(itemAt(embeds, 0)._state.description);
+  const desc = requiredText(itemAt(embeds, 0)._state.description);
   assert.match(desc, /reducere activa de \*\*50%\*\*/, "discount derivat 50% din preturi");
 });
 
@@ -175,7 +177,7 @@ test("buildSteamPriceEmbed: pret valid fara reducere", () => {
     null,
     "USD"
   );
-  const desc = String(itemAt(embeds, 0)._state.description);
+  const desc = requiredText(itemAt(embeds, 0)._state.description);
   assert.match(desc, /Nu este la reducere/);
   assert.doesNotMatch(desc, /NaN/);
 });
@@ -183,5 +185,5 @@ test("buildSteamPriceEmbed: pret valid fara reducere", () => {
 test("buildDealEmbed nu inventeaza calitate si popularitate pentru ofertele fara recenzii", () => {
   const { ui, embeds } = makePresentationContext();
   ui.buildDealEmbed({ title: "Game", store: "Epic Games", salePrice: "10", normalPrice: "20", savings: 50, link: "https://x" }, "detailed", "USD");
-  assert.doesNotMatch(String(itemAt(embeds, 0)._state.description), /Calitate|Popularitate|Top Seller/);
+  assert.doesNotMatch(requiredText(itemAt(embeds, 0)._state.description), /Calitate|Popularitate|Top Seller/);
 });

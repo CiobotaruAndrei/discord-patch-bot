@@ -165,7 +165,7 @@ export function createRaidIntervention(deps: InterventionDeps) {
       last = await guild.applySanction(userId, step, durationMs, reason).catch(error => ({
         applied: false,
         retryable: false,
-        error: error instanceof Error ? error.message : String(error)
+        error: errorMessage(error)
       }));
       if (last.applied || !last.retryable) return last;
       await wait(retryDelayMs * (attempt + 1));

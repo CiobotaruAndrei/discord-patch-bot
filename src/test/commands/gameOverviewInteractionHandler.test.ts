@@ -7,6 +7,7 @@ import dealScoreHandler from "../../features/game-info/commands/dealScoreInterac
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { GameConfig } from "../../config/configTypes.js";
+import { requiredText } from "../requiredValues.js";
 
 test("game overview pastreaza rezultatele utile cand sursele independente esueaza", async () => {
   const edits: unknown[] = [];
@@ -42,11 +43,11 @@ test("game overview pastreaza rezultatele utile cand sursele independente esueaz
   }, [game]);
   const payload = edits[0];
   const fields = new Map(listOf(valueAt(payload, "embeds", 0, "fields")).map(field => [valueAt(field, "name"), valueAt(field, "value")]));
-  assert.match(String(fields.get("Ultimul update")), /Patch 2.0/);
-  assert.match(String(fields.get("Server status")), /Online/);
-  assert.match(String(fields.get("Cea mai buna oferta")), /Magazinele nu raspund acum/);
-  assert.match(String(fields.get("DLC-uri recente")), /Pagina Steam nu a putut fi citita/);
-  assert.match(String(fields.get("Player count")), /indisponibil/i);
+  assert.match(requiredText(fields.get("Ultimul update")), /Patch 2.0/);
+  assert.match(requiredText(fields.get("Server status")), /Online/);
+  assert.match(requiredText(fields.get("Cea mai buna oferta")), /Magazinele nu raspund acum/);
+  assert.match(requiredText(fields.get("DLC-uri recente")), /Pagina Steam nu a putut fi citita/);
+  assert.match(requiredText(fields.get("Player count")), /indisponibil/i);
   assert.equal(listOf(valueAt(payload, "embeds", 0, "fields")).length, 7);
 });
 
@@ -93,8 +94,8 @@ test("game overview foloseste istoricul de preturi pentru Deal score cand exista
   }, [game]);
   const payload = edits[0];
   const fields = new Map(listOf(valueAt(payload, "embeds", 0, "fields")).map(field => [valueAt(field, "name"), valueAt(field, "value")]));
-  assert.match(String(fields.get("Deal score")), /minim istoric 5/);
-  assert.match(String(fields.get("Deal score")), /mediana recenta 10/);
+  assert.match(requiredText(fields.get("Deal score")), /minim istoric 5/);
+  assert.match(requiredText(fields.get("Deal score")), /mediana recenta 10/);
 });
 
 test("game overview alege aceeasi oferta ca /deal-score cand istoricul schimba clasamentul", async () => {
@@ -134,7 +135,7 @@ test("game overview alege aceeasi oferta ca /deal-score cand istoricul schimba c
     fetchGameDlcs: async () => ({ status: "parse-error" })
   }).handle({ ...interaction, commandName: "game" }, [game]);
 
-  assert.match(String(valueAt(edits[0], "embeds", 0, "description")), /Magazin: \*\*GOG\*\*/);
+  assert.match(requiredText(valueAt(edits[0], "embeds", 0, "description")), /Magazin: \*\*GOG\*\*/);
   const overviewDeal = listOf(valueAt(edits[1], "embeds", 0, "fields")).find(field => valueAt(field, "name") === "Cea mai buna oferta");
-  assert.match(String(valueAt(overviewDeal, "value")), /la GOG/);
+  assert.match(requiredText(valueAt(overviewDeal, "value")), /la GOG/);
 });

@@ -6,6 +6,7 @@ import type { NormalizedUpdate, PatchUpdate } from "../sourceTypes.js";
 import { errorMessage } from "../../shared/errors.js";
 import type { RssParserLike } from "./updateHelpers.js";
 import { newestDriverRelease, newestVersion } from "./newsFeedSelection.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 interface DriverFeed {
   vendor: string;
@@ -37,7 +38,7 @@ function createDriverUpdates(deps: DriverUpdatesDeps) {
   function parseDriverRssFeed(game: GameConfig, source: DriverFeed) {
     const { rssParser, normalizeUpdate, cleanText } = deps;
     return async (raw: unknown): Promise<NormalizedUpdate> => {
-      const feed = await rssParser.parseString(String(raw || ""));
+      const feed = await rssParser.parseString(textFrom(raw));
       const release = newestDriverRelease(feed.items || [], source.versionPattern);
       if (!release) throw new Error(`Eșec ${source.vendor}: RSS-ul nu contine nicio lansare de driver cu versiune in titlu.`);
       return normalizeUpdate({
@@ -62,11 +63,11 @@ function createDriverUpdates(deps: DriverUpdatesDeps) {
       logger("WARN", "SCRAPE", "AMD RSS (sursa primara) a esuat — incerc pagina oficiala ca fallback", errorMessage(rssErr));
     }
     const rawContent = await fetchWithProxy("https://www.amd.com/en/support/download/drivers.html");
-    const match = rawContent.match(/Adrenalin Edition\s+(\d+(?:\.\d+)+)/i);
-    if (!match) throw new Error("Eșec AMD: RSS-ul primar a esuat, iar pagina oficiala nu expune versiunea in HTML static (regex `Adrenalin Edition X.Y.Z` fara match).");
+    const version = /Adrenalin Edition\s+(\d+(?:\.\d+)+)/i.exec(rawContent)?.[1];
+    if (!version) throw new Error("Eșec AMD: RSS-ul primar a esuat, iar pagina oficiala nu expune versiunea in HTML static (regex `Adrenalin Edition X.Y.Z` fara match).");
     return normalizeUpdate({
-      id: match[1],
-      title: `AMD Radeon Adrenalin v${match[1]}`,
+      id: version,
+      title: `AMD Radeon Adrenalin v${version}`,
       link: "https://www.amd.com",
       excerpt: "Driver disponibil.",
       thumbnail: game.thumbnail
@@ -79,7 +80,7 @@ function createDriverUpdates(deps: DriverUpdatesDeps) {
     if (!pageUrl) throw new Error(`Eșec Intel (${game.key}): jocul nu are pagina oficiala configurata.`);
     try {
       return await conditionalGet(pageUrl, raw => {
-        const versions = Array.from(String(raw || "").matchAll(INTEL_PAGE_VERSION), ([, version = ""]) => version);
+        const versions = Array.from(textFrom(raw).matchAll(INTEL_PAGE_VERSION), ([, version = ""]) => version);
         const newest = newestVersion(versions);
         if (!newest) throw new Error(`pagina oficiala Intel (${game.key}) nu expune versiunea in HTML static.`);
         return normalizeUpdate({

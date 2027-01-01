@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { COMMAND_CATALOG_HELP } from "../../features/command-catalog/commandCatalog.js";
 import { buildHelpMenuSections, compactCommandPaths } from "../../features/command-help/commandHelpMenu.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 function commandsIn(text: string): string[] {
   return Array.from(text.matchAll(/`([^`]+)`/g), match => itemAt(match, 1)).flatMap(path => {
@@ -25,10 +26,10 @@ test("meniul /help respecta limitele Discord pentru embed", () => {
 
 test("meniul /help separa comenzile de admin de cele pentru toti", () => {
   const moderation = buildHelpMenuSections().find(section => section.name === "Moderare");
-  assert.match(String(moderation?.value), /^Admin: .*`\/ban`/m);
-  assert.doesNotMatch(String(moderation?.value), /^Toti: .*`\/ban`/m);
+  assert.match(requiredText(moderation?.value), /^Admin: .*`\/ban`/m);
+  assert.doesNotMatch(requiredText(moderation?.value), /^Toti: .*`\/ban`/m);
   const games = buildHelpMenuSections().find(section => section.name === "Jocuri, preturi si update-uri");
-  assert.match(String(games?.value), /^Toti: .*latest updates\|reduceri\|update\|pret/);
+  assert.match(requiredText(games?.value), /^Toti: .*latest updates\|reduceri\|update\|pret/);
 });
 
 test("comenzile cu acelasi prefix se scriu compact", () => {

@@ -11,6 +11,7 @@ import {
 } from "../../features/moderation/moderationSanctionUseCase.js";
 import { moderationOutcomeMessage } from "../../features/moderation/moderationOutcomeMessages.js";
 import { shownReplyText } from "../shownReplyText.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const NOW = 1_700_000_000_000;
 
@@ -22,7 +23,7 @@ function target(recorder: Recorder, overrides: Partial<ModerationTarget> = {}): 
     canTimeout: true,
     canKick: true,
     canBan: true,
-    timeout: async duration => { recorder.steps.push(`timeout:${duration}`); },
+    timeout: async duration => { recorder.steps.push(`timeout:${describeValue(duration)}`); },
     kick: async () => { recorder.steps.push("kick"); },
     ban: async () => { recorder.steps.push("ban"); },
     ...overrides
@@ -292,7 +293,7 @@ test("fiecare rezultat posibil are un mesaj propriu pentru utilizator", () => {
     const message = shownReplyText(moderationOutcomeMessage(outcome, "Ana (<@u1>)"));
     assert.ok(message.length > 0, `${kind} are mesaj`);
     const duplicate = [...messages.entries()].find(([, existing]) => existing === message);
-    assert.equal(duplicate, undefined, `${kind} si ${duplicate?.[0]} nu pot avea acelasi mesaj: userul nu ar sti ce s-a intamplat`);
+    assert.equal(duplicate, undefined, `${kind} si ${describeValue(duplicate?.[0])} nu pot avea acelasi mesaj: userul nu ar sti ce s-a intamplat`);
     messages.set(kind, message);
   }
   assert.equal(messages.size, Object.keys(OUTCOME_SAMPLES).length);

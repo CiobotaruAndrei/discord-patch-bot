@@ -10,6 +10,7 @@ import { gameAliasRecord } from "../../guild-config/gameAliasService.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { savedYouTubeChannel } from "../../youtube/commands/followedYouTubeChannel.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { textFrom } from "../../../shared/plainValues.js";
 
 export type AutocompleteGame = { key: string; name: string; aliases?: readonly string[] | undefined } & Record<string, unknown>;
 export type AutocompleteChoice = { name: string; value: string };
@@ -101,7 +102,7 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
     if (!interaction.guild) return [];
     try {
       const guild = await getGuildSettings(interaction.guild.id);
-      const input = String(inputValue ?? "").toLowerCase().trim().slice(0, MAX_AUTOCOMPLETE_INPUT_LEN);
+      const input = textFrom(inputValue).toLowerCase().trim().slice(0, MAX_AUTOCOMPLETE_INPUT_LEN);
       const choices = (guild?.youtubeChannels || [])
         .map(channel => ({
           name: String(channel.channelName || channel.channelId || "").slice(0, MAX_CHOICE_NAME_LEN),
@@ -126,7 +127,7 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
       const guild = await getGuildSettings(interaction.guild.id);
       const typedChannel = optionsOf(interaction, "youtube remove channel-route").textIfGiven("canal") ?? "";
       const youtubeChannelId = savedYouTubeChannel(guild?.youtubeChannels, typedChannel)?.channelId ?? typedChannel;
-      const input = String(inputValue ?? "").toLowerCase().trim().slice(0, MAX_AUTOCOMPLETE_INPUT_LEN);
+      const input = textFrom(inputValue).toLowerCase().trim().slice(0, MAX_AUTOCOMPLETE_INPUT_LEN);
       const route = (guild?.youtubeChannelRoutes || []).find(item => item.channelId === youtubeChannelId);
       const routed = (route?.discordChannelIds || [])
         .map(channelId => {
@@ -146,7 +147,7 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
     if (!interaction.guild) return [];
     try {
       const guild = await getGuildSettings(interaction.guild.id);
-      const input = String(inputValue ?? "").toLowerCase().trim().slice(0, MAX_AUTOCOMPLETE_INPUT_LEN);
+      const input = textFrom(inputValue).toLowerCase().trim().slice(0, MAX_AUTOCOMPLETE_INPUT_LEN);
       return (guild?.youtubeTitleIncludeWords || [])
         .filter(word => !input || word.toLowerCase().includes(input))
         .map(word => ({ name: word.slice(0, MAX_CHOICE_NAME_LEN), value: word.slice(0, MAX_CHOICE_VALUE_LEN) }))
@@ -166,7 +167,7 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
     if (!interaction.guild) return [];
     try {
       const settings = await getGuildSettings(interaction.guild.id);
-      const input = String(inputValue ?? "").toLowerCase().trim().slice(0, MAX_AUTOCOMPLETE_INPUT_LEN);
+      const input = textFrom(inputValue).toLowerCase().trim().slice(0, MAX_AUTOCOMPLETE_INPUT_LEN);
       const gameQuery = kind === "game-alias" ? optionsOf(interaction, "game-alias remove").textIfGiven("joc") ?? "" : "";
       return [...new Set(storedValues(kind, settings, gameQuery, games))]
         .filter(value => value.length > 0 && value.length <= MAX_CHOICE_VALUE_LEN && value.toLowerCase().includes(input))

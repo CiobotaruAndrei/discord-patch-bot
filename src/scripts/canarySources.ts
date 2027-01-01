@@ -6,6 +6,7 @@ import type { SourceRegistryApi } from "../sources/sourceRegistry.js";
 import type { GameConfig } from "../config/configTypes.js";
 import type { FetchResult } from "../sources/sourceTypes.js";
 import { normalizeGameTitle } from "../shared/gameTitleMatching.js";
+import { textFrom } from "../shared/plainValues.js";
 
 export interface CanaryGameResult {
   key: string;
@@ -53,7 +54,7 @@ export interface DealsStoreBreakdown {
 export function summarizeDealsByStore(deals: Array<{ store?: unknown }>): DealsStoreBreakdown {
   const byStore: Record<string, number> = {};
   for (const deal of deals || []) {
-    const store = String((deal && deal.store) || "necunoscut");
+    const store = textFrom((deal && deal.store) || "necunoscut");
     byStore[store] = (byStore[store] || 0) + 1;
   }
   return { byStore, missingStores: DISCOUNT_STORES.filter(store => !byStore[store]) };
@@ -121,16 +122,16 @@ export async function findSteamFailures(
   sources: Pick<SourceRegistryApi, "fetchSteamPriceDetails" | "fetchSteamReviewData">
 ): Promise<string[]> {
   const failures: string[] = [];
-  const steamGames = games.filter(game => game.appId);
+  const steamGames = games.flatMap(({ key, name, appId }) => appId ? [{ key, name, appId }] : []);
   for (const game of steamGames) {
-    const details = await sources.fetchSteamPriceDetails(String(game.appId)).catch(() => null);
+    const details = await sources.fetchSteamPriceDetails(game.appId).catch(() => null);
     if (details?.name && !shareSignificantWord(game.name, details.name)) {
       failures.push(`config.json: ${game.key} are appId ${game.appId}, care pe Steam este "${details.name}", nu "${game.name}"`);
     }
   }
   const [sampled] = steamGames;
   if (sampled) {
-    const reviews = await sources.fetchSteamReviewData(String(sampled.appId));
+    const reviews = await sources.fetchSteamReviewData(sampled.appId);
     if (!reviews.success) failures.push(`recenziile Steam nu se mai pot citi (verificat pe ${sampled.key})`);
   }
   return failures;

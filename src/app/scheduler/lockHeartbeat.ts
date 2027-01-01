@@ -39,6 +39,12 @@ function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeat {
     if (timerId) clearTimeout(timerId);
     activeToken = token;
     let consecutiveErrors = 0;
+    const armNextTick = (): void => {
+      timerId = setTimeout(() => {
+        tick().catch((err: unknown) => logger("ERROR", logContext, `Verificarea lock-ului ${lockName} s-a oprit`, errorMessage(err)));
+      }, heartbeatIntervalMs);
+      if (typeof timerId.unref === "function") timerId.unref();
+    };
     const tick = async (): Promise<void> => {
       if (isShuttingDown() || activeToken !== token) return;
       try {
@@ -61,12 +67,10 @@ function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeat {
         logger("WARN", logContext, `Eroare la reinnoirea lock-ului ${lockName} (${consecutiveErrors}/${abortAt}), retry`, errorMessage(err));
       }
       if (!isShuttingDown() && activeToken === token) {
-        timerId = setTimeout(tick, heartbeatIntervalMs);
-        if (typeof timerId.unref === "function") timerId.unref();
+        armNextTick();
       }
     };
-    timerId = setTimeout(tick, heartbeatIntervalMs);
-    if (typeof timerId.unref === "function") timerId.unref();
+    armNextTick();
   }
 
   return { start, stop };

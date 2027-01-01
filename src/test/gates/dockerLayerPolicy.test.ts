@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "fs";
 import path from "path";
 import { itemAt } from "../itemAt.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const repoRoot = path.resolve(process.cwd(), "..");
 const dockerfilePath = path.join(repoRoot, "Dockerfile");
@@ -215,7 +216,7 @@ test("stratul de pre-compilare a dependintelor acopera fiecare membru al workspa
   assert.ok(membri.length > 0, "o lista goala ar face verificarea asta fara efect");
 
   const dockerfile = fs.readFileSync(path.join(process.cwd(), "..", "Dockerfile"), "utf8");
-  const lipsa = membri.filter(membru => !dockerfile.includes(`native/${membru}/Cargo.toml`));
+  const lipsa = membri.filter(membru => !dockerfile.includes(`native/${describeValue(membru)}/Cargo.toml`));
 
   assert.deepEqual(
     lipsa,

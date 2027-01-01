@@ -9,6 +9,7 @@ import {
   type ListingAnchorInput,
   type RankedListingResult
 } from "./typescriptFallbacks.js";
+import { textFrom } from "../shared/plainValues.js";
 
 function accepted<Result>(name: NativeFallbackFunction, result: Result | null): Result | null {
   if (result === null) recordNativeFallback(name, new Error("raport nativ invalid"));
@@ -56,16 +57,16 @@ export function loadNativeYaraRules(source: string): NativeYaraRulesetInfo | nul
 }
 
 export function cleanText(value: unknown): string {
-  return loadNativeAddon()?.cleanText?.(String(value || "")) ?? cleanTextFallback(value);
+  return loadNativeAddon()?.cleanText?.(textFrom(value)) ?? cleanTextFallback(value);
 }
 
 export function stableUpdateId(title: unknown, link: unknown): string {
-  return loadNativeAddon()?.stableUpdateId?.(String(title || ""), String(link || "")) ?? stableUpdateIdFallback(title, link);
+  return loadNativeAddon()?.stableUpdateId?.(textFrom(title), textFrom(link)) ?? stableUpdateIdFallback(title, link);
 }
 
 export function dealHash(deal: DealInfo): string {
   return loadNativeAddon()?.dealHash?.(
-    String(deal.store),
+    textFrom(deal.store),
     deal.steamAppID ? String(deal.steamAppID) : "",
     String(deal.id || ""),
     String(deal.title || ""),

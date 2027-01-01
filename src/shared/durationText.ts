@@ -1,3 +1,5 @@
+import { numberFrom } from "./plainValues.js";
+
 const SECOND_MS = 1_000;
 const MINUTE_MS = 60 * SECOND_MS;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -18,7 +20,7 @@ export function parseDuration(text: string): number | null {
   const [, amount, name = ""] = DURATION.exec(plain) ?? [];
   const unit = UNITS.get(name);
   if (!unit) return null;
-  const total = Number(amount) * unit;
+  const total = numberFrom(amount) * unit;
   return total > 0 && Number.isSafeInteger(total) ? total : null;
 }
 

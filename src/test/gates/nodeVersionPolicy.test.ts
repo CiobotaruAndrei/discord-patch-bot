@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 import fs from "fs";
 import path from "path";
+import { requiredNumber } from "../requiredValues.js";
 
 const repoRoot = path.resolve(process.cwd(), "..");
 const OFFICIAL_NODE_MAJOR = 24;
@@ -35,7 +36,7 @@ test("politica oficiala Node 24.x e sincronizata: badge, cerinte README, engines
     const workflow = fs.readFileSync(path.join(workflowsDir, file), "utf8");
     for (const match of workflow.matchAll(/node-version:\s*['"]?(\d+)/g)) {
       nodeVersionLines++;
-      assert.equal(Number(match[1]), OFFICIAL_NODE_MAJOR, `workflow-ul ${file} foloseste Node ${OFFICIAL_NODE_MAJOR}`);
+      assert.equal(requiredNumber(match[1]), OFFICIAL_NODE_MAJOR, `workflow-ul ${file} foloseste Node ${OFFICIAL_NODE_MAJOR}`);
     }
   }
   assert.ok(nodeVersionLines > 0, "cel putin un workflow declara node-version");

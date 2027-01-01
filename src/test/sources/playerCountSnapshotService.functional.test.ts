@@ -9,6 +9,7 @@ import { isRecord, recordOf, textOf } from "../../shared/unknownValues.js";
 import attachPlayerCountSnapshots from "../../features/player-count/playerCountSnapshotService.js";
 import type { PlayerCountWatchRecord } from "../../features/player-count/playerCountWatchRepository.js";
 import { itemAt } from "../itemAt.js";
+import { requiredNumber, requiredText } from "../requiredValues.js";
 
 function watchModelStub(records: PlayerCountWatchRecord[] = []) {
   return {
@@ -208,12 +209,12 @@ test("notificarile player-count folosesc watchlist-ul, baseline persistent, cool
         .map(entry => ({ ...entry, guildId: "guild-1" }))
     }),
     updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
-      const gameKey = String(filter.gameKey);
+      const gameKey = requiredText(filter.gameKey);
       if (update.$setOnInsert) {
         const insertedFields = recordOf(update.$setOnInsert);
         const fetchedAt = insertedFields.fetchedAt;
         if (!(fetchedAt instanceof Date)) throw new Error("$setOnInsert fara fetchedAt");
-        const inserted: WatchState = { gameKey: textOf(insertedFields.gameKey), appId: textOf(insertedFields.appId), playerCount: Number(insertedFields.playerCount), fetchedAt };
+        const inserted: WatchState = { gameKey: textOf(insertedFields.gameKey), appId: textOf(insertedFields.appId), playerCount: requiredNumber(insertedFields.playerCount), fetchedAt };
         if (state.some(entry => entry.gameKey === gameKey)) return { matchedCount: 1, modifiedCount: 0, upsertedCount: 0 };
         state.push({ ...inserted });
         return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
@@ -221,11 +222,11 @@ test("notificarile player-count folosesc watchlist-ul, baseline persistent, cool
       const set = recordOf(update.$set);
       const entry = state.find(item => item.gameKey === gameKey);
       const reseeds = entry && isRecord(filter.fetchedAt) && filter.fetchedAt.$lt instanceof Date;
-      const sameCount = entry && entry.playerCount === Number(filter.playerCount);
+      const sameCount = entry && entry.playerCount === filter.playerCount;
       const sameMoment = entry && filter.fetchedAt instanceof Date && entry.fetchedAt.getTime() === filter.fetchedAt.getTime();
       if (!entry || (!reseeds && (!sameCount || !sameMoment))) return { matchedCount: 0, modifiedCount: 0 };
-      entry.appId = String(set.appId);
-      entry.playerCount = Number(set.playerCount);
+      entry.appId = requiredText(set.appId);
+      entry.playerCount = requiredNumber(set.playerCount);
       if (set.fetchedAt instanceof Date) entry.fetchedAt = set.fetchedAt;
       if (set.lastNotifiedAt instanceof Date) entry.lastNotifiedAt = set.lastNotifiedAt;
       if (set.lastDirection === "up" || set.lastDirection === "down") entry.lastDirection = set.lastDirection;
@@ -331,7 +332,7 @@ test("un varf care creste la fiecare ciclu este salvat mereu, dar anuntat cel mu
         const set = recordOf(update.$set);
         assert.ok(set.reachedAt instanceof Date);
         const announcedAt = set.announcedAt instanceof Date ? set.announcedAt : stored?.announcedAt;
-        stored = { _id: "10", playerCount: Number(set.playerCount), reachedAt: set.reachedAt, ...(announcedAt ? { announcedAt } : {}) };
+        stored = { _id: "10", playerCount: requiredNumber(set.playerCount), reachedAt: set.reachedAt, ...(announcedAt ? { announcedAt } : {}) };
         return {};
       }
     },

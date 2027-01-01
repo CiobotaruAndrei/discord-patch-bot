@@ -89,7 +89,7 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
   const { missedChanges } = gateway;
   const backgroundTasks = [
     ...tasks,
-    ...(missedChanges ? [namedTask("missed-changes", createMissedChangeTask(() => missedChanges.reviewAll()))] : []),
+    ...(missedChanges ? [namedTask("missed-changes", createMissedChangeTask(() => missedChanges.reviewAll(), logger))] : []),
     ...(antiRaidRuntime ? [namedTask("anti-raid-sweep", createAntiRaidSweepTask({ sweep: () => antiRaidRuntime.sweep(), logger }))] : [])
   ];
 

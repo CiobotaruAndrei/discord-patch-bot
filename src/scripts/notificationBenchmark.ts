@@ -9,6 +9,8 @@ import type { GuildSettings } from "../features/guild-config/guildSettingsTypes.
 import type { DealInfo } from "../sources/sourceTypes.js";
 import { decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot } from "../sources/fetchSnapshotDecoding.js";
 import { recordOf } from "../shared/unknownValues.js";
+import { errorMessage } from "../shared/errors.js";
+import { textFrom } from "../shared/plainValues.js";
 
 type UpdateDeps = Parameters<typeof createUpdateNotificationService>[0];
 type DiscountDeps = Parameters<typeof createDiscountNotificationService>[0];
@@ -93,7 +95,7 @@ function makeUpdateDeps(counters: Counters, guilds: Array<GuildSettings & Record
     loadSeenUpdates: async () => [],
     setSeenHashVersion: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     disableUpdatesForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
-    transientErrorMessage: (err: unknown) => String(err),
+    transientErrorMessage: (err: unknown) => errorMessage(err),
     normalizePendingUpdateArray,
     toEntries: entriesFrom,
     rotateAfter: <T>(arr: T[], lastSeen: T | null): T[] => {
@@ -133,12 +135,12 @@ function makeDiscountDeps(counters: Counters, guilds: Array<GuildSettings & Reco
     seedSeenDiscounts: async () => { counters.mongoWrites++; },
     setSeenHashVersion: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     disableDiscountsForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
-    transientErrorMessage: (err: unknown) => String(err),
+    transientErrorMessage: (err: unknown) => errorMessage(err),
     normalizePendingDiscountArray,
     decodePendingDiscountSnapshot,
-    normalizeCurrencyKey: (currency: unknown) => String(currency || "USD").toUpperCase(),
+    normalizeCurrencyKey: (currency: unknown) => textFrom(currency || "USD").toUpperCase(),
     dealPassesFilters: () => true,
-    dealHash: (deal: unknown) => String(recordOf(deal).id || "h"),
+    dealHash: (deal: unknown) => textFrom(recordOf(deal).id || "h"),
     fetchSteamAppPrices: async () => [],
     fetchDeals: async () => { counters.fetches++; return Array.from({ length: 8 }, (_, i) => ({ id: `d${i}` })) as DealInfo[]; },
     getDealsCacheData: () => null,

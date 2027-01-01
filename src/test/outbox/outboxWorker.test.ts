@@ -7,6 +7,7 @@ import { createOutboxWorker, OUTBOX_DRAIN_LOCK_NAME } from "../../app/scheduler/
 import type { CreateOutboxWorkerDeps, OutboxDrainResult } from "../../app/scheduler/outboxWorker.js";
 import type { createOutboxServices } from "../../features/notification-outbox/outboxRuntimeFactory.js";
 import type { DrainOutboxResult } from "../../features/notification-delivery/outboxTypes.js";
+import { errorMessage } from "../../shared/errors.js";
 
 type WorkerDrainReturn = Awaited<ReturnType<CreateOutboxWorkerDeps["drainOutbox"]>>;
 const workerDrainResultStaysTyped: [WorkerDrainReturn] extends [OutboxDrainResult]
@@ -80,7 +81,7 @@ function makeWorker(overrides: {
     lifecycle,
     metrics: createMetricRecorders(harness.metrics).outbox,
     adminAlert: async (kind: string) => { harness.alertKinds.push(kind); return undefined; },
-    errorMessage: (err: unknown) => err instanceof Error ? err.message : String(err),
+    errorMessage: (err: unknown) => errorMessage(err),
     drainLimit: overrides.drainLimit ?? 50,
     perJobBudgetMs: overrides.perJobBudgetMs ?? 7000
   });
@@ -95,7 +96,7 @@ test("outboxWorker: drainTick drenza sub lock si elibereaza lock-ul", async () =
   assert.equal(harness.releaseCalls.length, 1, "lock-ul este eliberat dupa drain");
   assert.deepEqual(harness.releaseCalls[0], { jobName: OUTBOX_DRAIN_LOCK_NAME, token: "lock-token" });
   assert.ok(harness.metrics.outboxLastDrainAt > 0, "o drenare reusita actualizeaza timestamp-ul ultimei drenari");
-  worker.stop();
+  await worker.stop();
 });
 
 test("outboxWorker: lock detinut de alta instanta -> nu drenza, nu elibereaza", async () => {
@@ -104,7 +105,7 @@ test("outboxWorker: lock detinut de alta instanta -> nu drenza, nu elibereaza", 
   assert.equal(harness.acquireCalls, 1);
   assert.equal(harness.drainCalls, 0, "fara lock nu se drenza");
   assert.equal(harness.releaseCalls.length, 0, "nimic de eliberat daca lock-ul nu a fost obtinut");
-  worker.stop();
+  await worker.stop();
 });
 
 test("outboxWorker: Mongo neconectat -> sare drenarea fara sa atinga lock-ul", async () => {
@@ -112,7 +113,7 @@ test("outboxWorker: Mongo neconectat -> sare drenarea fara sa atinga lock-ul", a
   await worker.drainTick();
   assert.equal(harness.acquireCalls, 0, "nu incearca lock daca Mongo nu e conectat");
   assert.equal(harness.drainCalls, 0);
-  worker.stop();
+  await worker.stop();
 });
 
 test("outboxWorker: client Discord not ready -> sare drenarea", async () => {
@@ -120,7 +121,7 @@ test("outboxWorker: client Discord not ready -> sare drenarea", async () => {
   await worker.drainTick();
   assert.equal(harness.acquireCalls, 0);
   assert.equal(harness.drainCalls, 0);
-  worker.stop();
+  await worker.stop();
 });
 
 test("outboxWorker: client ready dar fara user (user.id lipsa) -> sare drenarea (review #12.2)", async () => {
@@ -128,7 +129,7 @@ test("outboxWorker: client ready dar fara user (user.id lipsa) -> sare drenarea 
   await worker.drainTick();
   assert.equal(harness.acquireCalls, 0, "nu ia lock-ul cu clientul fara bot id");
   assert.equal(harness.drainCalls, 0, "nu porneste drenarea fara user.id (livrarea ar esua tranzitoriu per job)");
-  worker.stop();
+  await worker.stop();
 });
 
 test("outboxWorker: in shutdown drainTick iese imediat", async () => {
@@ -136,7 +137,7 @@ test("outboxWorker: in shutdown drainTick iese imediat", async () => {
   await worker.drainTick();
   assert.equal(harness.acquireCalls, 0);
   assert.equal(harness.drainCalls, 0);
-  worker.stop();
+  await worker.stop();
 });
 
 test("outboxWorker: paseaza un shouldAbort catre drain care reflecta shutdown-ul (opreste intre joburi la pierderea proprietatii)", async () => {
@@ -146,7 +147,7 @@ test("outboxWorker: paseaza un shouldAbort catre drain care reflecta shutdown-ul
   assert.equal(harness.lastShouldAbort?.(), false, "fara shutdown/lock pierdut, drain-ul nu se abandoneaza");
   lifecycle.isShuttingDown = true;
   assert.equal(harness.lastShouldAbort?.(), true, "shouldAbort devine true la shutdown");
-  worker.stop();
+  await worker.stop();
 });
 
 test("outboxWorker: eroarea de drain este prinsa si lock-ul tot se elibereaza", async () => {
@@ -154,7 +155,7 @@ test("outboxWorker: eroarea de drain este prinsa si lock-ul tot se elibereaza", 
   await worker.drainTick();
   assert.equal(harness.drainCalls, 1);
   assert.equal(harness.releaseCalls.length, 1, "lock eliberat chiar daca drain arunca");
-  worker.stop();
+  await worker.stop();
 });
 
 test("outboxWorker: actualizeaza metrics din rezultatul drenarii (countere + latenta + vechime)", async () => {
@@ -174,42 +175,42 @@ test("outboxWorker: actualizeaza metrics din rezultatul drenarii (countere + lat
   assert.equal(harness.metrics.outboxMarkSentFailures, 4, "esecuri de marcare in istoricul de dedupe");
   assert.equal(harness.metrics.outboxDeleteFailures, 6, "esecuri de stergere a job-urilor procesate (-> bot_outbox_delete_failures)");
   assert.equal(harness.metrics.outboxDeadLetterWriteFailures, 8, "esecuri de scriere a auditului dead-letter (-> bot_outbox_deadletter_write_failures)");
-  worker.stop();
+  await worker.stop();
 });
 
 test("outboxWorker: recoveryFailures > 0 declanseaza admin alert pentru permisiunea de citire istoric", async () => {
   const { worker, harness } = makeWorker({ drainResult: { sent: 1, recoveryFailures: 2 } });
   await worker.drainTick();
   assert.ok(harness.alertKinds.includes("outbox:recovery-read"), "alerteaza adminul cand nu poate citi istoricul canalului");
-  worker.stop();
+  await worker.stop();
 });
 
 test("outboxWorker: markSentFailures > 0 declanseaza admin alert pentru risc de duplicare", async () => {
   const { worker, harness } = makeWorker({ drainResult: { sent: 1, markSentFailures: 1 } });
   await worker.drainTick();
   assert.ok(harness.alertKinds.includes("outbox:mark-sent"), "alerteaza adminul cand marcarea livrarii esueaza");
-  worker.stop();
+  await worker.stop();
 });
 
 test("outboxWorker: deleteFailures > 0 declanseaza admin alert outbox:delete", async () => {
   const { worker, harness } = makeWorker({ drainResult: { sent: 1, deleteFailures: 1 } });
   await worker.drainTick();
   assert.ok(harness.alertKinds.includes("outbox:delete"), "alerteaza adminul cand stergerea job-urilor procesate esueaza");
-  worker.stop();
+  await worker.stop();
 });
 
 test("outboxWorker: deadLetterFailures > 0 declanseaza admin alert outbox:deadletter-write", async () => {
   const { worker, harness } = makeWorker({ drainResult: { sent: 0, deadLetterFailures: 1 } });
   await worker.drainTick();
   assert.ok(harness.alertKinds.includes("outbox:deadletter-write"), "alerteaza adminul cand auditul dead-letter la expirare esueaza (job-urile NU au fost sterse)");
-  worker.stop();
+  await worker.stop();
 });
 
 test("outboxWorker: drenare curata nu trimite niciun admin alert", async () => {
   const { worker, harness } = makeWorker({ drainResult: { sent: 5, retried: 0, deadLettered: 0, recoveryFailures: 0, markSentFailures: 0 } });
   await worker.drainTick();
   assert.equal(harness.alertKinds.length, 0, "fara esecuri nu exista alerte");
-  worker.stop();
+  await worker.stop();
 });
 
 test("outboxWorker: lock detinut de alta instanta incrementeaza outboxLockAcquireFailures", async () => {
@@ -217,16 +218,16 @@ test("outboxWorker: lock detinut de alta instanta incrementeaza outboxLockAcquir
   await worker.drainTick();
   assert.equal(harness.metrics.outboxLockAcquireFailures, 1, "esecul de lock e numarat");
   assert.equal(harness.drainCalls, 0);
-  worker.stop();
+  await worker.stop();
 });
 
 test("outboxWorker: TTL-ul lock-ului se dimensioneaza din drainLimit (scalare cu volumul)", async () => {
   const small = makeWorker({ drainLimit: 50, perJobBudgetMs: 7000 });
   await small.worker.drainTick();
-  small.worker.stop();
+  await small.worker.stop();
   const big = makeWorker({ drainLimit: 500, perJobBudgetMs: 7000 });
   await big.worker.drainTick();
-  big.worker.stop();
+  await big.worker.stop();
   assert.equal(small.harness.lockTtls[0], 350_000, "50 * 7000 = 350000ms");
   assert.equal(big.harness.lockTtls[0], 3_500_000, "500 * 7000 = 3.5M, sub plafonul de 1h");
   assert.ok(big.harness.lockTtls[0] > small.harness.lockTtls[0], "TTL creste cu drainLimit");
@@ -269,5 +270,5 @@ test("outboxWorker: cat timp coada mai are mesaje dupa un lot plin, urmatorul lo
   t.mock.timers.tick(1_000);
   await settle();
   assert.equal(harness.drainCalls, 4);
-  worker.stop();
+  await worker.stop();
 });

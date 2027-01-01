@@ -12,6 +12,9 @@ import type { FetchGameDlcsOutcome } from "../../sources/steam/steamDlcSource.js
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { noneQueued } from "../outboundChannelTestKit.js";
 import { firstTwo, itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
+import { describeValue } from "../../shared/plainValues.js";
+import { errorMessage } from "../../shared/errors.js";
 
 const GAMES: GameConfig[] = [
   { key: "cs2", name: "CS2", appId: "730" },
@@ -75,7 +78,7 @@ function makeHarness(opts?: {
     }),
     seedSeenDlcs: async (guildId, entries) => { seeded.push({ guildId, entries }); },
     disableDlcForChannelError: async (guildId): Promise<WriteCounts> => { disabled.push(guildId); return { matchedCount: 1 }; },
-    transientErrorMessage: (err) => String(recordOf(err).message ?? err),
+    transientErrorMessage: (err) => requiredText(recordOf(err).message ?? err),
     fetchGameDlcs: async (appId, currency) => {
       fetched.push({ appId: String(appId), currency: String(currency) });
       return outcomes[String(appId)] ?? { status: "unavailable" };
@@ -252,13 +255,13 @@ test("notificarile DLC arata pretul in valuta serverului si pastreaza pretul imp
   const service = createDlcNotificationService({
     ...h.deps,
     fetchSteamPriceDetails: async (appId, currency) => {
-      asked.push(`${appId}:${currency}`);
+      asked.push(`${appId}:${describeValue(currency)}`);
       if (appId === "222") throw new Error("HTTP 429");
       return { price_overview: { initial: 1000, final: 500, discount_percent: 50, final_formatted: "$5.00" } };
     }
   });
   await service.checkForDlcs(CLIENT, GAMES);
-  const descriptions = listOf(itemAt(h.sends, 0).payload.embeds).map(embed => String(recordOf(embed).description));
+  const descriptions = listOf(itemAt(h.sends, 0).payload.embeds).map(embed => requiredText(recordOf(embed).description));
   assert.deepEqual(asked, ["111:USD", "222:USD"]);
   assert.match(itemAt(descriptions, 0), /Pret: \$5\.00 \(-50%\)/);
   assert.match(itemAt(descriptions, 1), /Pret: \$2$/);
@@ -284,7 +287,7 @@ test("dlcNotificationService: un server cu dlcBaselineSeeded=true notifica primu
     canAnnounceDlc: async () => true,
     loadSeenDlcs: async () => [],
     seedSeenDlcs: async () => undefined,
-    transientErrorMessage: err => String(err),
+    transientErrorMessage: err => errorMessage(err),
     fetchGameDlcs: async () => ({
       status: "ok",
       dlcs: [{ dlcKey: "dlc-999", name: "First Expansion", price: "9.99 EUR", link: "https://store.steampowered.com/app/999" }]

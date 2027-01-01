@@ -7,6 +7,7 @@ import type { DealInfo } from "../../sources/sourceTypes.js";
 import { buildPriceCheckEmbed, findComparableDeals } from "../../features/game-info/commands/priceCheckComparison.js";
 
 import installPriceCheck from "../../features/game-info/commands/priceCheckInteractionHandler.js";
+import { requiredText } from "../requiredValues.js";
 
 function fieldsOf(value: unknown): Array<{ name: string; value: string }> {
   return listOf(value).map(field => ({ name: textOf(valueAt(field, "name")), value: textOf(valueAt(field, "value")) }));
@@ -56,7 +57,7 @@ test("/price-check compara Steam cu sursele externe si ignora Steam/entry-uri fa
 
   await handler.handlePriceCheck(makeInteraction("elden ring"));
 
-  assert.match(String(replies[0]), /Se incarca/);
+  assert.match(requiredText(replies[0]), /Se incarca/);
   assert.equal(valueAt(replies, 1, "embeds", 0, "color"), 0x2ecc71);
   const fields = fieldsOf(valueAt(replies, 1, "embeds", 0, "fields"));
   assert.ok(fields.some(field => field.name === "Steam" && /Steam \[verde\]/.test(field.value)));

@@ -1,14 +1,15 @@
 import type { Migration } from "./migrationTypes.js";
 import { listOf, recordOf } from "../../../shared/unknownValues.js";
+import { numberFrom, textFrom } from "../../../shared/plainValues.js";
 
 function validDate(value: unknown): Date | null {
   if (value === undefined || value === null) return null;
-  const date = value instanceof Date ? new Date(value.getTime()) : new Date(String(value));
+  const date = value instanceof Date ? new Date(value.getTime()) : new Date(textFrom(value));
   return Number.isFinite(date.getTime()) ? date : null;
 }
 
 function validCount(value: unknown): number | null {
-  const count = Number(value);
+  const count = value === null ? 0 : numberFrom(value);
   return Number.isFinite(count) && count >= 0 ? Math.floor(count) : null;
 }
 

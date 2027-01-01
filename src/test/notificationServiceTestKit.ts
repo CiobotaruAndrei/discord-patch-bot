@@ -11,6 +11,7 @@ import type { GameConfig } from "../config/configTypes.js";
 import type { DealInfo, NormalizedUpdate } from "../sources/sourceTypes.js";
 import { makeNotificationDiscordClient } from "./typedTestBuilders.js";
 import { noneQueued } from "./outboundChannelTestKit.js";
+import { requiredText } from "./requiredValues.js";
 
 export type UpdateDeps = Parameters<typeof createUpdateNotificationService>[0];
 type DiscountDeps = Parameters<typeof createDiscountNotificationService>[0];
@@ -42,8 +43,8 @@ export function createDeadLetterCollection(deadLetterDocs: GuildDeadLetterRecord
 
 function messageOf(value: unknown): string {
   return value && typeof value === "object" && "message" in value
-    ? String((value as { message?: unknown }).message || value)
-    : String(value);
+    ? requiredText((value as { message?: unknown }).message || value)
+    : requiredText(value);
 }
 
 export function makeUpdateDeps(overrides: Partial<UpdateDeps> = {}) {
@@ -143,7 +144,7 @@ export function makeDiscountDeps(overrides: Partial<DiscountDeps> = {}) {
     transientErrorMessage: messageOf,
     normalizePendingDiscountArray,
     decodePendingDiscountSnapshot: _vDisc,
-    normalizeCurrencyKey: (currency: unknown) => String(currency || "USD").toUpperCase(),
+    normalizeCurrencyKey: (currency: unknown) => requiredText(currency || "USD").toUpperCase(),
     dealPassesFilters: () => true,
     dealHash: (deal: unknown) => textOf(recordOf(deal).id) || "h",
     fetchDeals: async () => [{ id: "d1" }],

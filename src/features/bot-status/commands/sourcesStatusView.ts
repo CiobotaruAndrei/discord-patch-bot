@@ -8,6 +8,7 @@ import type { SourceHealthSummary } from "../../../sources/sourceHealth.js";
 import { type DeferredText, msg, tr } from "../../../shared/language/botLanguage.js";
 import { technicalText } from "../../../shared/language/operatorText.js";
 import { discordTime } from "../../../shared/discordMoment.js";
+import { textFrom } from "../../../shared/plainValues.js";
 
 export interface LoadedFetchSnapshot {
   payload: unknown;
@@ -36,7 +37,7 @@ function findUpdateEntry(payload: unknown, gameKey: string): Record<string, unkn
   const lowerKey = gameKey.toLowerCase();
   for (const item of payload) {
     if (!isRecord(item) || !isRecord(item.game)) continue;
-    if (String(item.game.key || "").toLowerCase() === lowerKey) return item;
+    if (textFrom(item.game.key).toLowerCase() === lowerKey) return item;
   }
   return null;
 }
@@ -55,7 +56,7 @@ function lineForUpdateGame(game: GameConfig, snapshot: LoadedFetchSnapshot | nul
 function dealsOfStore(payload: unknown, storeNeedle: string): Record<string, unknown>[] {
   if (!Array.isArray(payload)) return [];
   const needle = storeNeedle.toLowerCase();
-  return payload.filter(isRecord).filter(item => String(item.store || item.source || "").toLowerCase().includes(needle));
+  return payload.filter(isRecord).filter(item => textFrom(item.store || item.source).toLowerCase().includes(needle));
 }
 
 function lineForDealStore(label: string, storeNeedle: string, snapshots: LoadedDealsFetchSnapshot[]): SourceStatusLine {

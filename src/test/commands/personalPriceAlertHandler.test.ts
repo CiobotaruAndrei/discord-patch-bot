@@ -7,6 +7,8 @@ import { MAX_PERSONAL_PRICE_ALERTS } from "../../features/personal-alerts/person
 import { personalPriceAlertStore } from "../personalPriceAlertStore.js";
 import { valueAt } from "../recordedValuePath.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const GAMES = [{ key: "cs2", name: "Counter-Strike 2", appId: "730" }];
 
@@ -22,8 +24,8 @@ function harness(overrides: Partial<Parameters<typeof personalPriceAlertHandler.
     getGuildSettings: async guildId => ({ _id: guildId, currency: "RON" }),
     enforceCooldown: async () => true,
     safeDefer: async (_interaction, ephemeral) => { deferredPrivately.push(ephemeral); },
-    safeEdit: async (_interaction, payload) => { replies.push(String(valueAt(payload, "content"))); },
-    formatPrice: (value, currency) => `${value} ${currency}`,
+    safeEdit: async (_interaction, payload) => { replies.push(requiredText(valueAt(payload, "content"))); },
+    formatPrice: (value, currency) => `${value} ${describeValue(currency)}`,
     DEFAULT_CURRENCY: "USD",
     ...overrides
   });
@@ -31,7 +33,7 @@ function harness(overrides: Partial<Parameters<typeof personalPriceAlertHandler.
     commandName: "personal-price-alert",
     user: { id: options.userId ?? "u1" },
     guild: options.guild === false ? null : { id: "g1" },
-    followUp: async payload => { replies.push(String(valueAt(payload, "content"))); },
+    followUp: async payload => { replies.push(requiredText(valueAt(payload, "content"))); },
     options: {
       getSubcommand: () => subcommand,
       getString: name => (name === "joc" ? options.joc : options.valuta) ?? null,

@@ -7,6 +7,7 @@ import { asyncMethodOf } from "../../shared/objectMethods.js";
 import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { forgetAdminAlertChannel } from "../guild-config/guildConfigRepository.js";
 import { toAdminAlertChannelPayload, toAdminAlertWebhookPayload, type AdminAlertEmbedPayload } from "./adminAlertContent.js";
+import { numberFrom } from "../../shared/plainValues.js";
 
 interface AdminAlertDelivery {
   attempted: number;
@@ -87,7 +88,7 @@ export function adminChannelsDestination({ GuildModel, getClient, logger }: Admi
           succeeded++;
         } catch (err: unknown) {
           logger("WARN", "ADMIN_ALERT", `Nu am putut trimite alerta in canalul administrativ ${channelId}`, errorMessage(err));
-          if (PERMANENT_CHANNEL_ERRORS.has(Number(errorCode(err)))) {
+          if (PERMANENT_CHANNEL_ERRORS.has(numberFrom(errorCode(err)))) {
             await forgetAdminAlertChannel(GuildModel, guild._id, channelId).catch(failures.instead("forgetAdminAlertChannel", undefined, String(guild._id)));
           }
         }

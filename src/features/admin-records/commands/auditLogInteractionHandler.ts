@@ -25,7 +25,7 @@ import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 import { botLogLines, serverLogLines } from "../auditLogView.js";
 import { frozenAt, parseAuditDateRange, type AuditDateRange } from "../auditLogDateRange.js";
 import {
-  defaultAuditBatchScheduler,
+  createAuditBatchScheduler,
   deliverAuditBatches,
   type AuditBatchDelivery,
   type AuditBatchPage,
@@ -67,7 +67,7 @@ function offsetFromInteraction(interaction: DiscordInteraction): number {
   return Math.max(0, raw);
 }
 
-function createAuditLogInteractionHandler(deps: AuditLogDeps, scheduleAuditBatch: AuditBatchScheduler = defaultAuditBatchScheduler) {
+function createAuditLogInteractionHandler(deps: AuditLogDeps, scheduleAuditBatch: AuditBatchScheduler = createAuditBatchScheduler(deps.logger)) {
   const { GuildAuditLogModel, safeDefer, safeEdit } = deps;
   const activeDeliveries = new Map<string | DiscordInteraction, AuditBatchDelivery>();
 

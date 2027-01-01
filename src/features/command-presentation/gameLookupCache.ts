@@ -4,6 +4,7 @@ import { createExpiringMemory } from "../../shared/expiringMemory.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import { findGameKeys } from "./gameKeyMatching.js";
 import { catalogFor } from "../../config/gameCatalog.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 export type FindGameResult = {
   game: GameConfig | null;
@@ -45,7 +46,7 @@ export function createGameLookupCache({ MAX_FUZZY_SEARCH_INPUT }: GameLookupCach
 
   function findGameAndSuggestion(text: unknown, games: readonly GameConfig[]): FindGameResult {
     const hash = refreshGuard(games);
-    const search = String(text || "").toLowerCase().replace(/[-_]/g, " ").trim().slice(0, MAX_FUZZY_SEARCH_INPUT);
+    const search = textFrom(text).toLowerCase().replace(/[-_]/g, " ").trim().slice(0, MAX_FUZZY_SEARCH_INPUT);
     const cacheKey = `${hash}::${search}`;
     const cached = findGameCache.get(cacheKey);
     if (cached !== undefined) return cached;

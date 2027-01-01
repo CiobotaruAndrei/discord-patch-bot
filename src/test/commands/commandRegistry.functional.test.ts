@@ -3,6 +3,7 @@ import type { Interaction } from "discord.js";
 import { moduleContext } from "../moduleContextStub.js";
 import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
@@ -155,7 +156,7 @@ test("dispatcher: toate comenzile admin de la non-admin sunt blocate de pre-chec
     await registry.handleInteraction(moduleContext<Interaction>(interaction), []);
     const payload = captured.payload;
     assert.ok(payload, `/${command} a primit un raspuns (pre-check-ul admin a rulat in dispatcher)`);
-    assert.equal(String(valueAt(payload, "content") ?? ""), "Acces refuzat.", `/${command} blocat de pre-check inainte de handler`);
+    assert.equal(textFrom(valueAt(payload, "content")), "Acces refuzat.", `/${command} blocat de pre-check inainte de handler`);
   }
 });
 

@@ -3,6 +3,7 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { numberFrom, textFrom } from "../shared/plainValues.js";
 
 export interface FileProfile {
   file: string;
@@ -61,15 +62,15 @@ function profileFile(file: string): Promise<FileProfile> {
     const started = Date.now();
     const child = spawn(process.execPath, ["--input-type=module", "-e", source], { stdio: ["ignore", "ignore", "pipe"] });
     let stderr = "";
-    child.stderr.on("data", (chunk: unknown) => { stderr += String(chunk); });
+    child.stderr.on("data", (chunk: unknown) => { stderr += textFrom(chunk); });
     child.on("close", () => {
       const work = /WORK (\d+)/.exec(stderr);
       const linger = /LINGER (\d+)/.exec(stderr);
       resolve({
         file,
         totalMs: Date.now() - started,
-        workMs: work ? Number(work[1]) : -1,
-        lingerMs: linger ? Number(linger[1]) : -1
+        workMs: work ? numberFrom(work[1]) : -1,
+        lingerMs: linger ? numberFrom(linger[1]) : -1
       });
     });
     child.on("error", () => resolve({ file, totalMs: Date.now() - started, workMs: -1, lingerMs: -1 }));

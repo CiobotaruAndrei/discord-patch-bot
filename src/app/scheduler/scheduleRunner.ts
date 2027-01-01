@@ -93,7 +93,7 @@ export function createScheduleRunner({ name, checks }: CheckSchedule, timing: Cr
   const timer = createRearmingTimer({
     isShuttingDown: () => lifecycle.isShuttingDown,
     delayMs: () => computeCronDelay(intervalMs, timing.cronJitterMs),
-    onTick: runNow
+    onTick: () => { runNow().catch(notes.instead("runNow", undefined)); }
   });
   const heartbeat = createLockHeartbeat({
     lockName, renewDbLock, lockTtlMs,

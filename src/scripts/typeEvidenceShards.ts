@@ -3,12 +3,12 @@ import { fileURLToPath } from "node:url";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 
 import { isRecord, listOf, numberOrNull, recordOf } from "../shared/unknownValues.js";
-import { analyzeTypeEvidence, emptyEvidence } from "./typeEvidenceAnalysis.js";
+import { FINDING_CATEGORIES, analyzeTypeEvidence, emptyEvidence } from "./typeEvidenceAnalysis.js";
 
 import type { AnalysisShard, TypeEvidence, TypeFinding } from "./typeEvidenceAnalysis.js";
+import { errorMessage } from "../shared/errors.js";
 
 const SHARDS = 3;
-const FINDING_CATEGORIES = ["declarations", "expressions", "assertions", "predicates", "indexLosses", "nonNull", "writes", "directives"] as const;
 
 function decodeFinding(value: unknown): TypeFinding {
   const { file, line, subject, detail } = recordOf(value);
@@ -57,7 +57,7 @@ function analyzeShard(root: string, shard: AnalysisShard): Promise<TypeEvidence>
       try {
         evidence = decodeEvidence(value);
       } catch (error: unknown) {
-        reject(error instanceof Error ? error : new Error(String(error)));
+        reject(error instanceof Error ? error : new Error(errorMessage(error)));
       }
     });
     worker.once("error", reject);

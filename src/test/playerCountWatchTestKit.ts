@@ -2,14 +2,16 @@ import type { PlayerCountWatchRecord } from "../features/player-count/playerCoun
 import { recordOf } from "../shared/unknownValues.js";
 import { valueAt } from "./recordedValuePath.js";
 import { itemAt } from "./itemAt.js";
+import { requiredNumber, requiredText } from "./requiredValues.js";
+import { textFrom } from "../shared/plainValues.js";
 
 function watchRecord(value: unknown): PlayerCountWatchRecord {
   const raw = recordOf(value);
   return {
-    guildId: String(raw.guildId),
-    gameKey: String(raw.gameKey),
-    appId: String(raw.appId ?? ""),
-    playerCount: Number(raw.playerCount),
+    guildId: requiredText(raw.guildId),
+    gameKey: requiredText(raw.gameKey),
+    appId: textFrom(raw.appId),
+    playerCount: requiredNumber(raw.playerCount),
     fetchedAt: raw.fetchedAt instanceof Date ? raw.fetchedAt : new Date(0)
   };
 }

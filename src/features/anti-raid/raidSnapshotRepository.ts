@@ -9,6 +9,7 @@ import type { RaidSnapshot, RecoveryOperation, RecoveryStatus } from "./raidSnap
 import type { BaselineRecord } from "./raidBaselineSnapshot.js";
 import type { PermittedChange } from "./permittedChanges.js";
 import type { ResourceRemap } from "./raidSnapshotTypes.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 export interface RaidSnapshotModelLike {
   findOne(filter: Record<string, unknown>): { lean(): Promise<Record<string, unknown> | null> };
@@ -35,9 +36,9 @@ export function createRaidSnapshotRepository(model: RaidSnapshotModelLike) {
     const document = await model.findOne({ _id: incidentId }).lean();
     if (!document) return null;
     return {
-      _id: String(document._id),
+      _id: textFrom(document._id),
       incidentId,
-      guildId: String(document.guildId ?? ""),
+      guildId: textFrom(document.guildId),
       snapshot: decodeRaidSnapshot(document.snapshot, new Date(0)),
       operations: decodeRecoveryOperations(document.operations),
       remaps: decodeRemaps(document.remaps)

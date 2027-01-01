@@ -2,6 +2,7 @@
 
 import { technicalText } from "../../shared/language/operatorText.js";
 import { shownText, tr, translated, type TextPerLanguage } from "../../shared/language/botLanguage.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 type AdminAlertSeverity = "fatal" | "warning" | "info";
 
@@ -195,7 +196,7 @@ export function toAdminAlertWebhookPayload(payload: AdminAlertEmbedPayload): Adm
 export function buildAdminAlertEmbed(kind: string, title: TextPerLanguage, body: unknown, now: Date): AdminAlertEmbedPayload {
   const guidance = getAlertGuidance(kind);
   const meta = SEVERITY_META[guidance.severity];
-  const cause = (typeof body === "function" ? String(body()) : technicalText(String(body ?? ""))).slice(0, 1024) || tr`(fara detalii)`;
+  const cause = (typeof body === "function" ? textFrom(body()) : technicalText(textFrom(body))).slice(0, 1024) || tr`(fara detalii)`;
   return {
     embeds: [{
       title: `${meta.emoji} [${meta.label}] ${shownText(title)}`.slice(0, 256),

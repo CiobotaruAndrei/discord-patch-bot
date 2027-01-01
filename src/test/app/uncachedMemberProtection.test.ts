@@ -8,6 +8,7 @@ import { createMetrics } from "../../app/health/metrics.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import { registerDiscordEvents } from "../../app/lifecycle/events.js";
 import { permissionDelegationEvents } from "../../app/lifecycle/gatewayEvents/permissionDelegationEvents.js";
+import { errorMessage } from "../../shared/errors.js";
 
 test("un membru necunoscut din cache ajunge la protectia de permisiuni, iar esecul ei devine alerta", async () => {
   const { client, emit } = recordingLifecycleClient();
@@ -28,8 +29,8 @@ test("un membru necunoscut din cache ajunge la protectia de permisiuni, iar esec
     requestContext: { run: <T>(_store: { requestId: string }, cb: () => T) => cb() },
     games: [],
     crypto: { randomBytes: () => Buffer.from("abcdef") },
-    errorMessage: (err: unknown) => String(err),
-    errorDetail: (err: unknown) => String(err),
+    errorMessage: (err: unknown) => errorMessage(err),
+    errorDetail: (err: unknown) => errorMessage(err),
     eventModules: [permissionDelegationEvents({
       handleRoleUpdate: async () => undefined,
       handleGuildMemberUpdate: async () => undefined,

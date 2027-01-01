@@ -1,6 +1,7 @@
 "use strict";
 
 import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
+import { numberFrom } from "../../shared/plainValues.js";
 
 export interface PlayerCountSnapshot {
   appId: string;
@@ -95,7 +96,7 @@ export function validDate(value: Date | string | undefined): Date | null {
 }
 
 export function validCount(value: unknown): number | null {
-  const count = Number(value);
+  const count = numberFrom(value);
   return Number.isFinite(count) && count >= 0 ? Math.floor(count) : null;
 }
 

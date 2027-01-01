@@ -1,3 +1,5 @@
+import { textFrom } from "../../shared/plainValues.js";
+
 export interface ActiveGameBaselinePlan {
   newlyActive: ReadonlySet<string>;
   confirmedNow: readonly string[];
@@ -10,9 +12,9 @@ export function planActiveGameBaseline(
   activeKeys: readonly string[],
   confirmedKeys: ReadonlySet<string>
 ): ActiveGameBaselinePlan {
-  const active = Array.from(new Set(activeKeys.map(String)));
+  const active = Array.from(new Set(activeKeys.map(textFrom)));
   if (!Array.isArray(stored)) return { newlyActive: new Set(), confirmedNow: [], next: active, changed: true };
-  const baselined = new Set(stored.map(String));
+  const baselined = new Set(stored.map(textFrom));
   const newlyActive = active.filter(key => !baselined.has(key));
   const confirmedNow = newlyActive.filter(key => confirmedKeys.has(key));
   const next = [...active.filter(key => baselined.has(key)), ...confirmedNow];

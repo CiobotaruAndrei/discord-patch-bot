@@ -15,6 +15,7 @@ import { normalizedUpdate } from "../notificationServiceTestKit.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import { showingRefusal } from "../shownReplyText.js";
 import { entryAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 type Recorded = { name: string; args: unknown[] };
 type HandlerDeps = Parameters<typeof latestHandlerModule.buildCommandHandler>[0];
@@ -111,7 +112,7 @@ test("/latest updates arata intai update-ul cel mai recent, nu ordinea din catal
   const published: Record<string, string> = { vechi: "2026-01-01T00:00:00.000Z", nedatat: "", nou: "2026-12-01T00:00:00.000Z" };
   let order: string[] = [];
   const rememberOrder = async (...args: readonly unknown[]): Promise<void> => {
-    order = listOf(args[3]).map(item => String(valueAt(item, "game", "key")));
+    order = listOf(args[3]).map(item => requiredText(valueAt(item, "game", "key")));
   };
   const { context } = makeContext({
     getLatestForAllGames: async games => games.map(game => ({ game, latest: normalizedUpdate({ id: game.key, title: "x", timestamp: entryAt(published, game.key) }), error: null })),
@@ -124,7 +125,7 @@ test("/latest updates arata intai update-ul cel mai recent, nu ordinea din catal
 test("/latest updates arata doar jocurile active pe server", async () => {
   let shown: string[] = [];
   const rememberShown = async (...args: readonly unknown[]): Promise<void> => {
-    shown = listOf(args[3]).map(item => String(valueAt(item, "game", "key")));
+    shown = listOf(args[3]).map(item => requiredText(valueAt(item, "game", "key")));
   };
   const { context } = makeContext({
     getGuildSettings: async () => ({ _id: "guild-1", enabledGames: ["gta5"] }),
@@ -142,8 +143,8 @@ test("/latest updates: fetch live picat + snapshot proaspat -> update-urile vin 
       : null)
   });
   await context.handleInteraction(makeInteraction({ sub: "updates" }), [{ key: "cs2", name: "CS2" }]);
-  assert.ok(!safeEditPayloads.some(p => String(p).includes("Nu am reusit sa obtin update-urile")), "fara mesaj de eroare cand exista snapshot proaspat");
-  const banner = safeEditPayloads.find(p => String(p).includes("snapshot"));
+  assert.ok(!safeEditPayloads.some(p => requiredText(p).includes("Nu am reusit sa obtin update-urile")), "fara mesaj de eroare cand exista snapshot proaspat");
+  const banner = safeEditPayloads.find(p => requiredText(p).includes("snapshot"));
   assert.ok(banner, "exista un banner care anunta ca update-urile vin din snapshot (simetrie cu /latest reduceri si cron)");
 });
 
@@ -170,7 +171,7 @@ test("/latest reduceri spune cand un magazin nu a raspuns complet", async () => 
   const lastReply = async (deals: DealInfo[]) => {
     const { context, safeEditPayloads } = makeContext({ fetchDeals: async () => deals });
     await context.handleInteraction(makeInteraction({ sub: "reduceri" }), []);
-    return String(safeEditPayloads.at(-1));
+    return requiredText(safeEditPayloads.at(-1));
   };
   assert.match(await lastReply([steam, { id: "e1", store: "Epic Games", partialStoreFeed: true }]), /Nu a raspuns complet: Epic Games/);
   assert.doesNotMatch(await lastReply([steam, { id: "e1", store: "Epic Games" }, { id: "g1", store: "GOG" }]), /Nu a raspuns complet/);
@@ -185,10 +186,10 @@ test("/latest reduceri: fetch live picat + snapshot proaspat -> ofertele vin din
   });
   await context.handleInteraction(makeInteraction({ sub: "reduceri" }), []);
   assert.ok(calls.some(c => c.name === "handlePagination"), "ofertele din snapshot (fixture DealInfo complet, validator REAL) se afiseaza");
-  assert.ok(!safeEditPayloads.some(p => String(p).includes("Nu am putut interoga magazinele")), "fara mesaj de eroare cand exista snapshot proaspat");
-  const banner = safeEditPayloads.find(p => String(p).includes("snapshot"));
+  assert.ok(!safeEditPayloads.some(p => requiredText(p).includes("Nu am putut interoga magazinele")), "fara mesaj de eroare cand exista snapshot proaspat");
+  const banner = safeEditPayloads.find(p => requiredText(p).includes("snapshot"));
   assert.ok(banner, "utilizatorul vede explicit ca datele vin din snapshot, nu live");
-  assert.match(String(banner), /vechime ~10 min/, "banner-ul arata vechimea snapshot-ului");
+  assert.match(requiredText(banner), /vechime ~10 min/, "banner-ul arata vechimea snapshot-ului");
   assert.equal(setCacheCalls.length, 0, "fallback-ul de snapshot NU se scrie in cache-ul live (review #16.1)");
 
   const second: unknown[] = [];
@@ -198,7 +199,7 @@ test("/latest reduceri: fetch live picat + snapshot proaspat -> ofertele vin din
     loadFetchSnapshot: async () => ({ payload: [makeDealInfo()], fetchedAt: new Date(Date.now() - 10 * 60000) })
   });
   await ctx2.context.handleInteraction(makeInteraction({ sub: "reduceri" }), []);
-  assert.ok(second.some(p => String(p).includes("snapshot")), "si al doilea request vede banner-ul, nu un fals OK din cache");
+  assert.ok(second.some(p => requiredText(p).includes("snapshot")), "si al doilea request vede banner-ul, nu un fals OK din cache");
 });
 
 test("/latest reduceri: backoff negativ - dupa un esec live, urmatorul request nu mai loveste sursele, merge direct pe snapshot (review #17.4)", async () => {
@@ -210,7 +211,7 @@ test("/latest reduceri: backoff negativ - dupa un esec live, urmatorul request n
   await context.handleInteraction(makeInteraction({ sub: "reduceri" }), []);
   await context.handleInteraction(makeInteraction({ sub: "reduceri" }), []);
   assert.equal(fetchCalls, 1, "al doilea request in fereastra de backoff nu mai incearca fetch-ul live (sursele externe nu sunt lovite sub outage)");
-  const banners = safeEditPayloads.filter(p => String(p).includes("snapshot"));
+  const banners = safeEditPayloads.filter(p => requiredText(p).includes("snapshot"));
   assert.ok(banners.length >= 2, "ambele request-uri vad banner-ul de snapshot");
 });
 
@@ -259,7 +260,7 @@ test("/latest with unknown sub returns ephemeral error reply", async () => {
   });
   const { context } = makeContext();
   await showingRefusal(context.handleInteraction(interaction, []), text => { replied = { content: text }; });
-  assert.match(String(valueAt(replied, "content")), /Subcomanda `\/latest future-feature` nu este recunoscuta/);
+  assert.match(requiredText(valueAt(replied, "content")), /Subcomanda `\/latest future-feature` nu este recunoscuta/);
 });
 
 test("non-/latest commands are delegated to next handler", async () => {
@@ -289,7 +290,7 @@ test("/latest updates with enabledGames filter returns no_data when game not ena
     makeInteraction({ sub: "updates" }),
     [{ key: "cs2", name: "CS2" }]
   ), text => { editArg = text; });
-  assert.match(String(editArg), /Nu am date disponibile pentru jocurile active/);
+  assert.match(requiredText(editArg), /Nu am date disponibile pentru jocurile active/);
 });
 
 test("/latest reduceri returns no_data when dealPassesFilters drops everything", async () => {
@@ -302,7 +303,7 @@ test("/latest reduceri returns no_data when dealPassesFilters drops everything",
     makeInteraction({ sub: "reduceri" }),
     []
   ), text => { editArg = text; });
-  assert.match(String(editArg), /Nu am gasit oferte care sa corespunda/);
+  assert.match(requiredText(editArg), /Nu am gasit oferte care sa corespunda/);
 });
 
 test("/latest updates: rezultatul integral all-null NU otraveste cache-ul global (audit)", async () => {
@@ -338,7 +339,7 @@ test("/latest updates spune ce jocuri active nu au update disponibil, si din sna
     loadFetchSnapshot: async () => ({ payload: [cs2], fetchedAt: new Date(Date.now() - 10 * 60_000) })
   });
   await fromSnapshot.context.handleInteraction(makeInteraction({ sub: "updates" }), games);
-  assert.match(String(fromSnapshot.safeEditPayloads.at(-1)), /snapshot[^]*Fara update disponibil acum pentru: DOTA2\.$/);
+  assert.match(requiredText(fromSnapshot.safeEditPayloads.at(-1)), /snapshot[^]*Fara update disponibil acum pentru: DOTA2\.$/);
 
   const partial = makeContext({
     getGuildSettings: settings,

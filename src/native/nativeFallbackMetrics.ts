@@ -1,4 +1,5 @@
 import { timeNow } from "../shared/clock.js";
+import { errorMessage } from "../shared/errors.js";
 
 const nativeFallbackTotals = new Map<string, number>();
 const nativeFallbackLastLogged = new Map<string, number>();
@@ -24,7 +25,7 @@ export function recordNativeFallback(fnName: NativeFallbackFunction, err: unknow
     console.warn(
       `[NATIVE] Apelul nativ \`${fnName}\` a esuat — folosesc fallback TypeScript (total ${total}). `
       + "Risc de divergenta de rezultat/performanta fata de Rust; verifica build-ul nativ.",
-      err instanceof Error ? err.message : String(err)
+      errorMessage(err)
     );
   }
 }

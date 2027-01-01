@@ -1,5 +1,6 @@
 import { recordsIn } from "../../../shared/unknownValues.js";
 import type { Migration } from "./migrationTypes.js";
+import { textFrom } from "../../../shared/plainValues.js";
 
 const m11_moveYoutubeErrorsIntoCollection: Migration = {
   id: 11,
@@ -17,10 +18,10 @@ const m11_moveYoutubeErrorsIntoCollection: Migration = {
       for (const entry of recordsIn(guild.youtubeErrors)) {
         const doc = {
           guildId,
-          channelId: String(entry.channelId || ""),
-          channelName: String(entry.channelName || ""),
-          message: String(entry.message || ""),
-          at: entry.at instanceof Date ? entry.at : new Date(String(entry.at || 0))
+          channelId: textFrom(entry.channelId),
+          channelName: textFrom(entry.channelName),
+          message: textFrom(entry.message),
+          at: entry.at instanceof Date ? entry.at : new Date(textFrom(entry.at || 0))
         };
         ops.push({ updateOne: { filter: doc, update: { $setOnInsert: doc }, upsert: true } });
       }

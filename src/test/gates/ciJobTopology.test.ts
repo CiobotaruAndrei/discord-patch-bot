@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { itemAt } from "../itemAt.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const CARRIAGE_RETURN = String.fromCharCode(13);
 
@@ -111,6 +112,6 @@ test("un singur check agregat decide rezultatul, si nu poate fi sarit tacut", ()
   );
   assert.match(ci, /exit 1/, "agregatorul chiar esueaza cand un dependinte nu a reusit");
   for (const result of ["needs.gates.result", "needs.native.result", "needs.check.result"]) {
-    assert.ok(ci.includes(result), `agregatorul citeste rezultatul lui ${result.split(".")[1]}`);
+    assert.ok(ci.includes(result), `agregatorul citeste rezultatul lui ${describeValue(result.split(".")[1])}`);
   }
 });

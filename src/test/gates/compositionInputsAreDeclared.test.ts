@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { buildFromServices } from "../../shared/serviceComposition.js";
 import { createCommandHandlerDescriptors } from "../../features/command-registry/commandHandlerDescriptors.js";
 import { calls, exportedConstNames, loadModule, loadModulesUnder } from "./sourceStructureQueries.js";
+import { requiredText } from "../requiredValues.js";
 
 interface GreetingDeps {
   greeting: string;
@@ -38,7 +39,7 @@ test("o dependinta declarata si nefurnizata opreste compilarea si este numita, c
 
 test("grupurile de servicii si comenzile se construiesc numai prin buildFromServices", () => {
   const composed = calls(loadModule("features", "command-registry", "appServices.ts"));
-  const built = composed.filter(call => call.callee === "buildFromServices").map(call => String(call.args[0]));
+  const built = composed.filter(call => call.callee === "buildFromServices").map(call => requiredText(call.args[0]));
   assert.deepEqual(SERVICE_FACTORIES.filter(factory => !built.includes(factory)), [], "un serviciu construit direct poate ramane fara o dependinta optionala, fara nicio eroare");
   assert.deepEqual(SERVICE_FACTORIES.filter(factory => composed.some(call => call.callee === factory)), []);
 

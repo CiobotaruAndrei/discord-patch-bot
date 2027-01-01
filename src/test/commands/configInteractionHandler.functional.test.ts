@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import mod from "../../features/guild-config/commands/configInteractionHandler.js";
 import { buildConfigEmbed } from "../../features/guild-config/commands/configView.js";
+import { requiredText } from "../requiredValues.js";
 
 test("buildConfigEmbed afiseaza setarile importante ale serverului", () => {
   const embed = buildConfigEmbed({
@@ -104,5 +105,5 @@ test("/config citeste guild settings si raspunde ephemeral cu embed", async () =
 test("/config arata canalul player-count alaturi de celelalte module de notificare", () => {
   const embed = buildConfigEmbed({ _id: "guild-1", playerCountSubscribed: true, playerCountChannelId: "canal-jucatori" }, [], "USD");
   const channels = embed.fields.find(field => field.name === "Roluri si canale");
-  assert.match(String(channels?.value), /canal player-count: <#canal-jucatori>(\n|$)/);
+  assert.match(requiredText(channels?.value), /canal player-count: <#canal-jucatori>(\n|$)/);
 });

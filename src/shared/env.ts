@@ -8,6 +8,8 @@ import { DEFAULT_CONFIG_PATH } from "../config/configLoader.js";
 import { BOOLEAN_ENV_PATTERN, parseBooleanEnv } from "./booleanEnv.js";
 import { resolveBotRole, BOT_ROLES } from "./botRole.js";
 import { buildSourcesTuningEnv, buildCycleTuningEnv, buildSchedulerTuningEnv, buildCacheTuningEnv } from "./envTuning.js";
+import { errorMessage } from "./errors.js";
+import { textFrom } from "./plainValues.js";
 
 type ZodLike = typeof ZodNamespace;
 
@@ -34,10 +36,10 @@ export function makeOptionalBooleanEnv(z: ZodLike, name: string) {
 export function formatEnvValidationErrors(err: unknown): EnvProblem[] {
   const issues = recordsIn(recordOf(err).issues);
   if (issues.length === 0) {
-    return [{ variable: "(general)", problem: textOf(recordOf(err).message) || String(err) }];
+    return [{ variable: "(general)", problem: textOf(recordOf(err).message) || errorMessage(err) }];
   }
   return issues.map(issue => ({
-    variable: Array.isArray(issue.path) && issue.path.length ? String(issue.path[0]) : "(general)",
+    variable: Array.isArray(issue.path) && issue.path.length ? textFrom(issue.path[0]) : "(general)",
     problem: textOf(issue.message) || "valoare invalida"
   }));
 }

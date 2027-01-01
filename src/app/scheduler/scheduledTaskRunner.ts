@@ -1,4 +1,7 @@
 import { timeNow } from "../../shared/clock.js";
+import { errorDetail } from "../../shared/errors.js";
+import { createFailureLog } from "../../shared/failureLog.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 
 export interface ScheduledTaskResult {
   status: "completed" | "failed" | "skipped";
@@ -10,11 +13,13 @@ export interface ScheduledTaskRunner {
   start(): void;
   stop(): Promise<void>;
   runNow(): Promise<ScheduledTaskResult>;
+  runInBackground(): void;
 }
 
 interface CreateScheduledTaskRunnerDeps {
   intervalMs: number;
   task(signal: AbortSignal): void | Promise<void>;
+  logger: LoggerFunction;
   onResult?(result: ScheduledTaskResult): void;
   setIntervalFn?: typeof setInterval;
   clearIntervalFn?: typeof clearInterval;
@@ -24,6 +29,7 @@ interface CreateScheduledTaskRunnerDeps {
 export function createScheduledTaskRunner(deps: CreateScheduledTaskRunnerDeps): ScheduledTaskRunner {
   const setIntervalFn = deps.setIntervalFn ?? setInterval;
   const clearIntervalFn = deps.clearIntervalFn ?? clearInterval;
+  const failures = createFailureLog(deps.logger, "SCHEDULED_TASK");
   let timer: ReturnType<typeof setInterval> | null = null;
   let active: Promise<ScheduledTaskResult> | null = null;
   let abortController: AbortController | null = null;
@@ -47,7 +53,8 @@ export function createScheduledTaskRunner(deps: CreateScheduledTaskRunnerDeps): 
     })();
     try {
       const result = await active;
-      deps.onResult?.(result);
+      if (deps.onResult) deps.onResult(result);
+      else if (result.status === "failed") deps.logger("ERROR", "SCHEDULED_TASK", "O sarcina periodica a esuat", errorDetail(result.error));
       return result;
     } finally {
       active = null;
@@ -55,9 +62,13 @@ export function createScheduledTaskRunner(deps: CreateScheduledTaskRunnerDeps): 
     }
   }
 
+  function runInBackground(): void {
+    runNow().catch(failures.instead("runNow", undefined));
+  }
+
   function start(): void {
     if (timer) return;
-    timer = setIntervalFn(() => { void runNow(); }, deps.intervalMs);
+    timer = setIntervalFn(runInBackground, deps.intervalMs);
     if (typeof timer.unref === "function") timer.unref();
   }
 
@@ -79,5 +90,5 @@ export function createScheduledTaskRunner(deps: CreateScheduledTaskRunnerDeps): 
     }
   }
 
-  return { start, stop, runNow };
+  return { start, stop, runNow, runInBackground };
 }

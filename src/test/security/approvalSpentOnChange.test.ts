@@ -6,6 +6,7 @@ import { createPermissionRequestRepository } from "../../features/moderation-gua
 import { batchTarget } from "../../features/moderation-guard/permissionRequestTypes.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 const NOW = new Date("2026-12-30T12:00:00.000Z");
 const HOUR = 60 * 60_000;
@@ -65,7 +66,7 @@ test("o aprobare consumata fara raspuns de la baza de date nu se pierde", async 
       return save(...args);
     };
     const requests = createPermissionRequestRepository(store, silentFailures);
-    const used = await requests.consume("g1", "server-structure", "mod-1", { ...attempt, target: String(record.target), resourceKind: "channel" }, NOW, change("e1"));
+    const used = await requests.consume("g1", "server-structure", "mod-1", { ...attempt, target: requiredText(record.target), resourceKind: "channel" }, NOW, change("e1"));
     assert.equal(used?._id, "p1");
     if ("remainingAmount" in record) assert.equal(record.remainingAmount, 2, "reincercarea nu scade a doua oara");
   }

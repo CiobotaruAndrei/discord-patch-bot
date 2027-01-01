@@ -4,6 +4,7 @@ import { recordsIn } from "../../shared/unknownValues.js";
 import { updatedDocument } from "../../shared/persistenceOutcome.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { WebhookSnapshotEntry, WebhookSnapshotRecord } from "./webhookGuardTypes.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 export interface WebhookSnapshotModelLike {
   findOne(filter: Record<string, unknown>): { lean(): Promise<Record<string, unknown> | null> };
@@ -19,8 +20,8 @@ export interface WebhookSnapshotModelLike {
 function asEntries(value: unknown): WebhookSnapshotEntry[] {
   return recordsIn(value)
     .map(entry => ({
-      webhookId: String(entry.webhookId ?? ""),
-      channelId: String(entry.channelId ?? ""),
+      webhookId: textFrom(entry.webhookId),
+      channelId: textFrom(entry.channelId),
       name: typeof entry.name === "string" ? entry.name : "",
       avatar: typeof entry.avatar === "string" ? entry.avatar : null,
       creatorId: typeof entry.creatorId === "string" ? entry.creatorId : null
@@ -39,12 +40,12 @@ export function createWebhookSnapshotRepository(model: WebhookSnapshotModelLike)
   }
 
   async function list(guildId: string): Promise<WebhookSnapshotRecord[]> {
-    return (await model.find({ guildId }).lean()).map(document => recordFrom(document, guildId, String(document.channelId)));
+    return (await model.find({ guildId }).lean()).map(document => recordFrom(document, guildId, textFrom(document.channelId)));
   }
 
   function recordFrom(document: Record<string, unknown>, guildId: string, channelId: string): WebhookSnapshotRecord {
     return {
-      _id: String(document._id),
+      _id: textFrom(document._id),
       guildId,
       channelId,
       entries: asEntries(document.entries),

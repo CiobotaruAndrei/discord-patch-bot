@@ -8,6 +8,7 @@ import type { ApprovalRestriction } from "./permissionRequestRepository.js";
 import type { PermissionRequestRecord } from "./permissionRequestTypes.js";
 import { DAY_MS, parseDurationWithin } from "../../shared/durationText.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 export const RESTRICTION_INPUT_IDS = {
   target: "permission-request-target",
@@ -31,7 +32,7 @@ function joinPermissionWords(segment: string): string[] {
   for (const [index, word] of words.entries()) {
     if (index < pairedUntil) continue;
     const following = words[index + 1];
-    const pair = `${word} ${following}`;
+    const pair = following === undefined ? word : `${word} ${following}`;
     const isPair = following !== undefined && isElevatedPermissionName(pair);
     names.push(isPair ? pair : word);
     if (isPair) pairedUntil = index + 2;
@@ -82,7 +83,7 @@ const NEWLINE = String.fromCharCode(10);
 function describeValue(value: unknown): string {
   if (value === null || value === undefined || value === "") return "-";
   if (Array.isArray(value)) return value.length > 0 ? value.join(", ") : "-";
-  return String(value);
+  return textFrom(value);
 }
 
 export function compareRequestedApproved(record: PermissionRequestRecord): string {

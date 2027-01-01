@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "fs";
 import path from "path";
 import { itemAt } from "../itemAt.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const srcRoot = process.cwd();
 const repoRoot = path.resolve(srcRoot, "..");
@@ -47,7 +48,7 @@ test("actiunile codeql-action sunt fixate pe commit, nu pe eticheta mobila", () 
       assert.match(
         itemAt(match, 1),
         /^[0-9a-f]{40}$/,
-        `${file} refera codeql-action printr-o eticheta mobila (${match[1]}); pinning-ul pe commit e cerinta de supply chain`
+        `${file} refera codeql-action printr-o eticheta mobila (${describeValue(match[1])}); pinning-ul pe commit e cerinta de supply chain`
       );
     }
   }

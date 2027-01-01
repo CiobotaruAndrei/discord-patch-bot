@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { paginateTextLines, sendInPages, sendPaginatedEdit, sendPaginatedEditFlags, sendTextPages } from "../../shared/textPagination.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 test("paginateTextLines: o intrare individuala mai lunga decat bugetul e SPARTA in segmente, nu trunchiata (audit #3, 154)", () => {
   const giant = "x".repeat(2500);
@@ -106,7 +107,7 @@ test("sendInPages imparte un mesaj peste limita Discord si pastreaza mentiunile 
   const lines = Array.from({ length: 60 }, (_, index) => `linia ${index} ${"x".repeat(60)}`);
   assert.equal(await sendInPages(send, { content: lines.join("\n"), allowedMentions: mentions }), 1);
   assert.ok(sent.length > 1);
-  assert.ok(sent.every(page => String(page.content).length <= 2000));
+  assert.ok(sent.every(page => requiredText(page.content).length <= 2000));
   assert.equal(sent.map(page => page.content).join("\n"), lines.join("\n"));
   assert.deepEqual(sent.map(page => page.allowedMentions), [mentions, ...sent.slice(1).map(() => ({ parse: [] }))]);
 });

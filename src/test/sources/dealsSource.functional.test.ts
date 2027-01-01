@@ -3,6 +3,7 @@ import attachDeals from "../../sources/deals/index.js";
 import assert from "node:assert/strict";
 import type { ObserveSource } from "../../sources/sourceActivity.js";
 import { unobservedSource } from "./unobservedSource.js";
+import { requiredText } from "../requiredValues.js";
 
 interface FakeCurrencyConfig { cc: string; symbol: string; placement: "prefix" | "suffix" }
 interface FakeHttpResponse { data: unknown }
@@ -82,7 +83,7 @@ test("enrichDealData: detaliile se cer o data pe moneda, iar pretul ramane al of
   const cheaper = await api.enrichDealData(deal("10.00"), "USD");
   assert.equal(requested.length, oneLoad, "a doua cerere foloseste detaliile retinute");
   assert.deepEqual([cheaper.salePrice, cheaper.endDateStr, cheaper.enriched], ["10.00", "31 Dec", true]);
-  assert.match(String(cheaper.extraDetails), /Win/);
+  assert.match(requiredText(cheaper.extraDetails), /Win/);
   await api.enrichDealData(deal("9.00"), "EUR");
   assert.equal(requested.length, oneLoad * 2, "alta moneda se cere separat");
   assert.equal(api.getEnrichedCacheSize(), 2);
@@ -152,7 +153,7 @@ test("createDeals.enrichDealData imbogateste oferta Steam folosind deps", async 
       }
       return { data: "<html>store page</html>" };
     },
-    extractOfferEndFromHtml: (html: unknown) => String(html).includes("store page") ? "31 Dec" : null
+    extractOfferEndFromHtml: (html: unknown) => requiredText(html).includes("store page") ? "31 Dec" : null
   });
   const api = attachDeals.createDeals(deps);
   const enriched = await api.enrichDealData({
@@ -164,7 +165,7 @@ test("createDeals.enrichDealData imbogateste oferta Steam folosind deps", async 
   }, "USD");
   assert.equal(enriched.enriched, true, "marcheaza oferta ca imbogatita");
   assert.equal(enriched.endDateStr, "31 Dec", "preia data expirarii prin deps.extractOfferEndFromHtml");
-  assert.match(String(enriched.extraDetails), /Win/, "adauga platformele din appdetails");
+  assert.match(requiredText(enriched.extraDetails), /Win/, "adauga platformele din appdetails");
 });
 
 test("createDeals: doua instante cu deps diferite nu se suprascriu (regresie: deps era variabila globala de modul)", async () => {
@@ -196,7 +197,7 @@ test("createDeals: coalescing-ul inflight e per instanta, nu partajat intre inst
   });
   const apiA = attachDeals.createDeals(depsA);
   const apiB = attachDeals.createDeals(depsB);
-  void apiA.fetchDeals({ currency: "USD" });
+  apiA.fetchDeals({ currency: "USD" }).catch(assert.fail);
   const timeout = new Promise<"timeout">(resolve => { setTimeout(() => resolve("timeout"), 500).unref(); });
   const raced = await Promise.race([apiB.fetchDeals({ currency: "USD" }), timeout]);
   assert.notEqual(raced, "timeout", "instanta B nu trebuie sa astepte promisiunea inflight (blocata) a instantei A");
@@ -246,7 +247,7 @@ test("createDeals.enrichDealData reincearca oferta cand una dintre cereri a esua
   const deal = { id: "enrich-retry-1", store: "Steam", steamAppID: 998, link: "https://store.steampowered.com/app/998", enriched: false };
   const partial = await api.enrichDealData(deal, "USD");
   assert.equal(partial.enriched, false);
-  assert.match(String(partial.extraDetails), /Win/, "ce s-a citit este pastrat");
+  assert.match(requiredText(partial.extraDetails), /Win/, "ce s-a citit este pastrat");
   storePageDown = false;
   const complete = await api.enrichDealData(deal, "USD");
   assert.equal(complete.enriched, true);

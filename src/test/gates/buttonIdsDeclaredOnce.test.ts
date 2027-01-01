@@ -4,6 +4,7 @@ import ts from "typescript";
 
 import * as buttonIds from "../../features/command-routing/buttonIds.js";
 import { eachNode, loadModulesUnder, parseModule, type ModuleQuery } from "./sourceStructureQueries.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const OWN_FORMAT = new Set(["features/command-routing/buttonIds.ts", "features/personal-alerts/dealActionRow.ts"]);
 const families = Object.values(buttonIds);
@@ -70,7 +71,7 @@ function createdIds<Action extends string>(family: buttonIds.ButtonFamily<Action
 test("un id necunoscut, gol sau prea lung este respins", () => {
   const { APPEAL_BUTTONS } = buttonIds;
   for (const customId of [undefined, "", "moderation-appeal", "moderation-appeal:open", "moderation-appeal:open:", "moderation-appeal:sterge:c1", "moderation-appeal-text:open:c1"]) {
-    assert.equal(APPEAL_BUTTONS.read(customId), null, String(customId));
+    assert.equal(APPEAL_BUTTONS.read(customId), null, describeValue(customId));
   }
   assert.throws(() => APPEAL_BUTTONS.id("open", ""), RangeError);
   assert.throws(() => APPEAL_BUTTONS.id("open", "x".repeat(100)), RangeError);

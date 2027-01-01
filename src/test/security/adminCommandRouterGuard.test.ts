@@ -8,6 +8,7 @@ import type { TestGame, TestInteraction } from "../adminGuardTestKit.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { valueAt } from "../recordedValuePath.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 const NO_SECRETS = { GuildModel: inertModel, GuildAuditLogModel: inertRuntimeModels().GuildAuditLogModel, adminAlert: async () => undefined, env: { BOT_SENSITIVE_USER_IDS: [] } };
 
@@ -22,7 +23,7 @@ test("admin command guard blocks protected commands before delegating", async ()
   const guard = adminCommandGuard.createAdminCommandGuard({ requireGuildAdmin: async () => false }, NO_SECRETS);
 
   const result = await guard.handleAdminProtectedCommand(asGuardInteraction(interaction), [], async handledInteraction => {
-    delegated.push(String(handledInteraction.commandName));
+    delegated.push(requiredText(handledInteraction.commandName));
     return "delegated";
   });
 
@@ -43,7 +44,7 @@ test("admin command guard blocks sensitive commands for users outside BOT_SENSIT
   const guard = adminCommandGuard.createAdminCommandGuard({ requireGuildAdmin: async () => true }, { GuildModel: inertModel, GuildAuditLogModel: inertRuntimeModels().GuildAuditLogModel, adminAlert: async () => undefined, env: { BOT_SENSITIVE_USER_IDS: ["trusted-user"] } });
 
   const result = await guard.handleAdminProtectedCommand(asGuardInteraction(interaction), [], async handledInteraction => {
-    delegated.push(String(handledInteraction.commandName));
+    delegated.push(requiredText(handledInteraction.commandName));
     return "delegated";
   });
 
@@ -276,7 +277,7 @@ test("admin command guard refuza explicit comenzile admin in DM (fara guild) si 
   assert.deepEqual(delegated, [], "handler-ul NU ruleaza fara guild (fix bypass)");
   assert.equal(requireGuildAdminCalled, false, "refuzat inainte de verificarea de admin (in DM nu exista permisiuni de server)");
   assert.equal(replies.length, 1, "raspuns explicit de refuz");
-  assert.match(String(valueAt(replies, 0, "content")), /doar pe servere/);
+  assert.match(requiredText(valueAt(replies, 0, "content")), /doar pe servere/);
   assert.equal(valueAt(replies, 0, "flags"), 64, "raspuns ephemeral");
 });
 

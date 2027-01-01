@@ -1,3 +1,4 @@
+import { numberFrom, textFrom } from "../../shared/plainValues.js";
 
 interface SteamNewsItem {
   title?: unknown;
@@ -27,7 +28,7 @@ const NUMBERED_EDITIONS = new Set(["season", "vol", "volume", "chapter"]);
 const VERSION_NUMBER = /^v?\d+(?:\.\d+)+[a-z]?$/;
 
 function titleTokens(title: unknown): string[] {
-  return String(title || "").toLowerCase()
+  return textFrom(title).toLowerCase()
     .split(/[^a-z0-9.$€£%]+/)
     .map(token => token.replace(/^\.+|\.+$/g, ""))
     .filter(Boolean);
@@ -38,7 +39,7 @@ function namesVersion(tokens: readonly string[]): boolean {
 }
 
 export function rankSteamPatchNote(title: unknown, tags: unknown): PatchNoteRank {
-  if (Array.isArray(tags) && tags.some(tag => String(tag).toLowerCase() === "patchnotes")) return 2;
+  if (Array.isArray(tags) && tags.some(tag => textFrom(tag).toLowerCase() === "patchnotes")) return 2;
   const tokens = titleTokens(title);
   if (tokens.some(token => OTHER_NEWS_WORDS.has(token) || token.startsWith("announc"))) return 0;
   if (tokens.some(token => PATCH_WORDS.has(token)) || namesVersion(tokens)) return 2;
@@ -46,7 +47,7 @@ export function rankSteamPatchNote(title: unknown, tags: unknown): PatchNoteRank
 }
 
 function isSteamArticleUrl(url: unknown): boolean {
-  const v = String(url || "").trim().toLowerCase();
+  const v = textFrom(url).trim().toLowerCase();
   if (!v) return false;
   if (!v.startsWith("http")) return false;
   if (v.includes("steamstatic")) return false;
@@ -61,7 +62,7 @@ export function selectLatestSteamPatchNote<T extends SteamNewsItem>(items: reado
     if (!official || !isSteamArticleUrl(item.url)) continue;
     const rank = rankSteamPatchNote(item.title, item.tags);
     if (rank === 0) continue;
-    const date = Number(item.date) || 0;
+    const date = numberFrom(item.date) || 0;
     if (!best || rank > best.rank || (rank === best.rank && date > best.date)) best = { item, rank, date };
   }
   return best?.item ?? null;

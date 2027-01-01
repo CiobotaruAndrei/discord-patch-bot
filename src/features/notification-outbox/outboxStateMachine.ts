@@ -3,6 +3,8 @@
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { OutboxJob } from "../notification-delivery/outboxTypes.js";
 import { isDeliverableOutboxPayload } from "../notification-delivery/outboxTypes.js";
+import { textFrom } from "../../shared/plainValues.js";
+import { errorMessage } from "../../shared/errors.js";
 
 const MAX_BACKOFF_MS = 30 * 60 * 1000;
 
@@ -35,8 +37,8 @@ export function createOutboxStateMachine({ alreadySent, isStillSubscribed, maxAg
         sent = await alreadySent(job.dedupeKey);
       } catch (err) {
         logger("WARN", "OUTBOX",
-          `Verificarea deduplicarii pentru jobul ${String(job._id)} a esuat; aman livrarea ca sa evit un duplicat`,
-          err instanceof Error ? err.message : String(err));
+          `Verificarea deduplicarii pentru jobul ${textFrom(job._id)} a esuat; aman livrarea ca sa evit un duplicat`,
+          errorMessage(err));
         return { step: "retry", reason: "dedupe-check-failed" };
       }
       if (sent) {
@@ -51,14 +53,14 @@ export function createOutboxStateMachine({ alreadySent, isStillSubscribed, maxAg
       stillSubscribed = await isStillSubscribed(job);
     } catch (err) {
       logger("WARN", "OUTBOX",
-        `Verificarea abonarii pentru jobul ${String(job._id)} a esuat; aman livrarea ca sa nu trimit intr-un canal dezabonat`,
-        err instanceof Error ? err.message : String(err));
+        `Verificarea abonarii pentru jobul ${textFrom(job._id)} a esuat; aman livrarea ca sa nu trimit intr-un canal dezabonat`,
+        errorMessage(err));
       return { step: "retry", reason: "subscription-check-failed" };
     }
     if (!stillSubscribed) return { step: "drop-unsubscribed" };
     if (!isDeliverableOutboxPayload(job.payload)) {
       logger("WARN", "OUTBOX",
-        `Payload-ul jobului ${String(job._id)} nu e livrabil (fara content/embeds valide); il mut in dead-letter ca sa nu ocupe coada`);
+        `Payload-ul jobului ${textFrom(job._id)} nu e livrabil (fara content/embeds valide); il mut in dead-letter ca sa nu ocupe coada`);
       return { step: "dead-letter", reason: "invalid-payload" };
     }
     return { step: "deliver" };

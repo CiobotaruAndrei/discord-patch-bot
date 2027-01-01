@@ -2,6 +2,7 @@ import { createExpiringMemory } from "../../shared/expiringMemory.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { CommandCacheSizes, CommandRuntimeCache } from "./commandCacheTypes.js";
 import type { DealInfo, FetchResult } from "../../sources/sourceTypes.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 const ALL_GAMES = "all";
 
@@ -32,7 +33,7 @@ export function createCommandCaches(deps: CommandCachesDeps) {
   }
 
   function normalizeCurrencyKey(c: unknown): string {
-    return String(c || DEFAULT_CURRENCY).toUpperCase();
+    return textFrom(c || DEFAULT_CURRENCY).toUpperCase();
   }
 
   const updates = createExpiringMemory<FetchResult[]>({ ttlMs: () => GLOBAL_CACHE_TTL_MS, maxEntries: 1 });

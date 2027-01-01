@@ -17,19 +17,20 @@ import {
   type RecoveryChannel
 } from "../../features/channel-lock/channelLockRecoveryRuntime.js";
 import type { LockedChannelPermissionState } from "../../features/channel-lock/lockedChannelsRepository.js";
+import { requiredNumber, requiredText } from "../requiredValues.js";
 
 const PERMISSION_STATES: readonly LockedChannelPermissionState[] = ["allow", "deny", "inherit"];
 const LOCK_COMMANDS: readonly ChannelLockCommand[] = ["lock-channel", "unlock-channel"];
 
 function permissionState(value: unknown): LockedChannelPermissionState {
   const state = PERMISSION_STATES.find(candidate => candidate === value);
-  if (!state) throw new Error(`stare de permisiune necunoscuta: ${String(value)}`);
+  if (!state) throw new Error(`stare de permisiune necunoscuta: ${requiredText(value)}`);
   return state;
 }
 
 function recoveryRecord(id: string, fields: Record<string, unknown>): ChannelLockRecoveryRecord {
   const command = LOCK_COMMANDS.find(candidate => candidate === fields.command);
-  if (!command) throw new Error(`comanda de lock necunoscuta: ${String(fields.command)}`);
+  if (!command) throw new Error(`comanda de lock necunoscuta: ${requiredText(fields.command)}`);
   return {
     _id: id,
     guildId: textOf(fields.guildId),
@@ -51,9 +52,9 @@ function memoryRecoveryModel() {
     rows,
     model: {
       updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
-        const id = String(filter._id);
+        const id = requiredText(filter._id);
         const set = recordOf(update.$set);
-        const increment = Number(valueAt(update, "$inc", "attempts") ?? 0);
+        const increment = requiredNumber(valueAt(update, "$inc", "attempts") ?? 0);
         const existing = rows.get(id);
         if (!existing) {
           rows.set(id, recoveryRecord(id, { ...recordOf(update.$setOnInsert), ...set }));
@@ -67,7 +68,7 @@ function memoryRecoveryModel() {
         sort: () => ({ limit: (count: number) => ({ lean: async () => [...rows.values()].slice(0, count) }) })
       }),
       deleteOne: async (filter: Record<string, unknown>) => {
-        const existed = rows.delete(String(filter._id));
+        const existed = rows.delete(requiredText(filter._id));
         return { deletedCount: existed ? 1 : 0 };
       },
       countDocuments: async (filter: Record<string, unknown>) => {
@@ -223,7 +224,7 @@ test("un esec Discord la restaurare pastreaza inregistrarea si o reincearca la c
   assert.equal(firstTotals["discord-failed"], 1);
   const [pending] = await listChannelLockRecoveries(memory.model, silentFailures);
   assert.equal(pending?.attempts, 1, "incercarea esuata e contorizata");
-  assert.match(String(pending?.lastError), /Discord 503/);
+  assert.match(requiredText(pending?.lastError), /Discord 503/);
 
   const recovered = makeChannel("deny");
   const secondTotals = await runtimeFor(memory, recovered, async () => undefined).runRecoveryCycle();

@@ -7,6 +7,7 @@ import type { NotificationMode } from "../notificationSettingsTypes.js";
 import { DEFAULT_DIGEST_HOUR, deliversByDigest, digestTimeZone } from "../../daily-digest/dailyDigestSchedule.js";
 import { clampJoinedList } from "../../command-presentation/discordListLimit.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { numberFrom } from "../../../shared/plainValues.js";
 
 export interface ConfigEmbed {
   title: string;
@@ -55,8 +56,8 @@ function formatStores(settings: GuildSettings | null): string {
 
 export function buildConfigEmbed(settings: GuildSettings | null, games: readonly GameConfig[], defaultCurrency: CurrencyCode): ConfigEmbed {
   const mode: NotificationMode = settings?.notificationMode === "compact" ? "compact" : "detailed";
-  const minDiscount = Number.isFinite(settings?.minDiscountPercent) ? Number(settings?.minDiscountPercent) : 70;
-  const maxPrice = Number.isFinite(settings?.maxAbsolutePrice) ? Number(settings?.maxAbsolutePrice) : 0;
+  const minDiscount = Number.isFinite(settings?.minDiscountPercent) ? numberFrom(settings?.minDiscountPercent) : 70;
+  const maxPrice = Number.isFinite(settings?.maxAbsolutePrice) ? numberFrom(settings?.maxAbsolutePrice) : 0;
   const currency = String(settings?.currency || defaultCurrency);
 
   return {

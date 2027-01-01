@@ -1,6 +1,7 @@
 import { pathToFileURL as __pathToFileURL } from "node:url";
 
 import mongoose from "mongoose";
+import { errorMessage } from "../shared/errors.js";
 
 export interface MongoConnectionProbe {
   connect(uri: string, timeoutMs: number): Promise<void>;
@@ -46,7 +47,7 @@ async function main(): Promise<void> {
 
 if (process.argv[1] !== undefined && __pathToFileURL(process.argv[1]).href === import.meta.url) {
   main().catch(error => {
-    console.error(`MongoDB: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(`MongoDB: ${errorMessage(error)}`);
     process.exit(1);
   });
 }

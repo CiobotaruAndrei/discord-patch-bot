@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import commandCache from "../../features/command-cache/commandCache.js";
+import { requiredText } from "../requiredValues.js";
 const { computeMissingChannelPerms, formatMissingChannelPerms } = commandCache;
 
 const PermissionsBitField = { Flags: { ViewChannel: "VIEW", SendMessages: "SEND", EmbedLinks: "EMBED" } };
@@ -9,7 +10,7 @@ const PermissionsBitField = { Flags: { ViewChannel: "VIEW", SendMessages: "SEND"
 function makeChannel(granted: Set<string> | null, opts: { textBased?: boolean } = {}) {
   return {
     isTextBased: () => opts.textBased !== false,
-    permissionsFor: (_botId: string) => granted === null ? null : { has: (flag: unknown) => granted.has(String(flag)) }
+    permissionsFor: (_botId: string) => granted === null ? null : { has: (flag: unknown) => granted.has(requiredText(flag)) }
   };
 }
 

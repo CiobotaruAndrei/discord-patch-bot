@@ -97,7 +97,7 @@ export function createSanctionNotice(deps: SanctionNoticeDeps) {
   async function settleCase(message: string, write: () => Promise<void>): Promise<void> {
     await write().catch((error: unknown) => {
       warn(message, error);
-      void retryCaseWrite(message, write);
+      retryCaseWrite(message, write).catch((failure: unknown) => warn(message, failure));
     });
   }
 

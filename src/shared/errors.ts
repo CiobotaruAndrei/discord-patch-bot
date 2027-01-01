@@ -1,11 +1,12 @@
 import { recordOf } from "./unknownValues.js";
+import { describeValue, numberFrom } from "./plainValues.js";
 
 const MONGO_DUPLICATE_KEY = 11000;
 
 function errorMessage(err: unknown): string {
   if (err instanceof Error) return err.message || [err.name, recordOf(err).status].filter(Boolean).join(" ");
   const fields = recordOf(err);
-  return "message" in fields ? String(fields.message) : String(err);
+  return "message" in fields ? describeValue(fields.message) : describeValue(err);
 }
 
 function errorDetail(err: unknown): string {
@@ -19,7 +20,7 @@ function errorCode(err: unknown): unknown {
 }
 
 function isDuplicateKeyError(err: unknown): boolean {
-  return Number(errorCode(err)) === MONGO_DUPLICATE_KEY;
+  return numberFrom(errorCode(err)) === MONGO_DUPLICATE_KEY;
 }
 
 const UNKNOWN_CHANNEL = 10003;
@@ -29,17 +30,17 @@ const UNKNOWN_USER = 10013;
 const UNKNOWN_BAN = 10026;
 
 function isMemberMissingError(err: unknown): boolean {
-  const code = Number(errorCode(err));
+  const code = numberFrom(errorCode(err));
   return code === UNKNOWN_MEMBER || code === UNKNOWN_USER;
 }
 
 function isChannelUnreachableError(err: unknown): boolean {
-  const code = Number(errorCode(err));
+  const code = numberFrom(errorCode(err));
   return code === UNKNOWN_CHANNEL || code === MISSING_ACCESS;
 }
 
 function isBanMissingError(err: unknown): boolean {
-  return Number(errorCode(err)) === UNKNOWN_BAN;
+  return numberFrom(errorCode(err)) === UNKNOWN_BAN;
 }
 
 const TOO_MANY_REQUESTS = 429;

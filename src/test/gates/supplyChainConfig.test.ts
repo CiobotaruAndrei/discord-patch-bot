@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import fs from "fs";
 import path from "path";
 import { itemAt } from "../itemAt.js";
+import { requiredNumber, requiredText } from "../requiredValues.js";
 
 const srcRoot = process.cwd();
 const repoRoot = path.resolve(srcRoot, "..");
@@ -117,7 +118,7 @@ test("imaginile de baza sunt fixate pe digest, iar Dependabot il improspateaza",
 
 function minimumVersionOf(range: string | undefined): [number, number, number] | null {
   const match = /^>=\s*(\d+)\.(\d+)\.(\d+)/.exec(range ?? "");
-  return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
+  return match ? [requiredNumber(match[1]), requiredNumber(match[2]), requiredNumber(match[3])] : null;
 }
 
 function coversPatchedVersion(range: string | undefined, patched: [number, number, number]): boolean {
@@ -169,7 +170,7 @@ test("domutils sub cheerio este seria 4 patch-uita, cu exporturile din seria 3 p
   const manifest = JSON.parse(read(path.join(srcRoot, "package.json")));
   assert.equal(valueAt(manifest, "overrides", "cheerio", "domutils"), "$domutils", "seria 3 nu are fix pentru CVE-2026-145164 si CVE-2026-145165");
   assert.equal(valueAt(manifest, "dependencies", "domutils"), "file:vendor/domutils-compat");
-  const patched = String(valueAt(JSON.parse(read(path.join(srcRoot, "vendor", "domutils-compat", "package.json"))), "dependencies", "domutils-patched"));
+  const patched = requiredText(valueAt(JSON.parse(read(path.join(srcRoot, "vendor", "domutils-compat", "package.json"))), "dependencies", "domutils-patched"));
   assert.match(patched, /^npm:domutils@4\.(?:[1-9]|\d{2,})\.\d+$/, "domutils ramane pe >=4.1.0");
   const lock: unknown = JSON.parse(read(path.join(srcRoot, "package-lock.json")));
   const vulnerable = Object.entries(recordOf(valueAt(lock, "packages")))

@@ -6,6 +6,7 @@ import { valueAt } from "../recordedValuePath.js";
 import { createPlayerCountWatchRepository } from "../../features/player-count/playerCountWatchRepository.js";
 import type { PlayerCountWatchRecord } from "../../features/player-count/playerCountWatchRepository.js";
 import { itemAt } from "../itemAt.js";
+import { requiredNumber } from "../requiredValues.js";
 
 interface Written {
   filter: Record<string, unknown>;
@@ -22,7 +23,7 @@ function watchRecordOf(value: unknown): PlayerCountWatchRecord {
     guildId: textOf(fields.guildId),
     gameKey: textOf(fields.gameKey),
     appId: textOf(fields.appId),
-    playerCount: Number(fields.playerCount),
+    playerCount: requiredNumber(fields.playerCount),
     fetchedAt,
     ...(fields.lastNotifiedAt instanceof Date || fields.lastNotifiedAt === null ? { lastNotifiedAt: fields.lastNotifiedAt } : {}),
     ...(direction === "up" || direction === "down" || direction === null ? { lastDirection: direction } : {})

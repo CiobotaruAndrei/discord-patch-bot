@@ -18,6 +18,7 @@ import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "..
 import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
 import { resolveWatchedGames } from "../player-count/playerCountWatchlist.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 const NOTIFICATION_KIND: NotificationKind = "dlc";
 const CRON_CONTEXT = cronContextFor(NOTIFICATION_KIND);
@@ -100,7 +101,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     const country = getCurrencyConfig(DEFAULT_CURRENCY).cc;
     await runConcurrent(fetchable, Math.max(1, DLC_FETCH_CONCURRENCY), async (game) => {
       if (options?.shouldAbort?.()) return;
-      const outcome = await fetchGameDlcs(String(game.appId), country);
+      const outcome = await fetchGameDlcs(textFrom(game.appId), country);
       if (outcome.status === "ok") {
         confirmedKeys.add(String(game.key));
         if (outcome.dlcs.length) dlcsByGame.set(String(game.key), outcome.dlcs);

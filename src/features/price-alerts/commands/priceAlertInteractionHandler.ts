@@ -107,9 +107,10 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
     if (!alerts.length) {
       return safeEdit(interaction, tr`Nu exista alerte de pret configurate. Adauga una cu \`/add price-alert\`.`);
     }
-    const deliverable = Boolean(settings?.discountsSubscribed && settings.discountChannelId);
-    const stateLine = deliverable
-      ? tr`Livrare activa in <#${settings?.discountChannelId}>.`
+    const channelId = settings?.discountsSubscribed ? settings.discountChannelId : null;
+    const deliverable = Boolean(channelId);
+    const stateLine = channelId
+      ? tr`Livrare activa in <#${channelId}>.`
       : tr`Alertele sunt salvate dar INACTIVE pana pornesti livrarea cu \`/start reduceri\`.`;
     const lines = [tr`Alerte de pret (${alerts.length}/${MAX_PRICE_ALERTS_PER_GUILD}):`, stateLine, ...alerts.map((alert, index) => formatAlertLine(alert, index, deliverable))];
     return sendPaginatedEdit(interaction, payload => safeEdit(interaction, payload), lines, { ephemeral: true });

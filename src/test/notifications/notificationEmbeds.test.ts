@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
 
 import { createNotificationEmbeds } from "../../features/command-presentation/notificationEmbeds.js";
+import { describeValue, textFrom } from "../../shared/plainValues.js";
+import { requiredText } from "../requiredValues.js";
 
 class FakeEmbed {
   color: unknown;
@@ -30,9 +32,9 @@ class FakeEmbed {
 const embeds = createNotificationEmbeds({
   EmbedBuilder: FakeEmbed,
   COLORS: { SUCCESS: 1, ERROR: 2, FREE: 3 },
-  truncate: (value, maxLen) => String(value ?? "").slice(0, maxLen),
+  truncate: (value, maxLen) => textFrom(value).slice(0, maxLen),
   DEFAULT_CURRENCY: "EUR",
-  formatPrice: (value, currencyCode) => `${value} ${currencyCode}`
+  formatPrice: (value, currencyCode) => `${describeValue(value)} ${describeValue(currencyCode)}`
 });
 
 test("buildUpdateEmbed compact trimite doar indicatia de titlu, detailed include excerpt, imagine si timestamp", () => {
@@ -60,13 +62,13 @@ test("buildUpdateEmbed compact trimite doar indicatia de titlu, detailed include
 test("buildDealEmbed marcheaza jocurile gratuite cu culoarea FREE si titlul Gratuit, reducerile cu ERROR", () => {
   const freeDeal = embeds.buildDealEmbed({ title: "Joc Gratis", salePrice: "0", normalPrice: "10", store: "Epic", link: "https://x" }, "compact");
   assert.equal(freeDeal.color, 3);
-  assert.ok(String(freeDeal.title).startsWith("Gratuit: "));
-  assert.ok(String(freeDeal.description).includes("GRATUIT"));
+  assert.ok(requiredText(freeDeal.title).startsWith("Gratuit: "));
+  assert.ok(requiredText(freeDeal.description).includes("GRATUIT"));
 
   const discountDeal = embeds.buildDealEmbed({ title: "Joc Redus", salePrice: "5", normalPrice: "10", store: "Steam", link: "https://y", savings: 50 });
   assert.equal(discountDeal.color, 2);
-  assert.ok(String(discountDeal.title).startsWith("Reducere: "));
-  assert.ok(String(discountDeal.description).includes("50%"));
+  assert.ok(requiredText(discountDeal.title).startsWith("Reducere: "));
+  assert.ok(requiredText(discountDeal.description).includes("50%"));
   assert.equal(discountDeal.fields.length, 3);
 });
 
@@ -80,7 +82,7 @@ test("buildDealEmbed detailed plafoneaza savings la 0-100 si arata platformele i
     savings: 250,
     extraDetails: "  Win, Mac  "
   });
-  assert.ok(String(weird.description).includes("100%"));
+  assert.ok(requiredText(weird.description).includes("100%"));
   const detailsField = weird.fields.find(field => valueAt(field, "name") === "Platforme");
   assert.equal(valueAt(detailsField, "value"), "Win, Mac");
 });
@@ -101,5 +103,5 @@ test("un joc oferit gratuit fara pret cunoscut nu apare cu pret vechi 0", () => 
   assert.equal(detailed.description, "**Epic Games** il ofera gratuit!\n\n");
   assert.deepEqual(detailed.fields.map(field => valueAt(field, "name")), ["Pret Nou", "Link"]);
   const known = embeds.buildDealEmbed({ ...deal, normalPrice: "99.00" }, "compact");
-  assert.match(String(known.description), /~~99\.00 RON~~ -> \*\*GRATUIT\*\*/);
+  assert.match(requiredText(known.description), /~~99\.00 RON~~ -> \*\*GRATUIT\*\*/);
 });

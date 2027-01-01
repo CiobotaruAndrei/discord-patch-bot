@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { GameSchema } from "./gameConfigSchemas.js";
+import { errorMessage } from "../shared/errors.js";
 
 type IssuePath = Array<string | number>;
 
@@ -60,7 +61,7 @@ export const GameCatalogSchema = z.array(GameSchema).min(1).superRefine((games, 
       try {
         new RegExp(game.articleHrefRegex);
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
+        const message = errorMessage(err);
         refinement.addIssue({ code: z.ZodIssueCode.custom, path: [...path, "articleHrefRegex"], message: `Regex invalid: ${message}` });
       }
     }

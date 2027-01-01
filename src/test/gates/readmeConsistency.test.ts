@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import fs from "fs";
 import path from "path";
 import { entryAt, itemAt } from "../itemAt.js";
+import { describeValue } from "../../shared/plainValues.js";
 
 const srcRoot = process.cwd();
 const repoRoot = path.resolve(srcRoot, "..");
@@ -53,7 +54,7 @@ function documentedCommandPaths(): string[] {
     const command = head[0];
     out.push(head.join(" "));
     for (let i = 1; i < alternatives.length; i++) {
-      out.push(`${command} ${alternatives[i]}`.replace(/\s+/g, " ").trim());
+      out.push(`${describeValue(command)} ${describeValue(alternatives[i])}`.replace(/\s+/g, " ").trim());
     }
   }
   return out;
@@ -110,7 +111,7 @@ test("package.json: orice 'npm run X' referit din alt script exista (compunerile
     const re = /npm run ([a-z0-9:_-]+)/g;
     let m: RegExpExecArray | null;
     while ((m = re.exec(command)) !== null) {
-      assert.ok(names.has(itemAt(m, 1)), `scriptul '${name}' refera 'npm run ${m[1]}', care nu exista in package.json`);
+      assert.ok(names.has(itemAt(m, 1)), `scriptul '${name}' refera 'npm run ${describeValue(m[1])}', care nu exista in package.json`);
     }
   }
 });

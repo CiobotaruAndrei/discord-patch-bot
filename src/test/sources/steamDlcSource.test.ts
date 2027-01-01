@@ -4,6 +4,7 @@ import * as cheerio from "cheerio";
 
 import { createSteamDlcSource, normalizeDlcKey } from "../../sources/steam/steamDlcSource.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 function deps(html: string, opts?: { throwOnFetch?: boolean }) {
   const calls: string[] = [];
@@ -14,7 +15,7 @@ function deps(html: string, opts?: { throwOnFetch?: boolean }) {
       if (opts?.throwOnFetch) throw new Error("network down");
       return { data: html };
     },
-    safeCheerioLoad: (input: unknown) => cheerio.load(String(input)),
+    safeCheerioLoad: (input: unknown) => cheerio.load(requiredText(input)),
     logger: () => undefined
   };
 }

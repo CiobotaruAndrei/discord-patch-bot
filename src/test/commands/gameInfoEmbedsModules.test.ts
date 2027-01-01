@@ -10,6 +10,8 @@ import * as playerCount from "../../features/game-info/commands/playerCountEmbed
 import { embedCharCost } from "../../shared/discordEmbedChunks.js";
 import type { SteamAppDetailsSummary } from "../../sources/sourceApis.js";
 import { numericPrice } from "../../features/game-info/commands/gameInfoEmbedPrimitives.js";
+import { describeValue } from "../../shared/plainValues.js";
+import { requiredText } from "../requiredValues.js";
 
 test("barrel-ul gameInfoEmbeds re-exporta exact aceleasi referinte ca modulele pe domenii", () => {
   assert.equal(barrel.buildBestDealsEmbed, deals.buildBestDealsEmbed);
@@ -35,10 +37,10 @@ test("dealsEmbeds: buildBestDealsEmbed sorteaza dupa scor si filtreaza dupa buge
     50,
     "EUR",
     5,
-    (value, cur) => `${value} ${cur}`
+    (value, cur) => `${value} ${describeValue(cur)}`
   );
   assert.equal(embed.fields?.length, 1);
-  assert.ok(String(embed.fields?.[0]?.name).includes("Ieftin bun"));
+  assert.ok(requiredText(embed.fields?.[0]?.name).includes("Ieftin bun"));
 });
 
 const steamDetails: SteamAppDetailsSummary = {
@@ -49,12 +51,12 @@ const steamDetails: SteamAppDetailsSummary = {
 
 test("comparisonEmbeds: crossplay detectat, co-op enumera modurile, platforms listeaza platformele Steam", () => {
   const crossplay = comparison.buildCrossplayEmbed("q", 1, steamDetails);
-  assert.ok(String(crossplay.fields?.[0]?.value).includes("Detectat"));
+  assert.ok(requiredText(crossplay.fields?.[0]?.value).includes("Detectat"));
   const coop = comparison.buildCoopEmbed("q", 1, steamDetails);
-  assert.ok(String(coop.description).includes("Online co-op"));
+  assert.ok(requiredText(coop.description).includes("Online co-op"));
   const platforms = comparison.buildPlatformsEmbed("q", 1, steamDetails, ["Epic"]);
-  assert.ok(String(platforms.fields?.[0]?.value).includes("Windows"));
-  assert.ok(String(platforms.fields?.[0]?.value).includes("Linux"));
+  assert.ok(requiredText(platforms.fields?.[0]?.value).includes("Windows"));
+  assert.ok(requiredText(platforms.fields?.[0]?.value).includes("Linux"));
 });
 
 test("playerCountEmbeds: buildTopActiveGamesEmbed sorteaza descrescator si omite jocurile fara date", () => {
@@ -63,8 +65,8 @@ test("playerCountEmbeds: buildTopActiveGamesEmbed sorteaza descrescator si omite
     { game: { key: "b", name: "B" }, players: { appId: "2", playerCount: 500, success: true } },
     { game: { key: "c", name: "C" }, players: { appId: "3", playerCount: 0, success: false } }
   ]);
-  assert.ok(String(embed.fields?.[0]?.name).includes("B"));
-  assert.ok(String(embed.description).includes("1 joc(uri) nu au putut fi verificate"));
+  assert.ok(requiredText(embed.fields?.[0]?.name).includes("B"));
+  assert.ok(requiredText(embed.description).includes("1 joc(uri) nu au putut fi verificate"));
 });
 
 test("steamMetadataEmbeds: game-size extrage dimensiunea din cerinte, altfel mesaj de indisponibilitate", () => {
@@ -73,8 +75,8 @@ test("steamMetadataEmbeds: game-size extrage dimensiunea din cerinte, altfel mes
     name: "Joc",
     pc_requirements: { minimum: "<p>Storage: 50 GB available space</p>" }
   }, load, { size: "1.2 GB", title: "Update 4", publishedAt: null, sourceUrl: null });
-  assert.ok(String(withSize.fields?.[0]?.value).includes("50 GB"));
-  assert.ok(String(withSize.fields?.[1]?.value).includes("1.2 GB"));
+  assert.ok(requiredText(withSize.fields?.[0]?.value).includes("50 GB"));
+  assert.ok(requiredText(withSize.fields?.[1]?.value).includes("1.2 GB"));
 
   const unavailable = steamMetadata.buildGameSizeEmbed("q", 1, { name: "Joc" }, load);
   assert.equal(unavailable.fields?.[0]?.value, "indisponibil");
@@ -107,7 +109,7 @@ test("titlurile foarte lungi raman in limitele Discord", () => {
     title: `${index} ${long}`, salePrice: "10", normalPrice: "40", store: "Steam", link: `https://store.steampowered.com/app/${index}`,
     savings: 75, endsAt: new Date(Date.now() + 86_400_000)
   }));
-  const price = (value: unknown, currency?: string | null): string => `${String(value)} ${currency ?? ""}`;
+  const price = (value: unknown, currency?: string | null): string => `${requiredText(value)} ${currency ?? ""}`;
   const best = deals.buildBestDealsEmbed(offers, 50, "EUR", 10, price);
   assert.equal(best.fields?.length, 10);
   assert.ok(embedCharCost(best) <= 6000, `lista are ${embedCharCost(best)} caractere`);

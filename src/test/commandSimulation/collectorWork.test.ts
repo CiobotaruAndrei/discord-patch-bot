@@ -14,10 +14,7 @@ test("munca pornita de un buton este asteptata pana la capat, oricat dureaza dup
   assert.ok(client.isReady());
   const collector = new InteractionCollector(client, { time: 1000 });
   let finished = false;
-  collector.on("collect", async () => {
-    await delay(40);
-    finished = true;
-  });
+  collector.on("collect", () => delay(40).then(() => { finished = true; }).catch(assert.fail));
   callMethod(collector, "emit", "collect", { user: { id: "1" } });
   assert.equal(finished, false);
   await work.settled();

@@ -40,7 +40,7 @@ function sequelIsTheOneAsked(query: readonly string[], title: readonly string[])
 function isWrittenAcrossWords(joined: string, title: readonly string[]): boolean {
   return title.some((_, start) => {
     let written = "";
-    for (let index = start; index < title.length && written.length < joined.length; index += 1) written += title[index];
+    for (let index = start; index < title.length && written.length < joined.length; index += 1) written += title[index] ?? "";
     return written === joined;
   });
 }

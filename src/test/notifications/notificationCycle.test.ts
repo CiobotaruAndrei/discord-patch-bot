@@ -5,6 +5,7 @@ import { runGuildNotificationCycle } from "../../features/notification-cycle/not
 import type { OutboundChannel } from "../../features/notification-delivery/outboundChannel.js";
 import { queueingChannel } from "../outboundChannelTestKit.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 type Cycle = Parameters<typeof runGuildNotificationCycle<string>>[1];
 
@@ -15,7 +16,7 @@ function harness(overrides: Partial<Cycle> = {}, refuse?: Error) {
   const queued = new Set<string>();
   const channel: OutboundChannel = queueingChannel("chan-1", async payload => {
     if (refuse) throw refuse;
-    sent.push((payload.embeds ?? []).map(embed => String(embed.title)));
+    sent.push((payload.embeds ?? []).map(embed => requiredText(embed.title)));
   }, queued);
   const run = (extra: Partial<Cycle> = {}) => runGuildNotificationCycle<string>({
     logger: (level, context, message) => { log.push({ level, context, message }); },

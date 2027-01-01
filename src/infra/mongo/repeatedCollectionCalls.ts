@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { REPEATABLE_WRITE } from "../../shared/repeatableWrite.js";
 import { fieldOf } from "../../shared/unknownValues.js";
 import type { RepeatOperation } from "./mongoRetry.js";
+import { numberFrom } from "../../shared/plainValues.js";
 
 interface ReadCursor {
   toArray(): Promise<unknown[]>;
@@ -60,7 +61,7 @@ function namesOneDocument(filter: unknown): boolean {
 }
 
 function positive(result: unknown, field: string): boolean {
-  return Number(fieldOf(result, field) ?? 0) > 0;
+  return numberFrom(fieldOf(result, field) ?? 0) > 0;
 }
 
 function confirmedUpdate(result: unknown, update: unknown, upsert: boolean): unknown {

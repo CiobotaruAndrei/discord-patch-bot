@@ -1,6 +1,7 @@
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { createLockHeartbeat } from "../../app/scheduler/lockHeartbeat.js";
+import { errorMessage } from "../../shared/errors.js";
 
 function baseDeps(overrides: Partial<Parameters<typeof createLockHeartbeat>[0]> = {}) {
   const logs: string[] = [];
@@ -13,7 +14,7 @@ function baseDeps(overrides: Partial<Parameters<typeof createLockHeartbeat>[0]> 
     isShuttingDown: () => false,
     logger: (_l: string, _c: string, msg: string) => { logs.push(msg); },
     logContext: "TEST_HEARTBEAT",
-    errorMessage: (err: unknown) => err instanceof Error ? err.message : String(err),
+    errorMessage: (err: unknown) => errorMessage(err),
     onLost: () => { lostCalls++; },
     ...overrides
   };
@@ -80,7 +81,7 @@ test("createLockHeartbeat ignora raspunsurile sau erorile tardive ale unui token
     isShuttingDown: () => false,
     logger: () => undefined,
     logContext: "TEST",
-    errorMessage: err => (err instanceof Error ? err.message : String(err)),
+    errorMessage: err => (errorMessage(err)),
     onLost: () => { lostCount += 1; },
     abortAtConsecutiveErrors: 1,
     renewDbLock: () => {

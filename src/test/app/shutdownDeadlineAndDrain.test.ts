@@ -5,6 +5,7 @@ import { createShutdownController } from "../../app/lifecycle/shutdown.js";
 import { createIngressActivityTracker } from "../../app/lifecycle/ingressActivityTracker.js";
 import type { CreateShutdownControllerDeps } from "../../app/lifecycle/shutdown.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
+import { errorMessage } from "../../shared/errors.js";
 
 const exitCodes: Array<string | number | null | undefined> = [];
 before(() => {
@@ -39,8 +40,8 @@ function baseDeps(order: string[], logs: LogLine[], overrides: Partial<CreateShu
     redis: { close: async () => undefined },
     guildInvalidationChannel: { stop: async () => undefined },
     adminAlert: async () => undefined,
-    errorMessage: (err: unknown) => String(err),
-    errorDetail: (err: unknown) => String(err),
+    errorMessage: (err: unknown) => errorMessage(err),
+    errorDetail: (err: unknown) => errorMessage(err),
     ...overrides
   };
 }
@@ -66,7 +67,7 @@ test("tracker-ul numara operatiile active si anunta golirea, inclusiv pentru ope
 
 test("tracker-ul raporteaza expirarea cand o operatie nu se termina in timp", async () => {
   const tracker = createIngressActivityTracker();
-  tracker.track("blocat", new Promise<void>(() => undefined));
+  tracker.track("blocat", new Promise<void>(() => undefined)).catch(assert.fail);
   assert.equal(await tracker.waitForIdle(20), false);
   assert.equal(tracker.activeCount(), 1, "expirarea nu sterge operatia, doar raporteaza ca nu s-a terminat");
 });
@@ -118,7 +119,7 @@ test("lock-urile se elibereaza cand toate componentele s-au oprit", { timeout: 5
 test("Mongo se inchide abia dupa ce operatiile gateway in zbor s-au terminat (B03)", { timeout: 5_000 }, async () => {
   const order: string[] = [];
   const ingress = createIngressActivityTracker();
-  ingress.track("messageCreate", new Promise<void>(resolve => setTimeout(() => { order.push("handler.persist"); resolve(); }, 20)));
+  ingress.track("messageCreate", new Promise<void>(resolve => setTimeout(() => { order.push("handler.persist"); resolve(); }, 20))).catch(assert.fail);
 
   await createShutdownController(baseDeps(order, [], { ingress })).shutdown("SIGTERM");
 
@@ -129,7 +130,7 @@ test("Mongo se inchide abia dupa ce operatiile gateway in zbor s-au terminat (B0
 test("Redis se inchide tot dupa drain, fiindca handler-ele in zbor il folosesc (B03)", { timeout: 5_000 }, async () => {
   const order: string[] = [];
   const ingress = createIngressActivityTracker();
-  ingress.track("antiRaid", new Promise<void>(resolve => setTimeout(() => { order.push("handler.redis"); resolve(); }, 20)));
+  ingress.track("antiRaid", new Promise<void>(resolve => setTimeout(() => { order.push("handler.redis"); resolve(); }, 20))).catch(assert.fail);
 
   await createShutdownController(baseDeps(order, [], {
     ingress,
@@ -143,7 +144,7 @@ test("un drain expirat e raportat explicit cu operatiile ramase, nu inchis in ta
   const order: string[] = [];
   const logs: LogLine[] = [];
   const ingress = createIngressActivityTracker();
-  ingress.track("interactionCreate", new Promise<void>(() => undefined));
+  ingress.track("interactionCreate", new Promise<void>(() => undefined)).catch(assert.fail);
 
   await createShutdownController(baseDeps(order, logs, {
     ingress,

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createEnv } from "../shared/env.js";
 import type { RuntimeEnv } from "../config/runtimeEnvTypes.js";
 import type { BootValidatedEnv } from "../app/appRuntimeContracts.js";
+import { numberFrom } from "../shared/plainValues.js";
 
 const REQUIRED_ENV: Readonly<Record<string, string>> = {
   MONGO_URI: "mongodb://localhost/test",
@@ -10,7 +11,7 @@ const REQUIRED_ENV: Readonly<Record<string, string>> = {
 };
 
 function parseEnvNumber(name: string, defaultValue: number): number {
-  const raw = Number(process.env[name]);
+  const raw = numberFrom(process.env[name]);
   return Number.isFinite(raw) ? raw : defaultValue;
 }
 

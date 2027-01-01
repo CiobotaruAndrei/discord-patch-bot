@@ -6,6 +6,7 @@ import { MODERATION_FIELDS } from "../../shared/guildModerationFields.js";
 import { getModerationState } from "../../features/moderation/moderationStateReader.js";
 import { saveTimeout } from "../../features/moderation/sanctionRepository.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 type Doc = Record<string, unknown>;
 
@@ -17,16 +18,16 @@ function spion(seed: Record<string, Doc> = {}) {
     scrieri,
     model: {
       async findOne(filter: Doc): Promise<Doc | null> {
-        const doc = store[String(filter._id)];
+        const doc = store[requiredText(filter._id)];
         return doc ? { ...doc } : null;
       },
       async findOneAndUpdate(filter: Doc, update: Doc, options?: Doc): Promise<Doc | null> {
         scrieri.push({ filter, update, options });
-        return store[String(filter._id)] ?? null;
+        return store[requiredText(filter._id)] ?? null;
       },
       async updateOne(filter: Doc, update: Doc, options?: Doc) {
         scrieri.push({ filter, update, options });
-        const id = String(filter._id);
+        const id = requiredText(filter._id);
         const doc = store[id] ?? (options?.upsert === true ? (store[id] = { _id: id }) : null);
         if (doc && update.$set) Object.assign(doc, update.$set);
         return {};

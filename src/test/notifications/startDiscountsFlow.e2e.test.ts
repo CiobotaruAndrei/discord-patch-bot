@@ -26,6 +26,7 @@ import attachInteractions from "../../features/subscriptions/commands/subscripti
 import attachNotifications from "../../features/notifications/index.js";
 import type { NotificationsRuntimeDeps } from "../../features/notifications/notificationRuntimeContracts.js";
 import { itemAt } from "../itemAt.js";
+import { requiredText } from "../requiredValues.js";
 
 const oldDeal: DealDoc = {
   id: "old-deal",
@@ -110,7 +111,7 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
     setUpdatesCache: () => undefined,
     getDealsCacheData: () => null,
     setDealsCache: (currency: string, deals: DealDoc[]) => { dealsCacheWrites.push({ currency, deals }); },
-    normalizeCurrencyKey: (currency: unknown) => String(currency || "USD"),
+    normalizeCurrencyKey: (currency: unknown) => requiredText(currency || "USD"),
     normalizePendingUpdateArray,
     normalizePendingDiscountArray,
     toEntries,
@@ -208,14 +209,14 @@ test("/start reduceri cu Epic cazut: ofertele Epic existente la revenire nu se a
   const sent: string[] = [];
   const channel = {
     id: "channel-discounts",
-    send: async (payload: SentPayload) => { sent.push(...(payload.embeds ?? []).map(embed => String(embed.dealId))); return { id: "m" }; }
+    send: async (payload: SentPayload) => { sent.push(...(payload.embeds ?? []).map(embed => requiredText(embed.dealId))); return { id: "m" }; }
   };
   const freeGame: DealDoc = { ...epicDeal, id: "epic-free", salePrice: "0.00", partialStoreFeed: true };
   const epicNew: DealDoc = { ...epicDeal, id: "epic-new" };
   const { context, client, replies } = buildContext(guild, channel, [[oldDeal], [oldDeal, freeGame], [oldDeal, epicDeal], [oldDeal, epicDeal, epicNew]]);
 
   await context.handleStartInteraction(makeStartDiscountsInteraction(channel), []);
-  assert.match(String(replies[0]), /Nu a raspuns complet: Epic Games, GOG/);
+  assert.match(requiredText(replies[0]), /Nu a raspuns complet: Epic Games, GOG/);
   assert.deepEqual(guild.discountsBaselinedStores, ["Steam"]);
 
   await context.checkForDiscounts(client);
@@ -238,7 +239,7 @@ test("un server abonat inainte de GOG nu primeste ofertele GOG deja existente, d
   const sent: string[] = [];
   const channel = {
     id: "channel-discounts",
-    send: async (payload: SentPayload) => { sent.push(...(payload.embeds ?? []).map(embed => String(embed.dealId))); return { id: "m" }; }
+    send: async (payload: SentPayload) => { sent.push(...(payload.embeds ?? []).map(embed => requiredText(embed.dealId))); return { id: "m" }; }
   };
   const gogOld: DealDoc = { ...epicDeal, id: "gog-old", store: "GOG" };
   const gogNew: DealDoc = { ...gogOld, id: "gog-new" };

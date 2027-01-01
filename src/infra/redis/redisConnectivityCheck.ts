@@ -1,4 +1,5 @@
 import { errorMessage } from "../../shared/errors.js";
+import { textFrom } from "../../shared/plainValues.js";
 
 interface RedisConnectivityRuntime {
   readonly enabled: boolean;
@@ -26,7 +27,7 @@ async function runRedisConnectivityCheck(runtime: RedisConnectivityRuntime): Pro
       return { status: "failed", ok: false, message: "Client Redis indisponibil dupa connect()." };
     }
     const pong = await client.ping();
-    return { status: "ok", ok: true, message: `Redis conectat, PING -> ${String(pong)}.` };
+    return { status: "ok", ok: true, message: `Redis conectat, PING -> ${textFrom(pong)}.` };
   } catch (err) {
     return { status: "failed", ok: false, message: `Conexiune Redis esuata: ${errorMessage(err)}` };
   } finally {

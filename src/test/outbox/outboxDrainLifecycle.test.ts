@@ -5,6 +5,7 @@ import { makeRuntime, type OutboxModelMock, type OutboxSentModelMock } from "../
 import { valueAt } from "../recordedValuePath.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
 import { itemAt } from "../itemAt.js";
+import { requiredNumber } from "../requiredValues.js";
 
 test("drainOutbox: claim atomic prin lease (lockedUntil/lockedBy) inainte de livrare", async () => {
   const job: OutboxJob = { _id: "j1", guildId: "g1", channelId: "c1", kind: "update", payload: {}, attempts: 0 };
@@ -33,7 +34,7 @@ test("drainOutbox: lease-ul foloseste now-ul injectat (lockedUntil = now + lease
     maxAttempts: 5, backoffMs: 1000, limit: 50, now, leaseMs: 90_000
   });
   const claimUpdate = itemAt(claims, 0).update;
-  assert.equal(Number(valueAt(claimUpdate, "$set", "lockedUntil")), now.getTime() + 90_000,
+  assert.equal(requiredNumber(valueAt(claimUpdate, "$set", "lockedUntil")), now.getTime() + 90_000,
     "lockedUntil deriva din now-ul injectat, nu din Date.now()");
 });
 
@@ -148,7 +149,7 @@ test("drainOutbox: esec tranzitoriu sub max -> reincercare cu backoff + release 
   assert.equal(updated.length, 1);
   const update = itemAt(updated, 0).update;
   assert.equal(valueAt(update, "$set", "attempts"), 2);
-  const delay = Number(valueAt(update, "$set", "availableAt")) - 10_000;
+  const delay = requiredNumber(valueAt(update, "$set", "availableAt")) - 10_000;
   const base = 1000 * 2;
   assert.ok(delay >= base * 0.5 && delay <= base * 1.5, `backoff cu jitter in [${base * 0.5}, ${base * 1.5}], a fost ${delay}`);
   assert.ok("lockedUntil" in recordOf(valueAt(update, "$unset")) && "lockedBy" in recordOf(valueAt(update, "$unset")), "lease eliberat la reincercare");
@@ -190,7 +191,7 @@ test("drainOutbox: backoff-ul este plafonat (cap) chiar la attempts/backoff mari
     maxAttempts: 50, backoffMs: 1_000_000, limit: 50, now
   });
   const update = itemAt(updated, 0).update;
-  const delay = Number(valueAt(update, "$set", "availableAt"));
+  const delay = requiredNumber(valueAt(update, "$set", "availableAt"));
   const capMs = 30 * 60 * 1000;
   assert.ok(delay <= capMs * 1.5, `backoff plafonat la <= ${capMs * 1.5}ms (cu jitter), a fost ${delay}`);
 });
