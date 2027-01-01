@@ -1,4 +1,4 @@
-import { dateOrNull, isRecord, memberOf, textOf, textOrNull } from "../../shared/unknownValues.js";
+import { dateOrNull, isRecord, memberOf, recordOf, textOf, textOrNull } from "../../shared/unknownValues.js";
 import { createdDocument, updatedDocument, type WriteCounts } from "../../shared/persistenceOutcome.js";
 
 export const CASE_SANCTIONS = ["timeout", "mute", "kick", "ban", "warn"] as const;
@@ -12,7 +12,6 @@ export type AppealDecision = Extract<AppealStatus, "accepted" | "rejected">;
 const DAY_MS = 86_400_000;
 const CASE_RETENTION_MS = 180 * DAY_MS;
 const MAX_ACTIVE_TIMEOUTS_READ = 20;
-const MAX_BANS_COMPARED = 20;
 
 export interface ModerationCase {
   _id: string;
@@ -105,9 +104,9 @@ export function createModerationCaseRepository(model: ModerationCaseModelLike) {
     return documents.flatMap(document => decodeModerationCase(document) ?? []);
   }
 
-  async function newestBansOf(guildId: string, userId: string): Promise<ModerationCase[]> {
-    const documents = await model.find({ guildId, userId, sanction: "ban" }).sort({ appliedAt: -1 }).limit(MAX_BANS_COMPARED).lean();
-    return documents.flatMap(document => decodeModerationCase(document) ?? []);
+  async function isNewestBan(record: ModerationCase): Promise<boolean> {
+    const newest = await model.find({ guildId: record.guildId, userId: record.userId, sanction: "ban" }).sort({ appliedAt: -1 }).limit(1).lean();
+    return recordOf(newest[0])._id === record._id;
   }
 
   async function cancelPlannedUnbans(guildId: string, userId: string): Promise<void> {
@@ -158,7 +157,7 @@ export function createModerationCaseRepository(model: ModerationCaseModelLike) {
   }
 
   return {
-    read, open, discard, rememberBanReason, dueBans, newestBansOf, cancelPlannedUnbans, cancelPlannedUnban, postponeUnban,
+    read, open, discard, rememberBanReason, dueBans, isNewestBan, cancelPlannedUnbans, cancelPlannedUnban, postponeUnban,
     sanctionsOf, acceptedTimeoutsOf, appealsOf, submitAppeal, decideAppeal, reopenAppeal
   };
 }

@@ -1,6 +1,6 @@
 # Changelog
 
-- **Un ban temporar se ridica la termen si dupa un al doilea `/ban` care a esuat.** Cand baza de date cadea in timpul celei de-a doua comenzi, ramanea o inregistrare fara ban in spate; botul o lua drept cel mai nou ban si nu il mai ridica niciodata pe primul.
+- **Un ban temporar se ridica la termen si dupa un al doilea `/ban` care a esuat.** Cand baza de date cadea in timpul celei de-a doua comenzi, ramanea o inregistrare fara ban in spate; botul o lua drept cel mai nou ban si nu il mai ridica niciodata pe primul. Acum stergerea ei se reia in fundal pana cand baza de date raspunde.
 - **Un membru revenit pe server nu mai scapa de o sanctiune noua.** Daca i se accepta contestatia unui timeout si primea in acelasi minut altul cu aceeasi durata, iesirea si revenirea pe server il ridicau si pe cel nou.
 - **`Accepta` la o contestatie poate fi apasat din nou daca botul s-a oprit la mijloc.** Contestatia aparea acceptata, dar sanctiunea ramanea, iar a doua apasare raspundea doar ca este deja decisa.
 - **Un `/timeout` sau `/mute` care esueaza lasa si lista ca inainte.** Pe Discord revenea sanctiunea veche, dar `/timeout list` o putea arata pe cea anulata.
