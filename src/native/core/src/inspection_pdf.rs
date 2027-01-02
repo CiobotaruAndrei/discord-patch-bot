@@ -120,7 +120,7 @@ pub(crate) fn pdf_text_link_indicators(content: &[u8]) -> Vec<String> {
   indicators
 }
 
-pub(crate) fn pdf_vector_code_indicators(content: &[u8]) -> Vec<String> {
+pub(crate) fn pdf_vector_code_indicators(content: &[u8], budget: &mut Budget) -> Vec<String> {
   if !contains(content, b" re") {
     return Vec::new();
   }
@@ -128,7 +128,7 @@ pub(crate) fn pdf_vector_code_indicators(content: &[u8]) -> Vec<String> {
     return Vec::new();
   };
   match png_from_samples(raster.width, raster.height, 1, &raster.samples) {
-    Some(png) => visual_indicators(&png)
+    Some(png) => visual_indicators(&png, budget)
       .into_iter()
       .map(|entry| format!("{entry} (desenat vectorial in pagina PDF)"))
       .collect(),
@@ -136,7 +136,7 @@ pub(crate) fn pdf_vector_code_indicators(content: &[u8]) -> Vec<String> {
   }
 }
 
-pub(crate) fn pdf_image_indicators(dictionary: &[u8], samples: &[u8]) -> Vec<String> {
+pub(crate) fn pdf_image_indicators(dictionary: &[u8], samples: &[u8], budget: &mut Budget) -> Vec<String> {
   if !contains(dictionary, b"/Image") || pdf_dictionary_number(dictionary, b"/BitsPerComponent") != Some(8) {
     return Vec::new();
   }
@@ -157,7 +157,7 @@ pub(crate) fn pdf_image_indicators(dictionary: &[u8], samples: &[u8]) -> Vec<Str
     return Vec::new();
   }
   match png_from_samples(width, height, channels, samples) {
-    Some(png) => visual_indicators(&png),
+    Some(png) => visual_indicators(&png, budget),
     None => Vec::new()
   }
 }
@@ -187,8 +187,8 @@ pub(crate) fn pdf_structural_indicators(bytes: &[u8], budget: &mut Budget) -> Ve
         if budget.expanded_bytes > budget.limits.max_expanded_bytes {
           break;
         }
-        indicators.extend(pdf_image_indicators(dictionary, &decoded));
-        indicators.extend(pdf_vector_code_indicators(&decoded));
+        indicators.extend(pdf_image_indicators(dictionary, &decoded, budget));
+        indicators.extend(pdf_vector_code_indicators(&decoded, budget));
         indicators.extend(pdf_text_link_indicators(&decoded));
         if pdf_action_indicators(&decoded) {
           indicators.push("actiune automata sau script PDF in flux comprimat (parser structural PDF)".to_string());

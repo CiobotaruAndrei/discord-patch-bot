@@ -199,8 +199,6 @@
   "cod PDF417": "PDF417 code",
   "imaginea depaseste plafonul de {0} pixeli pe o latura": "the image exceeds the limit of {0} pixels on one side",
   "imaginea depaseste plafonul de {0} pixeli": "the image exceeds the limit of {0} pixels",
-  "imaginea nu a putut fi pregatita pentru decodare: {0}": "the image could not be prepared for decoding: {0}",
-  "decodarea codurilor a esuat: {0}": "decoding the codes failed: {0}",
   "{0} care contine un link": "{0} that contains a link",
   "{0} in imagine": "{0} in the image",
   "imaginea contine mai mult de {0} coduri; restul nu au fost citite": "the image contains more than {0} codes; the rest were not read",
@@ -267,5 +265,9 @@
   "<nume invalid>": "<invalid name>",
   "<fara nume>": "<no name>",
   "necunoscut (0x{0})": "unknown (0x{0})",
-  "necunoscut ({0})": "unknown ({0})"
+  "necunoscut ({0})": "unknown ({0})",
+  "imagine neinspectata vizual": "image not visually inspected",
+  "imagine neinspectata vizual: {0}": "image not visually inspected: {0}",
+  "imaginea nu a putut fi citita": "the image could not be read",
+  "timpul pentru imaginile acestui fisier s-a terminat": "the time for the images in this file ran out"
 }

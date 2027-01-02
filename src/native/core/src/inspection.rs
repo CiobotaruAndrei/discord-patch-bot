@@ -71,7 +71,7 @@ pub(crate) fn looks_like_archive(bytes: &[u8], filename: &str, mime: &str) -> bo
 pub(crate) fn document_finding(bytes: &[u8], budget: &mut Budget) -> Finding {
   let mut indicators = document_indicators(bytes);
   indicators.extend(executable_indicators(bytes));
-  indicators.extend(visual_indicators(bytes));
+  indicators.extend(visual_indicators(bytes, budget));
   indicators.extend(text_link_indicators(bytes));
   indicators.extend(pdf_structural_indicators(bytes, budget));
   let deep = pdf_deep_indicators(bytes, budget);
@@ -131,8 +131,9 @@ pub fn inspect_untrusted_content(
 ) -> InspectionReport {
   let started = Instant::now();
   let mut imagine_fara_cod = false;
+  let mut imagine_necitita = false;
   let mut decodor_nativ_esuat: Option<&str> = None;
-  let mut budget = Budget { entries: 0, expanded_bytes: 0, started, limits };
+  let mut budget = Budget { entries: 0, expanded_bytes: 0, started, visual_time: std::time::Duration::ZERO, limits };
   let finding = if mode == "document" {
     document_finding(bytes, &mut budget)
   } else if is_zip(bytes) {
@@ -152,14 +153,17 @@ pub fn inspect_untrusted_content(
       inspect_seven_zip(bytes, &mut budget)
     })
   } else if looks_like_image(bytes) {
-    let indicators = dedupe(visual_indicators(bytes));
-    let reason = if indicators.is_empty() {
+    let indicators = dedupe(visual_indicators(bytes, &mut budget));
+    imagine_necitita = indicators.iter().any(|indicator| indicator.starts_with(IMAGE_NOT_READ));
+    let reason = if imagine_necitita {
+      IMAGE_NOT_READ.to_string()
+    } else if indicators.is_empty() {
       "imagine scanata fara coduri vizuale".to_string()
     } else {
       "imagine scanata cu coduri vizuale".to_string()
     };
     imagine_fara_cod = indicators.is_empty() && bytes.len() >= IMAGE_TEXT_BLIND_SPOT_BYTES;
-    Finding { uncertain: false, indicators, reason }
+    Finding { uncertain: imagine_necitita, indicators, reason }
   } else if looks_like_executable(bytes) {
     let indicators = dedupe(executable_indicators(bytes));
     let reason = if indicators.is_empty() {
@@ -204,6 +208,9 @@ pub fn inspect_untrusted_content(
       let mut spots = executable_blind_spots(bytes);
       if let Some(format) = decodor_nativ_esuat {
         spots.push(format!("{format} deschis doar la nivel de header, decodorul nativ a esuat"));
+      }
+      if imagine_necitita {
+        spots.push(IMAGE_NOT_READ.to_string());
       }
       if imagine_fara_cod {
         spots.push("imagine fara cod vizual, text posibil necitit".to_string());

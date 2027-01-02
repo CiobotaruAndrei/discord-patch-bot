@@ -88,12 +88,11 @@ function isPrivateIPv6(hostname: string): boolean {
   if (h0 === 0x0064 && h1 === 0xff9b && h2 === 0 && h3 === 0 && h4 === 0 && h5 === 0) {
     return isPrivateIPv4(embeddedIPv4FromHextets(h6, h7));
   }
+  if ((h0 & 0xe000) !== 0x2000) return true;
+  if (h0 === 0x2001 && h1 < 0x0200) return true;
+  if (h0 === 0x3fff && h1 < 0x1000) return true;
   if (h0 === 0x2002) return isPrivateIPv4(embeddedIPv4FromHextets(h1, h2));
   if (h0 === 0x2001 && h1 === 0x0db8) return true;
-  if ((h0 & 0xfe00) === 0xfc00) return true;
-  if ((h0 & 0xffc0) === 0xfe80) return true;
-  if ((h0 & 0xffc0) === 0xfec0) return true;
-  if ((h0 & 0xff00) === 0xff00) return true;
   return false;
 }
 

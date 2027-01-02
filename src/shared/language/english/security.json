@@ -429,5 +429,6 @@
   "continut neconfirmat": "unconfirmed content",
   "continut interzis de regulile serverului": "content against the server rules",
   "fisier riscant": "risky file",
-  "amenintare confirmata": "confirmed threat"
+  "amenintare confirmata": "confirmed threat",
+  "{0} in imagine; adresa din cod nu a fost deschisa de bot, verificati-o inainte de a o folosi": "{0} in the image; the bot did not open the address in the code, check it before using it"
 }

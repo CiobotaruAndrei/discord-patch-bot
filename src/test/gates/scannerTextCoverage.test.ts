@@ -15,7 +15,7 @@ const OPERATOR_ONLY = /(isolatedInspection|nativeInspectorProcess|nativeInspecto
 const OPERATOR_ONLY_NATIVE = new Set(["steam.rs", "yara_rules.rs"]);
 const FRAGMENTS_AND_SIGNATURES = new Set([
   "This program cannot be run in DOS mode", "SQLite format 3\\0", "obiect {} 0 R", "impachetat cu",
-  "foarte apropiat de", "inrudit cu",
+  "foarte apropiat de", "inrudit cu", "care contine un link",
   "continut {cat_de_aproape} mostra {eticheta} cunoscuta {} din corpusul etichetat (categoria {}, distanta {distance})"
 ]);
 

@@ -61,7 +61,7 @@ pub(crate) fn content_indicators(name: &str, bytes: &[u8], budget: &mut Budget) 
     indicators.push("executabil ELF intern".to_string());
   }
   indicators.extend(executable_indicators(bytes));
-  indicators.extend(visual_indicators(bytes));
+  indicators.extend(visual_indicators(bytes, budget));
   indicators.extend(text_link_indicators(bytes));
   let text = scan_window(bytes);
   if pdf_action_indicators(text) {
@@ -186,14 +186,27 @@ pub(crate) fn iso_bmff_visual_indicators(bytes: &[u8]) -> Vec<String> {
   )]
 }
 
-pub(crate) fn visual_indicators(bytes: &[u8]) -> Vec<String> {
-  if !looks_like_image(bytes) {
-    return iso_bmff_visual_indicators(bytes);
+pub(crate) const IMAGE_NOT_READ: &str = "imagine neinspectata vizual";
+
+pub(crate) fn visual_indicators(bytes: &[u8], budget: &mut Budget) -> Vec<String> {
+  if !looks_like_image(bytes) && iso_bmff_image_brand(bytes).is_none() {
+    return Vec::new();
   }
-  match scan_visual_codes(bytes, &VisualLimits::default()) {
-    VisualOutcome::Scanned { indicators, .. } => indicators,
-    VisualOutcome::Failed(_) | VisualOutcome::Unavailable(_) | VisualOutcome::NotImage => Vec::new(),
+  if budget.visual_time >= VISUAL_SCAN_TIME {
+    return vec!["imagine neinspectata vizual: timpul pentru imaginile acestui fisier s-a terminat".to_string()];
   }
+  let started = std::time::Instant::now();
+  let indicators = if looks_like_image(bytes) {
+    match scan_visual_codes(bytes, &VisualLimits::default()) {
+      VisualOutcome::Scanned { indicators, .. } => indicators,
+      VisualOutcome::Failed(reason) | VisualOutcome::Unavailable(reason) => vec![format!("{IMAGE_NOT_READ}: {reason}")],
+      VisualOutcome::NotImage => Vec::new(),
+    }
+  } else {
+    iso_bmff_visual_indicators(bytes)
+  };
+  budget.visual_time += started.elapsed();
+  indicators
 }
 
 pub(crate) const VIDEO_BRANDS: &[&[u8; 4]] = &[b"isom", b"iso2", b"mp41", b"mp42", b"qt  ", b"M4V ", b"3gp4"];
