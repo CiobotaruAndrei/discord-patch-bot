@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoadEstimateKey } from "./loadEstimate.js";
 import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
@@ -8,7 +9,7 @@ import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type {
   AlwaysReplies,
-  InteractionGuildRef,
+  ChatInputInteraction,
   StringOption
 } from "../../command-routing/discordInteractionPorts.js";
 import type { GameConfig } from "../../../config/configTypes.js";
@@ -23,7 +24,7 @@ import { notice, refusal, success } from "../../../shared/commandReply.js";
 
 type NotificationMode = "compact" | "detailed";
 
-type DiscordInteraction = { guild?: InteractionGuildRef | null; options: StringOption } & AlwaysReplies;
+type DiscordInteraction = ChatInputInteraction<StringOption> & AlwaysReplies;
 
 export interface LatestSingleHandlerDeps extends CommandReplies<DiscordReplyPayload>, CommandCooldown, CommandLog, GuildSettingsReader {
   logger: LoggerFunction;
@@ -31,7 +32,7 @@ export interface LatestSingleHandlerDeps extends CommandReplies<DiscordReplyPayl
   executeFetchWithCircuitBreaker: (game: GameConfig) => Promise<{ latest?: NormalizedUpdate | null; error?: string | null }>;
   cache: { single: ExpiringMemory<NormalizedUpdate> };
   getSystemTimes: () => Promise<{ single?: number }>;
-  saveSystemTime: (key: string, value: number) => Promise<unknown>;
+  saveSystemTime: (key: LoadEstimateKey, value: number) => Promise<unknown>;
   smoothTime: (estimate: number, actual: number) => number;
   buildUpdateEmbed: (gameName: string, latest: EmbeddableUpdate, mode: NotificationMode) => unknown;
 }

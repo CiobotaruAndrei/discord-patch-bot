@@ -1,3 +1,4 @@
+import type { CollectionFilter, CollectionUpdate } from "../../shared/collectionQueries.js";
 import type { AdminAlertCooldowns } from "../../features/admin-alerts/adminAlerts.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import { errorMessage, isDuplicateKeyError } from "../../shared/errors.js";
@@ -11,8 +12,8 @@ interface AdminAlertCooldownDoc {
 interface AdminAlertCooldownsContext {
   env: Pick<RuntimeEnv, "ADMIN_ALERT_COOLDOWN_MS">;
   AdminAlertCooldownModel: {
-    updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
-    findOneAndUpdate: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<AdminAlertCooldownDoc | null>;
+    updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"adminalertcooldowns", Filter>, update: CollectionUpdate<"adminalertcooldowns", Update>, options?: Record<string, unknown>) => Promise<unknown>;
+    findOneAndUpdate: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"adminalertcooldowns", Filter>, update: CollectionUpdate<"adminalertcooldowns", Update>, options?: Record<string, unknown>) => Promise<AdminAlertCooldownDoc | null>;
     create: (doc: AdminAlertCooldownDoc) => Promise<unknown>;
   };
   logger: LoggerFunction;

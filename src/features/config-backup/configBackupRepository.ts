@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CollectionFilter, CollectionSort, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { randomUUID } from "crypto";
 import { discountRebaseline, dlcRebaseline, updateRebaseline } from "../subscriptions/subscriptionStateRepository.js";
 import { restoredFutureReleaseActivation } from "../future-release/futureReleaseGamesRepository.js";
@@ -24,7 +25,7 @@ export interface GuildConfigBackupRecord {
 }
 
 interface ConfigBackupQueryLike {
-  sort: (spec: Record<string, 1 | -1>) => ConfigBackupQueryLike;
+  sort: (spec: CollectionSort<"guildConfigBackups">) => ConfigBackupQueryLike;
   skip: (count: number) => ConfigBackupQueryLike;
   limit: (count: number) => ConfigBackupQueryLike;
   lean: () => Promise<GuildConfigBackupRecord[]>;
@@ -35,10 +36,10 @@ interface ConfigBackupFindOneLike {
 }
 
 export interface ConfigBackupModelLike {
-  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<WriteCounts>;
-  deleteOne: (filter: Record<string, unknown>) => Promise<{ deletedCount?: number }>;
-  find: (filter: Record<string, unknown>) => ConfigBackupQueryLike;
-  findOne: (filter: Record<string, unknown>) => ConfigBackupFindOneLike;
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"guildConfigBackups", Filter>, update: CollectionUpdate<"guildConfigBackups", Update>, options?: Record<string, unknown>) => Promise<WriteCounts>;
+  deleteOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildConfigBackups", Filter>) => Promise<{ deletedCount?: number }>;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildConfigBackups", Filter>) => ConfigBackupQueryLike;
+  findOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildConfigBackups", Filter>) => ConfigBackupFindOneLike;
 }
 
 export const MAX_CONFIG_BACKUPS = 20;

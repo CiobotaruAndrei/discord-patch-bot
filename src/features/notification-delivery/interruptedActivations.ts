@@ -22,7 +22,7 @@ interface InterruptedActivationDeps {
   GuildModel: GuildFindModel<object> & Partial<GuildWriteModel>;
   logger: LoggerFunction;
   now?: () => number;
-  forgetMeasurements?: (guildId: string) => Promise<void>;
+  forgetMeasurements: ((guildId: string) => Promise<void>) | null;
 }
 
 function interrupted(activationId: string, now: number): boolean {
@@ -41,7 +41,7 @@ export async function resumeInterruptedActivations(deps: InterruptedActivationDe
       const activationId = textOf(fields[activationField]);
       if (fields[initializing] !== true || !interrupted(activationId, now)) continue;
       const guildId = requiredId(fields._id, "guild._id");
-    await deps.forgetMeasurements?.(guildId);
+      await deps.forgetMeasurements?.(guildId);
       const updateOne = GuildModel.updateOne?.bind(GuildModel);
       if (!updateOne) return;
       const resumed = await resume({ updateOne }, guildId, activationId || null);

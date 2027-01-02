@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CollectionFilter, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { idIfKnown, requiredId } from "../../shared/knownIds.js";
 import { numberFrom } from "../../shared/plainValues.js";
 import { recordsIn } from "../../shared/unknownValues.js";
@@ -10,10 +11,10 @@ import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { MassModerationAction, MassModerationEvent, MassModerationWindow } from "./massModerationTypes.js";
 
 export interface MassModerationModelLike {
-  findOne: (filter: Record<string, unknown>) => { lean: () => Promise<Record<string, unknown> | null> };
-  updateOne: (
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
+  findOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildMassModerationWindows", Filter>) => { lean: () => Promise<Record<string, unknown> | null> };
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(
+    filter: CollectionFilter<"guildMassModerationWindows", Filter>,
+    update: CollectionUpdate<"guildMassModerationWindows", Update>,
     options?: Record<string, unknown>
   ) => Promise<WriteCounts | null | undefined>;
 }

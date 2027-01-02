@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CollectionFilter, CollectionSort } from "../../shared/collectionQueries.js";
 import { dateNow } from "../../shared/clock.js";
 
 interface YouTubeErrorEntry {
@@ -19,7 +20,7 @@ export interface GuildYoutubeErrorRecord {
 }
 
 interface YoutubeErrorQueryLike {
-  sort: (spec: Record<string, 1 | -1>) => YoutubeErrorQueryLike;
+  sort: (spec: CollectionSort<"guildYoutubeErrors">) => YoutubeErrorQueryLike;
   skip: (count: number) => YoutubeErrorQueryLike;
   limit: (count: number) => YoutubeErrorQueryLike;
   lean: () => Promise<GuildYoutubeErrorRecord[]>;
@@ -27,9 +28,9 @@ interface YoutubeErrorQueryLike {
 
 export interface YoutubeErrorModelLike {
   create: (doc: GuildYoutubeErrorRecord) => Promise<unknown>;
-  deleteMany: (filter: Record<string, unknown>, options?: Record<string, unknown>) => Promise<{ deletedCount?: number }>;
-  countDocuments: (filter: Record<string, unknown>) => Promise<number>;
-  find: (filter: Record<string, unknown>) => YoutubeErrorQueryLike;
+  deleteMany: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildYoutubeErrors", Filter>, options?: Record<string, unknown>) => Promise<{ deletedCount?: number }>;
+  countDocuments: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildYoutubeErrors", Filter>) => Promise<number>;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildYoutubeErrors", Filter>) => YoutubeErrorQueryLike;
 }
 
 export const YOUTUBE_ERROR_LIMIT = 20;

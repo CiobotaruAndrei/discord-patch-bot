@@ -33,7 +33,7 @@ export interface PermissionRequestStore extends PermissionRequestModelLike {
   records: Doc[];
 }
 
-export function permissionRequestStore(records: Doc[] = []): PermissionRequestStore {
+export function permissionRequestStore(records: Doc[] = []) {
   return {
     records,
     findOne(filter: Doc) {

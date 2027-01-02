@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CollectionFilter, CollectionProjection, CollectionSort, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { type FailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LockedChannelPermissionState } from "./lockedChannelsRepository.js";
@@ -21,16 +22,16 @@ export interface ChannelLockRecoveryRecord {
 }
 
 export interface ChannelLockRecoveryModelLike {
-  updateOne: (
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(
+    filter: CollectionFilter<"channelLockRecoveries", Filter>,
+    update: CollectionUpdate<"channelLockRecoveries", Update>,
     options?: Record<string, boolean>
   ) => Promise<{ modifiedCount?: number; upsertedCount?: number }>;
-  find: (filter: Record<string, unknown>, projection?: Record<string, 0 | 1> | null, options?: Record<string, unknown>) => {
-    sort: (order: Record<string, 1 | -1>) => { limit: (count: number) => { lean: () => Promise<ChannelLockRecoveryRecord[]> } };
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"channelLockRecoveries", Filter>, projection?: CollectionProjection<"channelLockRecoveries"> | null, options?: Record<string, unknown>) => {
+    sort: (order: CollectionSort<"channelLockRecoveries">) => { limit: (count: number) => { lean: () => Promise<ChannelLockRecoveryRecord[]> } };
   };
-  deleteOne: (filter: Record<string, unknown>) => Promise<{ deletedCount?: number }>;
-  countDocuments: (filter: Record<string, unknown>) => Promise<number>;
+  deleteOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"channelLockRecoveries", Filter>) => Promise<{ deletedCount?: number }>;
+  countDocuments: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"channelLockRecoveries", Filter>) => Promise<number>;
 }
 
 const RECOVERY_RETENTION_MS = 30 * 86_400_000;

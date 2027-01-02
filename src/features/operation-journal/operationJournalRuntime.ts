@@ -1,3 +1,4 @@
+import type { CollectionFilter } from "../../shared/collectionQueries.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { isOneOf } from "../../shared/unknownValues.js";
@@ -86,7 +87,7 @@ interface AdminAccessDeletePayload {
 }
 
 interface GuildRecordsCleanupModelLike {
-  deleteMany: (filter: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
+  deleteMany: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildPlayerCountWatch", Filter>, options?: Record<string, unknown>) => Promise<unknown>;
 }
 
 interface OperationJournalRuntimeDeps {

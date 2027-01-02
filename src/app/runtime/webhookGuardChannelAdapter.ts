@@ -6,7 +6,7 @@ import { timeNow } from "../../shared/clock.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, hasMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { mayHaveSet, sameAuditValue, type AuditEntry } from "../../shared/auditLogReading.js";
-import { findChangeAuthor, findMissedChangeAuthor, foundAuthor, type MissedChangeSearch } from "../../shared/changeAuthor.js";
+import { findChangeAuthor, findMissedChangeAuthor, foundAuthor, type ChangeAuthorSearch, type MissedChangeSearch } from "../../shared/changeAuthor.js";
 import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { webhookAvatarUrl } from "../../features/anti-raid/raidSnapshotTypes.js";
 import type { ChangeTracker } from "../../features/change-review/handledChanges.js";
@@ -100,10 +100,10 @@ export function adaptWebhookGuardChannel(
     ownerId: identifierAt(guild, "ownerId"),
     selfBotId: identifier(fieldAt(guild, "members", "me", "id")),
     get botHighestRolePosition() { return botHighestRolePosition(guild); },
-    everyoneRoleId: everyoneRoleId(guild) ?? "",
+    everyoneRoleId: everyoneRoleId(guild),
     listWebhooks: () => listWebhooks(channelId),
     async findAuditActor(change) {
-      const search = {
+      const search: ChangeAuthorSearch = {
         guild, types: AUDIT_EVENTS_BY_KIND[change.kind], eventTime, wait,
         concerns: (entry: AuditEntry) => entry.targetId === change.webhookId && mayHaveCausedWebhookChange(entry, change, channelId)
       };

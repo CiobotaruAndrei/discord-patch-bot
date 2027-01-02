@@ -1,5 +1,5 @@
 import { requiredId } from "../../../shared/knownIds.js";
-import type { CommandCooldown, CommandReplies } from "../../command-presentation/presentationContracts.js";
+import type { CommandCooldown, CommandReplies, DeferredReplies } from "../../command-presentation/presentationContracts.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { matchesCommandAnywhere, readInteractionSource, subcommandOf } from "../../command-routing/commandMatch.js";
 import { findGameByName } from "../../../config/gameCatalog.js";
@@ -18,7 +18,7 @@ import { currentLanguage, inLanguage, tr } from "../../../shared/language/botLan
 import type { DiscordReplyPayload } from "../../command-routing/discordInteractionPorts.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 
-interface PersonalAlertInteraction {
+interface PersonalAlertInteraction extends DeferredReplies {
   commandName?: string;
   customId?: string;
   guild?: { id: string } | null;

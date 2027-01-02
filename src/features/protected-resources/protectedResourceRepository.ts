@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CollectionDocument, CollectionFilter, CollectionProjection, CollectionSort, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { isDeepStrictEqual } from "node:util";
 
 import { dateNow } from "../../shared/clock.js";
@@ -15,18 +16,18 @@ import type { ProtectedResourceSnapshot } from "../resource-state/resourceState.
 export const PROTECTED_RESOURCE_LIMIT = 100;
 
 export interface ProtectedResourceModelLike {
-  findOne: (filter: Record<string, unknown>, projection?: Record<string, unknown>) => {
+  findOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildProtectedResources", Filter>, projection?: CollectionProjection<"guildProtectedResources">) => {
     lean: () => Promise<Record<string, unknown> | null>;
   };
-  find: (filter: Record<string, unknown>, projection?: Record<string, unknown>) => {
-    sort: (spec: Record<string, 1 | -1>) => { limit: (count: number) => { lean: () => Promise<Array<Record<string, unknown>>> } };
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildProtectedResources", Filter>, projection?: CollectionProjection<"guildProtectedResources">) => {
+    sort: (spec: CollectionSort<"guildProtectedResources">) => { limit: (count: number) => { lean: () => Promise<Array<Record<string, unknown>>> } };
   };
-  updateOne: (
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(
+    filter: CollectionFilter<"guildProtectedResources", Filter>,
+    update: CollectionUpdate<"guildProtectedResources", Update>,
     options?: Record<string, unknown>
   ) => Promise<WriteCounts | null | undefined>;
-  deleteOne: (filter: Record<string, unknown>) => Promise<{ deletedCount?: number } | null | undefined>;
+  deleteOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildProtectedResources", Filter>) => Promise<{ deletedCount?: number } | null | undefined>;
 }
 
 interface AddProtectedResourceInput {
@@ -179,7 +180,7 @@ export function createProtectedResourceRepository(model: ProtectedResourceModelL
     now = dateNow(),
     recreatedFromId: string | null = null
   ): Promise<boolean> {
-    const set: Record<string, unknown> = { lastRestoredAt: now };
+    const set: CollectionDocument<"guildProtectedResources"> = { lastRestoredAt: now };
     if (recreatedFromId !== null) set.recreatedFromId = recreatedFromId;
     const result = await model.updateOne({ _id: documentId(guildId, resourceId) }, { $set: set });
     return updatedDocument(result);

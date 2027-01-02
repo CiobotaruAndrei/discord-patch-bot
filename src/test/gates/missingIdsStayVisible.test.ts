@@ -38,7 +38,13 @@ function calledFunction(node: ts.CallExpression): string {
   return ts.isIdentifier(node.expression) ? node.expression.text : "";
 }
 
+function givesId(node: ts.CallExpression): boolean {
+  const name = ts.isPropertyAccessExpression(node.expression) ? node.expression.name.text : calledFunction(node);
+  return name !== "requiredId" && ID_NAME.test(name);
+}
+
 function namesId(node: ts.Expression): boolean {
+  if (ts.isCallExpression(node) && givesId(node)) return true;
   if (ts.isIdentifier(node)) return ID_NAME.test(node.text);
   if (ts.isPropertyAccessExpression(node)) return ID_NAME.test(node.name.text);
   if (ts.isParenthesizedExpression(node)) return namesId(node.expression);
@@ -84,6 +90,8 @@ test("poarta vede toate felurile in care un id lipsa devine text gol", () => {
     'read(String(guild.id || ""));',
     "read(textFrom(game.appId));",
     'read(idIfKnown(game.appId) ?? "");',
+    'read(everyoneRoleId(guild) ?? "");',
+    'read(roles.highestId() || "");',
     'read(first.appId || deal.steamAppID || "");',
     'read(appId ? String(appId) : "");',
     'read(!userId ? "" : userId);',

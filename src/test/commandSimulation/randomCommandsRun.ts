@@ -4,7 +4,7 @@ import { recordsIn } from "../../shared/unknownValues.js";
 import type { CommandSimulation, SimulatedCommand, SimulatedRun } from "./commandSimulation.js";
 import { pressableComponents } from "./simulatedDiscordApi.js";
 import { SIMULATED_IDS } from "./simulatedGuild.js";
-import { resolveAttachment, resolveChannel, resolveRole, resolveUser, type OptionDefinition, type ResolvedOptions } from "./optionValues.js";
+import { resolveChannel, resolveRole, resolveUser, type OptionDefinition, type ResolvedOptions } from "./optionValues.js";
 import { romanianText } from "./romanianWords.js";
 import { itemAt } from "../itemAt.js";
 import { describeValue } from "../../shared/plainValues.js";
@@ -53,7 +53,7 @@ export async function runRandomCommands(simulation: CommandSimulation, plan: Ran
         return resolveChannel(guild, resolved, pick(allowed).id);
       }
       case ApplicationCommandOptionType.Role: return resolveRole(guild, resolved, SIMULATED_IDS.role);
-      case ApplicationCommandOptionType.Attachment: return resolveAttachment(resolved);
+      case ApplicationCommandOptionType.Attachment: return SIMULATED_IDS.attachment;
       case ApplicationCommandOptionType.Boolean: return random() < 0.5;
     }
     if (option.choices.length) return pick(option.choices);

@@ -1,3 +1,4 @@
+import type { CollectionDocument } from "../../shared/collectionQueries.js";
 import { idIfKnown } from "../../shared/knownIds.js";
 import { dateNow, timeNow } from "../../shared/clock.js";
 import { parseNumericPrice } from "../../shared/priceParsing.js";
@@ -18,7 +19,7 @@ interface DealPriceSnapshotModelLike {
       upsert: true;
     };
   }>) => Promise<object>;
-  aggregate: (pipeline: Array<{ $match: Record<string, unknown> } | { $group: { _id: object; price: { $min: string }; fetchedAt: { $max: string } } } | { $sort: Record<string, 1> }>) => PromiseLike<DailyPriceDoc[]>;
+  aggregate: (pipeline: Array<{ $match: CollectionDocument<"dealPriceSnapshots"> } | { $group: { _id: object; price: { $min: string }; fetchedAt: { $max: string } } } | { $sort: Record<string, 1> }>) => PromiseLike<DailyPriceDoc[]>;
 }
 
 interface DealPriceSnapshotDocument {

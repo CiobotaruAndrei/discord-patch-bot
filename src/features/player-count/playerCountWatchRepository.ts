@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CollectionDocument, CollectionFilter, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { createdDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 
 import { isDuplicateKeyError } from "../../shared/errors.js";
@@ -16,16 +17,16 @@ export interface PlayerCountWatchRecord {
 }
 
 export interface PlayerCountWatchModelLike {
-  find: (filter: Record<string, unknown>) => { lean: () => Promise<PlayerCountWatchRecord[]> };
-  updateOne: (
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildPlayerCountWatch", Filter>) => { lean: () => Promise<PlayerCountWatchRecord[]> };
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(
+    filter: CollectionFilter<"guildPlayerCountWatch", Filter>,
+    update: CollectionUpdate<"guildPlayerCountWatch", Update>,
     options?: Record<string, unknown>
   ) => Promise<WriteCounts | null | undefined>;
 }
 
 export interface PlayerCountWatchCleanupModel {
-  deleteMany: (filter: Record<string, unknown>) => Promise<unknown>;
+  deleteMany: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildPlayerCountWatch", Filter>) => Promise<unknown>;
 }
 
 export async function forgetGuildPlayerCounts(model: PlayerCountWatchCleanupModel, guildId: string): Promise<void> {
@@ -89,7 +90,7 @@ export function createPlayerCountWatchRepository(model: PlayerCountWatchModelLik
     previous: { playerCount: number; fetchedAt: Date },
     next: ClaimedWatchUpdate
   ): Promise<boolean> {
-    const set: Record<string, unknown> = {
+    const set: CollectionDocument<"guildPlayerCountWatch"> = {
       appId: next.appId,
       playerCount: next.playerCount,
       fetchedAt: next.fetchedAt

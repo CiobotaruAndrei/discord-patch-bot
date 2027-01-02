@@ -41,7 +41,7 @@ export function adaptSanctionServer(guild: unknown): SanctionServer | null {
   if (!guild) return null;
   return {
     get botHighestRolePosition() { return botHighestRolePosition(guild); },
-    everyoneRoleId: everyoneRoleId(guild) ?? "",
+    everyoneRoleId: everyoneRoleId(guild),
     resolveActor: actorId => resolveSanctionActor(guild, actorId)
   };
 }

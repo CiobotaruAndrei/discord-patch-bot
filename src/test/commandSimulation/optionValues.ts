@@ -66,8 +66,9 @@ export function optionDefinition(raw: Payload): OptionDefinition {
   };
 }
 
-export function noResolvedOptions(): ResolvedOptions {
-  return { users: {}, members: {}, channels: {}, roles: {}, attachments: {} };
+export function noResolvedOptions(attachmentUrl: string | undefined): ResolvedOptions {
+  if (attachmentUrl === undefined) return { users: {}, members: {}, channels: {}, roles: {}, attachments: {} };
+  return { users: {}, members: {}, channels: {}, roles: {}, attachments: { [ids.attachment]: { id: ids.attachment, filename: "p.png", size: 10, url: attachmentUrl, proxy_url: attachmentUrl, content_type: "image/png" } } };
 }
 
 export function resolveUser(guild: SimulatedGuild, resolved: ResolvedOptions, id: string): string {
@@ -87,18 +88,12 @@ export function resolveRole(guild: SimulatedGuild, resolved: ResolvedOptions, id
   return id;
 }
 
-export function resolveAttachment(resolved: ResolvedOptions): string {
-  const url = "https://cdn.discordapp.com/x.png";
-  resolved.attachments[ids.attachment] = { id: ids.attachment, filename: "p.png", size: 10, url, proxy_url: url, content_type: "image/png" };
-  return ids.attachment;
-}
-
 export function everydayValue(path: string, option: OptionDefinition, guild: SimulatedGuild, resolved: ResolvedOptions): OptionValue {
   switch (option.type) {
     case ApplicationCommandOptionType.User: return resolveUser(guild, resolved, option.name.includes("bot") ? ids.otherBot : ids.target);
     case ApplicationCommandOptionType.Channel: return resolveChannel(guild, resolved, ids.channel);
     case ApplicationCommandOptionType.Role: return resolveRole(guild, resolved, ids.role);
-    case ApplicationCommandOptionType.Attachment: return resolveAttachment(resolved);
+    case ApplicationCommandOptionType.Attachment: return ids.attachment;
     case ApplicationCommandOptionType.Boolean: return true;
   }
   const chosen = VALUES_OF_COMMAND[`${path}.${option.name}`] ?? option.choices[0] ?? EVERYDAY_VALUES[option.name];

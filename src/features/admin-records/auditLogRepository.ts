@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CollectionDocument, CollectionFilter, CollectionSort, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { dateNow } from "../../shared/clock.js";
 import type { BotAuditLogEntry, ServerAuditLogEntry } from "./adminRecordsTypes.js";
 
@@ -18,7 +19,7 @@ export interface GuildAuditLogRecord {
 }
 
 interface GuildAuditLogQueryLike {
-  sort: (spec: Record<string, 1 | -1>) => GuildAuditLogQueryLike;
+  sort: (spec: CollectionSort<"guildAuditLogs">) => GuildAuditLogQueryLike;
   skip: (count: number) => GuildAuditLogQueryLike;
   limit: (count: number) => GuildAuditLogQueryLike;
   lean: () => Promise<GuildAuditLogRecord[]>;
@@ -26,12 +27,12 @@ interface GuildAuditLogQueryLike {
 
 export interface GuildAuditLogModelLike {
   create: (doc: GuildAuditLogRecord, options?: Record<string, unknown>) => Promise<unknown>;
-  updateOne?: (
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
+  updateOne?: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(
+    filter: CollectionFilter<"guildAuditLogs", Filter>,
+    update: CollectionUpdate<"guildAuditLogs", Update>,
     options?: Record<string, unknown>
   ) => Promise<unknown>;
-  find: (filter: Record<string, unknown>) => GuildAuditLogQueryLike;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildAuditLogs", Filter>) => GuildAuditLogQueryLike;
 }
 
 function toDate(value: Date | string | undefined): Date {
@@ -71,7 +72,7 @@ async function listByKind(
   offset: number,
   range?: { start: Date; end: Date }
 ): Promise<GuildAuditLogRecord[]> {
-  const filter: Record<string, unknown> = { guildId, kind };
+  const filter: CollectionDocument<"guildAuditLogs"> = { guildId, kind };
   if (range) filter.at = { $gte: range.start, $lt: range.end };
   return model.find(filter)
     .sort({ at: -1 })

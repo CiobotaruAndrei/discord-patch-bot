@@ -1,3 +1,4 @@
+import type { CollectionDocument } from "./collectionQueries.js";
 import { dateNow } from "./clock.js";
 import { changedDocument } from "./persistenceOutcome.js";
 import { errorText, fallbackVersion } from "./operationJournalContracts.js";
@@ -20,7 +21,7 @@ interface OperationJournalStoreDeps {
 function createOperationJournalStore(deps: OperationJournalStoreDeps) {
   const { JournalModel, ownerId, leaseMs, maxAttempts, kinds } = deps;
 
-  function leaseGuard(entry: OperationJournalDoc): Record<string, unknown> {
+  function leaseGuard(entry: OperationJournalDoc): CollectionDocument<"operationJournal"> {
     return {
       _id: entry._id,
       status: "leased",

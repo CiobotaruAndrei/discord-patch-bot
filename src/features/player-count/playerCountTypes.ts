@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CollectionDocument, CollectionFilter, CollectionSort, CollectionUpdate } from "../../shared/collectionQueries.js";
 import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { numberFrom } from "../../shared/plainValues.js";
 
@@ -53,13 +54,13 @@ export interface MissedRecordAnnouncement {
 }
 
 export interface PlayerCountSnapshotModelLike {
-  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
-  find: (filter: Record<string, unknown>) => { lean: () => Promise<PlayerCountSnapshotLeanDoc[]> };
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"playerCountSnapshots", Filter>, update: CollectionUpdate<"playerCountSnapshots", Update>, options?: Record<string, unknown>) => Promise<unknown>;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"playerCountSnapshots", Filter>) => { lean: () => Promise<PlayerCountSnapshotLeanDoc[]> };
 }
 
 export interface PlayerCountHistoryModelLike {
-  create: (doc: Record<string, unknown>) => Promise<unknown>;
-  find: (filter: Record<string, unknown>) => { sort: (spec: Record<string, 1 | -1>) => PlayerCountHistoryQuery };
+  create: (doc: CollectionDocument<"playerCountHistory">) => Promise<unknown>;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"playerCountHistory", Filter>) => { sort: (spec: CollectionSort<"playerCountHistory">) => PlayerCountHistoryQuery };
 }
 
 export interface PlayerCountHistoryQuery {
@@ -69,8 +70,8 @@ export interface PlayerCountHistoryQuery {
 
 export interface PlayerCountRecordModelLike {
   findById: (id: string) => { lean: () => Promise<PlayerCountRecordLeanDoc | null> };
-  find: (filter: Record<string, unknown>) => { lean: () => Promise<PlayerCountRecordLeanDoc[]> };
-  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"playerCountRecords", Filter>) => { lean: () => Promise<PlayerCountRecordLeanDoc[]> };
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"playerCountRecords", Filter>, update: CollectionUpdate<"playerCountRecords", Update>, options?: Record<string, unknown>) => Promise<unknown>;
 }
 
 export interface MilestoneGuildDoc {

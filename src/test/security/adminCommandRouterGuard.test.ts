@@ -1,6 +1,7 @@
 import { inertModel } from "../app/inertRuntimeModels.js";
 import { inertRuntimeModels } from "../app/inertRuntimeModels.js";
 import { handledCommandError, refusedCommand } from "../../features/admin-access/commandOutcome.js";
+import type { AdminGuardInteraction } from "../../features/admin-access/adminGuardContracts.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { adminCommandGuard, attachAccessCodeModal, buildGuardedHandleInteraction, globalAccessCode, makeInteraction } from "../adminGuardTestKit.js";
@@ -12,7 +13,7 @@ import { requiredText } from "../requiredValues.js";
 
 const NO_SECRETS = { GuildModel: inertModel, GuildAuditLogModel: inertRuntimeModels().GuildAuditLogModel, adminAlert: async () => undefined, env: { BOT_SENSITIVE_USER_IDS: [] } };
 
-type GuardInteraction = Parameters<typeof adminCommandGuard.isAdminProtectedCommand>[0];
+type GuardInteraction = AdminGuardInteraction;
 function asGuardInteraction(interaction: TestInteraction): GuardInteraction {
   return moduleContext<GuardInteraction>(interaction as Record<string, unknown>);
 }

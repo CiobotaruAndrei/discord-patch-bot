@@ -1,3 +1,5 @@
+import { storedField } from "../../shared/storedField.js";
+import type { CollectionDocument, CollectionFilter, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { weekOf, type OperatorActivityStore, type OperatorEventKind } from "../../features/operator-report/operatorActivity.js";
@@ -8,11 +10,11 @@ const KEPT_FOR_MS = 35 * 24 * 60 * 60 * 1000;
 const LONGEST_TITLE = 200;
 
 interface OperatorActivityModel {
-  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options: { upsert: true }) => PromiseLike<unknown>;
-  find: (filter: Record<string, unknown>) => { lean: () => PromiseLike<ReadonlyArray<{ kind?: unknown; title?: unknown; count?: unknown; failures?: unknown }>> };
-  findOne: (filter: Record<string, unknown>) => { lean: () => PromiseLike<{ count?: unknown } | null> };
-  create: (document: Record<string, unknown>) => Promise<unknown>;
-  deleteOne: (filter: Record<string, unknown>) => PromiseLike<unknown>;
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"operatorActivity", Filter>, update: CollectionUpdate<"operatorActivity", Update>, options: { upsert: true }) => PromiseLike<unknown>;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"operatorActivity", Filter>) => { lean: () => PromiseLike<ReadonlyArray<{ kind?: unknown; title?: unknown; count?: unknown; failures?: unknown }>> };
+  findOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"operatorActivity", Filter>) => { lean: () => PromiseLike<{ count?: unknown } | null> };
+  create: (document: CollectionDocument<"operatorActivity">) => Promise<unknown>;
+  deleteOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"operatorActivity", Filter>) => PromiseLike<unknown>;
 }
 
 interface OperatorActivityContext {
@@ -39,7 +41,7 @@ export function createOperatorActivityStore({ OperatorActivityModel: model, logg
       try {
         await model.updateOne(
           { _id: `${week}|${kind}|${name}` },
-          { $set: { week, kind, title: title.slice(0, LONGEST_TITLE), purgeAt: purgeAt() }, $inc: { [counts]: 1 } },
+          { $set: { week, kind, title: title.slice(0, LONGEST_TITLE), purgeAt: purgeAt() }, $inc: storedField(counts, 1) },
           { upsert: true }
         );
       } catch (err: unknown) {

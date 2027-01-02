@@ -1,3 +1,4 @@
+import type { CollectionFilter, CollectionSort, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { dateOrNull, isRecord, memberOf, recordOf, textOf, textOrNull } from "../../shared/unknownValues.js";
 import { createdDocument, updatedDocument, type WriteCounts } from "../../shared/persistenceOutcome.js";
 
@@ -32,13 +33,13 @@ export interface ModerationCase {
 }
 
 export interface ModerationCaseModelLike {
-  findOne: (filter: Record<string, unknown>) => { lean: () => PromiseLike<unknown> };
-  find: (filter: Record<string, unknown>) => {
-    sort: (spec: Record<string, 1 | -1>) => { limit: (count: number) => { lean: () => PromiseLike<readonly unknown[]> } };
+  findOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildModerationCases", Filter>) => { lean: () => PromiseLike<unknown> };
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildModerationCases", Filter>) => {
+    sort: (spec: CollectionSort<"guildModerationCases">) => { limit: (count: number) => { lean: () => PromiseLike<readonly unknown[]> } };
   };
-  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => PromiseLike<WriteCounts | null | undefined>;
-  updateMany: (filter: Record<string, unknown>, update: Record<string, unknown>) => PromiseLike<unknown>;
-  deleteOne: (filter: Record<string, unknown>) => PromiseLike<unknown>;
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"guildModerationCases", Filter>, update: CollectionUpdate<"guildModerationCases", Update>, options?: Record<string, unknown>) => PromiseLike<WriteCounts | null | undefined>;
+  updateMany: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"guildModerationCases", Filter>, update: CollectionUpdate<"guildModerationCases", Update>) => PromiseLike<unknown>;
+  deleteOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildModerationCases", Filter>) => PromiseLike<unknown>;
 }
 
 export type NewModerationCase = Pick<ModerationCase, "_id" | "guildId" | "guildName" | "userId" | "sanction" | "reason" | "appliedAt" | "expiresAt" | "warningId">;

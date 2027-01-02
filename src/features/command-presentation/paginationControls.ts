@@ -1,6 +1,6 @@
 "use strict";
 
-import type { ButtonStyle } from "discord.js";
+import type { ButtonStyle, ComponentType } from "discord.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { ComponentCollector, InteractionMessage, MessageComponentInteraction } from "./paginationTypes.js";
 import type { NotificationMode } from "../guild-config/notificationSettingsTypes.js";
@@ -17,7 +17,7 @@ interface PaginationControlsDeps<Button extends ButtonComponent> {
   ActionRowBuilder: new () => ActionRowComponent<Button>;
   ButtonBuilder: new () => Button;
   ButtonStyle: { Primary: ButtonStyle.Primary; Secondary: ButtonStyle.Secondary };
-  ComponentType: { Button: unknown };
+  ComponentType: { Button: ComponentType.Button };
   MessageFlags: { Ephemeral: number };
   COLLECTOR_TIMEOUT_MS: number;
   logger: LoggerFunction;

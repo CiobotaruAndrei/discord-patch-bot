@@ -1,3 +1,4 @@
+import type { CollectionFilter, CollectionUpdate } from "../../shared/collectionQueries.js";
 import type { CurrencyCode } from "../../shared/currencyTypes.js";
 import type { ServerAuditLogEntry } from "../admin-records/adminRecordsTypes.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
@@ -8,11 +9,11 @@ import { clearDeadLetters, type DeadLetterModelLike } from "../dead-letters/dead
 import { sequentialRunner, type TransactionRunner } from "../../shared/transactionPort.js";
 
 export interface ApprovalCancellationModel {
-  updateMany: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
+  updateMany: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"guildPermissionRequests" | "guildAdRequests", Filter>, update: CollectionUpdate<"guildPermissionRequests" | "guildAdRequests", Update>, options?: Record<string, unknown>) => Promise<unknown>;
 }
 
 interface GuildRecordsCleanup {
-  deleteMany: (filter: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
+  deleteMany: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildPlayerCountWatch", Filter>, options?: Record<string, unknown>) => Promise<unknown>;
 }
 
 export async function resetGuildConfigurationWithAudit(

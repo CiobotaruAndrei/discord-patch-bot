@@ -1,9 +1,10 @@
 "use strict";
 
+import type { CollectionFilter } from "../../shared/collectionQueries.js";
 import type { SourceHealthDoc } from "../../sources/sourceHealth.js";
 
 interface CircuitBreakerModelLike {
-  find: (filter: Record<string, unknown>) => { lean: () => Promise<unknown> };
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"circuitbreakers", Filter>) => { lean: () => Promise<unknown> };
 }
 
 type LoadSourceHealth = () => Promise<SourceHealthDoc[]>;

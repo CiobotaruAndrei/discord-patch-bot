@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoadEstimateKey } from "./loadEstimate.js";
 import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
@@ -7,7 +8,7 @@ import { createFailureLog } from "../../../shared/failureLog.js";
 import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type {
-  InteractionGuildRef,
+  ChatInputInteraction,
   InteractionUserRef,
   SubcommandOption
 } from "../../command-routing/discordInteractionPorts.js";
@@ -25,11 +26,7 @@ const SNAPSHOT_FALLBACK_MAX_AGE_MS = 60 * 60 * 1000;
 
 type NotificationMode = "compact" | "detailed";
 
-type DiscordInteraction = {
-  guild?: InteractionGuildRef | null;
-  user?: InteractionUserRef;
-  options: SubcommandOption;
-};
+type DiscordInteraction = ChatInputInteraction<SubcommandOption> & { user?: InteractionUserRef };
 
 type UpdateRecord = FetchResult;
 
@@ -41,7 +38,7 @@ export interface LatestUpdatesHandlerDeps extends CommandReplies<DiscordReplyPay
   loadFetchSnapshot: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
   decodeUpdateFetchSnapshot: (item: unknown) => FetchResult | null;
   getSystemTimes: () => Promise<{ all?: number }>;
-  saveSystemTime: (key: string, value: number) => Promise<unknown>;
+  saveSystemTime: (key: LoadEstimateKey, value: number) => Promise<unknown>;
   smoothTime: (estimate: number, actual: number) => number;
   buildUpdateEmbed: (gameName: string, latest: EmbeddableUpdate, mode: NotificationMode) => { setFooter: (opts: { text: string }) => unknown };
   handlePagination: <TItem, TEmbed>(

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CollectionFilter, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { idIfKnown, requiredId } from "../../shared/knownIds.js";
 import { recordsIn } from "../../shared/unknownValues.js";
 import { updatedDocument } from "../../shared/persistenceOutcome.js";
@@ -7,14 +8,14 @@ import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { WebhookSnapshotEntry, WebhookSnapshotRecord } from "./webhookGuardTypes.js";
 
 export interface WebhookSnapshotModelLike {
-  findOne: (filter: Record<string, unknown>) => { lean: () => Promise<Record<string, unknown> | null> };
-  find: (filter: Record<string, unknown>) => { lean: () => Promise<ReadonlyArray<Record<string, unknown>>> };
-  updateOne: (
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
+  findOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildWebhookSnapshots", Filter>) => { lean: () => Promise<Record<string, unknown> | null> };
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildWebhookSnapshots", Filter>) => { lean: () => Promise<ReadonlyArray<Record<string, unknown>>> };
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(
+    filter: CollectionFilter<"guildWebhookSnapshots", Filter>,
+    update: CollectionUpdate<"guildWebhookSnapshots", Update>,
     options?: Record<string, unknown>
   ) => Promise<WriteCounts | null | undefined>;
-  deleteMany: (filter: Record<string, unknown>) => Promise<{ deletedCount?: number } | null | undefined>;
+  deleteMany: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildWebhookSnapshots", Filter>) => Promise<{ deletedCount?: number } | null | undefined>;
 }
 
 function asEntries(value: unknown): WebhookSnapshotEntry[] {

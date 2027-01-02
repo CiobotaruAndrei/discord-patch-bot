@@ -1,3 +1,4 @@
+import type { CollectionFilter, CollectionSort, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { idIfKnown } from "../../shared/knownIds.js";
 import { HOURLY_CHECK_MS, type PeriodicCheck } from "../notification-delivery/periodicCheck.js";
 import { dateNow } from "../../shared/clock.js";
@@ -17,9 +18,9 @@ interface ReviewTrendLeanDoc {
 }
 
 interface ReviewTrendSnapshotModelLike {
-  updateOne: (filter: Record<string, string>, update: Record<string, object>, options: { upsert: true }) => Promise<object>;
-  find: (filter: Record<string, object>) => {
-    sort: (spec: Record<string, 1 | -1>) => { lean: () => Promise<ReviewTrendLeanDoc[]> };
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"reviewTrendSnapshots", Filter>, update: CollectionUpdate<"reviewTrendSnapshots", Update>, options: { upsert: true }) => Promise<object>;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"reviewTrendSnapshots", Filter>) => {
+    sort: (spec: CollectionSort<"reviewTrendSnapshots">) => { lean: () => Promise<ReviewTrendLeanDoc[]> };
   };
 }
 

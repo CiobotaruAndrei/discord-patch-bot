@@ -1,3 +1,4 @@
+import type { CollectionFilter } from "../../shared/collectionQueries.js";
 import type { GuildFindModel } from "../guild-config/guildDocumentWrites.js";
 import type { FutureReleaseGuildDoc } from "./futureReleaseNotificationService.js";
 
@@ -11,7 +12,7 @@ interface LeanList<T> {
 }
 
 export interface FutureReleaseStateModel {
-  find: (filter: Record<string, unknown>) => LeanList<FutureReleaseStateDoc>;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildFutureReleaseState", Filter>) => LeanList<FutureReleaseStateDoc>;
 }
 
 type FutureReleaseGuildPreferencesModel = GuildFindModel<Pick<FutureReleaseGuildDoc, "_id" | "currency" | "language">>;

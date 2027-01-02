@@ -1,8 +1,7 @@
 "use strict";
 
+import type { CollectionDocument, CollectionFilter, CollectionSort, CollectionUpdate } from "../../shared/collectionQueries.js";
 import type { LoggerFunction } from "../../shared/logging.js";
-type MongoFilter = Record<string, unknown>;
-type MongoUpdate = Record<string, unknown>;
 type MongoQueryOptions = Record<string, unknown>;
 
 import { isRecord } from "../../shared/unknownValues.js";
@@ -55,18 +54,18 @@ export function isDeliverableOutboxPayload(payload: unknown): boolean {
 }
 
 export interface OutboxModelLike {
-  create: (doc: Record<string, unknown>) => Promise<unknown>;
-  distinct: (field: string, filter: MongoFilter) => PromiseLike<unknown[]>;
-  find: (filter: MongoFilter) => { sort: (spec: Record<string, 1 | -1>) => { limit: (count: number) => { lean: () => Promise<OutboxJob[]> } } };
-  findOneAndUpdate: (filter: MongoFilter, update: MongoUpdate, opts?: MongoQueryOptions) => Promise<OutboxJob | null>;
-  deleteOne: (filter: MongoFilter) => Promise<{ deletedCount?: number }>;
-  updateOne: (filter: MongoFilter, update: MongoUpdate) => Promise<{ modifiedCount?: number; matchedCount?: number }>;
-  countDocuments: (filter?: MongoFilter) => Promise<number>;
+  create: (doc: CollectionDocument<"notificationOutbox">) => Promise<unknown>;
+  distinct: <Filter extends Record<string, unknown>>(field: string, filter: CollectionFilter<"notificationOutbox", Filter>) => PromiseLike<unknown[]>;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"notificationOutbox", Filter>) => { sort: (spec: CollectionSort<"notificationOutbox">) => { limit: (count: number) => { lean: () => Promise<OutboxJob[]> } } };
+  findOneAndUpdate: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"notificationOutbox", Filter>, update: CollectionUpdate<"notificationOutbox", Update>, opts?: MongoQueryOptions) => Promise<OutboxJob | null>;
+  deleteOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"notificationOutbox", Filter>) => Promise<{ deletedCount?: number }>;
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"notificationOutbox", Filter>, update: CollectionUpdate<"notificationOutbox", Update>) => Promise<{ modifiedCount?: number; matchedCount?: number }>;
+  countDocuments: <Filter extends Record<string, unknown>>(filter?: CollectionFilter<"notificationOutbox", Filter>) => Promise<number>;
 }
 
 export interface OutboxSentModelLike {
-  exists: (filter: MongoFilter) => Promise<unknown>;
-  updateOne: (filter: MongoFilter, update: MongoUpdate, opts?: MongoQueryOptions) => Promise<unknown>;
+  exists: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"notificationOutboxSent", Filter>) => Promise<unknown>;
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"notificationOutboxSent", Filter>, update: CollectionUpdate<"notificationOutboxSent", Update>, opts?: MongoQueryOptions) => Promise<unknown>;
 }
 
 type WithMongoRetry = <T>(fn: () => Promise<T>, opts?: { label?: string; retries?: number }) => Promise<T>;

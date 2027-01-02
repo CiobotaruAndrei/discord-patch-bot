@@ -1,4 +1,6 @@
 
+import { storedField } from "../../shared/storedField.js";
+import type { CollectionFilter, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { TRACKED_SOURCES, type SourceActivities, type SourceAnswer } from "../../sources/sourceActivity.js";
 import { dateOrNull, isRecord, recordOf, textOf } from "../../shared/unknownValues.js";
 
@@ -6,10 +8,7 @@ export interface SystemTimes {
   all: number;
   single: number;
   reduceri: number;
-  [key: string]: number;
 }
-type MongoFilter = Record<string, unknown>;
-type MongoUpdate = Record<string, unknown>;
 type MongoQueryOptions = Record<string, unknown>;
 
 interface SystemStateDoc {
@@ -19,8 +18,8 @@ interface SystemStateDoc {
 }
 
 interface SystemStateModelLike {
-  findOneAndUpdate: (filter: MongoFilter, update: MongoUpdate, options?: MongoQueryOptions) => { lean: () => Promise<SystemStateDoc | null> };
-  findByIdAndUpdate: (id: string, update: MongoUpdate, options?: MongoQueryOptions) => Promise<unknown>;
+  findOneAndUpdate: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"systems", Filter>, update: CollectionUpdate<"systems", Update>, options?: MongoQueryOptions) => { lean: () => Promise<SystemStateDoc | null> };
+  findByIdAndUpdate: <Update extends Record<string, unknown>>(id: string, update: CollectionUpdate<"systems", Update>, options?: MongoQueryOptions) => Promise<unknown>;
   findById: (id: string) => { lean: () => Promise<SystemStateDoc | null> };
 }
 
@@ -57,16 +56,18 @@ export function createSystemState(context: SystemStateContext) {
     if (!Number.isFinite(value) || value <= 0) return;
     await SystemModel.findByIdAndUpdate(
       "system_state",
-      { $set: { [`executionTimes.${key}`]: value } },
+      { $set: storedField(`executionTimes.${key}`, value) },
       { upsert: true }
     );
   };
 
   const saveSourceAnswer = async ({ source, at, failure }: SourceAnswer): Promise<void> => {
-    const field = `sourceActivity.${source}`;
     const update = failure === null
-      ? { $max: { [`${field}.lastAnsweredAt`]: at } }
-      : { $max: { [`${field}.lastFailedAt`]: at }, $set: { [`${field}.lastFailure`]: failure } };
+      ? { $max: storedField(`sourceActivity.${source}.lastAnsweredAt`, at) }
+      : {
+        $max: storedField(`sourceActivity.${source}.lastFailedAt`, at),
+        $set: storedField(`sourceActivity.${source}.lastFailure`, failure)
+      };
     await SystemModel.findByIdAndUpdate("system_state", update, { upsert: true });
   };
 

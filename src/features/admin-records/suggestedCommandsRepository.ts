@@ -1,4 +1,5 @@
 "use strict";
+import type { CollectionFilter, CollectionSort, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { dateNow } from "../../shared/clock.js";
 import { toEntryDate } from "../../shared/entryDate.js";
 
@@ -16,17 +17,17 @@ export interface GuildSuggestedCommandRecord {
 }
 
 interface SuggestedCommandQueryLike {
-  sort: (spec: Record<string, 1 | -1>) => SuggestedCommandQueryLike;
+  sort: (spec: CollectionSort<"guildSuggestedCommands">) => SuggestedCommandQueryLike;
   skip: (count: number) => SuggestedCommandQueryLike;
   limit: (count: number) => SuggestedCommandQueryLike;
   lean: () => Promise<GuildSuggestedCommandRecord[]>;
 }
 
 export interface SuggestedCommandModelLike {
-  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<WriteCounts>;
-  deleteOne: (filter: Record<string, unknown>) => Promise<{ deletedCount?: number }>;
-  deleteMany: (filter: Record<string, unknown>) => Promise<{ deletedCount?: number }>;
-  find: (filter: Record<string, unknown>) => SuggestedCommandQueryLike;
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"guildSuggestedCommands", Filter>, update: CollectionUpdate<"guildSuggestedCommands", Update>, options?: Record<string, unknown>) => Promise<WriteCounts>;
+  deleteOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildSuggestedCommands", Filter>) => Promise<{ deletedCount?: number }>;
+  deleteMany: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildSuggestedCommands", Filter>) => Promise<{ deletedCount?: number }>;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildSuggestedCommands", Filter>) => SuggestedCommandQueryLike;
 }
 
 export const MAX_SUGGESTED_COMMANDS = 100;

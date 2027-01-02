@@ -1,6 +1,6 @@
 "use strict";
 
-import type { CommandReplies } from "../command-presentation/presentationContracts.js";
+import type { CommandReplies, DeferredReplies } from "../command-presentation/presentationContracts.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { DirectAttachment } from "../moderation/moderationInputPolicy.js";
@@ -45,7 +45,7 @@ export type BotGuildMember = {
   permissions?: { has: (flag: bigint) => boolean } | null;
   roles?: { highest?: { position?: number } | null } | null;
 };
-export type SecurityInteraction = {
+export type SecurityInteraction = DeferredReplies & {
   commandName?: string;
   guild?: {
     id?: string;
@@ -64,6 +64,8 @@ export type SecurityInteraction = {
   globalAccessCodeAuthorized?: boolean;
   deferred?: boolean;
   replied?: boolean;
+  reply?: (payload: DiscordReplyPayload) => Promise<unknown>;
+  followUp?: (payload: DiscordReplyPayload) => Promise<unknown>;
 };
 
 export type SecurityDeps = CommandReplies<DiscordReplyPayload> & {

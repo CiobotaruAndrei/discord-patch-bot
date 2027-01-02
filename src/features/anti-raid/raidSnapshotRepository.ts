@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CollectionFilter, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { requiredId } from "../../shared/knownIds.js";
 import { createdDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 import { decodePermittedChanges, decodeRaidSnapshot, decodeRecoveryOperations, decodeRemaps } from "./raidSnapshotDecoder.js";
@@ -12,10 +13,10 @@ import type { PermittedChange } from "./permittedChanges.js";
 import type { ResourceRemap } from "./raidSnapshotTypes.js";
 
 export interface RaidSnapshotModelLike {
-  findOne: (filter: Record<string, unknown>) => { lean: () => Promise<Record<string, unknown> | null> };
-  updateOne: (
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
+  findOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildRaidSnapshots", Filter>) => { lean: () => Promise<Record<string, unknown> | null> };
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(
+    filter: CollectionFilter<"guildRaidSnapshots", Filter>,
+    update: CollectionUpdate<"guildRaidSnapshots", Update>,
     options?: Record<string, unknown>
   ) => Promise<WriteCounts | null | undefined>;
 }

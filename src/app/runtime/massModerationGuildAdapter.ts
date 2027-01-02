@@ -16,7 +16,7 @@ export function adaptMassModerationGuild(guild: unknown): MassModerationGuild | 
     ownerId: identifierAt(guild, "ownerId"),
     selfBotId: identifier(fieldAt(guild, "members", "me", "id")),
     get botHighestRolePosition() { return botHighestRolePosition(guild); },
-    everyoneRoleId: everyoneRoleId(guild) ?? "",
+    everyoneRoleId: everyoneRoleId(guild),
     async resolveActor(actorId) {
       return resolveSanctionActor(guild, actorId);
     },

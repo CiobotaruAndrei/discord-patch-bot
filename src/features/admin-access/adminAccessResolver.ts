@@ -10,7 +10,9 @@ import type {
   GuildModelLike
 } from "./adminGuardContracts.js";
 
-function getCommandSubcommand(interaction: AdminGuardInteraction): string {
+type CommandPathSource = Pick<AdminGuardInteraction, "commandName" | "isChatInputCommand" | "options">;
+
+function getCommandSubcommand(interaction: CommandPathSource): string {
   try {
     return interaction.options?.getSubcommand?.(false) || "";
   } catch {
@@ -18,7 +20,7 @@ function getCommandSubcommand(interaction: AdminGuardInteraction): string {
   }
 }
 
-function getCommandGroup(interaction: AdminGuardInteraction): string {
+function getCommandGroup(interaction: CommandPathSource): string {
   try {
     return interaction.options?.getSubcommandGroup?.(false) || "";
   } catch {
@@ -32,7 +34,7 @@ export function commandAuditName(interaction: AdminGuardInteraction): string {
   return `/${parts.join(" ")}`;
 }
 
-export function isAdminProtectedCommand(interaction: AdminGuardInteraction): boolean {
+export function isAdminProtectedCommand(interaction: CommandPathSource): boolean {
   if (interaction?.isChatInputCommand?.() !== true || typeof interaction.commandName !== "string") return false;
   return isRouterAdminCommandPath(interaction.commandName, getCommandSubcommand(interaction), getCommandGroup(interaction));
 }
@@ -41,7 +43,7 @@ export function isSensitiveAdminCommand(interaction: AdminGuardInteraction): boo
   return isSensitiveCommandPath(interaction.commandName || "", getCommandSubcommand(interaction));
 }
 
-export function isOwnerOnlyAdminAccessCommand(interaction: AdminGuardInteraction): boolean {
+export function isOwnerOnlyAdminAccessCommand(interaction: CommandPathSource): boolean {
   return isOwnerOnlyCommandPath(interaction.commandName || "", getCommandSubcommand(interaction));
 }
 

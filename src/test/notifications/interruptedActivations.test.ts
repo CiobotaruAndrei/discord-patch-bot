@@ -18,6 +18,7 @@ const NOW = Date.UTC(2026, 11, 28, 12);
 async function recover(guild: StoredGuild, kind: RecoverableActivation, overrides: Partial<ReturnType<typeof createGuildModel>> = {}): Promise<string[]> {
   const logs: string[] = [];
   await resumeInterruptedActivations({
+    forgetMeasurements: null,
     GuildModel: { ...createGuildModel(guild), ...overrides },
     logger: (level, _context, message) => { logs.push(`${level} ${message}`); },
     now: () => NOW

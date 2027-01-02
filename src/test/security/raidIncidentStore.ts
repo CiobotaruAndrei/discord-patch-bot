@@ -1,12 +1,7 @@
 import { isRecord, listOf, recordOf } from "../../shared/unknownValues.js";
-import type { RaidIncidentModelLike } from "../../features/anti-raid/antiRaidIncidentRepository.js";
 import { requiredNumber } from "../requiredValues.js";
 
 type Doc = Record<string, unknown>;
-
-export interface RaidIncidentStore extends RaidIncidentModelLike {
-  records: Doc[];
-}
 
 function pathValue(record: Doc, path: string): unknown {
   if (!path.includes(".")) return record[path];
@@ -111,7 +106,7 @@ function indexedActiveKey(record: Doc): unknown {
   return "activeKey" in record ? record.activeKey : undefined;
 }
 
-export function raidIncidentStore(records: Doc[] = []): RaidIncidentStore {
+export function raidIncidentStore(records: Doc[] = []) {
   function sortedCopy(found: Doc[]): Doc[] {
     return [...found].sort((left, right) => {
       const leftStart = left.startedAt instanceof Date ? left.startedAt.getTime() : 0;

@@ -78,7 +78,7 @@ export function buildPendingUpdatesQueue(
     if (enabledSet && !enabledSet.has(gameKey)) continue;
     const queue = pendingByGame.get(gameKey) || [];
     if (!queue.some(item => item.id === latest.id)) {
-      queue.push({ ...latest, createdAt: new Date(now), attempts: 0 });
+      queue.push(...normalizePendingUpdateArray([{ ...latest, createdAt: new Date(now), attempts: 0 }]));
       pendingByGame.set(gameKey, withinLimit(queue));
     }
   }

@@ -171,7 +171,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
     if (isCommand(interaction, "set anti-raid-thresholds")) {
       return respond(interaction, await thresholdsInOrder(guildId, async () => {
         const stored = await target.getGuildSettings(guildId).then(value => ({ ok: true as const, stored: value?.antiRaidThresholds })).catch((error: unknown) => ({ ok: false as const, error }));
-        return runAntiRaidThresholdsCommand(interaction.options, {
+        return runAntiRaidThresholdsCommand(interaction, {
           readStored: () => stored,
           persist: thresholds => saveAntiRaidThresholds(target.GuildModel, guildId, thresholds)
         });

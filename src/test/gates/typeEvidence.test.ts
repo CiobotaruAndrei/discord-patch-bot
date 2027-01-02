@@ -52,6 +52,9 @@ const CAUGHT: Record<string, { category: keyof Omit<TypeEvidence, "files" | "dis
   "async-method": { category: "lostPromises", code: "export const task: { run(): void } = { async run() {} };" },
   "async-listener": { category: "lostPromises", code: "declare const source: { on(name: string, run: () => unknown): void };\nsource.on('end', async () => undefined);" },
   "unknown-answer": { category: "lostPromises", code: "export function run(stop: () => unknown): void { stop(); }" },
+  "lost-operation": { category: "lostOptions", code: "interface Received { id: string }\ninterface Answerable { id: string; reply?: () => void }\ndeclare function answer(target: Answerable): void;\nexport function run(received: Received): void { answer(received); }" },
+  "lost-by-composed-type": { category: "lostOptions", code: "interface Answerable { id: string; reply?: () => void }\ndeclare function answer(target: Answerable): void;\nexport function run(received: { id: string } & { name: string }): void { answer(received); }" },
+  "lost-misspelled": { category: "lostOptions", code: "interface Saved { id: string; chanelId: string }\ninterface Wanted { id: string; channelId?: string }\nexport function read(saved: Saved): Wanted { return saved; }" },
   "unknown-optional-answer": { category: "lostPromises", code: "export function run(port: { stop?: () => unknown }): void { port.stop?.(); }" },
   "directive": { category: "directives", code: `// @ts-${"ignore"}\nexport const id: string = 1;` }
 };
@@ -78,6 +81,8 @@ const ALLOWED: Record<string, string> = {
   "record-computed-key": "export const write = (key: string): Record<string, number> => ({ [key]: 1 });",
   "checked-key-write": "export function write(deal: Deal, key: 'price', value: number): void { deal[key] = value; }",
   "unknown-index": "export function read(row: Record<string, unknown>): { price?: unknown } { return row; }",
+  "operation-known": "interface Received { id: string; reply: () => void }\ninterface Answerable { id: string; reply?: () => void }\ndeclare function answer(target: Answerable): void;\nexport function run(received: Received): void { answer(received); }",
+  "optional-data-missing": "interface Saved { id: string }\ninterface Wanted { id: string; note?: string }\nexport function read(saved: Saved): Wanted { return saved; }",
   "unknown-async-return": "export async function read(): Promise<unknown> { return load(); }"
 };
 
@@ -118,7 +123,7 @@ function evidenceWith(assertions: readonly string[], declarations: readonly stri
   const finding = (file: string) => ({ file, line: 1, subject: "x", detail: "y" });
   return {
     files: 1, discovered: 1, declarations: declarations.map(finding), expressions: [], assertions: assertions.map(finding),
-    predicates: [], indexLosses: [], nonNull: [], writes: [], hiddenText: [], lostPromises: [], directives: []
+    predicates: [], indexLosses: [], nonNull: [], writes: [], hiddenText: [], lostPromises: [], lostOptions: [], directives: []
   };
 }
 

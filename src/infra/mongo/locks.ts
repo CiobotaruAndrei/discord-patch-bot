@@ -1,3 +1,4 @@
+import type { CollectionFilter, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { dateNow, timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { errorMessage, isDuplicateKeyError } from "../../shared/errors.js";
@@ -6,8 +7,6 @@ import { matchedDocument } from "../../shared/persistenceOutcome.js";
 export type LockToken = string;
 export type ActiveLocks = Map<string, LockToken>;
 
-type MongoFilter = Record<string, unknown>;
-type MongoUpdate = Record<string, unknown>;
 type MongoQueryOptions = Record<string, unknown>;
 
 interface CryptoLike {
@@ -24,9 +23,9 @@ interface MongoWriteResultLike {
 }
 
 interface JobLockModelLike {
-  findOneAndUpdate: (query: MongoFilter, update: MongoUpdate, options: MongoQueryOptions) => Promise<JobLockDocumentLike | null>;
-  updateOne: (query: MongoFilter, update: MongoUpdate) => Promise<MongoWriteResultLike>;
-  deleteOne: (query: MongoFilter) => Promise<unknown>;
+  findOneAndUpdate: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(query: CollectionFilter<"joblocks", Filter>, update: CollectionUpdate<"joblocks", Update>, options: MongoQueryOptions) => Promise<JobLockDocumentLike | null>;
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(query: CollectionFilter<"joblocks", Filter>, update: CollectionUpdate<"joblocks", Update>) => Promise<MongoWriteResultLike>;
+  deleteOne: <Filter extends Record<string, unknown>>(query: CollectionFilter<"joblocks", Filter>) => Promise<unknown>;
 }
 
 interface LocksContext {
