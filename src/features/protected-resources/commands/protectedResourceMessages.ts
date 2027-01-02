@@ -4,7 +4,7 @@ import { discordMoment } from "../../../shared/discordMoment.js";
 import type { ProtectedResourceRecord } from "../protectedResourceTypes.js";
 import { type DeferredText, msg, tr } from "../../../shared/language/botLanguage.js";
 
-const TYPE_LABELS: Record<string, DeferredText> = {
+const TYPE_LABELS: Record<ProtectedResourceRecord["type"], DeferredText> = {
   channel: msg("Canal"),
   category: msg("Categorie"),
   role: msg("Rol")
@@ -12,7 +12,7 @@ const TYPE_LABELS: Record<string, DeferredText> = {
 
 function displayProtectedResource(record: ProtectedResourceRecord): string {
   const lines = [
-    `**${TYPE_LABELS[record.type] ?? record.type}** \`${record.resourceId}\` — ${record.snapshot.name || tr`(fara nume salvat)`}`,
+    `**${TYPE_LABELS[record.type]}** \`${record.resourceId}\` — ${record.snapshot.name || tr`(fara nume salvat)`}`,
     tr`Snapshot: ${discordMoment(record.snapshotAt)}; overwrite-uri salvate: ${record.snapshot.overwrites.length}`,
     tr`Stare: ${record.degraded ? tr`degradata` : tr`protectie completa`}; prevenire aplicata: ${record.preventionApplied ? tr`da` : tr`nu`}`
   ];

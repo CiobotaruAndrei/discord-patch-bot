@@ -11,7 +11,7 @@ export function adProtectionEvents(runtime: AdProtectionRuntime): GatewayEventMo
       context.messages.subscribe(message => {
         if (message.bot) return;
         const firstAttachment = message.attachments[0];
-        const alert = { kind: "security:ad-protection", title: () => tr`Protectia impotriva reclamelor a esuat` };
+        const alert = { kind: "security:ad-protection" as const, title: () => tr`Protectia impotriva reclamelor a esuat` };
         guarded({ label: "adProtection", event: "messageCreate", guildId: message.guildId, alert }, () => runtime.handleMessage({
           guildId: message.guildId,
           authorId: message.authorId,

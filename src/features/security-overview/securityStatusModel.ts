@@ -1,5 +1,6 @@
 "use strict";
 
+import type { ProtectionSubcommand } from "../command-catalog/securitySubcommands.js";
 import type { RaidStage } from "../anti-raid/antiRaidIncidentTypes.js";
 import { RAID_STAGE_LABELS } from "../anti-raid/raidStateLabels.js";
 import { MODERATION_GUARD_TYPES } from "../moderation-guard/moderationGuardDecision.js";
@@ -37,7 +38,7 @@ export interface SecurityStatusReport {
   raidStage: RaidStage | null;
 }
 
-const PROTECTIONS: ReadonlyArray<{ key: string; label: string | DeferredText; enabled: ProtectionEnabledField }> = [
+const PROTECTIONS: ReadonlyArray<{ key: ProtectionSubcommand; label: string | DeferredText; enabled: ProtectionEnabledField }> = [
   { key: "new-account-alerts", label: msg("Alerte cont nou"), enabled: "newAccountAlertsEnabled" },
   { key: "threat-protection", label: msg("Protectie amenintari"), enabled: "threatProtectionEnabled" },
   { key: "moderation-guard", label: "Moderation guard", enabled: "moderationGuardEnabled" },
@@ -46,7 +47,7 @@ const PROTECTIONS: ReadonlyArray<{ key: string; label: string | DeferredText; en
   { key: "ad-protection", label: msg("Protectie reclame"), enabled: "adProtectionEnabled" }
 ];
 
-const SUBPROTECTION_LABELS: Readonly<Record<string, string | DeferredText>> = {
+const SUBPROTECTION_LABELS: Readonly<Record<(typeof MODERATION_GUARD_TYPES)[number], string | DeferredText>> = {
   "bot-add": msg("Adaugare boti"),
   "permission-grant": msg("Acordare de permisiuni"),
   "moderation-mass": msg("Moderare in masa"),
@@ -87,7 +88,7 @@ export function buildSecurityStatus(input: SecurityStatusInput): SecurityStatusR
     const gaps = [...(input.readinessGaps[type] ?? guardGaps)];
     return {
       key: type,
-      label: translated(SUBPROTECTION_LABELS[type] ?? type),
+      label: translated(SUBPROTECTION_LABELS[type]),
       state: stateFor(guardEnabled, guardChannel, gaps),
       gaps
     };

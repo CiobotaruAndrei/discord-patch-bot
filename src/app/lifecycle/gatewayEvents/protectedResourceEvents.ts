@@ -23,7 +23,7 @@ export function protectedResourceEvents(
       const claimAuditEntry = (guildId: string, entryId: string) => handledChanges.claim(guildId, entryId);
       const guard = (name: string, event: ResourceEvent<unknown>, review: (guild: ProtectedResourceGuild) => Promise<EnforcementOutcome>): void => {
         const { guildId } = event;
-        const alert = { kind: "security:protected-resource", title: () => tr`Protectia resurselor critice a esuat` };
+        const alert = { kind: "security:protected-resource" as const, title: () => tr`Protectia resurselor critice a esuat` };
         const tracker = trackChanges(handledChanges, guildId);
         const guild = adaptProtectedResourceGuild(event.guild, guildId, ownStructureChanges, failures, event.at, processedAuditEntries, { claimAuditEntry, tracker });
         guarded({ label: `protectedResource:${name}`, event: name, guildId, alert }, async () => {

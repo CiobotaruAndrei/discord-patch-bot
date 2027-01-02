@@ -13,7 +13,6 @@ const LONGEST_FIELD = 1024;
 const REPORT_COLOR = 0x3498db;
 
 const SOURCE_STATES = {
-  healthy: msg("sanatoasa"),
   degraded: msg("raspunde cu erori"),
   "cooling-down": msg("oprita temporar"),
   "schema-drift": msg("nu mai intoarce rezultate valide")

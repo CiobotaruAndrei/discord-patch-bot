@@ -1,10 +1,11 @@
 "use strict";
 
+import type { AdminAlertKind } from "../../shared/adminAlertKinds.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 
-type AdminAlert = (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string) => Promise<unknown>;
+type AdminAlert = (kind: AdminAlertKind, title: TextPerLanguage, body: TextPerLanguage, guildId?: string) => Promise<unknown>;
 type ErrorFormatter = (err: unknown) => string;
 
 interface DatabaseStartupDeps {

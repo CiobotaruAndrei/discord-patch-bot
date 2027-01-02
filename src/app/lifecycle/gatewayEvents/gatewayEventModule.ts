@@ -1,10 +1,11 @@
+import type { AdminAlertKind } from "../../../shared/adminAlertKinds.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { SecurityMetricRecorder } from "../../../shared/metricRecorderPorts.js";
 import type { TextPerLanguage } from "../../../shared/language/botLanguage.js";
 import type { GuildEventFeed } from "../guildEventFeed.js";
 import type { IncomingMessageFeed } from "../incomingMessageFeed.js";
 
-export type AdminAlert = (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string) => Promise<unknown>;
+export type AdminAlert = (kind: AdminAlertKind, title: TextPerLanguage, body: TextPerLanguage, guildId?: string) => Promise<unknown>;
 
 export interface GatewayEventContext {
   guildEvents: GuildEventFeed;

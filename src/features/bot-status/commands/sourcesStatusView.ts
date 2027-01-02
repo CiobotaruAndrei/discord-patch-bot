@@ -100,7 +100,7 @@ const STATE_LABELS: Record<SourceStatusLine["state"], DeferredText> = {
   neverificata: msg("neverificata")
 };
 
-const HEALTH_LABELS: Record<string, DeferredText> = {
+const HEALTH_LABELS: Record<SourceHealthSummary["unhealthy"][number]["state"], DeferredText> = {
   degraded: msg("degradata"),
   "cooling-down": msg("in cooldown"),
   "schema-drift": msg("schema-drift")
@@ -116,7 +116,7 @@ function renderHealthLines(summary: SourceHealthSummary): string {
   const head = tr`Sanatate surse (circuit breaker): ${summary.healthy}/${summary.total} sanatoase`
     + tr`, ${summary.degraded} degradate, ${summary.coolingDown} in cooldown, ${summary.schemaDrift} schema-drift`;
   if (!summary.unhealthy.length) return head;
-  const detail = summary.unhealthy.slice(0, 10).map(item => `${item.key} (${HEALTH_LABELS[item.state] || item.state})`).join(", ");
+  const detail = summary.unhealthy.slice(0, 10).map(item => `${item.key} (${HEALTH_LABELS[item.state]})`).join(", ");
   const more = summary.unhealthy.length > 10 ? `, +${summary.unhealthy.length - 10}` : "";
   return tr`${head}\nSurse cu probleme: ${detail}${more}`;
 }

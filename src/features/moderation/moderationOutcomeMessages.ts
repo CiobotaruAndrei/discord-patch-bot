@@ -1,12 +1,12 @@
 "use strict";
 
-import type { ModerationOutcome } from "./moderationSanctionUseCase.js";
+import type { ModerationBotPermission, ModerationOutcome } from "./moderationSanctionUseCase.js";
 import type { MemberNotice } from "./sanctionNotice.js";
 import { type DeferredText, msg, tr, translated } from "../../shared/language/botLanguage.js";
 import { refusal, success, warning , type CommandReply } from "../../shared/commandReply.js";
 import { discordTime } from "../../shared/discordMoment.js";
 
-const PERMISSION_LABELS: Record<string, string> = {
+const PERMISSION_LABELS: Record<ModerationBotPermission, string> = {
   ModerateMembers: "Moderate Members",
   KickMembers: "Kick Members",
   BanMembers: "Ban Members"
@@ -56,7 +56,7 @@ export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: st
     case "invalid-duration":
       return refusal(tr`durata trebuie sa fie intre 1s si ${outcome.maxDays}d (exemplu: 30m, 2h, 1d).`);
     case "bot-missing-permission":
-      return refusal(tr`botul nu are permisiunea ${PERMISSION_LABELS[outcome.permission] ?? outcome.permission}.`);
+      return refusal(tr`botul nu are permisiunea ${PERMISSION_LABELS[outcome.permission]}.`);
     case "discord-action-unavailable":
       return refusal(translated(UNAVAILABLE_ACTIONS[outcome.action]));
     case "sanctioned":

@@ -68,13 +68,13 @@ test("o sarcina programata care esueaza repetat anunta adminii o data la trei es
     adminAlert: async (kind, _title, body) => { alerts.push(`${kind}: ${body}`); },
     errorMessage: err => errorMessage(err),
     errorDetail: String,
-    logContext: "TEST", failureMessage: "a esuat", alertKind: "test", alertTitle: "Test"
+    logContext: "TEST", failureMessage: "a esuat", alertKind: "guilds:departed-cleanup", alertTitle: "Test"
   });
   await task.runNow();
   await task.runNow();
   assert.deepEqual(alerts, []);
   await task.runNow();
-  assert.deepEqual(alerts, ["test: disc plin"]);
+  assert.deepEqual(alerts, ["guilds:departed-cleanup: disc plin"]);
   broken = false;
   await task.runNow();
   assert.deepEqual(counts, { ran: 1, failed: 3 });

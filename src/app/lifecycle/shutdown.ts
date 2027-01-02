@@ -1,3 +1,4 @@
+import type { AdminAlertKind } from "../../shared/adminAlertKinds.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
@@ -8,7 +9,7 @@ import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { IngressActivityTracker } from "./ingressActivityTracker.js";
 
 type ErrorFormatter = (err: unknown) => string;
-type AdminAlert = (kind: string, title: TextPerLanguage, body: TextPerLanguage) => Promise<unknown>;
+type AdminAlert = (kind: AdminAlertKind, title: TextPerLanguage, body: TextPerLanguage) => Promise<unknown>;
 
 type ShutdownSignal = NodeJS.Signals | "uncaughtException" | "unhandledRejection" | string;
 

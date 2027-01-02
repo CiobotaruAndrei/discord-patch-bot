@@ -1,5 +1,6 @@
 "use strict";
 
+import type { AdminAlertKind } from "../../shared/adminAlertKinds.js";
 import type { RememberUnfinishedSanction } from "../moderation-guard/unfinishedSanctions.js";
 import { fieldAt, identifier } from "../../shared/discordGuildReading.js";
 import { readAuditEntries, type AuditEntry } from "../../shared/auditLogReading.js";
@@ -66,7 +67,7 @@ export interface PermissionDelegationRuntimeDeps {
   sanctionContext: (guildId: string) => Promise<SanctionServer | null>;
   GuildModel: BotObservationModelLike;
   GuildAuditLogModel: GuildAuditLogModelLike;
-  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
+  adminAlert: (kind: AdminAlertKind, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
   metrics: PermissionDelegationMetricRecorder;
   now?: () => number;
   wait?: (ms: number) => Promise<void>;

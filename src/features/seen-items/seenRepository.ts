@@ -1,5 +1,6 @@
 
 type SeenGuildModel = GuildWriteModel & GuildExistsModel<Promise<{ _id: unknown } | null>>;
+import type { AdminAlertKind } from "../../shared/adminAlertKinds.js";
 import type { CollectionDocument, CollectionFilter, CollectionProjection, CollectionUpdate } from "../../shared/collectionQueries.js";
 import type { InsertOnceWrite } from "../../shared/insertOnceWrite.js";
 import { idIfKnown } from "../../shared/knownIds.js";
@@ -61,7 +62,7 @@ export interface SeenRepositoryDeps {
   SEEN_PER_GAME_LIMIT: number;
   DEALS_HISTORY_LIMIT: number;
   OP_UPDATE_OPTS: Record<string, unknown>;
-  adminAlert: (kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<unknown>;
+  adminAlert: (kind: AdminAlertKind, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<unknown>;
 }
 
 export interface SeenRepository {

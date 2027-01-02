@@ -1,5 +1,6 @@
 "use strict";
 
+import type { ProtectionSubcommand } from "../command-catalog/securitySubcommands.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 interface ChannelSettingsLike {
@@ -10,7 +11,7 @@ interface ChannelSettingsLike {
   adAlertChannelId?: string | null;
 }
 
-export const PROTECTION_CHANNEL_FIELDS: Readonly<Record<string, readonly (keyof ChannelSettingsLike)[]>> = {
+export const PROTECTION_CHANNEL_FIELDS: Readonly<Record<ProtectionSubcommand, readonly (keyof ChannelSettingsLike)[]>> = {
   "new-account-alerts": ["newAccountAlertChannelId"],
   "threat-protection": ["threatAlertChannelId"],
   "moderation-guard": ["permissionRequestChannelId"],
@@ -19,12 +20,12 @@ export const PROTECTION_CHANNEL_FIELDS: Readonly<Record<string, readonly (keyof 
   "ad-protection": ["adAlertChannelId"]
 };
 
-function channelFieldsFor(protectionKey: string): readonly (keyof ChannelSettingsLike)[] {
-  return PROTECTION_CHANNEL_FIELDS[protectionKey] ?? [];
+function channelFieldsFor(protectionKey: ProtectionSubcommand): readonly (keyof ChannelSettingsLike)[] {
+  return PROTECTION_CHANNEL_FIELDS[protectionKey];
 }
 
 export function resolveProtectionChannel(
-  protectionKey: string,
+  protectionKey: ProtectionSubcommand,
   settings: ChannelSettingsLike | null | undefined
 ): string | null {
   for (const field of channelFieldsFor(protectionKey)) {
@@ -35,7 +36,7 @@ export function resolveProtectionChannel(
 }
 
 function usesFallbackChannel(
-  protectionKey: string,
+  protectionKey: ProtectionSubcommand,
   settings: ChannelSettingsLike | null | undefined
 ): boolean {
   const fields = channelFieldsFor(protectionKey);
@@ -45,7 +46,7 @@ function usesFallbackChannel(
   return !(typeof primary === "string" && primary) && resolveProtectionChannel(protectionKey, settings) !== null;
 }
 
-export function describeChannelSource(protectionKey: string, settings: ChannelSettingsLike | null | undefined): string | null {
+export function describeChannelSource(protectionKey: ProtectionSubcommand, settings: ChannelSettingsLike | null | undefined): string | null {
   if (!usesFallbackChannel(protectionKey, settings)) return null;
   return tr`foloseste canalul de cereri de securitate, fiindca nu are unul dedicat`;
 }

@@ -1,5 +1,6 @@
 "use strict";
 
+import { PROTECTION_SUBCOMMANDS } from "../../command-catalog/securitySubcommands.js";
 import { createFailureLog, type FailureLog } from "../../../shared/failureLog.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { MessageFlags } from "discord.js";
@@ -127,7 +128,8 @@ export async function liveReadinessGaps(
 ): Promise<Record<string, readonly string[]>> {
   if (!settings || !guild) return {};
   const result: Record<string, readonly string[]> = {};
-  for (const [key, fields] of Object.entries(START_STOP_TOGGLE_FIELDS)) {
+  for (const key of PROTECTION_SUBCOMMANDS) {
+    const fields = START_STOP_TOGGLE_FIELDS[key];
     if (settings[fields.enabled] !== true) continue;
     const missing: string[] = [];
     const channelId = resolveProtectionChannel(key, settings);

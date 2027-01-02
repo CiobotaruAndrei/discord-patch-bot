@@ -1,5 +1,6 @@
 "use strict";
 
+import type { AdminAlertKind } from "../../../shared/adminAlertKinds.js";
 import type { APIModalInteractionResponseCallbackData, JSONEncodable } from "discord.js";
 import { requiredId, sameKnownId } from "../../../shared/knownIds.js";
 import type { CommandCooldown, CommandReplies } from "../../command-presentation/presentationContracts.js";
@@ -66,7 +67,7 @@ interface ReportDeclaredKeysDeps extends CommandReplies<DiscordReplyPayload, Int
   listComplaints: (guildId: string) => Promise<UserComplaintRecord[]>;
   removeBug: (guildId: string, id: string) => Promise<boolean>;
   removeComplaint: (guildId: string, id: string) => Promise<boolean>;
-  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
+  adminAlert: (kind: AdminAlertKind, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
   handlePagination: <TItem, TEmbed>(message: InteractionMessage, userId: string, prefix: string, items: TItem[], pageSize: number, render: (page: number, totalPages: number) => TEmbed[]) => Promise<void>;
   MessageFlags: { Ephemeral: number };
 }

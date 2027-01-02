@@ -1,3 +1,4 @@
+import type { AdminAlertKind } from "../../shared/adminAlertKinds.js";
 import type { CollectionFilter, CollectionUpdate } from "../../shared/collectionQueries.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { CheerioAPI } from "cheerio";
@@ -32,7 +33,7 @@ export interface UpdatesDeps {
   rssParser: RssParserLike;
   circuitBreakerStore: CircuitBreakerStore;
   logger: LoggerFunction;
-  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage) => Promise<boolean>;
+  adminAlert: (kind: AdminAlertKind, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<boolean>;
   runConcurrent: RunConcurrent;
   SchemaDriftError: SchemaDriftErrorClass;
   FETCH_CONCURRENCY: number;

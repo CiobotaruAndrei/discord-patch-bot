@@ -1,5 +1,6 @@
 "use strict";
 
+import type { AdminAlertKind } from "../../shared/adminAlertKinds.js";
 import { busiestWindow } from "../../shared/busiestWindow.js";
 import { isDuplicateKeyError } from "../../shared/errors.js";
 import { guildPaths } from "../guild-config/guildDocumentWrites.js";
@@ -176,7 +177,7 @@ export async function recordBotObservationEvent(
   };
 }
 
-type ObservationAdminAlert = (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
+type ObservationAdminAlert = (kind: AdminAlertKind, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
 
 export async function observeConfirmedBotAction(
   model: BotObservationModelLike,

@@ -1,3 +1,4 @@
+import type { AdminAlertKind } from "../../shared/adminAlertKinds.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
@@ -18,7 +19,7 @@ interface ExpiredBanRuntimeDeps {
   ModerationCaseModel: ModerationCaseModelLike;
   guildLanguages: Pick<GuildLanguageRunner, "runLoaded">;
   logger: LoggerFunction;
-  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
+  adminAlert: (kind: AdminAlertKind, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
   now?: () => Date;
 }
 

@@ -1,3 +1,4 @@
+import type { AdminAlertKind } from "../../shared/adminAlertKinds.js";
 import type { CollectionFilter, CollectionProjection } from "../../shared/collectionQueries.js";
 import type { InsertOnceWrite } from "../../shared/insertOnceWrite.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
@@ -35,7 +36,7 @@ export interface YouTubeRepositoryDeps {
   GuildSeenYoutubeModel: SeenYoutubeModelLike;
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "create" | "find" | "deleteMany">;
   withMongoRetry: WithMongoRetry;
-  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<void>;
+  adminAlert: (kind: AdminAlertKind, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<void>;
   logger: LoggerFunction;
 }
 

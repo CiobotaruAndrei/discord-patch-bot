@@ -1,5 +1,6 @@
 "use strict";
 
+import type { AdminAlertKind } from "../../../shared/adminAlertKinds.js";
 import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import { idIfKnown, requiredId } from "../../../shared/knownIds.js";
 import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
@@ -90,7 +91,7 @@ type AdminCommandAccessDeps = CommandReplies<InteractionPayload> & {
   env: SecurityEnvSlice;
   logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
-  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
+  adminAlert: (kind: AdminAlertKind, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
 };
 
 type AdminCommandAccessContext = AdminCommandAccessDeps;

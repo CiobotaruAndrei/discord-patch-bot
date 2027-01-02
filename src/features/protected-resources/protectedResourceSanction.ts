@@ -1,5 +1,6 @@
 "use strict";
 
+import type { ResourceChangeAction } from "../resource-state/resourceState.js";
 import { describeSanctionOutcome } from "../moderation-guard/elevatedRoleSanction.js";
 
 import type { SanctionOutcome } from "../moderation-guard/elevatedRoleSanction.js";
@@ -8,13 +9,13 @@ import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js
 interface IncidentReport {
   actorId: string | null;
   resourceLabel: string;
-  actions: readonly string[];
+  actions: readonly ResourceChangeAction[];
   restored: boolean;
   recreatedId: string | null;
   outcome: SanctionOutcome;
 }
 
-const ACTION_LABELS: Record<string, DeferredText> = {
+const ACTION_LABELS: Record<ResourceChangeAction, DeferredText> = {
   delete: msg("stergere"),
   rename: msg("redenumire"),
   move: msg("mutare"),
@@ -23,7 +24,7 @@ const ACTION_LABELS: Record<string, DeferredText> = {
 };
 
 export function renderIncident(report: IncidentReport): string {
-  const actions = report.actions.map(action => ACTION_LABELS[action] ?? action).join(", ");
+  const actions = report.actions.map(action => ACTION_LABELS[action]).join(", ");
   const lines = [
     report.actorId
       ? tr`<@${report.actorId}> a modificat o resursa protejata fara aprobare.`

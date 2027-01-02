@@ -1,3 +1,4 @@
+import type { AdminAlertKind } from "../../shared/adminAlertKinds.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { createScheduledTaskRunner, type ScheduledTaskRunner } from "./scheduledTaskRunner.js";
@@ -8,7 +9,7 @@ const ALERT_AFTER_CONSECUTIVE_FAILURES = 3;
 export interface ScheduledTaskReporting {
   metrics: ScheduledTaskMetricRecorder;
   logger: LoggerFunction;
-  adminAlert: (kind: string, title: string, body: string) => Promise<unknown>;
+  adminAlert: (kind: AdminAlertKind, title: string, body: string) => Promise<unknown>;
   errorMessage: (err: unknown) => string;
   errorDetail: (err: unknown) => string;
 }
@@ -18,7 +19,7 @@ interface AlertingScheduledTaskDeps extends ScheduledTaskReporting {
   task: (signal: AbortSignal) => Promise<void>;
   logContext: string;
   failureMessage: string;
-  alertKind: string;
+  alertKind: AdminAlertKind;
   alertTitle: string;
   alertAfterConsecutiveFailures?: number;
   shutdownTimeoutMs?: number;
