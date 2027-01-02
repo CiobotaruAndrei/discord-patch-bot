@@ -4,7 +4,7 @@ import type { ConcurrentRunResult } from "../../shared/concurrencyPort.js";
 import assert from "node:assert/strict";
 
 import { createDlcNotificationService } from "../../features/dlc/dlcNotificationService.js";
-import type { DlcNotificationServiceDeps } from "../../features/dlc/dlcNotificationService.js";
+import type { DlcGuildDoc, DlcNotificationServiceDeps } from "../../features/dlc/dlcNotificationService.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { NotificationDiscordClient, OutboundSendMeta } from "../../features/notification-delivery/outboundChannel.js";
@@ -31,7 +31,7 @@ function makeHarness(opts?: {
   permanent?: (err: unknown) => boolean;
   dlcsByGame?: Record<string, FetchGameDlcsOutcome>;
   seenKeys?: string[];
-  guild?: Record<string, unknown>;
+  guild?: Partial<DlcGuildDoc>;
 }) {
   const guildWrites: unknown[] = [];
   const sends: SendCall[] = [];

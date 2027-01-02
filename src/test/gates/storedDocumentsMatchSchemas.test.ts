@@ -51,7 +51,7 @@ function declaredReads(source: ts.SourceFile): DeclaredReads {
     const signature = ts.isPropertySignature(node) && node.type && ts.isFunctionTypeNode(node.type) ? node.type : ts.isMethodSignature(node) ? node : null;
     const method = signature && (ts.isPropertySignature(node) || ts.isMethodSignature(node)) ? node.name.getText() : "";
     if (method === "lean") reads.queries.push(name);
-    if (signature?.type && READS.has(method) && answersDirectly(signature.type)) {
+    if (signature?.type && READS.has(method) && (answersDirectly(signature.type) || known.includes(signature.type.getText()))) {
       for (const read of readTypes(signature.type)) {
         const generic = known.indexOf(read.getText());
         if (generic >= 0) reads.generics.set(name, generic);
@@ -70,7 +70,7 @@ function genericReads(source: ts.SourceFile, generics: ReadonlyMap<string, numbe
     if (ts.isTypeReferenceNode(node) || ts.isExpressionWithTypeArguments(node)) {
       const position = generics.get((ts.isTypeReferenceNode(node) ? node.typeName : node.expression).getText());
       const argument = position === undefined ? undefined : node.typeArguments?.[position];
-      if (argument && !promisesNothing(argument)) found.push(argument.getText().replace(/\s+/g, " "));
+      if (argument) found.push(...readTypes(argument).filter(read => !promisesNothing(read)).map(read => read.getText().replace(/\s+/g, " ")));
     }
     ts.forEachChild(node, visit);
   };
@@ -103,6 +103,7 @@ test("poarta vede toate felurile in care un document primeste o forma", () => {
   assert.deepEqual(seen("interface M { find: () => { lean: () => Promise<Game[]> } }"), ["Game"]);
   assert.deepEqual(seen("interface M { findOne(): { lean(): PromiseLike<Game | null> } }"), ["Game"]);
   assert.deepEqual(seen("interface M { findOneAndUpdate: () => Promise<{ name: string } | null> }"), ["{ name: string }"]);
+  assert.deepEqual(seen("interface Q<T = object> { findOneAndUpdate: () => T } type M = Q<Promise<Game | null>>;"), ["Game"]);
   assert.deepEqual(seen("interface Q<T> { lean: () => Promise<readonly T[]> } type M = Q<Game>;"), ["Game"]);
   assert.deepEqual(seen("interface M { lean: () => Promise<Record<string, unknown> | null>; findOne: () => Promise<{ name?: unknown }> }"), []);
 });

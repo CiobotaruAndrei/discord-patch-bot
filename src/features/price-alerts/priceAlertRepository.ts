@@ -2,10 +2,11 @@ import { idIfKnown } from "../../shared/knownIds.js";
 import type { GuildExistsModel, GuildReadWriteModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { PriceAlertRule } from "../guild-config/notificationSettingsTypes.js";
+import { recordsIn } from "../../shared/unknownValues.js";
 import { dateNow } from "../../shared/clock.js";
 import { modifiedDocuments } from "../../shared/persistenceOutcome.js";
 
-export type PriceAlertGuildModel = GuildReadWriteModel<Promise<{ priceAlerts?: PriceAlertRule[] } | null>>;
+export type PriceAlertGuildModel = GuildReadWriteModel;
 
 export const MAX_PRICE_ALERTS_PER_GUILD = 25;
 export const PRICE_ALERT_MIN_THRESHOLD = 0.01;
@@ -78,7 +79,7 @@ export async function upsertPriceAlert(
     buildPriceAlertUpsertPipeline(rule, maxAlerts),
     { upsert: true, returnDocument: "after" }
   );
-  const saved = (Array.isArray(updated?.priceAlerts) ? updated.priceAlerts : [])
+  const saved = recordsIn(updated?.priceAlerts)
     .some(alert => alert.gameKey === rule.gameKey && alert.currency === rule.currency);
   return { saved };
 }

@@ -1,7 +1,7 @@
 "use strict";
 
 import { REPEATABLE_WRITE } from "../../shared/repeatableWrite.js";
-import { isRecord } from "../../shared/unknownValues.js";
+import { isRecord, listOf, recordsIn } from "../../shared/unknownValues.js";
 import { guildPath, type GuildReadWriteModel, type GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { dateNow } from "../../shared/clock.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
@@ -10,11 +10,7 @@ import { MAX_YOUTUBE_ROUTE_DESTINATIONS, YOUTUBE_TITLE_WORD_LIMIT } from "./yout
 import { matchedDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 
 
-export type YouTubeConfigGuildModel = GuildReadWriteModel<Promise<{
-  youtubeChannels?: Array<{ channelId: string }>;
-  youtubeChannelRoutes?: Array<{ channelId: string; discordChannelIds: string[] }>;
-  youtubeTitleIncludeWords?: string[];
-} | null>>;
+export type YouTubeConfigGuildModel = GuildReadWriteModel;
 
 export const MAX_YOUTUBE_CHANNELS = 25;
 
@@ -111,7 +107,7 @@ export async function addYouTubeChannelSubscription(
     buildYouTubeChannelUpsertPipeline(subscription, MAX_YOUTUBE_CHANNELS),
     { upsert: true }
   );
-  const existing = before?.youtubeChannels || [];
+  const existing = recordsIn(before?.youtubeChannels);
   return {
     alreadySubscribed: existing.some(item => item.channelId === subscription.channelId),
     limitReached: existing.length >= MAX_YOUTUBE_CHANNELS
@@ -177,8 +173,8 @@ export async function addYouTubeRouteDestination(
     buildYouTubeRouteAddPipeline(youtubeChannelId, discordChannelId, MAX_YOUTUBE_ROUTE_DESTINATIONS),
     { upsert: true, returnDocument: "after", ...REPEATABLE_WRITE }
   );
-  const savedRoute = (updated?.youtubeChannelRoutes || []).find(route => route.channelId === youtubeChannelId);
-  return { saved: (savedRoute?.discordChannelIds || []).includes(discordChannelId) };
+  const savedRoute = recordsIn(updated?.youtubeChannelRoutes).find(route => route.channelId === youtubeChannelId);
+  return { saved: listOf(savedRoute?.discordChannelIds).includes(discordChannelId) };
 }
 
 export async function removeYouTubeChannelRoute(GuildModel: YouTubeConfigGuildModel, guildId: string, youtubeChannelId: string): Promise<void> {
@@ -207,7 +203,7 @@ export async function addYouTubeTitleWord(GuildModel: YouTubeConfigGuildModel, g
     buildYouTubeTitleWordAddPipeline(word, YOUTUBE_TITLE_WORD_LIMIT),
     { upsert: true, returnDocument: "after" }
   );
-  return { saved: (updated?.youtubeTitleIncludeWords || []).includes(word) };
+  return { saved: listOf(updated?.youtubeTitleIncludeWords).includes(word) };
 }
 
 export async function removeYouTubeTitleWord(GuildModel: YouTubeConfigGuildModel, guildId: string, word: string): Promise<boolean> {

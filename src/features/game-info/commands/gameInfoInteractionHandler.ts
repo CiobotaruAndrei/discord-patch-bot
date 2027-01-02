@@ -59,8 +59,7 @@ type InteractionReplyPayload = string | {
 
 type DiscordInteraction = ChatInputInteraction<
   SubcommandOption & OptionalSubcommandGroupOption & StringOption & NumberOption & IntegerOption,
-  InteractionGuildRef,
-  InteractionReplyPayload
+  InteractionGuildRef
 >;
 
 interface GameInfoDeps extends CommandReplies<InteractionReplyPayload, object | null>, CommandCooldown, CommandLog, GuildSettingsReader {

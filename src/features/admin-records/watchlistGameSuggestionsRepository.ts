@@ -6,11 +6,10 @@ import type { ServerAuditLogEntry } from "./adminRecordsTypes.js";
 import type { WatchlistGameSuggestionEntry } from "../guild-config/gameListSettingsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "./auditLogRepository.js";
+import { recordsIn, textOf } from "../../shared/unknownValues.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
 
 
-
-type WatchlistGameGuildModel = GuildReadWriteModel<Promise<{ watchlistGameSuggestions?: WatchlistGameSuggestionEntry[] } | null>>;
 
 export const MAX_WATCHLIST_GAME_SUGGESTIONS = 100;
 
@@ -34,7 +33,7 @@ function buildWatchlistGameSuggestionUpsertPipeline(record: WatchlistGameSuggest
 }
 
 export async function saveWatchlistGameSuggestion(
-  GuildModel: WatchlistGameGuildModel,
+  GuildModel: GuildReadWriteModel,
   guildId: string,
   entry: Omit<WatchlistGameSuggestionEntry, "createdAt">
 ): Promise<{ record: WatchlistGameSuggestionEntry; added: boolean; evicted: string[] }> {
@@ -47,10 +46,10 @@ export async function saveWatchlistGameSuggestion(
     buildWatchlistGameSuggestionUpsertPipeline(record, MAX_WATCHLIST_GAME_SUGGESTIONS),
     { upsert: true }
   );
-  const previous = Array.isArray(before?.watchlistGameSuggestions) ? before.watchlistGameSuggestions : [];
-  if (previous.some(entryItem => entryItem.gameName === record.gameName)) return { record, added: false, evicted: [] };
+  const previous = recordsIn(before?.watchlistGameSuggestions).map(saved => textOf(saved.gameName));
+  if (previous.includes(record.gameName)) return { record, added: false, evicted: [] };
   const overflow = Math.max(0, previous.length + 1 - MAX_WATCHLIST_GAME_SUGGESTIONS);
-  return { record, added: true, evicted: previous.slice(0, overflow).map(entryItem => entryItem.gameName) };
+  return { record, added: true, evicted: previous.slice(0, overflow) };
 }
 
 export function listWatchlistGameSuggestions(settings: GuildSettings | null, limit: number): WatchlistGameSuggestionEntry[] {

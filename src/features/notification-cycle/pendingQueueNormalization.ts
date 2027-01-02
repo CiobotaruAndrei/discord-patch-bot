@@ -1,6 +1,7 @@
 import { idIfKnown } from "../../shared/knownIds.js";
 import { dateNow } from "../../shared/clock.js";
-import { dateOrNull, isRecord, listOf, recordsIn, textOf } from "../../shared/unknownValues.js";
+import { dateOrNull, listOf, recordsIn, textOf } from "../../shared/unknownValues.js";
+import { decodePendingDiscountSnapshot } from "../../sources/fetchSnapshotDecoding.js";
 import type { PendingDiscount, PendingUpdate } from "../guild-config/notificationSettingsTypes.js";
 import { textFrom } from "../../shared/plainValues.js";
 
@@ -42,7 +43,7 @@ export function normalizePendingDiscountArray(arr: unknown): PendingDiscount[] {
     return hash ? [{ candidate, hash }] : [];
   }).map(({ candidate, hash }) => ({
     hash,
-    snapshot: isRecord(candidate.snapshot) ? candidate.snapshot : null,
+    snapshot: decodePendingDiscountSnapshot(candidate.snapshot),
     lastSeenAt: coerceValidDate(candidate.lastSeenAt),
     attempts: countOf(candidate.attempts)
   }));
