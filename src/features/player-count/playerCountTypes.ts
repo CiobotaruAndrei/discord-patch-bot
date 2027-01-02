@@ -3,6 +3,7 @@
 import type { CollectionDocument, CollectionFilter, CollectionSort, CollectionUpdate } from "../../shared/collectionQueries.js";
 import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { numberFrom } from "../../shared/plainValues.js";
+import { isRecord } from "../../shared/unknownValues.js";
 
 export interface PlayerCountSnapshot {
   appId: string;
@@ -44,8 +45,8 @@ export interface PlayerCountRecordLeanDoc {
   gameKey?: string;
   playerCount?: number;
   reachedAt?: Date | string;
-  announcedAt?: Date | string;
-  missedAnnouncement?: MissedRecordAnnouncement;
+  announcedAt?: Date | string | null;
+  missedAnnouncement?: unknown;
 }
 
 export interface MissedRecordAnnouncement {
@@ -90,8 +91,13 @@ export interface SteamCurrentPlayersLike {
   success: boolean;
 }
 
-export function validDate(value: Date | string | undefined): Date | null {
-  if (value === undefined) return null;
+export function missedAnnouncementOf(value: unknown): MissedRecordAnnouncement | null {
+  if (!isRecord(value) || typeof value.previousCount !== "number") return null;
+  return { previousCount: value.previousCount, guildIds: Array.isArray(value.guildIds) ? value.guildIds.filter(id => typeof id === "string") : null };
+}
+
+export function validDate(value: Date | string | null | undefined): Date | null {
+  if (value === undefined || value === null) return null;
   const date = value instanceof Date ? new Date(value.getTime()) : new Date(value);
   return Number.isFinite(date.getTime()) ? date : null;
 }

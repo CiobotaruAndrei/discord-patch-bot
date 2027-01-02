@@ -18,7 +18,7 @@ export interface ChannelLockRecoveryRecord {
   desiredLocked: boolean;
   attempts?: number;
   lastError?: string | null;
-  createdAt?: Date;
+  createdAt?: Date | null;
 }
 
 export interface ChannelLockRecoveryModelLike {

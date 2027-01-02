@@ -1,6 +1,6 @@
 "use strict";
 
-import { requiredId } from "../../shared/knownIds.js";
+import { requiredId, sameKnownId } from "../../shared/knownIds.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import type { RememberUnfinishedSanction } from "../moderation-guard/unfinishedSanctions.js";
 import { timeNow } from "../../shared/clock.js";
@@ -128,7 +128,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     }
     const restored = new Set(reverted.flatMap(change => change.kind === "delete" ? [change.webhookId] : []));
     const notReviewed = diffWebhooks(expected, verified).filter(change => !restored.has(change.webhookId)
-      && !(change.kind === "create" && change.current?.creatorId === channel.selfBotId));
+      && !(change.kind === "create" && sameKnownId(change.current?.creatorId, channel.selfBotId)));
     await capture(channel, undoChanges(verified, notReviewed), unresolved.length > 0);
   }
 
@@ -136,7 +136,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     let failed = 0;
     for (const change of changes) {
       const restored = change.kind === "delete" ? accepted.find(({ kind, name, current }) =>
-        kind === "create" && name === change.name && current?.creatorId === channel.selfBotId) : undefined;
+        kind === "create" && name === change.name && sameKnownId(current?.creatorId, channel.selfBotId)) : undefined;
       if (restored) {
         await deps.rememberRecreated(channel.guildId, change.webhookId, restored.webhookId).catch(failures.instead("rememberRecreated", undefined, channel.guildId));
         continue;

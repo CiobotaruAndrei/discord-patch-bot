@@ -9,7 +9,7 @@ import type { ReviewSnapshot } from "./reviewTrendAnalysis.js";
 import { numberFrom } from "../../shared/plainValues.js";
 import { errorMessage } from "../../shared/errors.js";
 
-interface ReviewTrendLeanDoc {
+export interface ReviewTrendLeanDoc {
   appId?: string;
   gameKey?: string;
   totalReviews?: number;

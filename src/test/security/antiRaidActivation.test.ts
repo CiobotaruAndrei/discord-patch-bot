@@ -7,7 +7,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { COMMAND_OPTIONS } from "../../features/command-catalog/commandOptions.js";
-import { planThresholdUpdate, currentThresholds, THRESHOLD_OPTION_FIELDS } from "../../features/anti-raid/antiRaidThresholdOptions.js";
+import { planThresholdUpdate, THRESHOLD_OPTION_FIELDS } from "../../features/anti-raid/antiRaidThresholdOptions.js";
+import { readThresholds } from "../../features/anti-raid/antiRaidThresholds.js";
 import { renderThresholdOutcome } from "../../features/anti-raid/commands/antiRaidThresholdMessages.js";
 import { toggleProtection } from "../../features/protection-settings/toggleProtectionUseCase.js";
 import { START_STOP_TOGGLE_FIELDS } from "../../features/protection-settings/securityCommandFields.js";
@@ -186,7 +187,7 @@ test("fiecare optiune expusa de comanda ajunge la un prag real (F-26)", () => {
   }
 
   assert.equal(
-    Object.keys(currentThresholds(null)).length,
+    Object.keys(readThresholds(null)).length,
     Object.keys(THRESHOLD_OPTION_FIELDS).length,
     "fiecare prag din AntiRaidThresholds are exact o optiune expusa in comanda"
   );

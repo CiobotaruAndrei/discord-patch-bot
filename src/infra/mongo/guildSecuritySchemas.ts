@@ -1,20 +1,20 @@
 import type * as Mongoose from "mongoose";
 import { dateNow } from "../../shared/clock.js";
 
-interface GuildSecuritySchemasDeps {
+interface GuildSecuritySchemasDeps<Observation extends Mongoose.Schema, Locked extends Mongoose.Schema> {
   mongoose: typeof Mongoose;
-  botObservationSchema: Mongoose.Schema;
-  lockedChannelPermissionSchema: Mongoose.Schema;
+  botObservationSchema: Observation;
+  lockedChannelPermissionSchema: Locked;
 }
 
 const SECURITY_STATE_SCHEMA_VERSION = 1;
 
 
-export function buildGuildSecuritySchemas({
+export function buildGuildSecuritySchemas<Observation extends Mongoose.Schema, Locked extends Mongoose.Schema>({
   mongoose,
   botObservationSchema,
   lockedChannelPermissionSchema
-}: GuildSecuritySchemasDeps) {
+}: GuildSecuritySchemasDeps<Observation, Locked>) {
   const guildSecurityStateSchema = new mongoose.Schema({
     _id: { type: String, required: true },
     schemaVersion: { type: Number, default: SECURITY_STATE_SCHEMA_VERSION },

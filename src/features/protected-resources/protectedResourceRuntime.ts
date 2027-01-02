@@ -1,5 +1,6 @@
 "use strict";
 
+import { sameKnownId } from "../../shared/knownIds.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import type { RememberUnfinishedSanction } from "../moderation-guard/unfinishedSanctions.js";
 import { timeNow } from "../../shared/clock.js";
@@ -206,7 +207,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       const approvals = await deps.guard.consumeResourceApproval(guild.id, requesterId, record.resourceId, requested, change);
       return approvals?.length === requested.length ? approvals : null;
     }, failures.instead("consumeResourceApproval", null, guild.id));
-    if (decision.kind === "trusted") return { outcome: { kind: "allowed-owner" }, byBot: actorId === guild.selfBotId };
+    if (decision.kind === "trusted") return { outcome: { kind: "allowed-owner" }, byBot: sameKnownId(actorId, guild.selfBotId) };
     if (decision.kind === "approved") return { outcome: { kind: "allowed-approval", requestId: decision.approval.map(entry => entry._id).join(",") }, byBot: false };
     if (guild.reviewsMissedChange && !decision.approvalReadable) throw new Error("Aprobarile nu au putut fi citite.");
     return { ...decision, author };

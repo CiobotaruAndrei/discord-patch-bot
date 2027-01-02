@@ -5,7 +5,7 @@ import { dateNow } from "../../shared/clock.js";
 import type { BotAuditLogEntry, ServerAuditLogEntry } from "./adminRecordsTypes.js";
 
 export interface GuildAuditLogRecord {
-  operationId?: string;
+  operationId?: string | null;
   guildId: string;
   kind: "bot" | "server";
   userId?: string | null | undefined;

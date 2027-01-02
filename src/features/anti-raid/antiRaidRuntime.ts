@@ -26,7 +26,7 @@ import { errorMessage } from "../../shared/errors.js";
 
 interface AntiRaidRuntimeDeps {
   RaidIncidentModel: RaidIncidentModelLike;
-  readGuildSettings: (guildId: string) => Promise<(TrustedRaidBotSettings & { antiRaidThresholds?: Record<string, unknown> | null; antiRaidAlertChannelId?: string | null; antiRaidEnabled?: boolean; antiRaidDryRunEnabled?: boolean }) | null>;
+  readGuildSettings: (guildId: string) => Promise<(TrustedRaidBotSettings & { antiRaidThresholds?: unknown; antiRaidAlertChannelId?: string | null; antiRaidEnabled?: boolean; antiRaidDryRunEnabled?: boolean }) | null>;
   guildLanguages: Pick<GuildLanguageRunner, "runLoaded">;
   guildIds: () => readonly string[];
   isGuildOwner: (guildId: string, actorId: string) => Promise<boolean>;

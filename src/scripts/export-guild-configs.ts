@@ -93,13 +93,13 @@ async function main(): Promise<void> {
       guildSettingsBus: createGuildSettingsEventBus(),
       env: { GUILD_SEEN_DISCOUNT_TTL_DAYS: 60, GUILD_AUDIT_LOG_TTL_DAYS: 180, NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24 }
     });
-    const GuildModel = models.GuildModel as { find: (filter: Record<string, unknown>) => { lean: () => Promise<GuildExportDocument[]> } };
+    const guildModel: { find: (filter: Record<string, unknown>) => { lean: () => Promise<GuildExportDocument[]> } } = models.GuildModel;
     const now = new Date();
     const slices = await Promise.all(guildSliceDefinitions<SliceReaderModel>(models).map(async slice => ({
       fields: slice.fields,
       documents: await slice.model.find({}).lean()
     })));
-    const guilds = mergeGuildSliceCopies(await GuildModel.find({}).lean(), slices);
+    const guilds = mergeGuildSliceCopies(await guildModel.find({}).lean(), slices);
     const exportDoc = buildGuildConfigExport(guilds, now, mode);
     const target = process.env.GUILD_EXPORT_PATH
       ? path.resolve(process.cwd(), process.env.GUILD_EXPORT_PATH)

@@ -1,7 +1,7 @@
 "use strict";
 
 import type { APIModalInteractionResponseCallbackData, JSONEncodable } from "discord.js";
-import { requiredId } from "../../../shared/knownIds.js";
+import { requiredId, sameKnownId } from "../../../shared/knownIds.js";
 import type { CommandCooldown, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
 import { timeNow } from "../../../shared/clock.js";
@@ -103,7 +103,7 @@ async function awaitDescription(
   await interaction.showModal(modalFor(customId, title, label));
   const submit = await interaction.awaitModalSubmit({
     time: MODAL_TIMEOUT_MS,
-    filter: candidate => candidate.customId === customId && candidate.user?.id === interaction.user?.id
+    filter: candidate => candidate.customId === customId && sameKnownId(candidate.user?.id, interaction.user?.id)
   }).catch(() => null);
   if (!submit) return null;
   const description = submit.fields.getTextInputValue(DESCRIPTION_INPUT_ID).replace(/\s+/g, " ").trim();

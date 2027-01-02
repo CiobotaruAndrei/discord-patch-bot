@@ -25,11 +25,11 @@ const CRON_CONTEXT = cronContextFor(NOTIFICATION_KIND);
 const DISCORD_EMBEDS_PER_MESSAGE = 10;
 const CANDIDATE_SAFETY_LIMIT = 1000;
 
-interface DlcGuildDoc {
+export interface DlcGuildDoc {
   _id: string | number;
   dlcChannelId?: string | null;
   dlcBaselineSeeded?: boolean;
-  dlcBaselinedGames?: readonly string[];
+  dlcBaselinedGames?: readonly string[] | null;
   enabledGames?: readonly string[] | null;
   currency?: string | null;
   language?: string | null;

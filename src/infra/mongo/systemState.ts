@@ -11,9 +11,9 @@ export interface SystemTimes {
 }
 type MongoQueryOptions = Record<string, unknown>;
 
-interface SystemStateDoc {
+export interface SystemStateDoc {
   _id: string;
-  executionTimes?: SystemTimes;
+  executionTimes?: SystemTimes | null;
   sourceActivity?: unknown;
 }
 

@@ -80,7 +80,7 @@ export interface AnalysisShard {
 }
 
 export const FINDING_CATEGORIES = [
-  "declarations", "expressions", "assertions", "predicates", "indexLosses", "nonNull", "writes", "hiddenText", "lostPromises", "lostOptions", "directives"
+  "declarations", "expressions", "assertions", "predicates", "indexLosses", "nonNull", "writes", "hiddenText", "lostPromises", "lostOptions", "unknownMatches", "directives"
 ] as const;
 
 export type FindingCategory = typeof FINDING_CATEGORIES[number];
@@ -194,6 +194,21 @@ function nodeText(text: string, node: Node): string {
   return text.slice(nodeStartPos(text, node), node.end).trim();
 }
 
+const ID_NAME = /(?:^_?id|Id|ID|_ID)$/;
+const IDENTITY_COMPARISONS: ReadonlySet<SyntaxKind> = new Set([SyntaxKind.EqualsEqualsEqualsToken, SyntaxKind.ExclamationEqualsEqualsToken]);
+
+function comparedName(node: Expression): string {
+  if (isIdentifier(node)) return node.text;
+  if (isPropertyAccessExpression(node)) return node.name.text;
+  if (isParenthesizedExpression(node)) return comparedName(node.expression);
+  return isBinaryExpression(node) && TRANSPARENT_OPERATORS.has(node.operatorToken.kind) ? comparedName(node.left) : "";
+}
+
+function missingKinds(type: Type | undefined): number {
+  if (!type || !type.isUnionType()) return 0;
+  return type.getTypes().reduce((kinds, part) => kinds | (part.flags & (TypeFlags.Null | TypeFlags.Undefined)), 0);
+}
+
 function createEvidenceReader(project: Project, checker: Checker) {
   const program = project.program;
   const visiting = new Set<Type>();
@@ -286,7 +301,8 @@ function createEvidenceReader(project: Project, checker: Checker) {
   const sameShape = (left: Type, right: Type): boolean => {
     if (!left.isTypeReference() || !right.isTypeReference()) return false;
     const isList = (type: Type) => /^(Readonly)?Array$/.test(type.getSymbol()?.name ?? "");
-    return left.getSymbol()?.id === right.getSymbol()?.id || (isList(left) && isList(right));
+    const symbol = left.getSymbol()?.id;
+    return (symbol !== undefined && symbol === right.getSymbol()?.id) || (isList(left) && isList(right));
   };
   const claimsType = (source: Type, target: Type, depth = 0): boolean => {
     if (depth > MAX_DEPTH || (target.flags & (TypeFlags.Any | TypeFlags.Unknown)) !== 0) return false;
@@ -484,6 +500,14 @@ function createEvidenceReader(project: Project, checker: Checker) {
       const slot = isReturned(value) ? returnTypeOf(value) : checker.getContextualType(alternative ? value.parent : value);
       return slot ? options.lost(value, type, slot, isTest) : null;
     },
+    unknownMatch(node: Node): string | null {
+      if (!isBinaryExpression(node) || !IDENTITY_COMPARISONS.has(node.operatorToken.kind)) return null;
+      const names = [node.left, node.right].map(comparedName);
+      const [left, right] = names;
+      if (!names.some(name => ID_NAME.test(name)) || (left === right && left !== "id")) return null;
+      const missing = [node.left, node.right].map(side => missingKinds(typeOf(side)));
+      return ((missing[0] ?? 0) & (missing[1] ?? 0)) === 0 ? null : "doua id-uri necunoscute ies egale; foloseste sameKnownId";
+    },
     assertion(node: Node, sourceText: string): string | null {
       if (!(isAsExpression(node) || isTypeAssertion(node)) || isConstTypeReference(node.type)) return null;
       const target = checker.getTypeFromTypeNode(node.type);
@@ -540,7 +564,7 @@ function collectBatchTargets(source: SourceFile): Node[] {
 }
 
 export function emptyEvidence(): TypeEvidence {
-  return { files: 0, discovered: 0, declarations: [], expressions: [], assertions: [], predicates: [], indexLosses: [], nonNull: [], writes: [], hiddenText: [], lostPromises: [], lostOptions: [], directives: [] };
+  return { files: 0, discovered: 0, declarations: [], expressions: [], assertions: [], predicates: [], indexLosses: [], nonNull: [], writes: [], hiddenText: [], lostPromises: [], lostOptions: [], unknownMatches: [], directives: [] };
 }
 
 export function analyzeTypeEvidence(root: string, tsconfig = "tsconfig.json", shard: AnalysisShard = { index: 0, count: 1 }): TypeEvidence {
@@ -588,6 +612,8 @@ export function analyzeTypeEvidence(root: string, tsconfig = "tsconfig.json", sh
         if (text) evidence.hiddenText.push(finding(node, nodeText(sourceText, node), text));
         const promise = reader.hidden.promise(node);
         if (promise) evidence.lostPromises.push(finding(node, nodeText(sourceText, node), promise));
+        const match = reader.unknownMatch(node);
+        if (match) evidence.unknownMatches.push(finding(node, nodeText(sourceText, node), match));
         const option = reader.lostOption(node, relative.startsWith("test/"));
         if (option) evidence.lostOptions.push(finding(node, nodeText(sourceText, node), option));
         if (isTypePredicateNode(node) && node.parent && "body" in node.parent && node.parent.body) {

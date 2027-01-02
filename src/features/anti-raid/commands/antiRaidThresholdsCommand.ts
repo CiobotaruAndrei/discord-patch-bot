@@ -11,7 +11,7 @@ import type { CommandReply } from "../../../shared/commandReply.js";
 type ThresholdsInteraction = Pick<SecurityInteraction, "options">;
 
 interface AntiRaidThresholdsCommandDeps {
-  readStored: () => { ok: true; stored: Record<string, unknown> | null | undefined } | { ok: false; error: unknown };
+  readStored: () => { ok: true; stored: unknown } | { ok: false; error: unknown };
   persist: (thresholds: AntiRaidThresholds) => Promise<void>;
 }
 

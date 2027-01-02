@@ -1,5 +1,5 @@
 import type { WatchlistGameSuggestionEntry, FutureReleaseGameEntry } from "./gameListSettingsTypes.js";
-import type { NotificationMode, PendingUpdate, PendingDiscount, LastErrorInfo, PriceAlertRule } from "./notificationSettingsTypes.js";
+import type { NotificationMode, PendingUpdate, StoredPendingDiscount, LastErrorInfo, PriceAlertRule } from "./notificationSettingsTypes.js";
 import type { YouTubeChannelSubscription, YouTubeFilters, YouTubeChannelRoute } from "./youtubeSettingsTypes.js";
 import type { AdminCommandAccessByCommand, AdminCommandAccessConfig } from "./adminAccessSettingsTypes.js";
 import type { BotLanguage } from "../../shared/language/botLanguage.js";
@@ -34,7 +34,7 @@ export interface GuildConfigurationSettings {
   youtubeNotificationChannelId?: string | null;
   youtubeNotificationsEnabled?: boolean;
   youtubeHasActivated?: boolean;
-  youtubeFilters?: YouTubeFilters;
+  youtubeFilters?: YouTubeFilters | null;
   youtubeMessageTemplate?: string | null;
   youtubeChannelRoutes?: YouTubeChannelRoute[];
   youtubeTitleIncludeWords?: string[];
@@ -55,16 +55,16 @@ export interface GuildConfigurationSettings {
   digestChannelId?: string | null;
   digestHour?: number;
   dlcBaselineSeeded?: boolean;
-  dlcBaselinedGames?: string[];
-  updatesBaselinedGames?: string[];
-  discountsBaselinedStores?: string[];
+  dlcBaselinedGames?: string[] | null;
+  updatesBaselinedGames?: string[] | null;
+  discountsBaselinedStores?: string[] | null;
   newAccountAlertChannelId?: string | null;
   newAccountAlertsEnabled?: boolean;
   threatAlertChannelId?: string | null;
   threatProtectionEnabled?: boolean;
   permissionRequestChannelId?: string | null;
   antiRaidAlertChannelId?: string | null;
-  antiRaidThresholds?: Record<string, unknown> | null;
+  antiRaidThresholds?: unknown;
   antiRaidEnabled?: boolean;
   antiRaidDryRunEnabled?: boolean;
   antiRaidTrustedBotIds?: string[];
@@ -86,23 +86,23 @@ export interface GuildSecuritySettings {
 
 export interface GuildOperationalSettings {
   pendingUpdates?: Map<string, PendingUpdate[]> | Record<string, PendingUpdate[]>;
-  pendingDiscounts?: PendingDiscount[];
+  pendingDiscounts?: StoredPendingDiscount[];
   lastProcessedGameKey?: string | null;
   updatesInitializing?: boolean;
   updatesActivationId?: string | null;
-  updatesLastError?: LastErrorInfo;
+  updatesLastError?: LastErrorInfo | null;
   discountsInitializing?: boolean;
   discountsActivationId?: string | null;
-  discountsLastError?: LastErrorInfo;
+  discountsLastError?: LastErrorInfo | null;
   futureReleaseInitializing?: boolean;
   futureReleaseActivationId?: string | null;
-  futureReleaseLastError?: LastErrorInfo;
-  playerCountLastError?: LastErrorInfo;
+  futureReleaseLastError?: LastErrorInfo | null;
+  playerCountLastError?: LastErrorInfo | null;
   dlcInitializing?: boolean;
   dlcActivationId?: string | null;
-  dlcLastError?: LastErrorInfo;
+  dlcLastError?: LastErrorInfo | null;
   digestLastSentDay?: string | null;
-  digestLastError?: LastErrorInfo;
+  digestLastError?: LastErrorInfo | null;
   seenHashVersionUpdates?: number;
   seenHashVersionDiscounts?: number;
 }

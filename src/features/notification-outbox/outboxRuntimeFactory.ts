@@ -25,7 +25,7 @@ import { describeValue } from "../../shared/plainValues.js";
 const OUTBOX_MAX_ATTEMPTS = 5;
 const OUTBOX_BACKOFF_MS = 60_000;
 
-interface OutboxJobShape { _id?: unknown; guildId: string; channelId: string; kind: OutboxKind; payload: unknown; itemKey?: string; attempts?: number; deliveries?: number; dedupeKey?: string; manual?: boolean; }
+interface OutboxJobShape { _id?: unknown; guildId: string; channelId: string; kind: OutboxKind; payload: unknown; itemKey?: string | null; attempts?: number; deliveries?: number; dedupeKey?: string | null; manual?: boolean; }
 
 export function outboxSubscriptionFilter(job: OutboxJobShape) {
   return queuedMessageFilterFor({
@@ -89,7 +89,7 @@ export function createOutboxServices(deps: OutboxServicesDeps, personalAlerts: P
       return;
     }
     await recordDeadLetters(GuildDeadLetterModel, job.guildId, [buildDeadLetterEntry({
-      kind: job.kind, itemId: describeValue(job._id), title: deadLetterTitleFromPayload(job.payload), channelId: job.channelId, dedupeKey: job.dedupeKey, reason, attempts: (job.attempts || 0) + 1
+      kind: job.kind, itemId: describeValue(job._id), title: deadLetterTitleFromPayload(job.payload), channelId: job.channelId, dedupeKey: job.dedupeKey ?? undefined, reason, attempts: (job.attempts || 0) + 1
     })]).catch((err: unknown) => {
       logger("WARN", "OUTBOX", `Nu am putut scrie intrarea de audit dead-letter pentru guild ${job.guildId}`, err);
       throw err;

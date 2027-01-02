@@ -15,7 +15,7 @@ export interface NewAccountAlertDeliveryModelLike {
     filter: CollectionFilter<"newAccountAlertDeliveries", Filter>,
     update: CollectionUpdate<"newAccountAlertDeliveries", Update>,
     options: Record<string, boolean | string>
-  ) => Promise<{ claimToken?: string | null } | null>;
+  ) => Promise<{ claimToken?: unknown } | null>;
   updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"newAccountAlertDeliveries", Filter>, update: CollectionUpdate<"newAccountAlertDeliveries", Update>) => Promise<{ modifiedCount?: number }>;
   updateMany?: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"newAccountAlertDeliveries", Filter>, update: CollectionUpdate<"newAccountAlertDeliveries", Update>) => Promise<{ modifiedCount?: number }>;
   countDocuments?: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"newAccountAlertDeliveries", Filter>) => Promise<number>;
@@ -49,7 +49,7 @@ export function createNewAccountAlertDelivery(
     const current = now();
     const leaseUntil = new Date(current + CLAIM_LEASE_MS);
     const expiresAt = new Date(current + RETENTION_MS);
-    let document: { claimToken?: string | null } | null;
+    let document: { claimToken?: unknown } | null;
     try {
       document = await model.findOneAndUpdate(
         {

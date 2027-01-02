@@ -1,19 +1,19 @@
 import type * as Mongoose from "mongoose";
 import { dateNow } from "../../shared/clock.js";
 
-interface GuildYoutubeStateSchemasDeps {
+interface GuildYoutubeStateSchemasDeps<Channel extends Mongoose.Schema, Route extends Mongoose.Schema> {
   mongoose: typeof Mongoose;
-  youtubeChannelSchema: Mongoose.Schema;
-  youtubeChannelRouteSchema: Mongoose.Schema;
+  youtubeChannelSchema: Channel;
+  youtubeChannelRouteSchema: Route;
 }
 
 const YOUTUBE_STATE_SCHEMA_VERSION = 1;
 
-export function buildGuildYoutubeStateSchemas({
+export function buildGuildYoutubeStateSchemas<Channel extends Mongoose.Schema, Route extends Mongoose.Schema>({
   mongoose,
   youtubeChannelSchema,
   youtubeChannelRouteSchema
-}: GuildYoutubeStateSchemasDeps) {
+}: GuildYoutubeStateSchemasDeps<Channel, Route>) {
   const guildYoutubeStateSchema = new mongoose.Schema({
     _id: { type: String, required: true },
     schemaVersion: { type: Number, default: YOUTUBE_STATE_SCHEMA_VERSION },

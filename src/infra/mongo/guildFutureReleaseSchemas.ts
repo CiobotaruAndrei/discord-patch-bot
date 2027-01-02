@@ -1,14 +1,14 @@
 import type * as Mongoose from "mongoose";
 import { dateNow } from "../../shared/clock.js";
 
-interface GuildFutureReleaseSchemasDeps {
+interface GuildFutureReleaseSchemasDeps<Game extends Mongoose.Schema> {
   mongoose: typeof Mongoose;
-  futureReleaseGameSchema: Mongoose.Schema;
+  futureReleaseGameSchema: Game;
 }
 
 const FUTURE_RELEASE_STATE_SCHEMA_VERSION = 1;
 
-export function buildGuildFutureReleaseSchemas({ mongoose, futureReleaseGameSchema }: GuildFutureReleaseSchemasDeps) {
+export function buildGuildFutureReleaseSchemas<Game extends Mongoose.Schema>({ mongoose, futureReleaseGameSchema }: GuildFutureReleaseSchemasDeps<Game>) {
   const guildFutureReleaseStateSchema = new mongoose.Schema({
     _id: { type: String, required: true },
     schemaVersion: { type: Number, default: FUTURE_RELEASE_STATE_SCHEMA_VERSION },

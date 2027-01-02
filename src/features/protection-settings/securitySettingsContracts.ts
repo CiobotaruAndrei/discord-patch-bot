@@ -12,7 +12,7 @@ export type GuildSettingsLike = {
   antiRaidAlertChannelId?: string | null;
   antiRaidEnabled?: boolean;
   antiRaidDryRunEnabled?: boolean;
-  antiRaidThresholds?: Record<string, unknown> | null;
+  antiRaidThresholds?: unknown;
   adAlertChannelId?: string | null;
   adProtectionEnabled?: boolean;
   lockedChannelIds?: string[];

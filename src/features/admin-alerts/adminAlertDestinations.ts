@@ -24,7 +24,7 @@ export interface OperatorWebhook {
   post: (payload: object) => Promise<void>;
 }
 
-interface AdminAlertGuildDoc {
+export interface AdminAlertGuildDoc {
   _id: string;
   adminAlertChannelId?: string | null;
   language?: string | null;

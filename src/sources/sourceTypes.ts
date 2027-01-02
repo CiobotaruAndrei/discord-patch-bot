@@ -16,7 +16,7 @@ export interface PatchUpdate {
   date?: string | Date;
   timestamp?: string | Date | undefined;
   author?: string;
-  aliasIds?: readonly string[];
+  aliasIds?: readonly string[] | null;
   image?: string | null;
   thumbnail?: string | null | undefined;
   [key: string]: unknown;
