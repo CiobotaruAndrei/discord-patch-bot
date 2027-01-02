@@ -98,7 +98,7 @@ function createSteamSource(deps: SteamSourceDeps): SteamSourceApi {
     const normalized = text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     const afterKeyword = /(?:update|patch|download)(?:\s+size)?[^.!?]{0,80}?(\d+(?:[.,]\d+)?\s*(?:KB|MB|GB|TB))/i.exec(normalized);
     if (afterKeyword?.[1]) return afterKeyword[1].replace(",", ".").replace(/\s+/g, " ").toUpperCase();
-    const beforeKeyword = /(\d+(?:[.,]\d+)?\s*(?:KB|MB|GB|TB))[^.!?]{0,40}?(?:update|patch|download)/i.exec(normalized);
+    const beforeKeyword = /(?<!\d)(\d+(?:[.,]\d+)?\s*(?:KB|MB|GB|TB))[^.!?]{0,40}?(?:update|patch|download)/i.exec(normalized);
     return beforeKeyword?.[1] ? beforeKeyword[1].replace(",", ".").replace(/\s+/g, " ").toUpperCase() : null;
   }
 

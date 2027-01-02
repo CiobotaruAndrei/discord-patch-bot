@@ -7,7 +7,7 @@ const coreSrc = path.resolve(process.cwd(), "native", "core", "src");
 
 test("nucleul Rust pastreaza garzile de siguranta UTF-8, bugete si homografe", () => {
   const docText = fs.readFileSync(path.join(coreSrc, "document_text.rs"), "utf8");
-  assert.ok(docText.includes("host_din_url(&lower[start..])"));
+  assert.ok(docText.includes("host_of(&text[position + separator.len()..])"));
 
   const visual = fs.readFileSync(path.join(coreSrc, "visual.rs"), "utf8");
   assert.ok(visual.includes("is_char_boundary"));

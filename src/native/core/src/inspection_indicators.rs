@@ -20,23 +20,6 @@ pub(crate) fn host_identity_indicators(_host: &str) -> Vec<String> {
   Vec::new()
 }
 
-pub(crate) const STANDARDS_HOSTS: &[&str] = &[
-  "schemas.openxmlformats.org",
-  "schemas.microsoft.com",
-  "purl.org",
-  "www.w3.org",
-  "w3.org",
-  "ns.adobe.com",
-  "iptc.org",
-  "xmlns.com",
-  "docs.oasis-open.org",
-  "relaxng.org"
-];
-
-pub(crate) fn is_standards_host(host: &str) -> bool {
-  STANDARDS_HOSTS.iter().any(|known| host == *known || host.ends_with(&format!(".{known}")))
-}
-
 pub(crate) fn text_link_indicators(bytes: &[u8]) -> Vec<String> {
   let window = &bytes[..bytes.len().min(TEXT_LINK_SCAN_BYTES)];
   if !window.windows(3).any(|slice| slice == b"://") {
@@ -45,9 +28,6 @@ pub(crate) fn text_link_indicators(bytes: &[u8]) -> Vec<String> {
   let text = String::from_utf8_lossy(window);
   let mut indicators: Vec<String> = Vec::new();
   for host in find_url_hosts(&text, &DocumentTextLimits::default()) {
-    if is_standards_host(&host) {
-      continue;
-    }
     indicators.push(format!("link in textul documentului catre {host}"));
     for semnal in host_identity_indicators(&host) {
       indicators.push(format!("{semnal} (gazda din textul documentului)"));

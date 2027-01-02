@@ -1,3 +1,4 @@
+use crate::text::is_text_space;
 use sha2::{Digest, Sha256};
 use crate::text::normalize_title_for_dedupe;
 
@@ -11,7 +12,7 @@ pub fn stable_update_id(title: &str, link: &str) -> String {
 
 pub fn normalize_deal_state(sale_price: &str, normal_price: &str, savings: &str) -> String {
   [sale_price, normal_price, savings]
-    .map(|value| value.trim().to_lowercase())
+    .map(|value| value.trim_matches(is_text_space).to_lowercase())
     .join(":")
 }
 

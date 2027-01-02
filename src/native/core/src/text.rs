@@ -46,103 +46,48 @@ pub fn normalize_title_for_dedupe(value: &str) -> String {
   normalized.trim().to_string()
 }
 
+pub(crate) fn is_text_space(character: char) -> bool {
+  (character.is_whitespace() && character != '\u{0085}') || character == '\u{feff}'
+}
+
+const ENTITIES: [(&str, char); 7] = [
+  ("nbsp;", ' '), ("amp;", '&'), ("quot;", '"'), ("#39;", '\''), ("apos;", '\''), ("lt;", '<'), ("gt;", '>')
+];
+
+fn entity_at(after_ampersand: &str) -> Option<(usize, char)> {
+  ENTITIES.iter().find_map(|(name, character)| {
+    let written = after_ampersand.as_bytes().get(..name.len())?;
+    written.eq_ignore_ascii_case(name.as_bytes()).then_some((name.len(), *character))
+  })
+}
+
+fn starts_tag(after_bracket: &str) -> bool {
+  after_bracket.as_bytes().first().is_some_and(|byte| byte.is_ascii_alphabetic() || matches!(byte, b'/' | b'!' | b'?'))
+}
+
 pub fn clean_text(input: &str) -> String {
-  if input.is_empty() {
-    return String::new();
-  }
-  let bytes = input.as_bytes();
+  let last_close = input.rfind('>').unwrap_or(0);
   let mut out = String::with_capacity(input.len());
-  let mut i = 0usize;
-  let mut prev_was_space = true;
+  let mut position = 0usize;
 
-  while i < bytes.len() {
-    let b = bytes[i];
-
-    if b == b'<' {
-      let mut j = i + 1;
-      while j < bytes.len() && bytes[j] != b'>' {
-        j += 1;
-      }
-      i = if j < bytes.len() { j + 1 } else { j };
-      if !prev_was_space {
-        out.push(' ');
-        prev_was_space = true;
-      }
-      continue;
-    }
-
-    if b == b'&' {
-      let max = std::cmp::min(bytes.len(), i + 8);
-      let mut j = i + 1;
-      while j < max && bytes[j] != b';' {
-        j += 1;
-      }
-      if j < bytes.len() && bytes[j] == b';' {
-        let entity_bytes = &bytes[i + 1..j];
-
-        let replacement: Option<&str> = match entity_bytes {
-          b if b.eq_ignore_ascii_case(b"nbsp") => Some(" "),
-          b if b.eq_ignore_ascii_case(b"amp") => Some("&"),
-          b if b.eq_ignore_ascii_case(b"quot") => Some("\""),
-          b if b.eq_ignore_ascii_case(b"#39") || b.eq_ignore_ascii_case(b"apos") => Some("'"),
-          b if b.eq_ignore_ascii_case(b"lt") => Some("<"),
-          b if b.eq_ignore_ascii_case(b"gt") => Some(">"),
-          _ => None,
-        };
-        if let Some(repl) = replacement {
-          if repl == " " {
-            if !prev_was_space {
-              out.push(' ');
-              prev_was_space = true;
-            }
-          } else {
-            out.push_str(repl);
-            prev_was_space = false;
-          }
-          i = j + 1;
-          continue;
-        }
-
-        out.push_str(&input[i..=j]);
-        prev_was_space = false;
-        i = j + 1;
-        continue;
-      }
-
-      out.push('&');
-      prev_was_space = false;
-      i += 1;
-      continue;
-    }
-
-    if b.is_ascii_whitespace() {
-      if !prev_was_space {
-        out.push(' ');
-        prev_was_space = true;
-      }
-      i += 1;
-      continue;
-    }
-
-    if b < 0x80 {
-      out.push(b as char);
-      prev_was_space = false;
-      i += 1;
+  while let Some(character) = input[position..].chars().next() {
+    let next = position + character.len_utf8();
+    let (written, end) = if character == '<' && position < last_close && starts_tag(&input[next..]) {
+      (' ', next + input[next..].find('>').map_or(0, |at| at + 1))
+    } else if character == '&' {
+      entity_at(&input[next..]).map_or(('&', next), |(length, decoded)| (decoded, next + length))
     } else {
-      let char_len = if b & 0xE0 == 0xC0 { 2 }
-                     else if b & 0xF0 == 0xE0 { 3 }
-                     else if b & 0xF8 == 0xF0 { 4 }
-                     else { 1 };
-      let end = std::cmp::min(bytes.len(), i + char_len);
-      if let Ok(s) = std::str::from_utf8(&bytes[i..end]) {
-        out.push_str(s);
-      }
-      prev_was_space = false;
-      i = end;
+      (character, next)
+    };
+    if !is_text_space(written) {
+      out.push(written);
+    } else if !out.is_empty() && !out.ends_with(' ') {
+      out.push(' ');
     }
+    position = end;
   }
 
-  while out.ends_with(' ') {
+  if out.ends_with(' ') {
     out.pop();
   }
   out

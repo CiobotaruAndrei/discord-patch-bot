@@ -40,14 +40,21 @@ function isStandardsHost(host: string): boolean {
   return STANDARDS_HOSTS.some(known => host === known || host.endsWith(`.${known}`));
 }
 
+const LINK_AUTHORITY = /(?:https?|ftp):\/\/(?=([^\s/?#)"'>,\\]+))/gi;
+
+function withoutTrailingDots(host: string): string {
+  let end = host.length;
+  while (host[end - 1] === ".") end--;
+  return host.slice(0, end);
+}
+
 export function textLinkIndicators(buffer: Buffer): string[] {
   const window = buffer.subarray(0, Math.min(buffer.length, TEXT_LINK_SCAN_BYTES));
   if (!window.includes("://")) return [];
   const text = window.toString("utf8");
   const hosts: string[] = [];
-  const pattern = new RegExp("(?:https?|ftp)://([^\\s/?#)\"'>,\\\\]+)", "gi");
-  for (const [, authority = ""] of text.matchAll(pattern)) {
-    const host = firstPart(authority.slice(authority.lastIndexOf("@") + 1), ":").replace(/\.+$/, "").toLowerCase();
+  for (const [, authority = ""] of text.matchAll(LINK_AUTHORITY)) {
+    const host = withoutTrailingDots(firstPart(authority.slice(authority.lastIndexOf("@") + 1), ":")).toLowerCase();
     if (host.length === 0 || !host.includes(".") || host.length > 253) continue;
     if (isStandardsHost(host)) continue;
     if (!hosts.includes(host)) hosts.push(host);
