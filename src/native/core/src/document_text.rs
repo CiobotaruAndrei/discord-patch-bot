@@ -1,3 +1,5 @@
+use crate::text::is_text_space;
+
 pub struct DocumentTextLimits {
   pub max_text_bytes: usize,
   pub max_hosts: usize
@@ -79,39 +81,58 @@ pub fn extract_pdf_text(content: &[u8], limits: &DocumentTextLimits) -> String {
   out
 }
 
-fn host_din_url(rest: &str) -> Option<String> {
-  let host: String = rest
-    .chars()
-    .take_while(|character| !matches!(character, '/' | '?' | '#' | ' ' | ')' | '>' | '"' | '\'' | ',' | '\\'))
-    .collect();
-  let host = host.split('@').next_back().unwrap_or("").trim_end_matches('.');
-  let host = host.split(':').next().unwrap_or("");
-  if host.is_empty() || !host.contains('.') || host.len() > 253 {
+const STANDARDS_HOSTS: &[&str] = &[
+  "schemas.openxmlformats.org",
+  "schemas.microsoft.com",
+  "purl.org",
+  "www.w3.org",
+  "w3.org",
+  "ns.adobe.com",
+  "iptc.org",
+  "xmlns.com",
+  "docs.oasis-open.org",
+  "relaxng.org"
+];
+
+fn is_standards_host(host: &str) -> bool {
+  STANDARDS_HOSTS.iter().any(|known| host == *known || host.ends_with(&format!(".{known}")))
+}
+
+const LONGEST_SCHEME_BYTES: usize = 5;
+const LONGEST_HOST: usize = 253;
+
+fn ends_with_link_scheme(before: &[u8]) -> bool {
+  let tail = before[before.len().saturating_sub(LONGEST_SCHEME_BYTES)..].to_ascii_lowercase();
+  tail.ends_with(b"http") || tail.ends_with(b"https") || tail.ends_with(b"ftp")
+}
+
+fn host_of(rest: &str) -> Option<String> {
+  let end = rest
+    .find(|character: char| is_text_space(character) || matches!(character, '/' | '?' | '#' | ')' | '>' | '"' | '\'' | ',' | '\\'))
+    .unwrap_or(rest.len());
+  let authority = &rest[..end];
+  let address = authority.rsplit('@').next().unwrap_or("");
+  let host = address.split(':').next().unwrap_or("").trim_end_matches('.');
+  if !host.contains('.') || host.encode_utf16().count() > LONGEST_HOST {
     return None;
   }
   Some(host.to_lowercase())
 }
 
 pub fn find_url_hosts(text: &str, limits: &DocumentTextLimits) -> Vec<String> {
-  const SCHEMES: &[&str] = &["https://", "http://", "ftp://"];
-  let lower = text.to_lowercase();
   let mut hosts: Vec<String> = Vec::new();
-  let mut cursor = 0usize;
-  while cursor < lower.len() && hosts.len() < limits.max_hosts {
-    let Some((position, scheme)) = SCHEMES
-      .iter()
-      .filter_map(|scheme| lower[cursor..].find(scheme).map(|at| (cursor + at, *scheme)))
-      .min_by_key(|(at, _)| *at)
-    else {
+  for (position, separator) in text.match_indices("://") {
+    if hosts.len() >= limits.max_hosts {
       break;
-    };
-    let start = position + scheme.len();
-    if let Some(host) = host_din_url(&lower[start..]) {
-      if !hosts.contains(&host) {
+    }
+    if !ends_with_link_scheme(&text.as_bytes()[..position]) {
+      continue;
+    }
+    if let Some(host) = host_of(&text[position + separator.len()..]) {
+      if !is_standards_host(&host) && !hosts.contains(&host) {
         hosts.push(host);
       }
     }
-    cursor = start.max(cursor + 1);
   }
   hosts
 }
@@ -168,5 +189,20 @@ mod tests {
     let _ = find_url_hosts("\u{0130}http://\u{00e9}", &limits);
     assert_eq!(find_url_hosts("\u{0130}http://example.com/a", &limits), vec!["example.com"]);
     assert_eq!(find_url_hosts("\u{212a}https://banca.test/x", &limits), vec!["banca.test"]);
+  }
+
+  #[test]
+  fn un_link_ascuns_dupa_altul_sau_la_capat_de_rand_este_gasit() {
+    let limits = DocumentTextLimits::default();
+    assert_eq!(find_url_hosts("http://http://ascuns.test/x", &limits), vec!["ascuns.test"]);
+    assert_eq!(find_url_hosts("http://banca.test\r\ntext", &limits), vec!["banca.test"]);
+    assert_eq!(find_url_hosts("http://banca.test.:80/x", &limits), vec!["banca.test"]);
+  }
+
+  #[test]
+  fn adresele_standard_nu_ocupa_locul_celor_suspecte() {
+    let limits = DocumentTextLimits::default();
+    let standard: String = (0..40).map(|index| format!("http://s{index}.w3.org/ ")).collect();
+    assert_eq!(find_url_hosts(&format!("{standard}http://rau.test/"), &limits), vec!["rau.test"]);
   }
 }

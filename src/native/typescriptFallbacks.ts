@@ -17,7 +17,7 @@ function scoreListingCandidateFallback(href: unknown, text: unknown, keywords: u
   const haystack = `${textFrom(href)} ${textFrom(text)}`.toLowerCase();
   let score = 0;
   for (const k of keywords) {
-    const kw = textFrom(k).toLowerCase();
+    const kw = textFrom(k).toWellFormed().toLowerCase();
     if (kw && haystack.includes(kw)) score++;
   }
   return score;
@@ -42,22 +42,18 @@ function extractDateScoreFallback(url: unknown): number {
   return 0;
 }
 
-const CLEAN_TEXT_REGEX = /<[^>]+>|&(nbsp|amp|quot|#39|apos|lt|gt);|\s+/gi;
+const TAG_ENTITY_OR_SPACE = /<[a-z/!?][^>]*>|&(nbsp|amp|quot|#39|apos|lt|gt);|\s+/gi;
+const ENTITY_OR_SPACE = /&(nbsp|amp|quot|#39|apos|lt|gt);|\s+/gi;
 const CLEAN_TEXT_ENTITIES: Record<string, string> = {
   nbsp: " ", amp: "&", quot: '"', "#39": "'", apos: "'", lt: "<", gt: ">"
 };
 
 export function cleanTextFallback(value: unknown): string {
-  const str = textFrom(value);
-  if (!str) return "";
-  const replaced = str.replace(CLEAN_TEXT_REGEX, (match, entity: string | undefined) => {
-    if (entity) {
-      const repl = CLEAN_TEXT_ENTITIES[entity.toLowerCase()];
-      return repl !== undefined ? repl : match;
-    }
-    return " ";
-  });
-  return replaced.replace(/\s+/g, " ").trim();
+  const text = textFrom(value).toWellFormed();
+  const written = (match: string, entity: string | undefined): string => entity ? CLEAN_TEXT_ENTITIES[entity.toLowerCase()] ?? match : " ";
+  const tagsEnd = text.lastIndexOf(">") + 1;
+  const cleaned = text.slice(0, tagsEnd).replace(TAG_ENTITY_OR_SPACE, written) + text.slice(tagsEnd).replace(ENTITY_OR_SPACE, written);
+  return cleaned.replace(/\s+/g, " ").trim();
 }
 
 export function stableUpdateIdFallback(title: unknown, link: unknown): string {
@@ -106,7 +102,7 @@ export function extractAndRankListingCandidatesFallback(
   const scored: Array<{ href: string; text: string; score: number; date: number; position: number }> = [];
   let position = 0;
   for (const anchor of anchors) {
-    const href = String(anchor?.href || "");
+    const href = String(anchor?.href || "").toWellFormed();
     if (!href) continue;
     const text = cleanTextFallback(anchor?.rawText);
     const score = hasKeywords ? scoreListingCandidateFallback(href, text, keywords) : 0;
