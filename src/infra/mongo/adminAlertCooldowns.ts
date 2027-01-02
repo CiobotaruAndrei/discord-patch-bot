@@ -4,7 +4,7 @@ import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import { errorMessage, isDuplicateKeyError } from "../../shared/errors.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 
-interface AdminAlertCooldownDoc {
+export interface AdminAlertCooldownDoc {
   _id: string;
   lastSentAt: Date;
 }

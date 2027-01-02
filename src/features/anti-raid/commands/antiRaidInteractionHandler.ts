@@ -40,7 +40,7 @@ type Deps = {
   logger: LoggerFunction;
   RaidIncidentModel: RaidIncidentModelLike;
   GuildModel: GuildWriteModel;
-  getGuildSettings: (guildId: string) => Promise<(TrustedRaidBotSettings & { antiRaidThresholds?: Record<string, unknown> | null }) | null>;
+  getGuildSettings: (guildId: string) => Promise<(TrustedRaidBotSettings & { antiRaidThresholds?: unknown }) | null>;
   runRaidIntervention: (guildId: string) => Promise<boolean>;
 };
 

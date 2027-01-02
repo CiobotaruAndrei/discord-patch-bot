@@ -56,6 +56,9 @@ const CAUGHT: Record<string, { category: keyof Omit<TypeEvidence, "files" | "dis
   "lost-by-composed-type": { category: "lostOptions", code: "interface Answerable { id: string; reply?: () => void }\ndeclare function answer(target: Answerable): void;\nexport function run(received: { id: string } & { name: string }): void { answer(received); }" },
   "lost-misspelled": { category: "lostOptions", code: "interface Saved { id: string; chanelId: string }\ninterface Wanted { id: string; channelId?: string }\nexport function read(saved: Saved): Wanted { return saved; }" },
   "unknown-optional-answer": { category: "lostPromises", code: "export function run(port: { stop?: () => unknown }): void { port.stop?.(); }" },
+  "unknown-ids": { category: "unknownMatches", code: "export const own = (authorId: string | null, botId: string | null): boolean => authorId === botId;" },
+  "unknown-users": { category: "unknownMatches", code: "interface Person { id: string }\nexport const same = (asked: { user?: Person }, answered: { user?: Person }): boolean => asked.user?.id === answered.user?.id;" },
+  "unknown-defaulted-id": { category: "unknownMatches", code: "export const other = (authorId: string | undefined, owner: string | null): boolean => (authorId ?? null) !== owner;" },
   "directive": { category: "directives", code: `// @ts-${"ignore"}\nexport const id: string = 1;` }
 };
 
@@ -83,6 +86,9 @@ const ALLOWED: Record<string, string> = {
   "unknown-index": "export function read(row: Record<string, unknown>): { price?: unknown } { return row; }",
   "operation-known": "interface Received { id: string; reply: () => void }\ninterface Answerable { id: string; reply?: () => void }\ndeclare function answer(target: Answerable): void;\nexport function run(received: Received): void { answer(received); }",
   "optional-data-missing": "interface Saved { id: string }\ninterface Wanted { id: string; note?: string }\nexport function read(saved: Saved): Wanted { return saved; }",
+  "known-id": "export const own = (authorId: string | null, botId: string): boolean => authorId === botId;",
+  "same-state-id": "interface Place { parentId: string | null }\nexport const moved = (before: Place, after: Place): boolean => before.parentId !== after.parentId;",
+  "missing-id-check": "export const known = (authorId: string | null): boolean => authorId !== null;",
   "unknown-async-return": "export async function read(): Promise<unknown> { return load(); }"
 };
 
@@ -123,7 +129,7 @@ function evidenceWith(assertions: readonly string[], declarations: readonly stri
   const finding = (file: string) => ({ file, line: 1, subject: "x", detail: "y" });
   return {
     files: 1, discovered: 1, declarations: declarations.map(finding), expressions: [], assertions: assertions.map(finding),
-    predicates: [], indexLosses: [], nonNull: [], writes: [], hiddenText: [], lostPromises: [], lostOptions: [], directives: []
+    predicates: [], indexLosses: [], nonNull: [], writes: [], hiddenText: [], lostPromises: [], lostOptions: [], unknownMatches: [], directives: []
   };
 }
 

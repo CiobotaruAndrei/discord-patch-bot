@@ -6,7 +6,7 @@ import { discountRebaseline, dlcRebaseline, updateRebaseline } from "../subscrip
 import { restoredFutureReleaseActivation } from "../future-release/futureReleaseGamesRepository.js";
 import { restoredYouTubeChannels } from "../youtube/youtubeGuildConfigRepository.js";
 import { dateNow } from "../../shared/clock.js";
-import { jsonRecord } from "../../shared/unknownValues.js";
+import { jsonRecord, recordOf } from "../../shared/unknownValues.js";
 import { createdDocument } from "../../shared/persistenceOutcome.js";
 import type { GuildSnapshotModel, GuildSnapshotUpdate } from "../guild-config/guildDocumentWrites.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
@@ -21,7 +21,7 @@ export interface GuildConfigBackupRecord {
   name: string;
   createdBy?: string;
   createdAt?: Date | string;
-  snapshot?: Record<string, unknown>;
+  snapshot?: unknown;
 }
 
 interface ConfigBackupQueryLike {
@@ -85,7 +85,7 @@ function toBackupRecord(doc: GuildConfigBackupRecord): ConfigBackupRecord {
     name: doc.name,
     createdBy: doc.createdBy || "",
     createdAt: toBackupDate(doc.createdAt),
-    snapshot: doc.snapshot ?? {}
+    snapshot: recordOf(doc.snapshot)
   };
 }
 

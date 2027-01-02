@@ -1,3 +1,4 @@
+import { sameKnownId } from "../../shared/knownIds.js";
 import { overwritesById } from "../resource-state/permissionChange.js";
 import { type FailureLog } from "../../shared/failureLog.js";
 import { AuditLogEvent } from "discord.js";
@@ -116,17 +117,17 @@ export async function partMadeByOwner(
   const entries = await collectEntries(search, UPDATE_EVENTS[kind],
     entry => entry.targetId === search.resourceId && parts.some(part => part.provenBy(entry)),
     known => parts.every(part => known.some(entry => part.provenBy(entry))));
-  const byOwner = entries.filter(entry => entry.executorId === search.ownerId);
+  const byOwner = entries.filter(entry => sameKnownId(entry.executorId, search.ownerId));
   const proven = parts.filter(part => byOwner.some(entry => part.provenBy(entry)));
   return proven.length > 0 ? proven.reduce((state, part) => part.keep(state), before) : null;
 }
 
 export async function madeByOwner(search: ChangeSearch, kind: "channel" | "role", action: "created" | "deleted"): Promise<boolean> {
   const entries = await collectEntries(search, [WHOLE_RESOURCE_EVENTS[kind][action]], entry => entry.targetId === search.resourceId, known => known.length > 0);
-  return entries.some(entry => entry.executorId === search.ownerId);
+  return entries.some(entry => sameKnownId(entry.executorId, search.ownerId));
 }
 
 export async function webhooksDeletedByOwner(search: ChangeSearch): Promise<string[]> {
   const entries = await collectEntries(search, [AuditLogEvent.WebhookDelete], entry => entry.webhookChannelId === search.resourceId, () => false);
-  return entries.flatMap(entry => entry.executorId === search.ownerId && entry.targetId ? [entry.targetId] : []);
+  return entries.flatMap(entry => sameKnownId(entry.executorId, search.ownerId) && entry.targetId ? [entry.targetId] : []);
 }

@@ -1,3 +1,4 @@
+import { sameKnownId } from "../../shared/knownIds.js";
 import { createFailureLog, type FailureLog } from "../../shared/failureLog.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { RememberUnfinishedSanction } from "./unfinishedSanctions.js";
@@ -43,7 +44,7 @@ export async function readGuardState(gate: GuardSituationReader, guildId: string
 }
 
 export function isTrustedAuthor({ ownerId, selfBotId }: TrustedAuthors, actorId: string | null): boolean {
-  return Boolean(actorId) && (actorId === ownerId || actorId === selfBotId);
+  return sameKnownId(actorId, ownerId) || sameKnownId(actorId, selfBotId);
 }
 
 export async function decideChange<Approval>(

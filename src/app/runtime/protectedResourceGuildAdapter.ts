@@ -1,5 +1,6 @@
 "use strict";
 
+import { sameKnownId } from "../../shared/knownIds.js";
 import { type FailureLog } from "../../shared/failureLog.js";
 import { AuditLogEvent } from "discord.js";
 
@@ -87,7 +88,7 @@ export function adaptProtectedResourceGuild(
       async recreatedBefore(type: ProtectedResourceType, name: string, deletedAt: number) {
         const selfBotId = identifier(fieldAt(guild, "members", "me", "id"));
         const entries = await readAuditEntriesSince(guild, type === "role" ? AuditLogEvent.RoleCreate : AuditLogEvent.ChannelCreate, deletedAt);
-        return entries.flatMap(({ executorId, targetId, changes }) => executorId === selfBotId && targetId
+        return entries.flatMap(({ executorId, targetId, changes }) => sameKnownId(executorId, selfBotId) && targetId
           && changes?.some(change => change.key === "name" && change.new === name)
           && callMethod(fieldAt(guild, type === "role" ? "roles" : "channels", "cache"), "get", targetId) ? [targetId] : []);
       }

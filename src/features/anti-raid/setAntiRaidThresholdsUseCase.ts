@@ -11,7 +11,7 @@ export type SetThresholdsOutcome =
   | { kind: "applied"; applied: readonly string[]; rejected: readonly ThresholdRejection[] };
 
 interface SetThresholdsDeps {
-  readStored: () => Record<string, unknown> | null | undefined;
+  readStored: () => unknown;
   persist: (thresholds: AntiRaidThresholds) => Promise<void>;
 }
 

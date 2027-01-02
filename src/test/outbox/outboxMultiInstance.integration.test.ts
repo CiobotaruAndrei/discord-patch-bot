@@ -98,7 +98,7 @@ test("real Mongo: doi workeri care drenaza simultan NU livreaza acelasi job de d
 
     const deliveredCounts = new Map<string, number>();
     let totalDelivered = 0;
-    const deliver = async (job: { dedupeKey?: string }): Promise<DeliverResult> => {
+    const deliver = async (job: { dedupeKey?: string | null }): Promise<DeliverResult> => {
       const key = requiredText(job.dedupeKey);
       deliveredCounts.set(key, (deliveredCounts.get(key) || 0) + 1);
       totalDelivered++;

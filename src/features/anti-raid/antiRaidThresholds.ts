@@ -2,7 +2,7 @@
 
 import type { ExactKeys, Proven } from "../../shared/dependencyKeyContract.js";
 import { formatDuration, parseDuration } from "../../shared/durationText.js";
-import { memberOf } from "../../shared/unknownValues.js";
+import { isRecord, memberOf } from "../../shared/unknownValues.js";
 import { tr } from "../../shared/language/botLanguage.js";
 import { numberFrom, textFrom } from "../../shared/plainValues.js";
 
@@ -130,7 +130,7 @@ export function applyThresholdOverrides(
   return { thresholds, rejected };
 }
 
-export function readThresholds(stored: Readonly<Record<string, unknown>> | null | undefined): AntiRaidThresholds {
-  if (!stored) return { ...DEFAULT_ANTI_RAID_THRESHOLDS };
+export function readThresholds(stored: unknown): AntiRaidThresholds {
+  if (!isRecord(stored)) return { ...DEFAULT_ANTI_RAID_THRESHOLDS };
   return applyThresholdOverrides(DEFAULT_ANTI_RAID_THRESHOLDS, stored).thresholds;
 }

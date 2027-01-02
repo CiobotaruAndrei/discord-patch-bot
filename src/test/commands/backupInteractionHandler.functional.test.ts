@@ -1,7 +1,7 @@
 import { sequentialRunner } from "../../shared/transactionPort.js";
 import test from "node:test";
 import { backupFieldsOf } from "../configBackupTestKit.js";
-import { isRecord } from "../../shared/unknownValues.js";
+import { isRecord, recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 import type { GuildConfigBackupRecord } from "../../features/config-backup/configBackupRepository.js";
@@ -206,7 +206,7 @@ test("/backup add salveaza backup-ul in colectia guildConfigBackups si auditul s
   assert.equal(backupDocs.length, 1, "backup-ul e un document in colectia dedicata");
   assert.equal(itemAt(backupDocs, 0).guildId, "guild-1");
   assert.equal(itemAt(backupDocs, 0).name, "prod-backup");
-  assert.equal((itemAt(backupDocs, 0).snapshot ?? {}).subscribed, true);
+  assert.equal(recordOf(itemAt(backupDocs, 0).snapshot).subscribed, true);
   assert.equal(auditDocs.length, 1, "auditul server-log e un document in colectia guildAuditLogs");
   assert.equal(itemAt(auditDocs, 0).kind, "server");
   assert.match(requiredText(itemAt(auditDocs, 0).action), /backup_add/);

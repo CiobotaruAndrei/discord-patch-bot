@@ -15,8 +15,12 @@ import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
 
 
+export interface SeenVideoDocument {
+  videoId?: string;
+}
+
 interface SeenYoutubeModelLike {
-  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildSeenYoutube", Filter>, projection: CollectionProjection<"guildSeenYoutube">) => { lean: () => PromiseLike<Array<{ videoId?: string }>> };
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildSeenYoutube", Filter>, projection: CollectionProjection<"guildSeenYoutube">) => { lean: () => PromiseLike<SeenVideoDocument[]> };
   bulkWrite: (operations: InsertOnceWrite<"guildSeenYoutube">[], options?: { ordered?: boolean }) => Promise<object>;
   deleteMany: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildSeenYoutube", Filter>) => Promise<object>;
 }

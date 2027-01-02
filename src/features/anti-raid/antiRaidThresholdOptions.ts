@@ -1,6 +1,6 @@
 "use strict";
 
-import { applyThresholdOverrides, DEFAULT_ANTI_RAID_THRESHOLDS } from "./antiRaidThresholds.js";
+import { applyThresholdOverrides, readThresholds } from "./antiRaidThresholds.js";
 
 import type { AntiRaidThresholds, ThresholdRejection } from "./antiRaidThresholds.js";
 
@@ -39,17 +39,11 @@ export interface ThresholdUpdate {
   provided: number;
 }
 
-export function currentThresholds(stored: Record<string, unknown> | null | undefined): AntiRaidThresholds {
-  if (!stored) return { ...DEFAULT_ANTI_RAID_THRESHOLDS };
-  const merged = applyThresholdOverrides(DEFAULT_ANTI_RAID_THRESHOLDS, stored);
-  return merged.thresholds;
-}
-
 export function planThresholdUpdate(
-  stored: Record<string, unknown> | null | undefined,
+  stored: unknown,
   options: Readonly<Record<string, unknown>>
 ): ThresholdUpdate {
-  const base = currentThresholds(stored);
+  const base = readThresholds(stored);
   const overrides: Record<string, unknown> = {};
   let provided = 0;
 

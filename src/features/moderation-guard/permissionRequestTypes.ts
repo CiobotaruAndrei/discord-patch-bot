@@ -151,8 +151,7 @@ export function scopeMatchesApproval(record: PermissionRequestRecord, attempt: P
 
   if (attempted.target !== approved.target) return false;
 
-  const approvedBot = approved.botId ?? null;
-  if (approvedBot !== (attempted.botId ?? null)) return false;
+  if ((approved.botId ?? null) !== (attempted.botId ?? null)) return false;
 
   const attemptedAmount = attempted.amount ?? 0;
   const approvedAmount = approved.amount ?? null;

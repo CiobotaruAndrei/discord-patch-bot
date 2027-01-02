@@ -16,7 +16,7 @@ import { resumeInterruptedActivations } from "../notification-delivery/interrupt
 import { PLAYER_COUNT_ACTIVATION } from "./playerCountRecoverySpecs.js";
 import { createPlayerCountNotifier } from "./playerCountNotifier.js";
 import { createPlayerCountQueryService } from "./playerCountQueryService.js";
-import { validCount, validDate } from "./playerCountTypes.js";
+import { missedAnnouncementOf, validCount, validDate } from "./playerCountTypes.js";
 import type {
   GuildModelLike,
   MilestoneGuildDoc,
@@ -139,10 +139,10 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
     record: { playerCount: number; reachedAt: Date },
     announcementExpired: boolean
   ): Promise<void> {
-    const missed = stored?.missedAnnouncement;
-    if (!missed || !client) return;
+    if (!stored?.missedAnnouncement || !client) return;
+    const missed = missedAnnouncementOf(stored.missedAnnouncement);
     await PlayerCountRecordModel.updateOne({ _id: requiredId(game.appId, "game.appId") }, { $unset: { missedAnnouncement: "" } });
-    if (!announcementExpired) await announceRecord(client, game, { ...record, previousCount: missed.previousCount }, missed.guildIds);
+    if (missed && !announcementExpired) await announceRecord(client, game, { ...record, previousCount: missed.previousCount }, missed.guildIds);
   }
 
   async function persistPoint(game: GameConfig, players: SteamCurrentPlayersLike, client?: NotificationDiscordClient | null): Promise<boolean> {

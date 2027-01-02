@@ -104,7 +104,7 @@ export function createOutboxDelivery(deps: OutboxDeliveryDeps) {
       }
 
       const content = recordOf(job.payload);
-      const payload = recoveryVerify ? applyDedupeMarker(content, job.dedupeKey) : content;
+      const payload = recoveryVerify ? applyDedupeMarker(content, job.dedupeKey ?? undefined) : content;
       await acquireSendSlot();
       await channel.send(payload);
       return { ok: true };

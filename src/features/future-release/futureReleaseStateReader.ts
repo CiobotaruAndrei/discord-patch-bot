@@ -2,7 +2,7 @@ import type { CollectionFilter } from "../../shared/collectionQueries.js";
 import type { GuildFindModel } from "../guild-config/guildDocumentWrites.js";
 import type { FutureReleaseGuildDoc } from "./futureReleaseNotificationService.js";
 
-type FutureReleaseStateDoc = Pick<
+export type FutureReleaseStateDoc = Pick<
   FutureReleaseGuildDoc,
   "_id" | "futureReleaseChannelId" | "futureReleaseActivationId" | "futureReleaseInitializing" | "futureReleaseGames"
 >;
@@ -15,7 +15,8 @@ export interface FutureReleaseStateModel {
   find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildFutureReleaseState", Filter>) => LeanList<FutureReleaseStateDoc>;
 }
 
-type FutureReleaseGuildPreferencesModel = GuildFindModel<Pick<FutureReleaseGuildDoc, "_id" | "currency" | "language">>;
+export type FutureReleaseGuildPreferences = Pick<FutureReleaseGuildDoc, "_id" | "currency" | "language">;
+type FutureReleaseGuildPreferencesModel = GuildFindModel<FutureReleaseGuildPreferences>;
 
 const ACTIVE_FILTER = {
   futureReleaseSubscribed: true,

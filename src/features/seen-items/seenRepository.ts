@@ -36,10 +36,10 @@ export interface SeenUpdateEntry {
   gameKey: string;
   updateId: string;
   publishedAt?: string | Date | null | undefined;
-  aliasIds?: readonly string[] | undefined;
+  aliasIds?: readonly string[] | null | undefined;
 }
 
-function otherIds(updateId: string, aliasIds: readonly string[] | undefined): string[] {
+function otherIds(updateId: string, aliasIds: readonly string[] | null | undefined): string[] {
   return Array.from(new Set(aliasIds ?? [])).filter(aliasId => aliasId && aliasId !== updateId);
 }
 

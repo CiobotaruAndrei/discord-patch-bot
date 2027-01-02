@@ -5,19 +5,20 @@ import type { LoggerFunction } from "../../shared/logging.js";
 type MongoQueryOptions = Record<string, unknown>;
 
 import { isRecord } from "../../shared/unknownValues.js";
-import type { OUTBOX_KINDS, PERSONAL_ALERT_KIND } from "../../shared/notificationKinds.js";
+import type { OUTBOX_KINDS } from "../../shared/notificationKinds.js";
 
 export type OutboxKind = (typeof OUTBOX_KINDS)[number];
 
-interface OutboxJobBase {
+export interface OutboxJob {
   _id?: unknown;
+  kind: OutboxKind;
   guildId: string;
   channelId: string;
   payload: unknown;
   attempts: number;
   deliveries?: number;
-  dedupeKey?: string;
-  itemKey?: string;
+  dedupeKey?: string | null;
+  itemKey?: string | null;
   manual?: boolean;
   createdAt?: Date;
   availableAt?: Date;
@@ -34,15 +35,6 @@ export interface OutboxLeaseToken {
   leaseVersion?: number;
 }
 
-interface UpdateOutboxJob extends OutboxJobBase { kind: "update" }
-interface DiscountOutboxJob extends OutboxJobBase { kind: "discount" }
-interface YouTubeOutboxJob extends OutboxJobBase { kind: "youtube" }
-interface FutureReleaseOutboxJob extends OutboxJobBase { kind: "future-release" }
-interface DlcOutboxJob extends OutboxJobBase { kind: "dlc" }
-interface DigestOutboxJob extends OutboxJobBase { kind: "digest" }
-interface PersonalAlertOutboxJob extends OutboxJobBase { kind: typeof PERSONAL_ALERT_KIND }
-
-export type OutboxJob = UpdateOutboxJob | DiscountOutboxJob | YouTubeOutboxJob | FutureReleaseOutboxJob | DlcOutboxJob | DigestOutboxJob | PersonalAlertOutboxJob;
 export interface OutboxMessagePayload {
   content?: string;
   embeds?: Array<Record<string, unknown>>;

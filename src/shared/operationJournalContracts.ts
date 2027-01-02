@@ -9,7 +9,7 @@ type OperationJournalStatus = "pending" | "leased" | "done" | "superseded" | "fa
 interface OperationJournalDoc {
   _id: string;
   kind: string;
-  payload: unknown;
+  payload?: unknown;
   schemaVersion: number;
   resourceKey: string;
   resourceVersion: string;

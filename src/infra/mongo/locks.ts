@@ -13,7 +13,7 @@ interface CryptoLike {
   randomUUID: () => string;
 }
 
-interface JobLockDocumentLike {
+export interface JobLockDocumentLike {
   ownerToken?: string | null;
 }
 
