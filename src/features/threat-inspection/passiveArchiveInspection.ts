@@ -2,6 +2,7 @@
 
 import { gunzipSync, inflateRawSync } from "node:zlib";
 import { recordOf } from "../../shared/unknownValues.js";
+import { inspectMagicFallback } from "./contentTypeDetection.js";
 import { timeNow } from "../../shared/clock.js";
 import { enforceBudget, inspected, resolveLimits, uncertain } from "./archiveInspectionBudget.js";
 import type { InspectionBudget, InspectionLimits, PassiveArchiveFinding } from "./archiveInspectionBudget.js";
@@ -282,6 +283,7 @@ export function inspectUntrustedContentFallback(
   else if (isRar4Container(buffer) || isRar5Container(buffer)) finding = inspectRar(buffer, budget);
   else if (isSevenZipContainer(buffer)) finding = inspectSevenZip(buffer);
   else if (mode === "archive" || looksLikeArchive(buffer, filename, mime)) finding = uncertain(NO_LOCAL_DECODER_REASON);
+  else if (inspectMagicFallback(buffer, filename, mime).kind === "image") finding = uncertain("imagine neinspectata vizual");
   else finding = documentFinding(buffer, budget);
   return {
     status: finding.status,

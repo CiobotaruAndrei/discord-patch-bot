@@ -5,10 +5,13 @@ import { inspectUntrustedContentFallback } from "../../features/threat-inspectio
 import { inspectMagicFallback } from "../../features/threat-inspection/contentTypeDetection.js";
 import { cleanText } from "../../native/nativeCalls.js";
 import { cleanTextFallback } from "../../native/typescriptFallbacks.js";
+import { zipArchive } from "../../scripts/inspectionBenchmark.js";
 import { inspectContent } from "./inProcessInspection.js";
+import { noisePng } from "./noiseImage.js";
 
 const CONTENT_BYTES = 250 * 1024;
 const LONGEST_MS = 1_000;
+const LONGEST_IMAGE_MS = 4_000;
 const REPEATED = [
   "http://", "http://a.b ", "http://a@", "http://a.", "http://1.1.1.1 ", "http://xn--a.b/", "http://а.b", "://", ".", "@", "/", ":", "<", "<a ", "&", "&amp",
   "(", "[", "<<", "<< ", ">>", "obj ", "1 0 obj\n", "stream\n", "stream\nendstream\n", "/Filter ", "/JS ", "/#4a", "Target=\"", "TargetMode=\"", "<Relationship ",
@@ -46,4 +49,18 @@ test("niciun continut repetat nu tine ocupata verificarea fisierelor sau curatar
     }
   }
   assert.deepEqual(late, [], "timpul trebuie sa creasca o data cu marimea fisierului, nu cu patratul ei");
+});
+
+test("o imagine plina de zgomot, singura sau in arhiva, nu tine ocupata verificarea", async () => {
+  const large = noisePng(4000);
+  const small = noisePng(900);
+  const files = [
+    { name: "poza.png", mode: "auto", content: large },
+    { name: "arhiva.zip", mode: "archive", content: zipArchive([{ name: "poza.png", data: large }]) },
+    { name: "album.zip", mode: "archive", content: zipArchive(Array.from({ length: 20 }, (_, index) => ({ name: `poza${index}.png`, data: small }))) }
+  ] as const;
+  for (const { name, mode, content } of files) {
+    const duration = await durationOf(() => inspectContent(content, name, "application/octet-stream", mode));
+    assert.ok(duration < LONGEST_IMAGE_MS, `${name}: ${Math.round(duration)} ms`);
+  }
 });

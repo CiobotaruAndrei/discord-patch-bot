@@ -31,7 +31,7 @@ interface ZipEntrySpec {
   declaredSize?: number;
 }
 
-function zipArchive(entries: ZipEntrySpec[]): Buffer {
+export function zipArchive(entries: ZipEntrySpec[]): Buffer {
   return Buffer.concat(entries.map(entry => {
     const encodedName = Buffer.from(entry.name, "utf8");
     const payload = entry.deflate ? deflateRawSync(entry.data) : entry.data;

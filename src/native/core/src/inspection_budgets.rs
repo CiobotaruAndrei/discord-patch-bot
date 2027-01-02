@@ -1,10 +1,11 @@
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 pub const CFB_MAX_FAT_SECTORS: usize = 512;
 pub const CFB_MAX_DIR_ENTRIES: usize = 4096;
 pub const PDF_MAX_STREAMS: usize = 64;
 pub const PDF_MAX_RECONSTRUCTED_PIXELS: u64 = 4_000_000;
 pub const IMAGE_TEXT_BLIND_SPOT_BYTES: usize = 16 * 1024;
+pub const VISUAL_SCAN_TIME: Duration = Duration::from_millis(300);
 pub const TEXT_LINK_SCAN_BYTES: usize = 256 * 1024;
 pub const ISO_BMFF_PREVIEW_SCAN_BYTES: usize = 512 * 1024;
 pub const PDF_DANGEROUS_NAMES: &[&str] = &["JavaScript", "JS", "OpenAction", "AA", "Launch", "EmbeddedFile", "RichMedia", "GoToR"];
@@ -36,6 +37,7 @@ pub(crate) struct Budget {
   pub(crate) entries: u32,
   pub(crate) expanded_bytes: u64,
   pub(crate) started: Instant,
+  pub(crate) visual_time: Duration,
   pub(crate) limits: InspectionLimits,
 }
 

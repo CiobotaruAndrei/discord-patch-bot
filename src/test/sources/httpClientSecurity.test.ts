@@ -278,6 +278,10 @@ test("isPrivateIPv6 blocheaza forme necanonice, compatibile IPv4 si NAT64 si nu 
   assert.equal(isPrivateIPv6("64:ff9b::7f00:1"), true);
   assert.equal(isPrivateIPv6("2001:0db8::1"), true);
   assert.equal(isPrivateIPv6("fe80::1%eth0"), true);
+  for (const special of ["64:ff9b:1::a00:1", "100::1", "2001:0:1::1", "2001:20::1", "3fff::1", "5f00::1", "fd00::1", "fec0::1", "ff02::1"]) {
+    assert.equal(isPrivateIPv6(special), true, special);
+  }
+  assert.equal(isPrivateIPv6("2001:4860:4860::8888"), false);
   assert.equal(isPrivateIPv6("::ffff:8.8.8.8"), false);
   assert.equal(isPrivateIPv6("2606:4700:4700::1111"), false);
   assert.equal(isBlockedIpAddress("0:0:0:0:0:ffff:10.0.0.1"), true);

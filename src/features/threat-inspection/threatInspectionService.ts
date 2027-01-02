@@ -155,6 +155,7 @@ function toResourceKind(kind: DetectedKind): ResourceKind {
   if (kind === "executable" || kind === "archive" || kind === "document" || kind === "script") return kind;
   return "other";
 }
+const CODE_WITH_LINK = "care contine un link";
 const PASSIVE_MEDIA: ReadonlySet<DetectedKind | undefined> = new Set<DetectedKind>(["image", "media"]);
 
 function harmlessWhenPartial(mime: string, detectedKind: DetectedKind | undefined, isLink: boolean): boolean {
@@ -218,6 +219,18 @@ async function classifyResource(inspectContent: InspectContent, mime: string, bu
       return { verdict: "uncertain", reason: tr`document/arhiva cu ${indicators.map(scannerText).join(tr` si `)}${mismatchDetail}${yaraDetail} - necesita confirmare de motor antivirus extern inainte de orice actiune`, source: "attachment", kind };
     }
     return { verdict: "uncertain", reason: tr`document sau arhiva care necesita analiza antivirus externa${yaraDetail}; confirmarea externa ramane obligatorie inainte de orice actiune`, source: "attachment", kind };
+  }
+  if (buffer && detection?.kind === "image") {
+    const links = (await inspectContent(buffer, filename, detection.mime, "auto")).indicators.filter(indicator => indicator.includes(CODE_WITH_LINK));
+    if (links.length > 0) {
+      return {
+        verdict: "uncertain",
+        reason: tr`${links.map(scannerText).join(tr` si `)} in imagine; adresa din cod nu a fost deschisa de bot, verificati-o inainte de a o folosi`,
+        source: "attachment",
+        kind: magic,
+        detectedKind: detection.kind
+      };
+    }
   }
   return { verdict: "safe", reason: tr`nu au fost identificate semnaturi periculoase`, source: "attachment", kind: magic, detectedKind: detection?.kind };
 }

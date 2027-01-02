@@ -9,6 +9,7 @@ import {
 } from "../../features/threat-inspection/passiveArchiveInspection.js";
 import { textLinkIndicators } from "../../features/threat-inspection/archiveContentIndicators.js";
 import { inspectContent } from "./inProcessInspection.js";
+import { noisePng } from "./noiseImage.js";
 import { buildInspectionFixtures, buildHeavyFixture, inspectionParityMismatches } from "../../scripts/inspectionBenchmark.js";
 import { isNativeAddonAvailable } from "../../native/nativeAddon.js";
 import { itemAt } from "../itemAt.js";
@@ -470,13 +471,8 @@ function engineHas(indicators: string[], value: string): boolean {
   return indicators.includes(value);
 }
 
-const TINY_PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFElEQVR4nGP8//8/AzGAiShVowoBRxMDAytU9tsAAAAASUVORK5CYII=",
-  "base64"
-);
-
 test("o imagine fara cod QR este scanata si nu produce indicatori inventati", async () => {
-  const report = await inspectContent(TINY_PNG, "captura.png", "image/png", "archive");
+  const report = await inspectContent(noisePng(40), "captura.png", "image/png", "archive");
   assert.deepEqual(report.indicators, [], JSON.stringify(report.indicators));
   assert.equal(report.status, "inspected");
 });

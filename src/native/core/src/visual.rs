@@ -3,11 +3,12 @@ pub struct VisualLimits {
   pub max_dimension: u32,
   pub max_codes: usize,
   pub max_payload_bytes: usize,
+  pub max_scanned_pixels: u32,
 }
 
 impl Default for VisualLimits {
   fn default() -> Self {
-    Self { max_pixels: 16_000_000, max_dimension: 8_000, max_codes: 8, max_payload_bytes: 2_048 }
+    Self { max_pixels: 16_000_000, max_dimension: 8_000, max_codes: 8, max_payload_bytes: 2_048, max_scanned_pixels: 1_000_000 }
   }
 }
 
@@ -34,7 +35,7 @@ pub fn looks_like_image(bytes: &[u8]) -> bool {
   let png = bytes.starts_with(&[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   let jpeg = bytes.starts_with(&[0xff, 0xd8, 0xff]);
   let gif = bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a");
-  let bmp = bytes.starts_with(b"BM");
+  let bmp = bytes.len() >= 18 && bytes.starts_with(b"BM") && [12, 40, 52, 56, 64, 108, 124].contains(&bytes[14]) && bytes[15..18] == [0, 0, 0];
   let webp = bytes.len() >= 12 && bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WEBP";
   png || jpeg || gif || bmp || webp
 }
@@ -129,17 +130,29 @@ mod engine {
   use image::ImageReader;
   use std::io::Cursor;
 
+  const UNREADABLE: &str = "imaginea nu a putut fi citita";
+
+  fn shrink_for_scan(luma: image::GrayImage, max_pixels: u32) -> image::GrayImage {
+    let (width, height) = luma.dimensions();
+    let ratio = (f64::from(max_pixels) / (f64::from(width) * f64::from(height))).sqrt();
+    if ratio >= 1.0 {
+      return luma;
+    }
+    let side = |length: u32| ((f64::from(length) * ratio) as u32).max(1);
+    image::imageops::thumbnail(&luma, side(width), side(height))
+  }
+
   pub fn scan(bytes: &[u8], limits: &VisualLimits) -> VisualOutcome {
     if !looks_like_image(bytes) {
       return VisualOutcome::NotImage;
     }
     let reader = match ImageReader::new(Cursor::new(bytes)).with_guessed_format() {
       Ok(reader) => reader,
-      Err(error) => return VisualOutcome::Failed(error.to_string()),
+      Err(_) => return VisualOutcome::Failed(UNREADABLE.to_string()),
     };
     let dimensions = match reader.into_dimensions() {
       Ok(dimensions) => dimensions,
-      Err(error) => return VisualOutcome::Failed(error.to_string()),
+      Err(_) => return VisualOutcome::Failed(UNREADABLE.to_string()),
     };
     if dimensions.0 > limits.max_dimension || dimensions.1 > limits.max_dimension {
       return VisualOutcome::Failed(format!(
@@ -154,12 +167,12 @@ mod engine {
     let decoded = match ImageReader::new(Cursor::new(bytes)).with_guessed_format() {
       Ok(reader) => match reader.decode() {
         Ok(image) => image,
-        Err(error) => return VisualOutcome::Failed(error.to_string()),
+        Err(_) => return VisualOutcome::Failed(UNREADABLE.to_string()),
       },
-      Err(error) => return VisualOutcome::Failed(error.to_string()),
+      Err(_) => return VisualOutcome::Failed(UNREADABLE.to_string()),
     };
 
-    let luma = decoded.to_luma8();
+    let luma = shrink_for_scan(decoded.to_luma8(), limits.max_scanned_pixels);
     let view = match zxingcpp::ImageView::from_slice(
       luma.as_raw(),
       luma.width(),
@@ -167,7 +180,7 @@ mod engine {
       zxingcpp::ImageFormat::Lum,
     ) {
       Ok(view) => view,
-      Err(error) => return VisualOutcome::Failed(format!("imaginea nu a putut fi pregatita pentru decodare: {}", error)),
+      Err(_) => return VisualOutcome::Failed(UNREADABLE.to_string()),
     };
 
     let reader = zxingcpp::BarcodeReader::new()
@@ -177,7 +190,7 @@ mod engine {
       .max_number_of_symbols(limits.max_codes as i32 + 1);
     let barcodes = match reader.from(&view) {
       Ok(barcodes) => barcodes,
-      Err(error) => return VisualOutcome::Failed(format!("decodarea codurilor a esuat: {}", error)),
+      Err(_) => return VisualOutcome::Failed(UNREADABLE.to_string()),
     };
 
     let valid: Vec<&zxingcpp::Barcode> = barcodes.iter().filter(|barcode| barcode.is_valid()).collect();
@@ -365,6 +378,19 @@ mod tests {
         VisualOutcome::Unavailable(_) => "Unavailable",
         VisualOutcome::Failed(_) => unreachable!(),
       }),
+    }
+  }
+
+  #[cfg(feature = "visual")]
+  #[test]
+  fn un_cod_dintr_o_poza_mare_se_citeste_dupa_micsorare() {
+    let code = render_barcode(zxingcpp::BarcodeFormat::QRCode, "https://exemplu.test/cont");
+    let code = image::imageops::resize(&code, code.width() * 3, code.height() * 3, image::imageops::FilterType::Nearest);
+    let mut photo = image::GrayImage::from_pixel(4000, 3000, image::Luma([200]));
+    image::imageops::overlay(&mut photo, &code, 1200, 900);
+    match scan_visual_codes(&png_of(&photo), &VisualLimits::default()) {
+      VisualOutcome::Scanned { codes, .. } => assert_eq!(codes.len(), 1),
+      _ => panic!("poza mare trebuie scanata"),
     }
   }
 
