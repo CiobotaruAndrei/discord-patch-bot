@@ -13,6 +13,7 @@ import { createSimulatedStructure, type SimulatedStructure } from "./simulatedSt
 import { createSimulatedDiscordApi, type DiscordActivity, type RecordedMessage, type SimulatedFailure } from "./simulatedDiscordApi.js";
 import { trackCollectorWork } from "./collectorWork.js";
 import { runCronJobs, startCronJobs } from "../../app/scheduler/cronJobRunner.js";
+import { refuseInternet, startSimulatedAttachment } from "./localNetwork.js";
 import { visibleTexts } from "./discordPayloadLimits.js";
 import { createSimulatedMessages, type SimulatedMessages } from "./simulatedMessages.js";
 import { SIMULATED_IDS, createSimulatedGuild, simulatedUser, type SimulatedGuild } from "./simulatedGuild.js";
@@ -124,7 +125,14 @@ interface SimulationOptions {
   adaptSources?: (sources: SourceRegistryApi) => SourceRegistryApi;
 }
 
-export async function startCommandSimulation(sources: SourceCondition = "working", { withProtections = false, acceleratedTime = withProtections, adaptSources = sources => sources }: SimulationOptions = {}): Promise<CommandSimulation> {
+export async function startCommandSimulation(sources: SourceCondition = "working", options: SimulationOptions = {}): Promise<CommandSimulation> {
+  return createSimulation(sources, options).catch(async (error: unknown) => {
+    await mongoose.disconnect();
+    throw error;
+  });
+}
+
+async function createSimulation(sources: SourceCondition, { withProtections = false, acceleratedTime = withProtections, adaptSources = sources => sources }: SimulationOptions): Promise<CommandSimulation> {
   process.env.MONGO_URI ||= MONGO_URI;
   process.env.DISCORD_TOKEN ||= "test_discord_token";
   process.env.DISCORD_CLIENT_ID ||= SIMULATED_IDS.bot;
@@ -138,6 +146,9 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     if (REPORTED_LEVELS.has(textOf(entry.level))) logged.push(`${requiredText(entry.level)} ${requiredText(entry.context)}: ${requiredText(entry.message)} ${JSON.stringify(entry.meta ?? "").slice(0, 600)}`);
   };
   for (const method of ["log", "info", "warn", "error"] as const) mock.method(console, method, keepLog);
+
+  const attachment = sources === "live" ? null : await startSimulatedAttachment();
+  if (attachment) refuseInternet([new URL(MONGO_URI).hostname], problem => { logged.push(problem); });
 
   const passTime = acceleratedTime ? accelerateTime() : null;
   const { adminAlerts, commandRuntimeInput, mongoContext, raidIntervention, runtimeMongo } = await import("../../app/runtimeComposition.js");
@@ -266,7 +277,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     },
     failRequests: api.failRequests,
     async run(command, choose, options = {}) {
-      const resolved = noResolvedOptions();
+      const resolved = noResolvedOptions(attachment?.url);
       const values = command.options.flatMap(option => {
         const value = choose(option, resolved);
         return value === undefined ? [] : [{ name: option.name, type: option.type, value }];
@@ -327,6 +338,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     async close() {
       await protections?.finished();
       await client.destroy();
+      attachment?.close();
       await collectorWork.settled();
       mock.restoreAll();
       await mongoose.connection.dropDatabase();
