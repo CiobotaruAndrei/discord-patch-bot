@@ -1,3 +1,4 @@
+import { requiredId } from "../../shared/knownIds.js";
 import { dateNow } from "../../shared/clock.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import type { LoggerFunction } from "../../shared/logging.js";
@@ -19,9 +20,9 @@ interface AutomaticWarningDeps {
   GuildModel: ModerationGuildModel;
   ModerationCaseModel: ModerationCaseModelLike;
   OperationJournalModel: OperationJournalModelLike;
-  readGuild(guildId: string): unknown;
-  readUsers(): unknown;
-  botUserId(): string;
+  readGuild: (guildId: string) => unknown;
+  readUsers: () => unknown;
+  botUserId: () => string | undefined;
   logger: LoggerFunction;
 }
 
@@ -45,7 +46,7 @@ export function createAutomaticWarning(deps: AutomaticWarningDeps) {
   const recorded = createCommandIntents(deps);
 
   async function saveAndAnnounce(guildId: string, userId: string, username: string, reason: string, warningId: string, warnedAt: Date): Promise<AutomaticWarning | null> {
-    const result = await addWarning(deps.GuildModel, guildId, { warningId, userId, username, moderatorId: deps.botUserId(), warnedAt })
+    const result = await addWarning(deps.GuildModel, guildId, { warningId, userId, username, moderatorId: requiredId(deps.botUserId(), "client.user"), warnedAt })
       .catch((error: unknown) => {
         deps.logger("ERROR", "MODERATION", "Avertismentul automat nu a putut fi salvat", errorDetail(error));
         return null;
@@ -69,7 +70,7 @@ export function createAutomaticWarning(deps: AutomaticWarningDeps) {
   return async function warnAutomatically(guildId: string, userId: string, username: string, reason: string): Promise<AutomaticWarning | null> {
     const warningId = randomUUID();
     const warnedAt = dateNow();
-    const intent = sanctionIntentOf({ guildId, userId, username, moderatorId: deps.botUserId() }, { sanction: "warn", reason, appliedAt: warnedAt, warningId });
+    const intent = sanctionIntentOf({ guildId, userId, username, moderatorId: requiredId(deps.botUserId(), "client.user") }, { sanction: "warn", reason, appliedAt: warnedAt, warningId });
     return recorded("sanction", intent, () => saveAndAnnounce(guildId, userId, username, reason, warningId, warnedAt));
   };
 }

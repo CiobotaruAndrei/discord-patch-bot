@@ -23,17 +23,17 @@ interface DeliveryResult {
 
 export interface YouTubeDeliveryExecutorDeps {
   logger: LoggerFunction;
-  resolveOutboundChannel(args: {
+  resolveOutboundChannel: (args: {
     client: NotificationDiscordClient;
     guild: GuildSettings;
     channelId: string | null | undefined;
     context: string;
     disableFn: (guildId: string, channelId: string, message: string) => Promise<object>;
-  }): Promise<ResolveOutboundChannelResult>;
-  disableNotificationsForChannelError(guildId: string, channelId: string, message: string): Promise<object>;
-  removeRouteForChannelError(guildId: string, channelId: string, message: string): Promise<object>;
+  }) => Promise<ResolveOutboundChannelResult>;
+  disableNotificationsForChannelError: (guildId: string, channelId: string, message: string) => Promise<object>;
+  removeRouteForChannelError: (guildId: string, channelId: string, message: string) => Promise<object>;
   batchDelayMs: number;
-  now(): Date;
+  now: () => Date;
 }
 
 export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps) {

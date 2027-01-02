@@ -46,7 +46,7 @@ export function tr(strings: TemplateStringsArray, ...values: readonly unknown[])
 
 export interface DeferredText {
   readonly romanian: string;
-  toString(): string;
+  toString: () => string;
 }
 
 export function translated(text: string | DeferredText): string {

@@ -46,7 +46,7 @@ function makeBaseContext(operations: MongoCall[], replies: unknown[]) {
     DEFAULT_CURRENCY: "USD",
     getLatestForAllGames: async () => [{ game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "update-1" }), error: null }],
     fetchDeals: async () => [],
-    dealHash: (deal: DealInfo) => deal.id ?? "",
+    dealHash: (deal: DealInfo) => requiredText(deal.id),
     seedSeenUpdates: async (guildId: string, entries: Array<{ gameKey: string; updateId: string }>) => { operations.push(["seedUpdates", guildId, entries]); },
     seedSeenDiscounts: async (guildId: string, hashes: string[]) => { operations.push(["seedDiscounts", guildId, hashes]); },
     DEALS_HISTORY_LIMIT: 50,

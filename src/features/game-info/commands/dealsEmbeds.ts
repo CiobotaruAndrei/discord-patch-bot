@@ -1,5 +1,6 @@
 "use strict";
 
+import { idIfKnown } from "../../../shared/knownIds.js";
 import type { DealInfo } from "../../../sources/sourceTypes.js";
 import { dealEndLabel, dealEndOf } from "../../../domain/deals/dealEndDate.js";
 import { comparableDealPrice, dealPriceText } from "../../../domain/deals/comparablePrice.js";
@@ -17,7 +18,7 @@ import { tr } from "../../../shared/language/botLanguage.js";
 import { numberFrom } from "../../../shared/plainValues.js";
 
 interface EndingDealsEmbedDeps {
-  enrichDealData(deal: DealInfo, currency?: string): Promise<DealInfo>;
+  enrichDealData: (deal: DealInfo, currency?: string) => Promise<DealInfo>;
   formatPrice: FormatPrice;
 }
 
@@ -117,8 +118,8 @@ export async function buildEndingDealsEmbed(deps: EndingDealsEmbedDeps, deals: D
 
 const MAX_EXTERNAL_STORES = 6;
 
-function storeMatchStrength(deal: DealInfo, targets: readonly string[], appId: string): "same-game" | "edition" | null {
-  if (appId && String(deal.appId || deal.steamAppID || "") === appId) return "same-game";
+function storeMatchStrength(deal: DealInfo, targets: readonly string[], appId: string | undefined): "same-game" | "edition" | null {
+  if (appId && idIfKnown(deal.appId || deal.steamAppID) === appId) return "same-game";
   const ranks = targets.map(target => matchGameTitle(target, String(deal.title || ""))?.rank ?? 0);
   if (ranks.some(rank => rank === 3)) return "same-game";
   return ranks.some(rank => rank === 2) ? "edition" : null;
@@ -131,7 +132,7 @@ export function findExternalStores(deals: DealInfo[], query: string, steamName: 
   for (const deal of deals) {
     const store = String(deal.store || "").trim();
     if (!store || normalizeText(store).includes("steam")) continue;
-    const strength = storeMatchStrength(deal, targets, String(appId ?? "").trim());
+    const strength = storeMatchStrength(deal, targets, idIfKnown(appId));
     const bucket = strength === "same-game" ? sameGame : strength === "edition" ? editions : null;
     if (bucket && !bucket.includes(store)) bucket.push(store);
   }

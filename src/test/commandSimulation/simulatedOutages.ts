@@ -7,8 +7,8 @@ import type { SimulatedFailure } from "./simulatedDiscordApi.js";
 export type OutageKind = "baza de date" | "erori Discord" | "limitari Discord" | "oprire brusca";
 
 export interface SimulatedOutages {
-  during(kind: OutageKind, work: () => Promise<unknown>): Promise<void>;
-  pause(): void;
+  during: (kind: OutageKind, work: () => Promise<unknown>) => Promise<void>;
+  pause: () => void;
 }
 
 const DATABASE_OPERATIONS = ["findOne", "find", "updateOne", "updateMany", "findOneAndUpdate", "deleteMany", "insertOne", "deleteOne", "bulkWrite"] as const;

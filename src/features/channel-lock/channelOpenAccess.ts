@@ -19,7 +19,7 @@ export function overwriteState(overwrite: unknown, flag: WritingFlag): boolean |
   return overwriteDenies(overwrite, flag) ? false : null;
 }
 
-export function rolesWithExplicitWriting(channel: unknown, everyoneId: string): RoleWritingAccess[] {
+export function rolesWithExplicitWriting(channel: unknown, everyoneId: string | undefined): RoleWritingAccess[] {
   return recordsInCollection(fieldAt(channel, "permissionOverwrites", "cache")).flatMap(overwrite => {
     const roleId = identifier(overwrite.id);
     if (!roleId || roleId === everyoneId || overwrite.type !== ROLE_OVERWRITE) return [];

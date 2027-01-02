@@ -9,9 +9,9 @@ export interface ObservedResource {
 }
 
 export interface ObservedStructureChanges {
-  reviewing(kind: StructureChangeKind, resourceId: string, resource: ObservedResource): () => void;
-  isBeingReviewed(kind: StructureChangeKind, resourceId: string): boolean;
-  deleted(resourceId: string): ObservedResource | null;
+  reviewing: (kind: StructureChangeKind, resourceId: string, resource: ObservedResource) => () => void;
+  isBeingReviewed: (kind: StructureChangeKind, resourceId: string) => boolean;
+  deleted: (resourceId: string) => ObservedResource | null;
 }
 
 export function createObservedStructureChanges(): ObservedStructureChanges {

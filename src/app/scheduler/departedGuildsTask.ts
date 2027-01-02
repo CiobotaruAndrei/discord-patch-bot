@@ -3,7 +3,7 @@ import type { ScheduledTaskRunner } from "./scheduledTaskRunner.js";
 
 const DEPARTED_GUILDS_INTERVAL_MS = 60 * 60 * 1000;
 
-export function createDepartedGuildsTask(deps: ScheduledTaskReporting & { reconcile(signal: AbortSignal): Promise<void> }): ScheduledTaskRunner {
+export function createDepartedGuildsTask(deps: ScheduledTaskReporting & { reconcile: (signal: AbortSignal) => Promise<void> }): ScheduledTaskRunner {
   return createAlertingScheduledTask({
     ...deps,
     intervalMs: DEPARTED_GUILDS_INTERVAL_MS,

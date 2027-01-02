@@ -5,6 +5,7 @@ import type {
   LifecycleDiscordInteraction,
   LifecycleDiscordMessage,
   LifecycleDiscordRole,
+  LifecycleDiscordServerMember,
   LifecycleEventClient
 } from "../app/lifecycle/lifecycleContracts.js";
 
@@ -18,8 +19,8 @@ type LifecycleEventArgs = {
   roleUpdate: [previous: LifecycleDiscordRole, next?: LifecycleDiscordRole];
   roleCreate: [role: LifecycleDiscordRole];
   roleDelete: [role: LifecycleDiscordRole];
-  guildMemberUpdate: [previous: LifecycleDiscordGuildMember, next?: LifecycleDiscordGuildMember];
-  guildMemberAvailable: [member: LifecycleDiscordGuildMember];
+  guildMemberUpdate: [previous: LifecycleDiscordServerMember, next?: LifecycleDiscordServerMember];
+  guildMemberAvailable: [member: LifecycleDiscordServerMember];
   guildMemberRemove: [member: LifecycleDiscordGuildMember];
   guildBanAdd: [ban: LifecycleDiscordGuildMember];
   guildBanRemove: [ban: LifecycleDiscordGuildMember];

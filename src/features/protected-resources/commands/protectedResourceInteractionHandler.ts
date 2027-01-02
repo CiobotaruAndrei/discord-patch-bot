@@ -49,8 +49,8 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
   user?: { id?: string } | null;
   globalAccessCodeAuthorized?: boolean;
   options?: StringOption;
-  deferReply?(options: { flags: number }): Promise<unknown>;
-  editReply?(payload: DiscordReplyPayload): Promise<unknown>;
+  deferReply?: (options: { flags: number }) => Promise<unknown>;
+  editReply?: (payload: DiscordReplyPayload) => Promise<unknown>;
 };
 
 type Deps = {

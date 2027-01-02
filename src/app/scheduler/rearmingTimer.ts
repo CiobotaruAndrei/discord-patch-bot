@@ -7,9 +7,9 @@ interface RearmingTimerDeps {
 }
 
 interface RearmingTimer {
-  schedule(): void;
-  stop(): void;
-  isActive(): boolean;
+  schedule: () => void;
+  stop: () => void;
+  isActive: () => boolean;
 }
 
 function createRearmingTimer({ isShuttingDown, delayMs, onTick }: RearmingTimerDeps): RearmingTimer {

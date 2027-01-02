@@ -35,9 +35,9 @@ export interface PreventionOutcome {
 }
 
 export interface PreventionPort {
-  readAccess(targetId: string): Promise<PreviousAccess>;
-  setManageChannels(targetId: string, value: boolean | null, reason: string): Promise<unknown>;
-  readDeniedTargets(): Promise<string[] | null>;
+  readAccess: (targetId: string) => Promise<PreviousAccess>;
+  setManageChannels: (targetId: string, value: boolean | null, reason: string) => Promise<unknown>;
+  readDeniedTargets: () => Promise<string[] | null>;
 }
 
 const PREVENTION_REASON =

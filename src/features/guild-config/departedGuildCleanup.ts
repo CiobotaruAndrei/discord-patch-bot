@@ -7,18 +7,18 @@ export const DEPARTED_GUILD_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const NOT_A_MEMBER_CODES = new Set([10004, 50001]);
 
 export interface DepartedGuildStore {
-  knownGuildIds(): Promise<ReadonlySet<string>>;
-  departures(): Promise<ReadonlyMap<string, Date>>;
-  markDeparted(guildIds: readonly string[], leftAt: Date): Promise<void>;
-  forgetDepartures(guildIds: readonly string[]): Promise<void>;
-  eraseGuild(guildId: string): Promise<void>;
+  knownGuildIds: () => Promise<ReadonlySet<string>>;
+  departures: () => Promise<ReadonlyMap<string, Date>>;
+  markDeparted: (guildIds: readonly string[], leftAt: Date) => Promise<void>;
+  forgetDepartures: (guildIds: readonly string[]) => Promise<void>;
+  eraseGuild: (guildId: string) => Promise<void>;
 }
 
 interface GuildMembershipClient {
-  isReady(): boolean;
+  isReady: () => boolean;
   guilds?: {
-    cache: { values(): Iterable<{ id: string }> };
-    fetch?(guildId: string): Promise<unknown>;
+    cache: { values: () => Iterable<{ id: string }> };
+    fetch?: (guildId: string) => Promise<unknown>;
   };
 }
 

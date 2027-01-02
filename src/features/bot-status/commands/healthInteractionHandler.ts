@@ -1,4 +1,5 @@
 "use strict";
+import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { matchesCommandAnywhere } from "../../command-routing/commandMatch.js";
 
@@ -28,7 +29,7 @@ interface HealthSnapshot {
   uptimeSeconds: number;
 }
 
-interface HealthDeclaredKeysDeps extends CommandReplies<unknown>, CommandCooldown, CommandLog {
+interface HealthDeclaredKeysDeps extends CommandReplies<DiscordReplyPayload>, CommandCooldown, CommandLog {
   getCacheSizes: () => CacheSizesLike;
   getMongoReadyState: () => number;
   getRedisStatus: () => RedisStatus;
@@ -107,7 +108,7 @@ function isHealthCommand(interaction: unknown): boolean {
 
 type HealthContextWithDb = HealthContext & {
   GuildModel?: { db?: { readyState?: number } };
-  redis?: { status(): RedisStatus };
+  redis?: { status: () => RedisStatus };
 };
 
 function buildHealthCommandHandler(target: HealthContextWithDb) {

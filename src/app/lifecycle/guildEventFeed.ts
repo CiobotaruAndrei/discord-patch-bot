@@ -2,21 +2,21 @@ import { captureSnapshot, type ProtectedResourceSnapshot } from "../../features/
 import { timeNow } from "../../shared/clock.js";
 import { identifierAt } from "../../shared/discordGuildReading.js";
 import { recordOf } from "../../shared/unknownValues.js";
-import type { LifecycleDiscordDeletedChannel, LifecycleDiscordGuildMember, LifecycleDiscordRole, LifecycleEventClient } from "./lifecycleContracts.js";
+import type { LifecycleDiscordDeletedChannel, LifecycleDiscordGuildMember, LifecycleDiscordRole, LifecycleDiscordServerMember, LifecycleEventClient } from "./lifecycleContracts.js";
 
 interface GuildEvent {
   guildId: string;
   at: number;
 }
 
-export interface MemberEvent extends GuildEvent {
+export interface MemberEvent<Member = LifecycleDiscordGuildMember> extends GuildEvent {
   memberId: string;
   bot: boolean;
-  member: LifecycleDiscordGuildMember;
+  member: Member;
 }
 
-export interface MemberUpdateEvent extends MemberEvent {
-  previous: LifecycleDiscordGuildMember;
+export interface MemberUpdateEvent extends MemberEvent<LifecycleDiscordServerMember> {
+  previous: LifecycleDiscordServerMember;
 }
 
 export interface ResourceEvent<Resource> extends GuildEvent {
@@ -34,7 +34,7 @@ export interface ResourceUpdateEvent<Resource> extends ResourceEvent<Resource> {
 
 interface GuildEvents {
   guildMemberAdd: MemberEvent;
-  guildMemberAvailable: MemberEvent;
+  guildMemberAvailable: MemberEvent<LifecycleDiscordServerMember>;
   guildMemberRemove: MemberEvent;
   guildMemberUpdate: MemberUpdateEvent;
   guildBanAdd: MemberEvent;
@@ -52,10 +52,10 @@ type Listener<Name extends keyof GuildEvents> = (event: GuildEvents[Name]) => vo
 type Listeners = { [Name in keyof GuildEvents]: Array<Listener<Name>> };
 
 export interface GuildEventFeed {
-  on<Name extends keyof GuildEvents>(name: Name, listener: Listener<Name>): void;
+  on: <Name extends keyof GuildEvents>(name: Name, listener: Listener<Name>) => void;
 }
 
-function readMember(member: LifecycleDiscordGuildMember): MemberEvent | null {
+function readMember<Member extends LifecycleDiscordGuildMember>(member: Member): MemberEvent<Member> | null {
   const guildId = member.guild?.id;
   const memberId = member.user?.id ?? member.id;
   return guildId && memberId ? { guildId, at: timeNow(), memberId, bot: member.user?.bot === true, member } : null;

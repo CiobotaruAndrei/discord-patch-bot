@@ -14,7 +14,7 @@ import type { PermissionsBitFieldLike } from "./channelPermissionChecks.js";
 
 interface CommandCacheDeps {
   crypto: {
-    randomBytes(size: number): { toString(encoding: BufferEncoding): string };
+    randomBytes: (size: number) => { toString: (encoding: BufferEncoding) => string };
   };
   PermissionsBitField: PermissionsBitFieldLike;
   logger: LoggerFunction;

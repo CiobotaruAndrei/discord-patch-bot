@@ -7,14 +7,14 @@ import { buildNotificationContent } from "../notification-templates/notification
 interface EmbedBatchSendInput<E> {
   channel: OutboundChannel;
   batch: E[];
-  embedOf(entry: E): unknown;
-  componentsOf?(entries: readonly E[]): readonly object[];
+  embedOf: (entry: E) => unknown;
+  componentsOf?: (entries: readonly E[]) => readonly object[];
   messageTemplate: string | null | undefined;
   roleId: string | null | undefined;
   maxEmbedsPerMessage: number;
-  announcesOf(entry: E): readonly string[];
-  onQueued(entries: readonly E[]): Promise<void>;
-  onFailure(failed: E[], err: unknown): void;
+  announcesOf: (entry: E) => readonly string[];
+  onQueued: (entries: readonly E[]) => Promise<void>;
+  onFailure: (failed: E[], err: unknown) => void;
 }
 
 export async function sendEmbedBatch<E>(input: EmbedBatchSendInput<E>): Promise<void> {

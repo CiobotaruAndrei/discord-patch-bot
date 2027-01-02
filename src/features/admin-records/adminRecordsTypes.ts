@@ -6,7 +6,7 @@ export interface ConfigBackupRecord {
 }
 
 export interface BotAuditLogEntry {
-  userId: string;
+  userId: string | null | undefined;
   command: string;
   result: string;
   serverId: string;
@@ -15,9 +15,9 @@ export interface BotAuditLogEntry {
 }
 
 export interface ServerAuditLogEntry {
-  userId: string;
-  actorId?: string;
-  targetId?: string;
+  userId: string | null | undefined;
+  actorId?: string | null | undefined;
+  targetId?: string | null | undefined;
   action: string;
   serverId: string;
   details?: string;

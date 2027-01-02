@@ -53,24 +53,24 @@ export interface MissedRecordAnnouncement {
 }
 
 export interface PlayerCountSnapshotModelLike {
-  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
-  find(filter: Record<string, unknown>): { lean(): Promise<PlayerCountSnapshotLeanDoc[]> };
+  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
+  find: (filter: Record<string, unknown>) => { lean: () => Promise<PlayerCountSnapshotLeanDoc[]> };
 }
 
 export interface PlayerCountHistoryModelLike {
-  create(doc: Record<string, unknown>): Promise<unknown>;
-  find(filter: Record<string, unknown>): { sort(spec: Record<string, 1 | -1>): PlayerCountHistoryQuery };
+  create: (doc: Record<string, unknown>) => Promise<unknown>;
+  find: (filter: Record<string, unknown>) => { sort: (spec: Record<string, 1 | -1>) => PlayerCountHistoryQuery };
 }
 
 export interface PlayerCountHistoryQuery {
-  lean(): Promise<PlayerCountHistoryLeanDoc[]>;
-  limit(count: number): { lean(): Promise<PlayerCountHistoryLeanDoc[]> };
+  lean: () => Promise<PlayerCountHistoryLeanDoc[]>;
+  limit: (count: number) => { lean: () => Promise<PlayerCountHistoryLeanDoc[]> };
 }
 
 export interface PlayerCountRecordModelLike {
-  findById(id: string): { lean(): Promise<PlayerCountRecordLeanDoc | null> };
-  find(filter: Record<string, unknown>): { lean(): Promise<PlayerCountRecordLeanDoc[]> };
-  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
+  findById: (id: string) => { lean: () => Promise<PlayerCountRecordLeanDoc | null> };
+  find: (filter: Record<string, unknown>) => { lean: () => Promise<PlayerCountRecordLeanDoc[]> };
+  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
 }
 
 export interface MilestoneGuildDoc {

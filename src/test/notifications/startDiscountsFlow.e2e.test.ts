@@ -62,7 +62,7 @@ function makeStartDiscountsInteraction(channel: { id: string }) {
 const epicDeal: DealDoc = { ...oldDeal, id: "epic-old", title: "Epic old discount", store: "Epic Games" };
 const gogDeal: DealDoc = { ...oldDeal, id: "gog-old", title: "GOG old discount", store: "GOG" };
 
-function buildContext(guild: StoredGuild, channel: { id: string; send(payload: SentPayload): Promise<unknown> }, feeds: DealDoc[][] = [[oldDeal, epicDeal, gogDeal], [oldDeal, epicDeal, gogDeal, newDeal]]) {
+function buildContext(guild: StoredGuild, channel: { id: string; send: (payload: SentPayload) => Promise<unknown> }, feeds: DealDoc[][] = [[oldDeal, epicDeal, gogDeal], [oldDeal, epicDeal, gogDeal, newDeal]]) {
   let fetchDealsCallCount = 0;
   const outbox = makeStore();
   const replies: unknown[] = [];
@@ -97,7 +97,7 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
     },
     enrichDealData: async (deal: DealDoc) => ({ ...deal, enriched: true }),
     readDealPriceHistory: async () => [],
-    dealHash: (deal: DealDoc) => deal.id ?? "",
+    dealHash: (deal: DealDoc) => requiredText(deal.id),
     canSendEmbeds: () => true,
     missingChannelPermsMessage: () => "Missing channel permissions",
     buildUpdateEmbed: () => ({}),

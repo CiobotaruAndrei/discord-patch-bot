@@ -1,4 +1,5 @@
 "use strict";
+import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
@@ -24,7 +25,7 @@ import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { refusal, success } from "../../../shared/commandReply.js";
 import { discordTime } from "../../../shared/discordMoment.js";
 
-type InteractionPayload = string | { content: string; flags?: number };
+type InteractionPayload = DiscordReplyPayload;
 
 type DiscordInteraction = ChatInputInteraction<StringOption, PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
 

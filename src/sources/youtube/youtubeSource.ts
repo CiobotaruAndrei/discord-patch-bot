@@ -18,7 +18,7 @@ type HttpReq = (
 
 interface YouTubeSourceDeps {
   httpReq: HttpReq;
-  safeCheerioLoad(html: unknown): CheerioAPI;
+  safeCheerioLoad: (html: unknown) => CheerioAPI;
 }
 
 export interface ResolvedYouTubeChannel {
@@ -206,9 +206,9 @@ function parseLengthSeconds(html: string): number | null {
 }
 
 export type YouTubeSource = {
-  resolveYouTubeChannel(input: string): Promise<ResolvedYouTubeChannel>;
-  fetchYouTubeFeed(channel: { channelId: string; channelName: string }): Promise<YouTubeVideo[]>;
-  fetchYouTubeVideoMetadata(video: YouTubeVideo): Promise<YouTubeVideoMetadata>;
+  resolveYouTubeChannel: (input: string) => Promise<ResolvedYouTubeChannel>;
+  fetchYouTubeFeed: (channel: { channelId: string; channelName: string }) => Promise<YouTubeVideo[]>;
+  fetchYouTubeVideoMetadata: (video: YouTubeVideo) => Promise<YouTubeVideoMetadata>;
 };
 
 export function createYouTubeSource(deps: YouTubeSourceDeps): YouTubeSource {

@@ -1,5 +1,6 @@
 "use strict";
 
+import { requiredId } from "../../../shared/knownIds.js";
 import type { CommandCooldown, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
@@ -64,7 +65,7 @@ function createWatchlistGameSuggestionHandler(deps: WatchlistGameSuggestionDeps)
     if (!gameName) throw refusal(tr`trebuie sa scrii numele jocului propus.`);
     const { record, added, evicted } = await saveWatchlistGameSuggestion(GuildModel, guildId, {
       gameName,
-      createdBy: interaction.user?.id || ""
+      createdBy: requiredId(interaction.user?.id, "interaction.user")
     });
     return added
       ? safeEdit(interaction, success(tr`jocul \`${record.gameName}\` a fost adaugat in lista de propuneri.${evictedSuggestionsNote(evicted, MAX_WATCHLIST_GAME_SUGGESTIONS)}`))
@@ -87,12 +88,12 @@ function createWatchlistGameSuggestionHandler(deps: WatchlistGameSuggestionDeps)
     const gameName = normalizeGameName(optionsOf(interaction, "watchlist-game delete", "delete watchlist-game").text("game"));
     if (!gameName) throw refusal(tr`trebuie sa scrii numele jocului de sters.`);
     const deleted = await deleteWatchlistGameSuggestion(GuildModel, GuildAuditLogModel, guildId, gameName, {
-      userId: interaction.user?.id || "",
+      userId: interaction.user?.id,
       action: "watchlist_game_delete",
       details: gameName
     });
     await recordBotAuditEntry(GuildAuditLogModel, guildId, {
-      userId: interaction.user?.id || "",
+      userId: interaction.user?.id,
       command: "/watchlist-game delete",
       result: "Access granted.",
       details: deleted ? `stearsa: ${gameName}` : `negasita: ${gameName}`

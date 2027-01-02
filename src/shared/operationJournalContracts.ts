@@ -28,23 +28,23 @@ interface MongoWriteResult {
 }
 
 interface OperationJournalQuery {
-  lean(): Promise<OperationJournalDoc | null>;
+  lean: () => Promise<OperationJournalDoc | null>;
 }
 
 interface OperationJournalModelLike {
-  findOne(filter: Record<string, unknown>): OperationJournalQuery;
-  findOneAndUpdate(
+  findOne: (filter: Record<string, unknown>) => OperationJournalQuery;
+  findOneAndUpdate: (
     filter: Record<string, unknown>,
     update: Record<string, unknown>,
     options: Record<string, unknown>
-  ): OperationJournalQuery;
-  updateOne(
+  ) => OperationJournalQuery;
+  updateOne: (
     filter: Record<string, unknown>,
     update: Record<string, unknown>,
     options?: Record<string, unknown>
-  ): Promise<MongoWriteResult>;
-  find(filter: Record<string, unknown>): {
-    sort(spec: unknown): { limit(count: number): { lean(): Promise<OperationJournalDoc[]> } };
+  ) => Promise<MongoWriteResult>;
+  find: (filter: Record<string, unknown>) => {
+    sort: (spec: Record<string, 1 | -1>) => { limit: (count: number) => { lean: () => Promise<OperationJournalDoc[]> } };
   };
 }
 
@@ -74,8 +74,8 @@ interface RecoverPendingResult {
 }
 
 interface OperationJournal<KindMap = Record<string, unknown>> {
-  runJournaled<K extends keyof KindMap & string>(key: string, kind: K, payload: KindMap[K], options?: JournaledOperationOptions): Promise<void>;
-  recoverPending(options: { olderThanMs: number; limit: number; now?: Date }): Promise<RecoverPendingResult>;
+  runJournaled: <K extends keyof KindMap & string>(key: string, kind: K, payload: KindMap[K], options?: JournaledOperationOptions) => Promise<void>;
+  recoverPending: (options: { olderThanMs: number; limit: number; now?: Date }) => Promise<RecoverPendingResult>;
 }
 
 class OperationAlreadyRunningError extends Error {

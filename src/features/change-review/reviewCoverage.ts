@@ -2,9 +2,9 @@ import { dateNow } from "../../shared/clock.js";
 import { recordOf } from "../../shared/unknownValues.js";
 
 export interface ChangeReviewModelLike {
-  findOne(filter: Record<string, unknown>): { lean(): Promise<unknown> };
-  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
-  deleteOne(filter: Record<string, unknown>): Promise<unknown>;
+  findOne: (filter: Record<string, unknown>) => { lean: () => Promise<unknown> };
+  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
+  deleteOne: (filter: Record<string, unknown>) => Promise<unknown>;
 }
 
 export interface CoveredPeriod {

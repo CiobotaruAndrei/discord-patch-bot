@@ -1,6 +1,6 @@
+import { requiredId } from "../../shared/knownIds.js";
 import { timeNow } from "../../shared/clock.js";
 import type { CooldownResult } from "./cooldownTypes.js";
-import { textFrom } from "../../shared/plainValues.js";
 
 const USER_COOLDOWNS_THRESHOLD = 500;
 const COOLDOWN_CLEAN_EVERY_N_INSERTS = 100;
@@ -16,7 +16,7 @@ export function createUserCooldowns({ USER_COMMAND_COOLDOWN_MS }: UserCooldownsD
 
   function checkUserCooldown(userId: unknown, command: string): CooldownResult {
     if (USER_COMMAND_COOLDOWN_MS === 0) return { allowed: true };
-    const key = `${textFrom(userId)}:${command}`;
+    const key = `${requiredId(userId, "interaction.user")}:${command}`;
     const last = userCommandCooldowns.get(key) || 0;
     const now = timeNow();
     const elapsed = now - last;

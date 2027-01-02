@@ -3,45 +3,33 @@ import mongoose from "mongoose";
 import { REPEATABLE_WRITE } from "../../shared/repeatableWrite.js";
 import { fieldOf } from "../../shared/unknownValues.js";
 import type { RepeatOperation } from "./mongoRetry.js";
+import { callMethod } from "../../shared/objectMethods.js";
 import { numberFrom } from "../../shared/plainValues.js";
 
-interface ReadCursor {
-  toArray(): Promise<unknown[]>;
-}
-
-interface RepeatableCollection {
-  name: string;
-  findOne(...args: unknown[]): Promise<unknown>;
-  countDocuments(...args: unknown[]): Promise<unknown>;
-  estimatedDocumentCount(...args: unknown[]): Promise<unknown>;
-  distinct(...args: unknown[]): Promise<unknown>;
-  find(...args: unknown[]): ReadCursor | Promise<ReadCursor>;
-  aggregate(...args: unknown[]): ReadCursor | Promise<ReadCursor>;
-  findOneAndUpdate(...args: unknown[]): Promise<unknown>;
-  findOneAndDelete(...args: unknown[]): Promise<unknown>;
-  findOneAndReplace(...args: unknown[]): Promise<unknown>;
-  replaceOne(...args: unknown[]): Promise<unknown>;
-  insertMany(...args: unknown[]): Promise<unknown>;
-  updateOne(...args: unknown[]): Promise<unknown>;
-  updateMany(...args: unknown[]): Promise<unknown>;
-  deleteOne(...args: unknown[]): Promise<unknown>;
-  deleteMany(...args: unknown[]): Promise<unknown>;
-  bulkWrite(...args: unknown[]): Promise<unknown>;
-  insertOne(...args: unknown[]): Promise<unknown>;
-}
-
-type SingleOperation = Exclude<keyof RepeatableCollection, "name" | "find" | "aggregate">;
+type SingleOperation = (typeof SINGLE_READS)[number] | (typeof ATOMIC_WRITES)[number]
+  | "updateOne" | "updateMany" | "deleteOne" | "deleteMany" | "bulkWrite" | "insertOne";
+type RepeatableCollection = { readonly name: string }
+  & Record<SingleOperation | (typeof CURSOR_READS)[number], (...args: never[]) => unknown>;
 type Arguments = readonly unknown[];
 
 interface EffectProof {
-  confirm?(result: unknown, args: Arguments): unknown;
-  findApplied?(args: Arguments): Promise<unknown>;
+  confirm?: (result: unknown, args: Arguments) => unknown;
+  findApplied?: (args: Arguments) => Promise<unknown>;
 }
 
 const REPEATABLE_OPERATORS: ReadonlySet<string> = new Set(["$set", "$unset", "$setOnInsert", "$max", "$min", "$addToSet", "$pull", "$currentDate"]);
 const SINGLE_READS = ["findOne", "countDocuments", "estimatedDocumentCount", "distinct"] as const;
 const CURSOR_READS = ["find", "aggregate"] as const;
 const ATOMIC_WRITES = ["findOneAndUpdate", "findOneAndDelete", "findOneAndReplace", "replaceOne", "insertMany"] as const;
+
+function methodNow(target: object, name: string): (...args: Arguments) => unknown {
+  const method: unknown = Reflect.get(target, name);
+  if (typeof method !== "function") throw new Error(`Driverul MongoDB nu are operatia ${name}`);
+  return (...args) => {
+    const result: unknown = Reflect.apply(method, target, args);
+    return result;
+  };
+}
 
 function operatorsOf(update: unknown): string[] | null {
   return update && typeof update === "object" && !Array.isArray(update) ? Object.keys(update) : null;
@@ -84,9 +72,9 @@ function insideTransaction(args: Arguments): boolean {
 
 export function repeatCollectionCalls(collection: RepeatableCollection, repeatOperation: RepeatOperation): void {
   function repeat(method: SingleOperation, repeatable: (args: Arguments) => boolean, proof: EffectProof = {}): void {
-    const call = collection[method].bind(collection);
+    const call = methodNow(collection, method);
     const { confirm, findApplied } = proof;
-    collection[method] = async (...args) => insideTransaction(args)
+    const repeated = async (...args: Arguments): Promise<unknown> => insideTransaction(args)
       ? call(...args)
       : repeatOperation<unknown>(async () => call(...args), {
         label: `${collection.name}.${method}`,
@@ -94,25 +82,28 @@ export function repeatCollectionCalls(collection: RepeatableCollection, repeatOp
         ...(confirm ? { confirm: result => confirm(result, args) } : {}),
         ...(findApplied ? { findApplied: () => findApplied(args) } : {})
       });
+    collection[method] = repeated;
   }
 
   function repeatRead(method: (typeof CURSOR_READS)[number]): void {
-    const open = collection[method].bind(collection);
-    collection[method] = (...args) => {
+    const open = methodNow(collection, method);
+    const repeated = (...args: Arguments): unknown => {
       const opened = open(...args);
       if (insideTransaction(args)) return opened;
-      const withRetries = (cursor: ReadCursor): ReadCursor => {
-        const read = cursor.toArray.bind(cursor);
+      const withRetries = (cursor: unknown): unknown => {
+        if (typeof cursor !== "object" || cursor === null) return cursor;
+        const read = methodNow(cursor, "toArray");
         let first = true;
-        cursor.toArray = () => repeatOperation(async () => {
-          if (!first) return (await open(...args)).toArray();
+        const toArray = (): Promise<unknown> => repeatOperation(async () => {
+          if (!first) return callMethod(await open(...args), "toArray");
           first = false;
           return read();
         }, { label: `${collection.name}.${method}`, repeatable: true });
-        return cursor;
+        return Object.assign(cursor, { toArray });
       };
       return opened instanceof Promise ? opened.then(withRetries) : withRetries(opened);
     };
+    collection[method] = repeated;
   }
 
   const isUpsert = ([, , options]: Arguments): boolean => fieldOf(options, "upsert") === true;
@@ -121,10 +112,11 @@ export function repeatCollectionCalls(collection: RepeatableCollection, repeatOp
   const findInserted = async ([document]: Arguments): Promise<unknown> => {
     const insertedId = fieldOf(document, "_id");
     if (!(insertedId instanceof mongoose.Types.ObjectId)) return undefined;
-    return await collection.findOne({ _id: insertedId }, { projection: { _id: 1 } }) ? { acknowledged: true, insertedId } : undefined;
+    return await findOne({ _id: insertedId }, { projection: { _id: 1 } }) ? { acknowledged: true, insertedId } : undefined;
   };
 
   for (const method of SINGLE_READS) repeat(method, () => true);
+  const findOne = methodNow(collection, "findOne");
   for (const method of CURSOR_READS) repeatRead(method);
   for (const method of ATOMIC_WRITES) repeat(method, declaredRepeatable);
   repeat("updateOne", args => declaredRepeatable(args) || repeatableUpdate(args[1]) && (isUpsert(args) || namesOneDocument(args[0])), { confirm: confirmUpdate });

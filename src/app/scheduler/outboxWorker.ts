@@ -64,9 +64,9 @@ interface CreateOutboxWorkerDeps {
 }
 
 interface OutboxWorker {
-  start(): void;
-  stop(): void | Promise<void>;
-  drainTick(): Promise<void>;
+  start: () => void;
+  stop: () => void | Promise<void>;
+  drainTick: () => Promise<void>;
 }
 
 const OUTBOX_DRAIN_LOCK_NAME = "outbox_drain";

@@ -4,8 +4,8 @@ import { InteractionCollector } from "discord.js";
 import { processStopped } from "./simulatedProcess.js";
 
 export interface CollectorWork {
-  settled(): Promise<void>;
-  forget(): void;
+  settled: () => Promise<void>;
+  forget: () => void;
 }
 
 export function trackCollectorWork(): CollectorWork {

@@ -9,8 +9,8 @@ import { tr } from "../../shared/language/botLanguage.js";
 import { failureText } from "../../shared/commandReply.js";
 
 type DiscordInteraction = BaseChatInputInteraction & {
-  isAutocomplete?(): boolean;
-  respond?(choices: readonly { name: string; value: string | number }[]): Promise<unknown>;
+  isAutocomplete?: () => boolean;
+  respond?: (choices: readonly { name: string; value: string | number }[]) => Promise<unknown>;
 };
 
 interface RouterContext {

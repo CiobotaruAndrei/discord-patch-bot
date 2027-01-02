@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { createGuildEventFeed } from "../../app/lifecycle/guildEventFeed.js";
 import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
 
+const permissions = { has: () => false };
+
 const guild = { id: "g1" };
 
 test("fiecare eveniment Discord are un singur abonat, oricate protectii il asculta", async () => {
@@ -23,8 +25,8 @@ test("starea unei resurse este cea de la momentul evenimentului, chiar daca se s
   createGuildEventFeed(client).on("roleUpdate", ({ state, previousState }) => {
     queueMicrotask(() => { names.push(previousState.name, state.name); });
   });
-  const previous = { id: "r1", guild, name: "vechi" };
-  const next = { id: "r1", guild, name: "nou" };
+  const previous = { id: "r1", guild, permissions, name: "vechi" };
+  const next = { id: "r1", guild, permissions, name: "nou" };
   const delivered = emit("roleUpdate", previous, next);
   next.name = "schimbat iar";
   await delivered;
@@ -48,8 +50,8 @@ test("un eveniment fara server, fara resursa sau fara starea noua nu ajunge la p
   feed.on("roleUpdate", () => { seen.push("rol"); });
   feed.on("guildMemberUpdate", () => { seen.push("membru"); });
   await emit("channelCreate", { id: "dm" });
-  await emit("channelCreate", { guild });
-  await emit("roleUpdate", { id: "r1", guild });
+  await emit("channelCreate", { id: "", guild });
+  await emit("roleUpdate", { id: "r1", guild, permissions });
   await emit("guildMemberUpdate", { id: "u1", guild });
   assert.deepEqual(seen, []);
 });

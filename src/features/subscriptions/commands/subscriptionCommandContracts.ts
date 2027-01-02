@@ -43,7 +43,7 @@ export type SubscriptionInteractionDeps = CommandReplies<InteractionPayload> & G
   seedSeenUpdates: (guildId: string, entries: Array<{ gameKey: string; updateId: string; publishedAt?: string | Date | null }>) => Promise<void>;
   seedSeenDiscounts: (guildId: string, hashes: string[]) => Promise<void>;
   seedBaselineDlc: (guildId: string, games: readonly GameConfig[]) => Promise<readonly string[]>;
-  fetchSteamCurrentPlayers(appId: string | number): Promise<{ playerCount: number; success: boolean }>;
+  fetchSteamCurrentPlayers: (appId: string | number) => Promise<{ playerCount: number; success: boolean }>;
   DEALS_HISTORY_LIMIT: number;
   OP_UPDATE_OPTS: Record<string, unknown>;
   setDealsCache: (currency: string, deals: DealInfo[]) => void;
@@ -55,8 +55,8 @@ export type SubscriptionInteractionDeps = CommandReplies<InteractionPayload> & G
 };
 
 export interface SubscriptionFamily {
-  start(interaction: SubscriptionInteraction, guildId: string, channel: DiscordChannel, games: readonly GameConfig[]): Promise<unknown>;
-  stop(interaction: SubscriptionInteraction, guildId: string, games: readonly GameConfig[]): Promise<unknown>;
+  start: (interaction: SubscriptionInteraction, guildId: string, channel: DiscordChannel, games: readonly GameConfig[]) => Promise<unknown>;
+  stop: (interaction: SubscriptionInteraction, guildId: string, games: readonly GameConfig[]) => Promise<unknown>;
 }
 
 export type SubscriptionContext = SubscriptionInteractionDeps & {

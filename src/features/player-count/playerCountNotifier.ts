@@ -1,5 +1,6 @@
 "use strict";
 
+import { idIfKnown } from "../../shared/knownIds.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { NotificationDiscordClient } from "../notification-delivery/outboundChannel.js";
@@ -19,15 +20,15 @@ interface PlayerCountNotifierDeps {
   logger: LoggerFunction;
   concurrency: number;
   adminAlert: ChannelLossAlert;
-  listWatched(guildIds: readonly string[], gameKey: string): Promise<Map<string, PlayerCountWatchRecord>>;
-  claimChange(
+  listWatched: (guildIds: readonly string[], gameKey: string) => Promise<Map<string, PlayerCountWatchRecord>>;
+  claimChange: (
     guild: MilestoneGuildDoc,
     game: GameConfig,
     playerCount: number,
     fetchedAt: Date,
     watched: PlayerCountWatchRecord | undefined
-  ): Promise<PlayerCountChange | null>;
-  releaseChange(previous: PlayerCountWatchRecord, claimed: { playerCount: number; fetchedAt: Date }): Promise<boolean>;
+  ) => Promise<PlayerCountChange | null>;
+  releaseChange: (previous: PlayerCountWatchRecord, claimed: { playerCount: number; fetchedAt: Date }) => Promise<boolean>;
 }
 
 export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
@@ -59,7 +60,8 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
     }).lean();
     const watched = await listWatched(guilds.map(guild => guild._id), game.key);
     await mapWithConcurrency(guilds, REFRESH_CONCURRENCY, guild => inLanguage(guild.language, async () => {
-      const channelId = String(guild.playerCountChannelId || "");
+      const channelId = idIfKnown(guild.playerCountChannelId);
+      if (!channelId) return null;
       let channel = null;
       try {
         channel = await client.channels.fetch(channelId);
@@ -107,7 +109,7 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
       ...watchlistGameFilter(game.key)
     }).lean();
     await mapWithConcurrency(guilds, REFRESH_CONCURRENCY, guild => inLanguage(guild.language, async () => {
-      const channelId = String(guild.playerCountChannelId || "");
+      const channelId = idIfKnown(guild.playerCountChannelId);
       if (!channelId) return null;
       try {
         const target = sendTargetOf(await client.channels.fetch(channelId));

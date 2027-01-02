@@ -15,12 +15,12 @@ export interface OperatorActivityEntry {
 }
 
 export interface OperatorActivityStore {
-  record(event: OperatorEvent): Promise<void>;
-  recordServers(servers: number): Promise<void>;
-  serversIn(week: string): Promise<number | null>;
-  entriesOf(week: string): Promise<OperatorActivityEntry[]>;
-  claimReport(week: string): Promise<boolean>;
-  releaseReport(week: string): Promise<void>;
+  record: (event: OperatorEvent) => Promise<void>;
+  recordServers: (servers: number) => Promise<void>;
+  serversIn: (week: string) => Promise<number | null>;
+  entriesOf: (week: string) => Promise<OperatorActivityEntry[]>;
+  claimReport: (week: string) => Promise<boolean>;
+  releaseReport: (week: string) => Promise<void>;
 }
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;

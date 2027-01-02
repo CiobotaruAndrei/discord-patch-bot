@@ -83,7 +83,7 @@ test("delayMs e recalculat la fiecare schedule (jitter cron)", () => {
   }
 });
 
-function mockTimers(): { tick(ms: number): void; reset(): void } {
+function mockTimers(): { tick: (ms: number) => void; reset: () => void } {
   mock.timers.enable({ apis: ["setTimeout"] });
   return {
     tick: (ms: number) => mock.timers.tick(ms),

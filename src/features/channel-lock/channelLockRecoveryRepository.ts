@@ -21,16 +21,16 @@ export interface ChannelLockRecoveryRecord {
 }
 
 export interface ChannelLockRecoveryModelLike {
-  updateOne(
+  updateOne: (
     filter: Record<string, unknown>,
     update: Record<string, unknown>,
     options?: Record<string, boolean>
-  ): Promise<{ modifiedCount?: number; upsertedCount?: number }>;
-  find(filter: Record<string, unknown>, projection?: unknown, options?: unknown): {
-    sort(order: Record<string, 1 | -1>): { limit(count: number): { lean(): Promise<ChannelLockRecoveryRecord[]> } };
+  ) => Promise<{ modifiedCount?: number; upsertedCount?: number }>;
+  find: (filter: Record<string, unknown>, projection?: Record<string, 0 | 1> | null, options?: Record<string, unknown>) => {
+    sort: (order: Record<string, 1 | -1>) => { limit: (count: number) => { lean: () => Promise<ChannelLockRecoveryRecord[]> } };
   };
-  deleteOne(filter: Record<string, unknown>): Promise<{ deletedCount?: number }>;
-  countDocuments(filter: Record<string, unknown>): Promise<number>;
+  deleteOne: (filter: Record<string, unknown>) => Promise<{ deletedCount?: number }>;
+  countDocuments: (filter: Record<string, unknown>) => Promise<number>;
 }
 
 const RECOVERY_RETENTION_MS = 30 * 86_400_000;

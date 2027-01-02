@@ -1,5 +1,7 @@
 "use strict";
 
+import type { PriceValue } from "../../shared/currencyTypes.js";
+import type { CommandColors } from "../command-cache/runtimeLimits.js";
 import { dealPriceText } from "../../domain/deals/comparablePrice.js";
 import { dealEndLabel } from "../../domain/deals/dealEndDate.js";
 import type { NotificationMode } from "../guild-config/notificationSettingsTypes.js";
@@ -11,10 +13,10 @@ import { numberFrom, textFrom } from "../../shared/plainValues.js";
 
 interface NotificationEmbedsDeps<E extends ChainableEmbed = ChainableEmbed> {
   EmbedBuilder: new () => E;
-  COLORS: Record<string, number>;
-  truncate(value: unknown, maxLen: number): string;
+  COLORS: CommandColors;
+  truncate: (value: unknown, maxLen: number) => string;
   DEFAULT_CURRENCY: string;
-  formatPrice(value: unknown, currencyCode?: string): string;
+  formatPrice: (value: PriceValue, currencyCode?: string) => string;
 }
 
 export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilder, COLORS, truncate, DEFAULT_CURRENCY, formatPrice }: NotificationEmbedsDeps<E>) {
@@ -53,7 +55,7 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
     const cur = deal.currency || requested;
     const salePrice = dealPriceText(deal, requested, formatPrice);
     const isFree = parseFloat(textFrom(deal.salePrice)) === 0;
-    const oldPrice = numberFrom(deal.normalPrice) > 0 ? `~~${formatPrice(deal.normalPrice, String(cur))}~~` : null;
+    const oldPrice = deal.normalPrice !== undefined && numberFrom(deal.normalPrice) > 0 ? `~~${formatPrice(deal.normalPrice, String(cur))}~~` : null;
     const store = deal.store || tr`magazin`;
     const title = deal.title || tr`Oferta fara titlu`;
     const isCompact = mode === "compact";

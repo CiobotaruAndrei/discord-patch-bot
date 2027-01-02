@@ -16,9 +16,9 @@ export interface AppealLiftIntent {
 interface UnfinishedAppealLiftDeps {
   cases: ModerationCaseRepository;
   liftAppealed: ReturnType<typeof createAcceptedAppealLift>;
-  readGuild(guildId: string): unknown;
-  sendPrivately(userId: string, payload: { content: string; allowedMentions: { parse: [] } }): Promise<unknown>;
-  noticeFor(record: ModerationCase, lift: AppealLift, guildName: string): string;
+  readGuild: (guildId: string) => unknown;
+  sendPrivately: (userId: string, payload: { content: string; allowedMentions: { parse: [] } }) => Promise<unknown>;
+  noticeFor: (record: ModerationCase, lift: AppealLift, guildName: string) => string;
   logger: LoggerFunction;
 }
 

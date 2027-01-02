@@ -1,5 +1,6 @@
 "use strict";
 
+import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { dateNow } from "../../../shared/clock.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
@@ -24,19 +25,19 @@ import { discordTime } from "../../../shared/discordMoment.js";
 
 type DiscordInteraction = ChatInputInteraction<Partial<SubcommandOption> & StringOption> & AlwaysReplies & { user?: InteractionUserRef | null };
 
-type StatusDeclaredKeysDeps = CommandReplies<unknown, InteractionMessage | null> & CommandCooldown & CommandLog & {
-  findGameAndSuggestion(text: unknown, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
-  fetchGameStatus(game: GameConfig): Promise<unknown>;
-  fetchGameStatusSummary(game: GameConfig): Promise<GameServerStatus>;
-  getGuildSettings(guildId: string): Promise<GuildSettings | null>;
-  handlePagination<TItem, TEmbed>(
+type StatusDeclaredKeysDeps = CommandReplies<DiscordReplyPayload, InteractionMessage | null> & CommandCooldown & CommandLog & {
+  findGameAndSuggestion: (text: unknown, games: readonly GameConfig[]) => { game: GameConfig | null; suggestion: GameConfig | null };
+  fetchGameStatus: (game: GameConfig) => Promise<unknown>;
+  fetchGameStatusSummary: (game: GameConfig) => Promise<GameServerStatus>;
+  getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
+  handlePagination: <TItem, TEmbed>(
     message: InteractionMessage,
     authorId: string,
     prefix: string,
     items: TItem[],
     itemsPerPage: number,
     generateEmbeds: (page: number, totalPages: number) => TEmbed[]
-  ): Promise<void>;
+  ) => Promise<void>;
 };
 
 const STATUS_PAGE_SIZE = 10;

@@ -86,7 +86,7 @@ interface AdminAccessDeletePayload {
 }
 
 interface GuildRecordsCleanupModelLike {
-  deleteMany(filter: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
+  deleteMany: (filter: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
 }
 
 interface OperationJournalRuntimeDeps {

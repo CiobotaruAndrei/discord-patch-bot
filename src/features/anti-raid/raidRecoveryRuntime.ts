@@ -35,20 +35,20 @@ import { errorMessage } from "../../shared/errors.js";
 
 export interface RecoveryGuildPort {
   id: string;
-  captureSnapshot(previous?: RaidSnapshot | null): Promise<RaidSnapshot>;
-  readCurrentState(): Promise<CurrentServerState>;
-  recreateChannel(channel: SnapshotChannel): Promise<string | null>;
-  recreateRole(role: SnapshotRole): Promise<RoleRecreation>;
-  createdByBot(kind: RecreatedKind, resourceId: string, since: Date): Promise<boolean | null>;
-  createdByParticipant(kind: "channel" | "role", resourceId: string, since: Date, participantIds: readonly string[]): Promise<boolean>;
-  restoreOrder(kind: "channel" | "role", orderedIds: readonly string[]): Promise<boolean>;
-  recreateWebhook(webhook: SnapshotWebhook): Promise<string | null>;
-  restoreChannel(channel: SnapshotChannel): Promise<boolean>;
-  restoreRole(role: SnapshotRole): Promise<boolean>;
-  removeExtraResource(kind: "channel" | "role" | "webhook", resourceId: string): Promise<boolean>;
-  restoreInvite(invite: SnapshotInvite): Promise<string | null>;
-  restoreProtection(field: keyof SnapshotProtections, enabled: boolean): Promise<boolean>;
-  publish(body: string): Promise<unknown>;
+  captureSnapshot: (previous?: RaidSnapshot | null) => Promise<RaidSnapshot>;
+  readCurrentState: () => Promise<CurrentServerState>;
+  recreateChannel: (channel: SnapshotChannel) => Promise<string | null>;
+  recreateRole: (role: SnapshotRole) => Promise<RoleRecreation>;
+  createdByBot: (kind: RecreatedKind, resourceId: string, since: Date) => Promise<boolean | null>;
+  createdByParticipant: (kind: "channel" | "role", resourceId: string, since: Date, participantIds: readonly string[]) => Promise<boolean>;
+  restoreOrder: (kind: "channel" | "role", orderedIds: readonly string[]) => Promise<boolean>;
+  recreateWebhook: (webhook: SnapshotWebhook) => Promise<string | null>;
+  restoreChannel: (channel: SnapshotChannel) => Promise<boolean>;
+  restoreRole: (role: SnapshotRole) => Promise<boolean>;
+  removeExtraResource: (kind: "channel" | "role" | "webhook", resourceId: string) => Promise<boolean>;
+  restoreInvite: (invite: SnapshotInvite) => Promise<string | null>;
+  restoreProtection: (field: keyof SnapshotProtections, enabled: boolean) => Promise<boolean>;
+  publish: (body: string) => Promise<unknown>;
 }
 
 interface RaidRecoveryDeps {

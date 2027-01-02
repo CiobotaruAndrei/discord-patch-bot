@@ -1,5 +1,8 @@
 "use strict";
 
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
+import { describeValue } from "../../shared/plainValues.js";
+import { requiredId } from "../../shared/knownIds.js";
 import type { GuildSettingsReader } from "../guild-config/guildSettingsTypes.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import type { RememberUnfinishedSanction } from "../moderation-guard/unfinishedSanctions.js";
@@ -66,7 +69,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
     if (!guildId) return;
     await startBotObservation(deps.GuildModel, guildId, {
       botId,
-      requesterId: requesterId ?? "",
+      requesterId: requesterId ?? undefined,
       approval,
       initialRisk,
       joinedAt: new Date(member.joinedTimestamp ?? currentTime)
@@ -80,7 +83,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
     verdict: "safe" | "uncertain" | "policy-violation" | "risky-file" | "confirmed"
   ) {
     const at = new Date(message.createdAt ?? now());
-    const key = `message:${message.id ?? `${message.channelId ?? ""}:${at.getTime()}`}:${verdict}`;
+    const key = `message:${message.id ?? `${describeValue(message.channelId)}:${at.getTime()}`}:${verdict}`;
     return recordBotObservationEvent(deps.GuildModel, guildId, botId, {
       key,
       kind: `message-${verdict}`,
@@ -99,8 +102,8 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
     steps.rethrowFirst();
   }
 
-  async function enforceBotAdd(member: GuildMemberEvent, botId: string, steps: StepFailures, notify: (payload: unknown) => Promise<void>): Promise<void> {
-    const guildId = String(member.guild?.id ?? "");
+  async function enforceBotAdd(member: GuildMemberEvent, botId: string, steps: StepFailures, notify: (payload: DiscordReplyPayload) => Promise<void>): Promise<void> {
+    const guildId = requiredId(member.guild?.id, "member.guild");
     if (await deps.isRaidConfirmed(guildId).catch(failures.instead("isRaidConfirmed", false, guildId))) return;
 
     const currentTime = now();
@@ -125,7 +128,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
         allowedMentions: owner.allowedMentions
       });
       await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guildId, {
-        userId: requesterId ?? "",
+        userId: requesterId,
         action: "bot-add-owner-direct",
         details: `botId=${botId}; ownerId=${requesterId ?? "unknown"}; result=allowed`
       }));
@@ -158,7 +161,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
         });
         await steps.attempt(() => beginBotObservation(member, botId, requesterId, "unapproved-removal-failed", risk.level, currentTime));
         await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guildId, {
-          userId: requesterId ?? "",
+          userId: requesterId,
           action: "bot-add-removal-failed",
           details: `botId=${botId}; requesterId=${requesterId ?? "unknown"}; result=removal-failed-hierarchy; ${sanctionDetail}`
         }));
@@ -170,7 +173,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
         allowedMentions: owner.allowedMentions
       });
       await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guildId, {
-        userId: requesterId ?? "",
+        userId: requesterId,
         action: "bot-add-blocked",
         details: `botId=${botId}; requesterId=${requesterId ?? "unknown"}; result=kicked; ${sanctionDetail}`
       }));
@@ -180,7 +183,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
         allowedMentions: owner.allowedMentions
       });
       await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guildId, {
-        userId: requesterId ?? "",
+        userId: requesterId,
         action: "bot-add-approved-used",
         details: `botId=${botId}; requesterId=${requesterId ?? "unknown"}; requestId=${decision.approval._id}`
       }));

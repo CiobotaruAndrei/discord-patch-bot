@@ -1,3 +1,4 @@
+import type { GuildSliceModel } from "../shared/guildDomainSliceStore.js";
 import type { GuildLanguageRunner } from "../shared/language/guildLanguage.js";
 import type { UntrustedContentInspection } from "../features/threat-inspection/untrustedContentInspection.js";
 import type { LoggerFunction } from "../shared/logging.js";
@@ -57,15 +58,15 @@ import type { DepartedGuildStore } from "../features/guild-config/departedGuildC
 import type { BackupSource } from "../infra/mongo/databaseBackup.js";
 
 export interface CommandRuntime {
-  cleanCache(): void;
-  drainOutbox(client: OutboxDiscordClient, shouldAbort?: () => boolean): Promise<OutboxDrainResult> | OutboxDrainResult;
-  getCacheSizes(): CommandCacheSizes;
-  handleInteraction(interaction: LifecycleDiscordInteraction, games: readonly GameConfig[]): Promise<unknown>;
-  registerSlashCommands(token: string, clientId: string): Promise<void>;
-  canSendEmbeds(channel: LifecycleDiscordChannel, botId: string): boolean;
-  setDealsCache(currency: string, data: DealInfo[]): void;
-  setGlobalCacheTtl(ms: number): void;
-  setUpdatesCache(data: FetchResult[] | null): void;
+  cleanCache: () => void;
+  drainOutbox: (client: OutboxDiscordClient, shouldAbort?: () => boolean) => Promise<OutboxDrainResult> | OutboxDrainResult;
+  getCacheSizes: () => CommandCacheSizes;
+  handleInteraction: (interaction: LifecycleDiscordInteraction, games: readonly GameConfig[]) => Promise<unknown>;
+  registerSlashCommands: (token: string, clientId: string) => Promise<void>;
+  canSendEmbeds: (channel: LifecycleDiscordChannel, botId: string) => boolean;
+  setDealsCache: (currency: string, data: DealInfo[]) => void;
+  setGlobalCacheTtl: (ms: number) => void;
+  setUpdatesCache: (data: FetchResult[] | null) => void;
 }
 
 interface SchedulerCommandRuntime extends CommandRuntime {
@@ -73,22 +74,22 @@ interface SchedulerCommandRuntime extends CommandRuntime {
 }
 
 export interface ScraperRuntime {
-  attachMetrics(metrics: BotMetrics): void;
-  cleanEnrichedCache(): void;
-  getEnrichedCacheSize(): number;
-  httpReq(method: string, url: string, options?: HttpRequestOptions): Promise<{ data: unknown; headers?: Record<string, unknown> }>;
+  attachMetrics: (metrics: BotMetrics) => void;
+  cleanEnrichedCache: () => void;
+  getEnrichedCacheSize: () => number;
+  httpReq: (method: string, url: string, options?: HttpRequestOptions) => Promise<{ data: unknown; headers?: Record<string, unknown> }>;
 }
 
 export interface HttpServerLike {
-  on(event: "error", listener: (err: Error) => void): unknown;
-  listen(port: number | string, callback?: () => void): unknown;
-  close(callback?: (err?: Error) => void): unknown;
+  on: (event: "error", listener: (err: Error) => void) => void;
+  listen: (port: number | string, callback?: () => void) => void;
+  close: (callback?: (err?: Error) => void) => void;
 }
 
 export type BootValidatedEnv = RuntimeEnv & { MONGO_URI: string; DISCORD_TOKEN: string };
 
 interface RequestContextLike {
-  run<T>(store: { requestId: string; abortSignal?: AbortSignal }, callback: () => T): T;
+  run: <T>(store: { requestId: string; abortSignal?: AbortSignal }, callback: () => T) => T;
 }
 
 export interface MongoContextLike {
@@ -98,14 +99,14 @@ export interface MongoContextLike {
   renewDbLock: (jobName: string, token: string, ttlMs: number) => Promise<boolean>;
   releaseDbLock: (jobName: string, token: string) => Promise<void>;
   activeLocks: ActiveLocks;
-  waitForMongoReady: (timeoutMs: number) => Promise<boolean>;
+  waitForMongoReady: (timeoutMs?: number) => Promise<boolean>;
   cleanGuildCache: () => void;
   getGuildCacheSize: () => number;
   guildLanguages: GuildLanguageRunner;
   adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<boolean>;
   guildSettingsBus: GuildSettingsEventBus;
   operatorActivity: OperatorActivityStore;
-  setAdminAlertDiscordClient(client: DiscordClientLike | null): void;
+  setAdminAlertDiscordClient: (client: DiscordClientLike | null) => void;
   runMigrations: (logger: MongoContextLike["logger"]) => Promise<{ applied: number[] }>;
   requestContext: RequestContextLike;
   loadFetchSnapshot: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
@@ -114,8 +115,8 @@ export interface MongoContextLike {
 
 export interface ModerationMongoModels {
   OperationJournalModel: OperationJournalModelLike;
-  GuildModel: ModerationGuildModel & GuildWriteModel;
-  GuildModerationModel: ModerationGuildModel;
+  GuildModel: GuildSliceModel & ModerationGuildModel & GuildWriteModel;
+  GuildModerationModel: GuildSliceModel;
 }
 
 export interface GatewayMongoContext extends MongoContextLike, ModerationMongoModels {
@@ -141,39 +142,41 @@ export interface SchedulerMongoContext extends MongoContextLike, ModerationMongo
   ModerationCaseModel: ModerationCaseModelLike;
   getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
   departedGuildStore: DepartedGuildStore;
-  loadSourceHealth(): Promise<SourceHealthDoc[]>;
-  loadSourceActivity(): Promise<SourceActivities>;
-  sendOperatorReport(buildPayload: () => OperatorReportPayload): Promise<void>;
+  loadSourceHealth: () => Promise<SourceHealthDoc[]>;
+  loadSourceActivity: () => Promise<SourceActivities>;
+  sendOperatorReport: (buildPayload: () => OperatorReportPayload) => Promise<void>;
 }
 
 export interface MongooseLike {
-  connect(uri: string, opts: { maxPoolSize: number; monitorCommands: boolean }): Promise<unknown>;
+  connect: (uri: string, opts: { maxPoolSize: number; monitorCommands: boolean }) => Promise<unknown>;
   connection: {
-    getClient(): MongoCommandEvents;
+    getClient: () => MongoCommandEvents;
     db?: BackupSource | undefined;
     readyState: number;
-    close(): Promise<void>;
-    on(event: "connected" | "disconnected" | "reconnected", listener: () => unknown): unknown;
-    on(event: "error", listener: (err: unknown) => unknown): unknown;
+    close: () => Promise<void>;
+    on: {
+      (event: "connected" | "disconnected" | "reconnected", listener: () => void): void;
+      (event: "error", listener: (err: unknown) => void): void;
+    };
   };
 }
 
 interface CryptoLike {
-  randomBytes(size: number): Buffer;
-  timingSafeEqual(a: Buffer, b: Buffer): boolean;
+  randomBytes: (size: number) => Buffer;
+  timingSafeEqual: (a: Buffer, b: Buffer) => boolean;
 }
 
 interface PerformanceLike {
-  now(): number;
+  now: () => number;
 }
 
 export interface DiscordClientLike extends LifecycleEventClient, Pick<OutboxDiscordClient, "users"> {
-  channels: { fetch(channelId: string, options?: { force: boolean }): Promise<LifecycleDiscordChannel | null> | LifecycleDiscordChannel | null };
-  guilds?: { fetch?(guildId: string): Promise<unknown>; cache: { values(): IterableIterator<{ id: string; bans?: { fetch?(options: { user: string; force: boolean }): Promise<{ reason?: string | null }>; remove(userId: string, reason?: string): Promise<unknown> }; members: { fetch(): Promise<{ values(): IterableIterator<{ id: string; communicationDisabledUntil?: Date | null }> }> } }> } };
-  emit?(event: string, ...args: readonly unknown[]): boolean;
-  login(token: string): Promise<unknown>;
-  destroy(): void | Promise<void>;
-  isReady(): boolean;
+  channels: { fetch: (channelId: string, options?: { force: boolean }) => Promise<LifecycleDiscordChannel | null> | LifecycleDiscordChannel | null };
+  guilds?: { fetch?: (guildId: string) => Promise<unknown>; cache: { values: () => IterableIterator<{ id: string; bans?: { fetch?: (options: { user: string; force: boolean }) => Promise<{ reason?: string | null }>; remove: (userId: string, reason?: string) => Promise<unknown> }; members: { fetch: () => Promise<{ values: () => IterableIterator<{ id: string; communicationDisabledUntil?: Date | null }> }> } }> } };
+  emit?: (event: string, ...args: readonly unknown[]) => boolean;
+  login: (token: string) => Promise<unknown>;
+  destroy: () => void | Promise<void>;
+  isReady: () => boolean;
 }
 
 export interface RuntimePorts {
@@ -243,9 +246,8 @@ export interface Schedulers {
 }
 
 export interface AppRuntime {
-  start(): Promise<void>;
-  stop(signal: string, exitCode?: number): Promise<void>;
-  registerProcessHandlers(): void;
+  start: () => Promise<void>;
+  registerProcessHandlers: () => void;
   cronController: CronController | null;
   outboxWorker: OutboxWorker | null;
   httpServer: HttpServerLike;

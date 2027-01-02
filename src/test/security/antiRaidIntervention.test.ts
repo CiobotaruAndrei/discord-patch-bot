@@ -1,3 +1,4 @@
+import { requiredText } from "../requiredValues.js";
 import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -93,8 +94,8 @@ test("un incident suspectat e confirmat, anuntat si trece la lockdown", async ()
 test("un canal deja blocat nu se blocheaza a doua oara", async () => {
   const setup = harness();
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
-  await setup.incidents.advance(incident?._id ?? "", "suspected", "containment", new Date(T0));
-  await setup.incidents.lockChannel(incident?._id ?? "", "c1", true, new Date(T0));
+  await setup.incidents.advance(requiredText(incident?._id), "suspected", "containment", new Date(T0));
+  await setup.incidents.lockChannel(requiredText(incident?._id), "c1", true, new Date(T0));
 
   await setup.intervention.advanceIncident(setup.guild, ["c1", "c2"]);
 
@@ -115,7 +116,7 @@ test("un lockdown esuat e notat ca eroare, fara sa opreasca restul canalelor", a
 test("participantii umani primesc mute cu durata configurata, in ordinea confirmarii", async () => {
   const setup = harness();
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.addParticipant(id, "u1", false, new Date(T0));
   await setup.incidents.addParticipant(id, "u2", false, new Date(T0 + 1));
 
@@ -129,7 +130,7 @@ test("participantii umani primesc mute cu durata configurata, in ordinea confirm
 test("un bot participant primeste direct ban, fara mute sau timeout", async () => {
   const setup = harness();
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "boti" }, new Date(T0));
-  await setup.incidents.addParticipant(incident?._id ?? "", "bot-1", true, new Date(T0));
+  await setup.incidents.addParticipant(requiredText(incident?._id), "bot-1", true, new Date(T0));
 
   await setup.intervention.advanceIncident(setup.guild, []);
 
@@ -139,7 +140,7 @@ test("un bot participant primeste direct ban, fara mute sau timeout", async () =
 test("un mute reusit opreste escaladarea, deci nu se aplica si ban", async () => {
   const setup = harness();
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.addParticipant(id, "u1", false, new Date(T0));
 
   await setup.intervention.advanceIncident(setup.guild, []);
@@ -161,7 +162,7 @@ test("o eroare temporara e reincercata inainte sa se treaca la treapta urmatoare
     }
   });
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
-  await setup.incidents.addParticipant(incident?._id ?? "", "u1", false, new Date(T0));
+  await setup.incidents.addParticipant(requiredText(incident?._id), "u1", false, new Date(T0));
 
   await setup.intervention.advanceIncident(setup.guild, []);
 
@@ -176,7 +177,7 @@ test("o eroare permanenta nu se reincearca, iar escaladarea trece la treapta urm
       : { applied: true, retryable: false, error: null })
   });
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.addParticipant(id, "u1", false, new Date(T0));
 
   await setup.intervention.advanceIncident(setup.guild, []);
@@ -191,7 +192,7 @@ test("o eroare permanenta nu se reincearca, iar escaladarea trece la treapta urm
 test("cand toate cele trei trepte esueaza, ownerul primeste alerta si lockdown-ul ramane", async () => {
   const setup = harness({ sanction: () => ({ applied: false, retryable: false, error: "ierarhie Discord" }) });
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.addParticipant(id, "u1", false, new Date(T0));
 
   await setup.intervention.advanceIncident(setup.guild, ["c1"]);
@@ -222,7 +223,7 @@ test("lockdown-ul depasit cere decizia ownerului, fara sa se ridice singur", asy
 test("containment trece la cleanup doar cand toti participantii sunt opriti", async () => {
   const setup = harness();
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.advance(id, "suspected", "containment", new Date(T0));
   await setup.incidents.addParticipant(id, "u1", false, new Date(T0));
   await setup.incidents.addParticipant(id, "u2", false, new Date(T0));
@@ -238,7 +239,7 @@ test("containment trece la cleanup doar cand toti participantii sunt opriti", as
 test("curatarea sterge mesajele participantilor opriti si trece la recovery", async () => {
   const setup = harness();
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.advance(id, "suspected", "containment", new Date(T0));
   await setup.incidents.lockChannel(id, "c1", true, new Date(T0));
   await setup.incidents.addParticipant(id, "u1", false, new Date(T0));
@@ -256,7 +257,7 @@ test("restaurarea asteapta perioada de siguranta si nu ridica lockdown-ul mai de
   let clock = T0;
   const setup = harness({ clock: () => clock });
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.advance(id, "suspected", "recovery", new Date(T0));
   await setup.incidents.lockChannel(id, "c1", true, new Date(T0));
 
@@ -271,7 +272,7 @@ test("dupa perioada de siguranta lockdown-ul se ridica, iar sanctiunile raman", 
   let clock = T0;
   const setup = harness({ clock: () => clock });
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.advance(id, "suspected", "recovery", new Date(T0));
   await setup.incidents.lockChannel(id, "c1", true, new Date(T0));
 
@@ -289,7 +290,7 @@ test("o restaurare esuata e notata, iar incidentul nu pretinde ca s-a terminat c
   let clock = T0;
   const setup = harness({ clock: () => clock, unlockOk: false });
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.advance(id, "suspected", "recovery", new Date(T0));
   await setup.incidents.lockChannel(id, "c1", true, new Date(T0));
 
@@ -305,7 +306,7 @@ test("o restaurare esuata e notata, iar incidentul nu pretinde ca s-a terminat c
 test("in dry-run nu se blocheaza si nu se sanctioneaza nimic, doar se raporteaza", async () => {
   const setup = harness();
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam", dryRun: true }, new Date(T0));
-  await setup.incidents.addParticipant(incident?._id ?? "", "u1", false, new Date(T0));
+  await setup.incidents.addParticipant(requiredText(incident?._id), "u1", false, new Date(T0));
 
   const steps = await setup.intervention.advanceIncident(setup.guild, ["c1"]);
 
@@ -320,7 +321,7 @@ test("in dry-run nu se blocheaza si nu se sanctioneaza nimic, doar se raporteaza
 test("dupa force-stop, participantii deja inscrisi nu mai urca pe treapta urmatoare, dar cei prinsi ulterior sunt sanctionati", async () => {
   const setup = harness();
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.addParticipant(id, "u1", false, new Date(T0));
   await setup.incidents.recordSanction(id, "u1", "mute", false, "fara rol Muted", new Date(T0));
   assert.equal(await setup.incidents.stopByOwner(id, "containment", new Date(T0 + 1_000)), true);
@@ -343,7 +344,7 @@ test("un participant scos sau o oprire ceruta in timpul interventiei opreste san
   });
   const pending: Array<Promise<unknown>> = [];
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   for (const userId of ["u1", "u2", "u3", "u4"]) await setup.incidents.addParticipant(id, userId, false, new Date(T0));
 
   await setup.intervention.advanceIncident(setup.guild, []);
@@ -356,7 +357,7 @@ test("la o restaurare partiala raman in asteptare doar canalele inca blocate", a
   let clock = T0;
   const setup = harness({ clock: () => clock, failingUnlocks: ["c2"] });
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.advance(id, "suspected", "recovery", new Date(T0));
   await setup.incidents.lockChannel(id, "c1", true, new Date(T0));
   await setup.incidents.lockChannel(id, "c2", true, new Date(T0));
@@ -373,7 +374,7 @@ test("un canal de alerte inaccesibil nu opreste blocarea si sanctiunile in timpu
   setup.guild.publish = async () => { throw new Error("Missing Access"); };
   setup.guild.alertOwner = async () => { throw new Error("Missing Access"); };
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.addParticipant(id, "bot-1", true, new Date(T0));
   await setup.incidents.addParticipant(id, "u2", false, new Date(T0));
 
@@ -387,7 +388,7 @@ test("un canal de alerte inaccesibil nu opreste blocarea si sanctiunile in timpu
 test("o sanctiune care nu poate fi salvata nu opreste blocarea canalului, iar mute-ul ramane programat pentru ridicare", async () => {
   const setup = harness();
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.addParticipant(id, "u1", false, new Date(T0));
   const write = setup.model.updateOne.bind(setup.model);
   setup.model.updateOne = async (filter, update, options) => {
@@ -406,7 +407,7 @@ test("o sanctiune care nu poate fi salvata nu opreste blocarea canalului, iar mu
 test("un canal care nu poate fi blocat este anuntat o singura data si curatat la final", async () => {
   const setup = harness({ lockOk: false });
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.addParticipant(id, "u1", false, new Date(T0));
 
   await setup.intervention.advanceIncident(setup.guild, ["c1"]);
@@ -423,7 +424,7 @@ test("o curatare esuata este anuntata, nu trece drept reusita", async () => {
   const setup = harness();
   setup.guild.purgeMessages = async () => { throw new Error("Discord 503"); };
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
-  await setup.incidents.advance(incident?._id ?? "", "suspected", "cleanup", new Date(T0));
+  await setup.incidents.advance(requiredText(incident?._id), "suspected", "cleanup", new Date(T0));
 
   await setup.intervention.advanceIncident(setup.guild, []);
 
@@ -432,7 +433,7 @@ test("o curatare esuata este anuntata, nu trece drept reusita", async () => {
 
 async function confirmedRaid(setup: ReturnType<typeof harness>): Promise<string> {
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.addParticipant(id, "u1", false, new Date(T0));
   return id;
 }

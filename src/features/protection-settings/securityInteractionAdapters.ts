@@ -22,13 +22,13 @@ import type {
 } from "./securityInteractionContracts.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
-export function botChannelPermissions(channel: SecurityChannel, guild: SecurityInteraction["guild"]): { has(flag: bigint): boolean } | null {
+export function botChannelPermissions(channel: SecurityChannel, guild: SecurityInteraction["guild"]): { has: (flag: bigint) => boolean } | null {
   const me = guild?.members?.me;
   if (!me || typeof channel.permissionsFor !== "function") return null;
   return channel.permissionsFor(me.id) ?? null;
 }
 
-export function missingChannelPermissions(perms: { has(flag: bigint): boolean }, required: Array<{ flag: bigint; label: string }>): string[] {
+export function missingChannelPermissions(perms: { has: (flag: bigint) => boolean }, required: Array<{ flag: bigint; label: string }>): string[] {
   return required.filter(entry => perms.has(entry.flag) !== true).map(entry => entry.label);
 }
 

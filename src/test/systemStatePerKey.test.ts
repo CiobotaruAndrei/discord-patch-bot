@@ -1,3 +1,4 @@
+import { recordOf } from "../shared/unknownValues.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { SystemTimes } from "../infra/mongo/systemState.js";
@@ -7,7 +8,7 @@ import { itemAt } from "./itemAt.js";
 type SystemStateContext = Parameters<typeof createSystemState>[0];
 
 type SystemTimesKey = keyof SystemTimes;
-type SystemUpdate = { $set: Record<string, number | SystemTimes> };
+type SystemUpdate = { $set: Record<string, unknown> };
 type SaveSystemTime = (key: SystemTimesKey, value: number) => Promise<void>;
 type SystemStateRuntime = { saveSystemTime: SaveSystemTime };
 type SystemStateTarget = SystemStateContext & Partial<SystemStateRuntime>;
@@ -16,8 +17,8 @@ function makeTarget() {
   const writes: SystemUpdate[] = [];
   const target: SystemStateTarget = {
     SystemModel: {
-      findByIdAndUpdate(_id: string, update: SystemUpdate) {
-        writes.push(update);
+      findByIdAndUpdate(_id: string, update: Record<string, unknown>) {
+        writes.push({ $set: recordOf(update.$set) });
         return Promise.resolve(null);
       },
       findOneAndUpdate() {

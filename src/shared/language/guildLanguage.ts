@@ -6,10 +6,10 @@ interface KnownLanguage {
 }
 
 export interface GuildLanguages {
-  remember(guildId: string, language: unknown): void;
-  expire(guildId: string): void;
-  run<Result>(guildId: string | null | undefined, action: () => Result): Result;
-  runLoaded<Result>(guildId: string, action: () => Result | Promise<Result>): Promise<Result>;
+  remember: (guildId: string, language: unknown) => void;
+  expire: (guildId: string) => void;
+  run: <Result>(guildId: string | null | undefined, action: () => Result) => Result;
+  runLoaded: <Result>(guildId: string, action: () => Result | Promise<Result>) => Promise<Result>;
 }
 
 export type GuildLanguageRunner = Pick<GuildLanguages, "run" | "runLoaded">;

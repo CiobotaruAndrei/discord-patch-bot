@@ -2,12 +2,12 @@ import { callMethod, hasMethod } from "../../shared/objectMethods.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 interface PermissionsLike {
-  has(permission: unknown): boolean;
+  has: (permission: unknown) => boolean;
 }
 
 interface TextChannelLike {
-  isTextBased(): boolean;
-  permissionsFor(botId: string): PermissionsLike | null;
+  isTextBased: () => boolean;
+  permissionsFor: (botId: string) => PermissionsLike | null;
 }
 
 export interface PermissionsBitFieldLike {

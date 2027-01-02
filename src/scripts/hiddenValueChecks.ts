@@ -27,8 +27,8 @@ const MISSING = TypeFlags.Undefined | TypeFlags.Null | TypeFlags.Void;
 const SHAPELESS = TypeFlags.Unknown | TypeFlags.Any | TypeFlags.NonPrimitive;
 
 export interface HiddenValues {
-  text(node: Node): string | null;
-  promise(node: Node): string | null;
+  text: (node: Node) => string | null;
+  promise: (node: Node) => string | null;
 }
 
 function withoutParentheses(node: Expression): Expression {
@@ -115,6 +115,12 @@ export function createHiddenValueReader(checker: Checker, typeOf: (node: Node) =
   };
   const isTestRegistration = (call: CallExpression): boolean =>
     TEST_RUNNER.test(checker.getResolvedSignature(call)?.declaration?.path ?? "");
+  const isShapelessType = rememberedByType(type => (type.isUnionType() ? type.getTypes() : [type]).some(part => (part.flags & (TypeFlags.Unknown | TypeFlags.Any)) !== 0));
+  const hasUnknownAnswer = (node: Expression): boolean => {
+    const value = withoutParentheses(node);
+    const type = isCallExpression(value) ? typeOf(value) : undefined;
+    return type !== undefined && isShapelessType(type);
+  };
   const isIgnored = (node: Expression): boolean => {
     const value = withoutParentheses(node);
     if (isBinaryExpression(value) && value.operatorToken.kind !== SyntaxKind.AmpersandAmpersandToken
@@ -175,6 +181,7 @@ export function createHiddenValueReader(checker: Checker, typeOf: (node: Node) =
     },
     promise(node) {
       if ((isExpressionStatement(node) || isVoidExpression(node)) && isIgnored(node.expression)) return "eroarea nu este prinsa";
+      if ((isExpressionStatement(node) || isVoidExpression(node)) && hasUnknownAnswer(node.expression)) return "raspunsul necunoscut poate fi o promisiune";
       const expected = expectedCallback(node);
       return expected && !answersHandled(node) && (isListener(node) || ignoresAnswer(expected)) ? "functie async data unde raspunsul este ignorat" : null;
     }

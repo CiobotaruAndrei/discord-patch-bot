@@ -23,27 +23,27 @@ import { inLanguage, tr } from "../../shared/language/botLanguage.js";
 export interface YouTubeNotificationServiceDeps {
   listActiveGuilds: () => Promise<GuildSettings[]>;
   logger: LoggerFunction;
-  runConcurrent<T>(
+  runConcurrent: <T>(
     items: T[],
     concurrency: number,
     fn: (item: T) => Promise<unknown>
-  ): Promise<{ processed: number; errors: Array<{ error: unknown }> }>;
-  fetchYouTubeFeed(channel: { channelId: string; channelName: string }): Promise<YouTubeVideo[]>;
-  fetchYouTubeVideoMetadata(video: YouTubeVideo): Promise<YouTubeVideoMetadata>;
-  loadSeenVideoIds(guildId: string, channelId: string, videoIds: readonly string[]): Promise<ReadonlySet<string>>;
-  seedSeenVideos(guildId: string, channelId: string, videos: readonly Pick<YouTubeVideo, "videoId">[]): Promise<void>;
-  recordChannelSuccess(guildId: string, channel: YouTubeChannelSubscription, newestVideoId: string): Promise<void>;
-  recordChannelError(guildId: string, channel: YouTubeChannelSubscription, message: string): Promise<void>;
-  disableNotificationsForChannelError(guildId: string, channelId: string, message: string): Promise<object>;
-  removeRouteForChannelError(guildId: string, channelId: string, message: string): Promise<object>;
-  resolveOutboundChannel(args: {
+  ) => Promise<{ processed: number; errors: Array<{ error: unknown }> }>;
+  fetchYouTubeFeed: (channel: { channelId: string; channelName: string }) => Promise<YouTubeVideo[]>;
+  fetchYouTubeVideoMetadata: (video: YouTubeVideo) => Promise<YouTubeVideoMetadata>;
+  loadSeenVideoIds: (guildId: string, channelId: string, videoIds: readonly string[]) => Promise<ReadonlySet<string>>;
+  seedSeenVideos: (guildId: string, channelId: string, videos: readonly Pick<YouTubeVideo, "videoId">[]) => Promise<void>;
+  recordChannelSuccess: (guildId: string, channel: YouTubeChannelSubscription, newestVideoId: string) => Promise<void>;
+  recordChannelError: (guildId: string, channel: YouTubeChannelSubscription, message: string) => Promise<void>;
+  disableNotificationsForChannelError: (guildId: string, channelId: string, message: string) => Promise<object>;
+  removeRouteForChannelError: (guildId: string, channelId: string, message: string) => Promise<object>;
+  resolveOutboundChannel: (args: {
     client: NotificationDiscordClient;
     guild: GuildSettings;
     channelId: string | null | undefined;
     context: string;
     disableFn: (guildId: string, channelId: string, message: string) => Promise<object>;
-  }): Promise<ResolveOutboundChannelResult>;
-  transientErrorMessage(error: unknown): string;
+  }) => Promise<ResolveOutboundChannelResult>;
+  transientErrorMessage: (error: unknown) => string;
   GUILD_PROCESS_CONCURRENCY: number;
   FETCH_CONCURRENCY: number;
   youtubeBatchDelayMs?: number;

@@ -48,12 +48,12 @@ const TERMINAL_E2E = ["delivered", "dead-lettered", "dropped"];
       return job;
     },
     find: () => ({ sort: () => ({ limit: () => ({ lean: async () => jobs.slice() }) }) }),
-    deleteOne: async (filter: { _id: string }) => {
+    deleteOne: async (filter: Record<string, unknown>) => {
       const i = jobs.findIndex(j => j._id === filter._id);
       if (i >= 0) jobs.splice(i, 1);
       return { deletedCount: i >= 0 ? 1 : 0 };
     },
-    updateOne: async (filter: { _id: string }, update: { $set?: Record<string, unknown>; $unset?: Record<string, string> }) => {
+    updateOne: async (filter: Record<string, unknown>, update: { $set?: Record<string, unknown>; $unset?: Record<string, string> }) => {
       const job = jobs.find(j => j._id === filter._id);
       if (job) {
         if (update.$set) Object.assign(job, update.$set);
@@ -66,8 +66,8 @@ const TERMINAL_E2E = ["delivered", "dead-lettered", "dropped"];
   };
 
   const NotificationOutboxSentModel: OutboxSentModelMock = {
-    exists: async (filter: { dedupeKey: string }) => (sent.has(filter.dedupeKey) ? { _id: filter.dedupeKey } : null),
-    updateOne: async (filter: { dedupeKey: string }) => { sent.add(filter.dedupeKey); return { upsertedCount: 1 }; }
+    exists: async (filter: Record<string, unknown>) => (sent.has(requiredText(filter.dedupeKey)) ? { _id: filter.dedupeKey } : null),
+    updateOne: async (filter: Record<string, unknown>) => { sent.add(requiredText(filter.dedupeKey)); return { upsertedCount: 1 }; }
   };
 
   return { NotificationOutboxModel, NotificationOutboxSentModel, jobs, sent };

@@ -1,3 +1,4 @@
+import { requiredId } from "../../../shared/knownIds.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
 import { MessageFlags } from "discord.js";
@@ -20,14 +21,14 @@ import { isGuildOwnerOrGlobalCode } from "../../admin-access/adminAccessResolver
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 
-type Channel = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
+type Channel = { id: string; send?: (payload: DiscordReplyPayload) => Promise<unknown> };
 type Guild = {
   id: string;
   ownerId?: string;
   fetchOwner?: () => Promise<{ id?: string; user?: { id?: string } | null } | null>;
   name?: string;
   channels?: { fetch?: (id: string) => Promise<Channel | null> };
-  members?: { fetch?: (id: string) => Promise<{ send?(payload: DiscordReplyPayload): Promise<unknown> } | null> };
+  members?: { fetch?: (id: string) => Promise<{ send?: (payload: DiscordReplyPayload) => Promise<unknown> } | null> };
 };
 
 type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
@@ -35,11 +36,11 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
   user?: { id?: string } | null;
   globalAccessCodeAuthorized?: boolean;
   isButton?: () => boolean;
-  update?(payload: DiscordReplyPayload): Promise<unknown>;
-  deferUpdate?(): Promise<unknown>;
-  deferReply?(options: { flags: number }): Promise<unknown>;
-  editReply?(payload: DiscordReplyPayload): Promise<unknown>;
-  followUp?(payload: DiscordReplyPayload): Promise<unknown>;
+  update?: (payload: DiscordReplyPayload) => Promise<unknown>;
+  deferUpdate?: () => Promise<unknown>;
+  deferReply?: (options: { flags: number }) => Promise<unknown>;
+  editReply?: (payload: DiscordReplyPayload) => Promise<unknown>;
+  followUp?: (payload: DiscordReplyPayload) => Promise<unknown>;
   options?: StringOption & {
     getUser?: (name: string, required?: boolean) => { id?: string } | null;
     getAttachment?: (name: string, required?: boolean) => { url?: string; name?: string; size?: number } | null;
@@ -118,7 +119,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const delivered = channel?.send
       ? await channel.send({
         content: [
-          tr`<@${guild.ownerId ?? ""}> cerere noua de reclama de la <@${requesterId}> (\`${requesterId}\`)`,
+          tr`${guild.ownerId ? `<@${guild.ownerId}> ` : ""}cerere noua de reclama de la <@${requesterId}> (\`${requesterId}\`)`,
           attachmentUrl ? tr`Atasament: ${attachmentUrl}` : tr`Atasament: niciunul`,
           tr`Textul reclamei:`,
           quoteUntrusted(adText)
@@ -139,7 +140,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     if (!(await isOwner(interaction))) {
       return interaction.reply({ content: tr`Doar proprietarul serverului poate decide cererile de reclama.`, flags: MessageFlags.Ephemeral });
     }
-    const ownerId = interaction.user?.id ?? "";
+    const ownerId = requiredId(interaction.user?.id, "interaction.user");
     const acknowledged = interaction.deferUpdate !== undefined && interaction.editReply !== undefined;
     if (acknowledged) await interaction.deferUpdate?.();
     const respond = (content: string): Promise<unknown> | undefined => {

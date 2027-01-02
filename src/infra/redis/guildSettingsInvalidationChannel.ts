@@ -13,8 +13,8 @@ interface GuildSettingsInvalidationChannelDeps {
 }
 
 interface GuildSettingsInvalidationChannel {
-  start(): Promise<void>;
-  stop(): Promise<void>;
+  start: () => Promise<void>;
+  stop: () => Promise<void>;
 }
 
 function createGuildSettingsInvalidationChannel(deps: GuildSettingsInvalidationChannelDeps): GuildSettingsInvalidationChannel {

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { ButtonStyle } from "discord.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { ComponentCollector, InteractionMessage, MessageComponentInteraction } from "./paginationTypes.js";
 import type { NotificationMode } from "../guild-config/notificationSettingsTypes.js";
@@ -9,13 +10,13 @@ import { tr } from "../../shared/language/botLanguage.js";
 
 export const INTERACTION_EDIT_WINDOW_MS = 14 * 60_000;
 
-interface PaginationControlsDeps {
+interface PaginationControlsDeps<Button extends ButtonComponent> {
   crypto: {
-    randomBytes(size: number): { toString(encoding: BufferEncoding): string };
+    randomBytes: (size: number) => { toString: (encoding: BufferEncoding) => string };
   };
-  ActionRowBuilder: new () => ActionRowComponent;
-  ButtonBuilder: new () => ButtonComponent;
-  ButtonStyle: { Primary: unknown; Secondary: unknown };
+  ActionRowBuilder: new () => ActionRowComponent<Button>;
+  ButtonBuilder: new () => Button;
+  ButtonStyle: { Primary: ButtonStyle.Primary; Secondary: ButtonStyle.Secondary };
   ComponentType: { Button: unknown };
   MessageFlags: { Ephemeral: number };
   COLLECTOR_TIMEOUT_MS: number;
@@ -26,12 +27,12 @@ function pageButtonId(prefix: string, direction: "prev" | "next", sessionId: str
   return `${prefix}_${direction}_${sessionId}`;
 }
 
-export function createPaginationControls({ crypto, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, MessageFlags, COLLECTOR_TIMEOUT_MS, logger }: PaginationControlsDeps) {
+export function createPaginationControls<Button extends ButtonComponent>({ crypto, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, MessageFlags, COLLECTOR_TIMEOUT_MS, logger }: PaginationControlsDeps<Button>) {
   function generateSessionId(): string {
     return crypto.randomBytes(8).toString("hex");
   }
 
-  function buildPaginationButtons(prefix: string, sessionId: string, page: number, totalPages: number): ActionRowComponent {
+  function buildPaginationButtons(prefix: string, sessionId: string, page: number, totalPages: number): ActionRowComponent<Button> {
     return new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId(pageButtonId(prefix, "prev", sessionId)).setLabel(tr`<- Ant`).setStyle(ButtonStyle.Secondary).setDisabled(page <= 0),
       new ButtonBuilder().setCustomId(pageButtonId(prefix, "next", sessionId)).setLabel(tr`Urm ->`).setStyle(ButtonStyle.Primary).setDisabled(page >= totalPages - 1)

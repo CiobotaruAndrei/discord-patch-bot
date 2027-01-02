@@ -1,3 +1,4 @@
+import type { SliceUpdate } from "../../shared/guildSliceWritePlan.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -21,18 +22,18 @@ function spion(seed: Record<string, Doc> = {}) {
         const doc = store[requiredText(filter._id)];
         return doc ? { ...doc } : null;
       },
-      async findOneAndUpdate(filter: Doc, update: Doc, options?: Doc): Promise<Doc | null> {
+      async findOneAndUpdate(filter: Doc, update: SliceUpdate, options?: Doc): Promise<Doc | null> {
         scrieri.push({ filter, update, options });
         return store[requiredText(filter._id)] ?? null;
       },
-      async updateOne(filter: Doc, update: Doc, options?: Doc) {
+      async updateOne(filter: Doc, update: SliceUpdate, options?: Doc) {
         scrieri.push({ filter, update, options });
         const id = requiredText(filter._id);
         const doc = store[id] ?? (options?.upsert === true ? (store[id] = { _id: id }) : null);
-        if (doc && update.$set) Object.assign(doc, update.$set);
+        if (doc && !Array.isArray(update) && "$set" in update) Object.assign(doc, update.$set);
         return {};
       },
-      async updateMany(filter: Doc, update: Doc) {
+      async updateMany(filter: Doc, update: SliceUpdate) {
         scrieri.push({ filter, update });
         return {};
       }

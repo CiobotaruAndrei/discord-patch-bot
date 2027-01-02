@@ -26,7 +26,7 @@ type Documents = readonly mongoose.mongo.BSON.Document[];
 
 interface Action {
   name: string;
-  run(): Promise<SimulatedRun>;
+  run: () => Promise<SimulatedRun>;
 }
 
 interface Observation {

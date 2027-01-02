@@ -2,8 +2,8 @@ import { isBanMissingError } from "../../shared/errors.js";
 import type { ModerationCase, ModerationCaseRepository } from "./moderationCaseRepository.js";
 
 export interface GuildBans {
-  fetch?(options: { user: string; force: boolean }): Promise<{ reason?: string | null }>;
-  remove(userId: string, reason?: string): Promise<unknown>;
+  fetch?: (options: { user: string; force: boolean }) => Promise<{ reason?: string | null }>;
+  remove: (userId: string, reason?: string) => Promise<unknown>;
 }
 
 async function isStillTheRecordedBan(cases: Pick<ModerationCaseRepository, "isNewestBan">, bans: GuildBans, record: ModerationCase): Promise<boolean> {

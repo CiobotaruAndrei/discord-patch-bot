@@ -10,7 +10,7 @@ type ScopeProbeInteraction = {
   commandName: string;
   guild: { id: string };
   options: {
-    getSubcommand: (required?: boolean) => string;
+    getSubcommand: (required?: boolean) => string | null;
     getSubcommandGroup: (required?: boolean) => string | null;
   };
 };

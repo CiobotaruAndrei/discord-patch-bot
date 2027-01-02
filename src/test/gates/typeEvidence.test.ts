@@ -51,6 +51,8 @@ const CAUGHT: Record<string, { category: keyof Omit<TypeEvidence, "files" | "dis
   "async-callback": { category: "lostPromises", code: "declare function later(run: () => void): void;\nlater(async () => undefined);" },
   "async-method": { category: "lostPromises", code: "export const task: { run(): void } = { async run() {} };" },
   "async-listener": { category: "lostPromises", code: "declare const source: { on(name: string, run: () => unknown): void };\nsource.on('end', async () => undefined);" },
+  "unknown-answer": { category: "lostPromises", code: "export function run(stop: () => unknown): void { stop(); }" },
+  "unknown-optional-answer": { category: "lostPromises", code: "export function run(port: { stop?: () => unknown }): void { port.stop?.(); }" },
   "directive": { category: "directives", code: `// @ts-${"ignore"}\nexport const id: string = 1;` }
 };
 

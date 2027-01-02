@@ -8,7 +8,7 @@ import type { ModerationBotPermission, ModerationTarget } from "./moderationSanc
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
-export type ModerationUser = { id: string; username?: string; bot?: boolean; send?(payload: DiscordReplyPayload): Promise<unknown> };
+export type ModerationUser = { id: string; username?: string; bot?: boolean; send?: (payload: DiscordReplyPayload) => Promise<unknown> };
 type ModerationRole = { position?: number };
 type ModerationMember = {
   id: string;
@@ -18,25 +18,25 @@ type ModerationMember = {
   timeout?: (duration: number | null, reason?: string) => Promise<unknown>;
   kick?: (reason?: string) => Promise<unknown>;
   ban?: (options?: { reason?: string }) => Promise<unknown>;
-  permissions?: { has(permission: ModerationBotPermission): boolean };
+  permissions?: { has: (permission: ModerationBotPermission) => boolean };
 };
 export type ModerationChannel = {
   id?: string;
-  send?(payload: DiscordReplyPayload): Promise<unknown>;
+  send?: (payload: DiscordReplyPayload) => Promise<unknown>;
   isTextBased?: () => boolean;
-  permissionsFor?: (memberId: string) => { has(permission: bigint): boolean } | null;
+  permissionsFor?: (memberId: string) => { has: (permission: bigint) => boolean } | null;
 };
 export type ModerationGuild = {
   id: string;
   name?: string;
   ownerId?: string;
-  members: { me?: ModerationMember | null; fetch(userId: string): Promise<ModerationMember> };
+  members: { me?: ModerationMember | null; fetch: (userId: string) => Promise<ModerationMember> };
   bans?: {
-    remove(userId: string, reason?: string): Promise<unknown>;
-    fetch?(options: { user: string; force: boolean }): Promise<{ reason?: string | null }>;
-    create?(userId: string, options?: { reason?: string }): Promise<unknown>;
+    remove: (userId: string, reason?: string) => Promise<unknown>;
+    fetch?: (options: { user: string; force: boolean }) => Promise<{ reason?: string | null }>;
+    create?: (userId: string, options?: { reason?: string }) => Promise<unknown>;
   };
-  channels?: { fetch(channelId: string): Promise<ModerationChannel | null> };
+  channels?: { fetch: (channelId: string) => Promise<ModerationChannel | null> };
 };
 export type ModerationActorMember = { roles?: { highest?: ModerationRole } | readonly string[] | null };
 type ModerationActor = { actorId: string | undefined; actorMember: ModerationActorMember | null | undefined };

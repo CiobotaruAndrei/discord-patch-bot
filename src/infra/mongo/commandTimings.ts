@@ -8,8 +8,10 @@ const TIMED_OPERATIONS: ReadonlySet<string> = new Set([
 const MAX_STARTED = 5_000;
 
 export interface MongoCommandEvents {
-  on(event: "commandStarted", listener: (event: { requestId: number; commandName: string; command: unknown }) => void): unknown;
-  on(event: "commandSucceeded" | "commandFailed", listener: (event: { requestId: number; duration: number }) => void): unknown;
+  on: {
+    (event: "commandStarted", listener: (event: { requestId: number; commandName: string; command: unknown }) => void): void;
+    (event: "commandSucceeded" | "commandFailed", listener: (event: { requestId: number; duration: number }) => void): void;
+  };
 }
 
 interface MongoCommandTimingsDeps {

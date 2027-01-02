@@ -21,7 +21,7 @@ export type InspectContent = (
 
 export interface UntrustedContentInspection {
   inspect: InspectContent;
-  stop(): void;
+  stop: () => void;
 }
 
 function readInspectionReport(report: NativeInspectionReport): InspectionReport | null {

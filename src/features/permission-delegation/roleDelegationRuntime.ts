@@ -116,7 +116,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
       markProcessed(match);
       const steps = collectStepFailures();
       await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, role.guild.id, {
-        userId: actorId ?? "",
+        userId: actorId,
         action: "protected-managed-role-created-alerted",
         details: `roleId=${role.id}; roleName=${role.name ?? ""}; managed=true`
       }));

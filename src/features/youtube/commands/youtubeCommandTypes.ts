@@ -41,12 +41,12 @@ export interface ChannelPermissions {
 export interface YouTubeInteractionDeps extends CommandReplies<InteractionPayload>, GuildSettingsReader {
   GuildModel: YouTubeConfigGuildModel;
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "find">;
-  resolveYouTubeChannel(input: string): Promise<ResolvedYouTubeChannel>;
-  fetchYouTubeFeed(channel: ResolvedYouTubeChannel): Promise<YouTubeVideo[]>;
-  seedSeenVideos(guildId: string, channelId: string, videos: YouTubeVideo[]): Promise<void>;
-  removeSeenChannel(guildId: string, channelId: string): Promise<void>;
-  clearYouTubeErrors(guildId: string): Promise<void>;
-  checkChannelPermissions(interaction: DiscordInteraction, channelId: string): Promise<ChannelPermissions | null>;
+  resolveYouTubeChannel: (input: string) => Promise<ResolvedYouTubeChannel>;
+  fetchYouTubeFeed: (channel: ResolvedYouTubeChannel) => Promise<YouTubeVideo[]>;
+  seedSeenVideos: (guildId: string, channelId: string, videos: YouTubeVideo[]) => Promise<void>;
+  removeSeenChannel: (guildId: string, channelId: string) => Promise<void>;
+  clearYouTubeErrors: (guildId: string) => Promise<void>;
+  checkChannelPermissions: (interaction: DiscordInteraction, channelId: string) => Promise<ChannelPermissions | null>;
   logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
 }

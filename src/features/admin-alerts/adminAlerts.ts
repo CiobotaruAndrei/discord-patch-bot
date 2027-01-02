@@ -10,8 +10,8 @@ import {
 } from "./adminAlertDestinations.js";
 
 export interface AdminAlertCooldowns {
-  claim(id: string, now: Date): Promise<boolean>;
-  release(id: string): Promise<void>;
+  claim: (id: string, now: Date) => Promise<boolean>;
+  release: (id: string) => Promise<void>;
 }
 
 interface AdminAlertsDeps extends Pick<Parameters<typeof adminChannelsDestination>[0], "GuildModel"> {
@@ -22,9 +22,9 @@ interface AdminAlertsDeps extends Pick<Parameters<typeof adminChannelsDestinatio
 }
 
 export type AdminAlerts = {
-  adminAlert(kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string): Promise<boolean>;
-  sendOperatorReport(buildPayload: () => OperatorReportPayload): Promise<void>;
-  setAdminAlertDiscordClient(client: AdminAlertDiscordClient | null): void;
+  adminAlert: (kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<boolean>;
+  sendOperatorReport: (buildPayload: () => OperatorReportPayload) => Promise<void>;
+  setAdminAlertDiscordClient: (client: AdminAlertDiscordClient | null) => void;
 };
 
 const SOURCE_ALERT_FAMILIES: ReadonlySet<string> = new Set(["drift", "cb"]);

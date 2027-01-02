@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 interface SimulatedProcess {
   stopped: boolean;
   changesLeft: number | null;
-  onStop(): void;
+  onStop: () => void;
 }
 
 const running = new AsyncLocalStorage<SimulatedProcess>();

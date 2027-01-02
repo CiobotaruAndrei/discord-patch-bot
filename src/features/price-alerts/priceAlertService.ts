@@ -30,8 +30,8 @@ export interface PriceAlertServiceDeps {
   GuildModel: GuildWriteModel & GuildExistsModel;
   logger: LoggerFunction;
   resolveOutboundChannel: ResolveOutboundChannel;
-  disableDiscountsForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts>;
-  formatPrice(value: PriceValue, currencyCode?: string | null): string;
+  disableDiscountsForChannelError: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
+  formatPrice: (value: PriceValue, currencyCode?: string | null) => string;
   rearmAbsentCycles: number;
 }
 

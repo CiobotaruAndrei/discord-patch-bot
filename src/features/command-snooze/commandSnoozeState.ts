@@ -11,8 +11,8 @@ type CommandSnoozeStore = Map<string, CommandSnoozeValue> | Record<string, Comma
 type CommandPathInteraction = {
   commandName?: string;
   options?: {
-    getSubcommandGroup?(required: false): string | null;
-    getSubcommand?(required?: false): string | null;
+    getSubcommandGroup?: (required: false) => string | null;
+    getSubcommand?: (required: false) => string | null;
   };
 };
 

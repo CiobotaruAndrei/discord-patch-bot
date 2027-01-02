@@ -1,5 +1,6 @@
 "use strict";
 
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { InteractionMessage } from "./paginationTypes.js";
@@ -10,7 +11,7 @@ import { failureText } from "../../shared/commandReply.js";
 
 interface InteractionReplyHelpersDeps {
   logger: LoggerFunction;
-  checkUserCooldown(userId: unknown, command: string): { allowed: boolean; remainingMs?: number };
+  checkUserCooldown: (userId: unknown, command: string) => { allowed: boolean; remainingMs?: number };
   MessageFlags: { Ephemeral: number };
 }
 
@@ -62,7 +63,7 @@ export function createInteractionReplyHelpers({ logger, checkUserCooldown, Messa
     }
   }
 
-  async function safeEdit(interaction: DeferEditInteraction, payload: unknown): Promise<InteractionMessage | null> {
+  async function safeEdit(interaction: DeferEditInteraction, payload: DiscordReplyPayload): Promise<InteractionMessage | null> {
     try {
       const message = await interaction.editReply?.(payload);
       return message ? editableThroughInteraction(interaction, message) : null;

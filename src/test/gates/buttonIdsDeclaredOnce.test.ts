@@ -52,8 +52,14 @@ test("verificarea vede crearea si citirea scrise de mana", () => {
 
 test("fiecare buton creat se citeste inapoi doar de familia lui", () => {
   assert.equal(new Set(families.map(family => family.prefix)).size, families.length);
-  for (const family of families) {
-    for (const customId of createdIds(family)) {
+  const created = [
+    { family: buttonIds.AD_REQUEST_BUTTONS, ids: createdIds(buttonIds.AD_REQUEST_BUTTONS) },
+    { family: buttonIds.PERMISSION_REQUEST_BUTTONS, ids: createdIds(buttonIds.PERMISSION_REQUEST_BUTTONS) },
+    { family: buttonIds.APPEAL_BUTTONS, ids: createdIds(buttonIds.APPEAL_BUTTONS) }
+  ];
+  assert.equal(created.length, families.length, "o familie noua se adauga si aici");
+  for (const { family, ids } of created) {
+    for (const customId of ids) {
       const readers = families.filter(candidate => candidate.read(customId) !== null);
       assert.deepEqual(readers, [family], customId);
     }

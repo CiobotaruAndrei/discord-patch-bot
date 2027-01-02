@@ -1,3 +1,4 @@
+import { callNow } from "../callNow.js";
 import { silentFailures } from "../silentFailures.js";
 import { randomBytes } from "node:crypto";
 import { mock } from "node:test";
@@ -14,17 +15,17 @@ import { startSimulatedProcess } from "./simulatedProcess.js";
 import type { SimulatedStructure } from "./simulatedStructure.js";
 
 export interface SimulatedProtections {
-  settled(): Promise<void>;
-  finished(): Promise<void>;
-  passTime(milliseconds: number): void;
-  sweep(): Promise<void>;
-  replaceStopped(): Promise<void>;
-  crashDuring(answeredRequests: number, work: () => Promise<unknown>): Promise<void>;
-  reviewMissedChanges(): Promise<void>;
-  restart(): Promise<void>;
-  whileStopped(work: () => void): Promise<void>;
-  forgetApprovals(): Promise<void>;
-  approve(type: PermissionRequestType, requesterId: string, scope: PermissionRequestScope): Promise<void>;
+  settled: () => Promise<void>;
+  finished: () => Promise<void>;
+  passTime: (milliseconds: number) => void;
+  sweep: () => Promise<void>;
+  replaceStopped: () => Promise<void>;
+  crashDuring: (answeredRequests: number, work: () => Promise<unknown>) => Promise<void>;
+  reviewMissedChanges: () => Promise<void>;
+  restart: () => Promise<void>;
+  whileStopped: (work: () => void) => Promise<void>;
+  forgetApprovals: () => Promise<void>;
+  approve: (type: PermissionRequestType, requesterId: string, scope: PermissionRequestScope) => Promise<void>;
 }
 
 const TIME_SPEED = 40;
@@ -107,7 +108,7 @@ export async function startSimulatedProtections(
     return {
       sweep: () => gateway.antiRaidRuntime.sweep(),
       reviewMissedChanges: () => gateway.missedChanges.reviewAll(),
-      stop: () => { for (const subscription of subscriptions) Reflect.apply(client.off, client, subscription); }
+      stop: () => { for (const subscription of subscriptions) callNow(client, "off", ...subscription); }
     };
   }
   let runtime = startRuntime();

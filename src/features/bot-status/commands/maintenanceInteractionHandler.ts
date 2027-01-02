@@ -1,5 +1,6 @@
 "use strict";
 
+import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
@@ -27,7 +28,7 @@ import { technicalText } from "../../../shared/language/operatorText.js";
 
 interface MaintenanceGuild {
   id: string;
-  channels?: { cache?: { has?(id: string): boolean } };
+  channels?: { cache?: { has?: (id: string) => boolean } };
 }
 
 type ChannelExists = (channelId: string) => boolean;
@@ -35,10 +36,10 @@ type ChannelExists = (channelId: string) => boolean;
 type DiscordInteraction = BaseChatInputInteraction<MaintenanceGuild>;
 
 interface CountModel {
-  countDocuments(filter?: MongoFilter): Promise<number>;
+  countDocuments: (filter?: MongoFilter) => Promise<number>;
 }
 
-interface MaintenanceDeps extends CommandReplies<unknown>, CommandCooldown, CommandLog, GuildSettingsReader {
+interface MaintenanceDeps extends CommandReplies<DiscordReplyPayload>, CommandCooldown, CommandLog, GuildSettingsReader {
   logger: LoggerFunction;
   NotificationOutboxModel: CountModel;
   GuildConfigBackupModel: Pick<ConfigBackupModelLike, "find">;

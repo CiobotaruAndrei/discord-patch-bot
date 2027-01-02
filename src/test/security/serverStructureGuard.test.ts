@@ -21,6 +21,8 @@ import { createIncomingMessageFeed } from "../../app/lifecycle/incomingMessageFe
 import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
 import { itemAt } from "../itemAt.js";
 
+const permissions = { has: () => false };
+
 const NOW = Date.parse("2026-08-02T13:00:00.000Z");
 
 const SNAPSHOT = { ...emptyResourceSnapshot(), name: "anunturi", channelType: 0 };
@@ -154,10 +156,10 @@ test("evenimentele Discord spun protectiei structurii care roluri sunt gestionat
     errorMessage: String, errorDetail: String, track: async (_label, work) => work
   });
   const guild = { id: "g1" };
-  const integrationRole = { id: "rol-bot", guild, managed: true };
+  const integrationRole = { id: "rol-bot", guild, permissions, managed: true };
   await emit("roleCreate", integrationRole);
   await emit("roleDelete", integrationRole);
-  await emit("roleCreate", { id: "rol-om", guild });
+  await emit("roleCreate", { id: "rol-om", guild, permissions });
   assert.deepEqual(seen, [["rol-bot", true], ["rol-bot", true], ["rol-om", false]]);
 });
 

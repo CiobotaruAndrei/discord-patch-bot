@@ -92,7 +92,7 @@ test("/set add games (structura noua: verb-grup) ruteaza la add", async () => {
     commandName: "set",
     guild: { id: "guild-1" },
     options: {
-      getSubcommandGroup: (_required: false) => "add",
+      getSubcommandGroup: () => "add",
       getSubcommand: () => "games",
       getString: (name: string) => name === "joc" ? "cs2" : null
     }
@@ -108,7 +108,7 @@ test("/set remove games (structura noua) ruteaza la remove", async () => {
     commandName: "set",
     guild: { id: "guild-1" },
     options: {
-      getSubcommandGroup: (_required: false) => "remove",
+      getSubcommandGroup: () => "remove",
       getSubcommand: () => "games",
       getString: (name: string) => name === "joc" ? "cs2" : null
     }
@@ -123,7 +123,7 @@ test("/set games reset (verbul ramane subcomanda) inca merge", async () => {
     commandName: "set",
     guild: { id: "guild-1" },
     options: {
-      getSubcommandGroup: (_required: false) => "games",
+      getSubcommandGroup: () => "games",
       getSubcommand: () => "reset",
       getString: () => null
     }

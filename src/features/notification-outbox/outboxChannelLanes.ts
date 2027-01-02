@@ -5,8 +5,8 @@ interface ChannelJob {
 interface ChannelLanesOptions<J extends ChannelJob> {
   limit: number;
   concurrency: number;
-  claim(busyChannelIds: readonly string[]): Promise<J | null>;
-  process(job: J): Promise<"continue" | "stop">;
+  claim: (busyChannelIds: readonly string[]) => Promise<J | null>;
+  process: (job: J) => Promise<"continue" | "stop">;
   shouldAbort?: (() => boolean) | undefined;
 }
 

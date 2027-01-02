@@ -9,7 +9,7 @@ import type { AdminScopeId } from "./adminScopeIds.js";
 import type { GuildAdminAccessDoc, GuildAdminAccessQuery } from "./adminGuardContracts.js";
 
 interface AdminAccessReadModelLike {
-  findOne?(filter: object): GuildAdminAccessQuery | Promise<GuildAdminAccessDoc | null>;
+  findOne?: (filter: { _id: string }) => GuildAdminAccessQuery | Promise<GuildAdminAccessDoc | null>;
 }
 
 export async function loadAdminAccessDoc(GuildModel: AdminAccessReadModelLike, guildId: string): Promise<GuildAdminAccessDoc | null> {

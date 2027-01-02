@@ -4,7 +4,7 @@ import type { RememberUnfinishedRefill } from "./unfinishedRefills.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export interface CategoryRefill {
-  refillCategory?(deletedId: string, categoryId: string): Promise<string[]>;
+  refillCategory?: (deletedId: string, categoryId: string) => Promise<string[]>;
 }
 
 export async function refillRecreatedCategory(

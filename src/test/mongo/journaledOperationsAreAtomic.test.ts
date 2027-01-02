@@ -35,10 +35,10 @@ function sessionOf(options: unknown): string | null {
 }
 
 type EmptyQuery = {
-  sort(spec: Record<string, 1 | -1>): EmptyQuery;
-  skip(count: number): EmptyQuery;
-  limit(count: number): EmptyQuery;
-  lean(): Promise<never[]>;
+  sort: (spec: Record<string, 1 | -1>) => EmptyQuery;
+  skip: (count: number) => EmptyQuery;
+  limit: (count: number) => EmptyQuery;
+  lean: () => Promise<never[]>;
 };
 
 const emptyQuery: EmptyQuery = {

@@ -4,15 +4,15 @@ import { MessageFlags } from "discord.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 
 interface DeferrableInteraction {
-  reply(payload: DiscordReplyPayload): Promise<unknown>;
-  deferReply?(options: { flags: number }): Promise<unknown>;
-  editReply?(payload: DiscordReplyPayload): Promise<unknown>;
-  followUp?(payload: DiscordReplyPayload): Promise<unknown>;
+  reply: (payload: DiscordReplyPayload) => Promise<unknown>;
+  deferReply?: (options: { flags: number }) => Promise<unknown>;
+  editReply?: (payload: DiscordReplyPayload) => Promise<unknown>;
+  followUp?: (payload: DiscordReplyPayload) => Promise<unknown>;
 }
 
 export interface EphemeralResponder {
-  reply(payload: DiscordReplyPayload): Promise<unknown>;
-  followUp(payload: DiscordReplyPayload): Promise<unknown>;
+  reply: (payload: DiscordReplyPayload) => Promise<unknown>;
+  followUp: (payload: DiscordReplyPayload) => Promise<unknown>;
 }
 
 function contentOnly(payload: DiscordReplyPayload): DiscordReplyPayload {

@@ -5,9 +5,9 @@ import { sendInPages } from "../../shared/textPagination.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 interface ProtectionAlertPublisherDeps {
-  readChannelId(guildId: string): Promise<string | null | undefined>;
-  fetchChannel(channelId: string): Promise<unknown>;
-  reportUndelivered(guildId: string, body: string, subject: string): Promise<unknown>;
+  readChannelId: (guildId: string) => Promise<string | null | undefined>;
+  fetchChannel: (channelId: string) => Promise<unknown>;
+  reportUndelivered: (guildId: string, body: string, subject: string) => Promise<unknown>;
   logger: LoggerFunction;
 }
 

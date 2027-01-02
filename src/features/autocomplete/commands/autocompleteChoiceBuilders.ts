@@ -1,5 +1,6 @@
 "use strict";
 
+import { idIfKnown } from "../../../shared/knownIds.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type {
   InteractionGuildRef,
@@ -77,8 +78,8 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
       const guild = await getGuildSettings(interaction.guild.id);
       const alertKeys = Array.from(new Set(
         (Array.isArray(guild?.priceAlerts) ? guild.priceAlerts : [])
-          .map(alert => String(alert.gameKey || ""))
-          .filter(Boolean)
+          .map(alert => idIfKnown(alert.gameKey))
+          .filter(key => key !== undefined)
       ));
       if (!alertKeys.length) return [];
       const keys = new Set(alertKeys);
@@ -104,13 +105,13 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
       const guild = await getGuildSettings(interaction.guild.id);
       const input = textFrom(inputValue).toLowerCase().trim().slice(0, MAX_AUTOCOMPLETE_INPUT_LEN);
       const choices = (guild?.youtubeChannels || [])
-        .map(channel => ({
-          name: String(channel.channelName || channel.channelId || "").slice(0, MAX_CHOICE_NAME_LEN),
-          value: String(channel.channelId || "").slice(0, MAX_CHOICE_VALUE_LEN)
-        }))
-        .filter(choice => choice.value && (!input
+        .flatMap(channel => {
+          const channelId = idIfKnown(channel.channelId);
+          return channelId ? [{ name: String(channel.channelName || channelId).slice(0, MAX_CHOICE_NAME_LEN), value: channelId.slice(0, MAX_CHOICE_VALUE_LEN) }] : [];
+        })
+        .filter(choice => !input
           || choice.name.toLowerCase().includes(input)
-          || choice.value.toLowerCase().includes(input)))
+          || choice.value.toLowerCase().includes(input))
         .slice(0, includeAll ? MAX_AUTOCOMPLETE_CHOICES - 1 : MAX_AUTOCOMPLETE_CHOICES);
       return includeAll
         ? [{ name: tr`Toate canalele urmarite`, value: "toate" }, ...choices]

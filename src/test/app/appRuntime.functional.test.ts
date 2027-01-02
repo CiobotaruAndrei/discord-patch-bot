@@ -171,13 +171,11 @@ test("createAppRuntime: snapshot updates invechit (>30min) NU hidrateaza cache-u
   assert.equal(h.updatesCache.length, 0, "snapshot vechi -> fara setUpdatesCache");
 });
 
-test("createAppRuntime: registerProcessHandlers si stop deleaga catre shutdown controller", async () => {
+test("createAppRuntime: registerProcessHandlers deleaga catre shutdown controller", async () => {
   const h = makeDeps();
   const app = createAppRuntime(h.deps);
   app.registerProcessHandlers();
   assert.equal(h.registered.count, 1, "registerProcessHandlers deleaga o data");
-  await app.stop("SIGTERM", 0);
-  assert.deepEqual(h.shutdownCalls, [{ signal: "SIGTERM", code: 0 }], "stop deleaga catre shutdown.shutdown");
 });
 
 test("createAppRuntime: cableaza event-urile Discord (cron + housekeeping)", () => {

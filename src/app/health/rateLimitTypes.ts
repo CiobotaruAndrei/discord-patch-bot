@@ -11,8 +11,8 @@ export interface RateLimitRequest {
 }
 
 export interface RateLimiter {
-  check(req: RateLimitRequest): boolean;
-  prune(): void;
+  check: (req: RateLimitRequest) => boolean;
+  prune: () => void;
   readonly size: number;
   readonly retryAfterSeconds: number;
 }

@@ -8,22 +8,24 @@ import type { InspectionLimits, InspectionReport } from "./passiveArchiveInspect
 import { errorMessage } from "../../shared/errors.js";
 
 interface InspectorStream {
-  on(event: "data", listener: (chunk: Buffer) => void): unknown;
-  removeAllListeners(): unknown;
+  on: (event: "data", listener: (chunk: Buffer) => void) => void;
+  removeAllListeners: () => void;
 }
 
 interface InspectorChild {
   stdout: InspectorStream;
   stderr: InspectorStream;
   stdin: {
-    write(chunk: Buffer): unknown;
-    on?(event: "error", listener: (error: Error) => void): unknown;
-    removeAllListeners?(): unknown;
+    write: (chunk: Buffer) => void;
+    on?: (event: "error", listener: (error: Error) => void) => void;
+    removeAllListeners?: () => void;
   };
-  on(event: "error", listener: (error: Error) => void): unknown;
-  on(event: "exit", listener: (code: number | null, signal: string | null) => void): unknown;
-  removeAllListeners(): unknown;
-  kill(signal?: NodeJS.Signals): unknown;
+  on: {
+    (event: "error", listener: (error: Error) => void): void;
+    (event: "exit", listener: (code: number | null, signal: string | null) => void): void;
+  };
+  removeAllListeners: () => void;
+  kill: (signal?: NodeJS.Signals) => void;
 }
 
 export type SpawnInspector = (command: string, args: string[], options: { stdio: ["pipe", "pipe", "pipe"] }) => InspectorChild;

@@ -9,16 +9,16 @@ import path from "path";
 import { errorMessage } from "../shared/errors.js";
 
 export interface NativeAddon {
-  stableUpdateId?(title: string, link: string): string;
-  dealHash?(store: string, steamAppId: string, id: string, title: string, salePrice: string, normalPrice: string, savings: string): string;
-  cleanText?(text: string): string;
-  extractAndRankListingCandidates?(anchors: Array<{ href: string; rawText: string }>, keywords: string[], maxResults: number): Array<{ href: string; text: string }>;
-  inspectMagic?(bytes: Buffer, filename: string, declaredMime: string): NativeMagicReport;
-  scanYara?(bytes: Buffer, timeoutMs: number, maxMatches: number): Promise<NativeYaraScanReport>;
-  loadYaraRules?(source: string): NativeYaraRulesetInfo;
-  yaraRulesetInfo?(): NativeYaraRulesetInfo;
-  analyzeUrlHost?(host: string, brands: NativeBrandIdentity[]): NativeUrlIdentityReport;
-  inspectUntrustedContent?(input: NativeInspectionInput): Promise<NativeInspectionReport>;
+  stableUpdateId?: (title: string, link: string) => string;
+  dealHash?: (store: string, steamAppId: string, id: string, title: string, salePrice: string, normalPrice: string, savings: string) => string;
+  cleanText?: (text: string) => string;
+  extractAndRankListingCandidates?: (anchors: Array<{ href: string; rawText: string }>, keywords: string[], maxResults: number) => Array<{ href: string; text: string }>;
+  inspectMagic?: (bytes: Buffer, filename: string, declaredMime: string) => NativeMagicReport;
+  scanYara?: (bytes: Buffer, timeoutMs: number, maxMatches: number) => Promise<NativeYaraScanReport>;
+  loadYaraRules?: (source: string) => NativeYaraRulesetInfo;
+  yaraRulesetInfo?: () => NativeYaraRulesetInfo;
+  analyzeUrlHost?: (host: string, brands: NativeBrandIdentity[]) => NativeUrlIdentityReport;
+  inspectUntrustedContent?: (input: NativeInspectionInput) => Promise<NativeInspectionReport>;
 }
 
 export interface NativeBrandIdentity {

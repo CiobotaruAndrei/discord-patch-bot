@@ -12,8 +12,8 @@ import type { ProtectedOverwrite, ProtectedResourceSnapshot } from "../resource-
 type ScalarField = "name" | "parentId" | "topic" | "nsfw" | "rateLimitPerUser" | "bitrate" | "userLimit" | "channelType" | "permissions" | "color" | "hoist" | "mentionable";
 
 interface ChangePart {
-  provenBy(entry: AuditEntry): boolean;
-  keep(state: ProtectedResourceSnapshot): ProtectedResourceSnapshot;
+  provenBy: (entry: AuditEntry) => boolean;
+  keep: (state: ProtectedResourceSnapshot) => ProtectedResourceSnapshot;
 }
 
 interface ChangeSearch {

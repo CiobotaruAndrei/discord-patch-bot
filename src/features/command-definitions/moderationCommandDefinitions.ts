@@ -1,7 +1,7 @@
 import type { SlashCommandJsonSource, SlashDefinitionTools } from "./slashDefinitionTools.js";
 
 export function buildModerationCommandDefinitions({ SlashCommandBuilder, PermissionsBitField }: SlashDefinitionTools): SlashCommandJsonSource[] {
-  const admin = <T extends { setDefaultMemberPermissions(value: string): T }>(builder: T): T => builder.setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator.toString());
+  const admin = <T extends { setDefaultMemberPermissions: (value: string) => T }>(builder: T): T => builder.setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator.toString());
   return [
     new SlashCommandBuilder().setName("timeout").setDescription("Gestioneaza timeout-urile membrilor").setDMPermission(false)
       .addSubcommand(subcommand => subcommand.setName("add").setDescription("Aplica timeout unui utilizator").addUserOption(option => option.setName("utilizator").setDescription("Utilizatorul").setRequired(true)).addStringOption(option => option.setName("durata").setDescription("Durata: 30m, 2h, 1d").setRequired(true).setMaxLength(15)).addStringOption(option => option.setName("motiv").setDescription("Motiv optional").setRequired(false).setMaxLength(500)).addAttachmentOption(option => option.setName("atasament").setDescription("Atasament direct optional").setRequired(false)))

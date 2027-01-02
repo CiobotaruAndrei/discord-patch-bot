@@ -56,8 +56,8 @@ type PermissionAwareInteraction = {
     id?: unknown;
     members?: { me?: unknown };
     channels?: {
-      cache?: { get(channelId: string): unknown };
-      fetch?(channelId: string): Promise<unknown>;
+      cache?: { get: (channelId: string) => unknown };
+      fetch?: (channelId: string) => Promise<unknown>;
     };
   } | null;
 };
@@ -113,7 +113,7 @@ function createDiscordRuntimeBindings(): DiscordRuntimeBindings {
   };
 }
 
-async function resolvePermissionsFor(interaction: PermissionAwareInteraction, channelId: string): Promise<{ has(flag: unknown): boolean } | null> {
+async function resolvePermissionsFor(interaction: PermissionAwareInteraction, channelId: string): Promise<{ has: (flag: unknown) => boolean } | null> {
   try {
     const guild = interaction.guild;
     const me = guild?.members?.me;

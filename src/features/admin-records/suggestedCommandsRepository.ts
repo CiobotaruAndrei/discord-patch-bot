@@ -16,17 +16,17 @@ export interface GuildSuggestedCommandRecord {
 }
 
 interface SuggestedCommandQueryLike {
-  sort(spec: Record<string, 1 | -1>): SuggestedCommandQueryLike;
-  skip(count: number): SuggestedCommandQueryLike;
-  limit(count: number): SuggestedCommandQueryLike;
-  lean(): Promise<GuildSuggestedCommandRecord[]>;
+  sort: (spec: Record<string, 1 | -1>) => SuggestedCommandQueryLike;
+  skip: (count: number) => SuggestedCommandQueryLike;
+  limit: (count: number) => SuggestedCommandQueryLike;
+  lean: () => Promise<GuildSuggestedCommandRecord[]>;
 }
 
 export interface SuggestedCommandModelLike {
-  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<WriteCounts>;
-  deleteOne(filter: Record<string, unknown>): Promise<{ deletedCount?: number }>;
-  deleteMany(filter: Record<string, unknown>): Promise<{ deletedCount?: number }>;
-  find(filter: Record<string, unknown>): SuggestedCommandQueryLike;
+  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<WriteCounts>;
+  deleteOne: (filter: Record<string, unknown>) => Promise<{ deletedCount?: number }>;
+  deleteMany: (filter: Record<string, unknown>) => Promise<{ deletedCount?: number }>;
+  find: (filter: Record<string, unknown>) => SuggestedCommandQueryLike;
 }
 
 export const MAX_SUGGESTED_COMMANDS = 100;

@@ -1,3 +1,6 @@
+import type { GuildSliceModel } from "../../../shared/guildDomainSliceStore.js";
+import type { APIModalInteractionResponseCallbackData, JSONEncodable } from "discord.js";
+import { requiredId } from "../../../shared/knownIds.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
 import { dateNow, timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
@@ -22,7 +25,6 @@ import { appealChannelId, type AppealChannelSettings } from "../appealChannel.js
 import { SUBMITTED_APPEAL_STATUSES, createModerationCaseRepository, type AppealDecision, type ModerationCase, type ModerationCaseModelLike } from "../moderationCaseRepository.js";
 import type { ModerationGuild } from "../moderationInteractionAdapters.js";
 import { validateModerationText } from "../moderationInputPolicy.js";
-import type { ModerationGuildModel } from "../moderationModel.js";
 import { createModerationStore } from "../moderationStore.js";
 import { asyncMethodOf } from "../../../shared/objectMethods.js";
 import { memberOf } from "../../../shared/unknownValues.js";
@@ -36,39 +38,39 @@ import { optionsOf } from "../../command-routing/receivedOptions.js";
 interface AppealSubmit {
   customId: string;
   user?: { id: string } | null;
-  fields: { getTextInputValue(id: string): string };
-  deferReply(options: { flags: number }): Promise<unknown>;
-  editReply(payload: DiscordReplyPayload): Promise<unknown>;
+  fields: { getTextInputValue: (id: string) => string };
+  deferReply: (options: { flags: number }) => Promise<unknown>;
+  editReply: (payload: DiscordReplyPayload) => Promise<unknown>;
 }
 
 interface AppealClient {
-  channels: { fetch(channelId: string): Promise<unknown> };
-  users: { send(userId: string, payload: DiscordReplyPayload): Promise<unknown> };
+  channels: { fetch: (channelId: string) => Promise<unknown> };
+  users: { send: (userId: string, payload: DiscordReplyPayload) => Promise<unknown> };
 }
 
 type AppealInteraction = Pick<AdminGuardInteraction, "member" | "memberPermissions"> & {
   customId?: string;
   commandName?: string;
-  options?: { getString(name: string, required?: boolean): string | null };
-  deferReply?(options: { flags: number }): Promise<unknown>;
+  options?: { getString: (name: string, required?: boolean) => string | null };
+  deferReply?: (options: { flags: number }) => Promise<unknown>;
   guild?: (ModerationGuild & AdminGuardInteraction["guild"]) | null;
   user?: { id: string } | null;
   client?: AppealClient;
-  reply(payload: DiscordReplyPayload): Promise<unknown>;
-  deferUpdate?(): Promise<unknown>;
-  editReply?(payload: DiscordReplyPayload): Promise<unknown>;
-  followUp?(payload: DiscordReplyPayload): Promise<unknown>;
-  showModal?(modal: unknown): Promise<unknown>;
-  awaitModalSubmit?(options: { time: number; filter(submit: AppealSubmit): boolean }): Promise<AppealSubmit>;
+  reply: (payload: DiscordReplyPayload) => Promise<unknown>;
+  deferUpdate?: () => Promise<unknown>;
+  editReply?: (payload: DiscordReplyPayload) => Promise<unknown>;
+  followUp?: (payload: DiscordReplyPayload) => Promise<unknown>;
+  showModal?: (modal: JSONEncodable<APIModalInteractionResponseCallbackData>) => Promise<unknown>;
+  awaitModalSubmit?: (options: { time: number; filter: (submit: AppealSubmit) => boolean }) => Promise<AppealSubmit>;
 };
 
 interface AppealDeps {
-  GuildModel: ModerationGuildModel & GuildModelLike;
-  GuildModerationModel: ModerationGuildModel;
+  GuildModel: GuildSliceModel & GuildModelLike;
+  GuildModerationModel: GuildSliceModel;
   ModerationCaseModel: ModerationCaseModelLike;
   OperationJournalModel: OperationJournalModelLike;
   MessageFlags: { Ephemeral: number };
-  getGuildSettings(guildId: string): Promise<AppealChannelSettings | null>;
+  getGuildSettings: (guildId: string) => Promise<AppealChannelSettings | null>;
   guildLanguages: Pick<GuildLanguageRunner, "runLoaded">;
   logger: LoggerFunction;
 }
@@ -135,7 +137,7 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
 
   async function contest(interaction: AppealInteraction): Promise<unknown> {
     await interaction.deferReply?.({ flags: deps.MessageFlags.Ephemeral });
-    const choice = await contestableSanction(cases, interaction.user?.id ?? "", optionsOf(interaction, "contest").text("server"));
+    const choice = await contestableSanction(cases, requiredId(interaction.user?.id, "interaction.user"), optionsOf(interaction, "contest").text("server"));
     if (!choice) return interaction.editReply?.({ content: tr`Nu am gasit nicio sanctiune a ta pe acest server. Alege serverul din lista care apare cand completezi \`server\`.` });
     return deps.guildLanguages.runLoaded(choice.guildId, async () => interaction.editReply?.({
       content: choice.appealStatus === "none"
@@ -213,7 +215,7 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
   }
 
   async function decideAppeal(interaction: AppealInteraction, guild: ModerationGuild, record: ModerationCase, decision: AppealDecision): Promise<unknown> {
-    const moderatorId = interaction.user?.id ?? "";
+    const moderatorId = requiredId(interaction.user?.id, "interaction.user");
     if (!(await mayDecide(interaction, record))) return interaction.reply(ephemeral(tr`Doar un moderator care poate folosi \`${displayAdminCommandAccessScope(SANCTION_COMMANDS[record.sanction])}\` decide contestatiile.`));
     if (moderatorId === record.userId) return interaction.reply(ephemeral(tr`Nu poti decide propria contestatie.`));
     await interaction.deferUpdate?.();

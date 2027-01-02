@@ -7,7 +7,7 @@ import { createScheduleRunner, type ScheduleRunnerDeps } from "./scheduleRunner.
 import type { CronController } from "./schedulerTypes.js";
 
 interface CronCommands {
-  setGlobalCacheTtl(ms: number): void;
+  setGlobalCacheTtl: (ms: number) => void;
   periodicChecks: readonly PeriodicCheck[];
 }
 

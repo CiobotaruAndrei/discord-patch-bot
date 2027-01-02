@@ -22,7 +22,7 @@ export interface IncomingMessage {
   readonly text: string;
   readonly attachments: readonly IncomingAttachment[];
   readonly mentionCount: number;
-  deleteMessage(): Promise<unknown>;
+  deleteMessage: () => Promise<unknown>;
 }
 
 function pollTexts(value: unknown): string[] {

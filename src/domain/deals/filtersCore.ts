@@ -6,7 +6,7 @@ import type { DealFilterFields, DealFilterRules } from "./dealFilterTypes.js";
 import { numberFrom, textFrom } from "../../shared/plainValues.js";
 
 type ConvertibleDeal = DealFilterFields & { currency?: string; convertedPrice?: { amount: number; currency: string } };
-type EntrySource = Map<string, unknown> | Record<string, unknown> | { toObject(): Record<string, unknown> } | null | undefined;
+type EntrySource = Map<string, unknown> | Record<string, unknown> | { toObject: () => Record<string, unknown> } | null | undefined;
 
 function passesFilterRules(deal: DealFilterFields, guild: DealFilterRules | null | undefined): boolean {
   const minDisc = guild?.minDiscountPercent ?? 0;

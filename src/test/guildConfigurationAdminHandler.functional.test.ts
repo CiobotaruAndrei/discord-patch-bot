@@ -64,6 +64,7 @@ function interaction(
   return {
     commandName,
     guild: { id: "guild-1" },
+    user: { id: "u1" },
     deferred: false,
     replied: false,
     isChatInputCommand: () => true,

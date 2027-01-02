@@ -16,7 +16,7 @@ export interface SubprotectionReadiness {
 }
 
 export interface PermissionHolder {
-  permissions?: { has(flag: bigint): boolean } | null;
+  permissions?: { has: (flag: bigint) => boolean } | null;
   roles?: { highest?: { position?: number } | null } | null;
 }
 

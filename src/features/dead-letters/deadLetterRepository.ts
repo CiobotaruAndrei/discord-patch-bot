@@ -17,17 +17,17 @@ export interface GuildDeadLetterRecord {
 }
 
 interface DeadLetterQueryLike {
-  sort(spec: Record<string, 1 | -1>): DeadLetterQueryLike;
-  skip(count: number): DeadLetterQueryLike;
-  limit(count: number): DeadLetterQueryLike;
-  lean(): Promise<GuildDeadLetterRecord[]>;
+  sort: (spec: Record<string, 1 | -1>) => DeadLetterQueryLike;
+  skip: (count: number) => DeadLetterQueryLike;
+  limit: (count: number) => DeadLetterQueryLike;
+  lean: () => Promise<GuildDeadLetterRecord[]>;
 }
 
 export interface DeadLetterModelLike {
-  insertMany(docs: GuildDeadLetterRecord[], options?: Record<string, unknown>): Promise<unknown>;
-  deleteMany(filter: Record<string, unknown>, options?: Record<string, unknown>): Promise<{ deletedCount?: number }>;
-  countDocuments(filter: Record<string, unknown>): Promise<number>;
-  find(filter: Record<string, unknown>): DeadLetterQueryLike;
+  insertMany: (docs: GuildDeadLetterRecord[], options?: Record<string, unknown>) => Promise<unknown>;
+  deleteMany: (filter: Record<string, unknown>, options?: Record<string, unknown>) => Promise<{ deletedCount?: number }>;
+  countDocuments: (filter: Record<string, unknown>) => Promise<number>;
+  find: (filter: Record<string, unknown>) => DeadLetterQueryLike;
 }
 export async function recordDeadLetters(
   model: Pick<DeadLetterModelLike, "insertMany" | "find" | "deleteMany">,

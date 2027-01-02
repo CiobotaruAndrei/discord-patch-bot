@@ -3,7 +3,7 @@
 import type { SourceHealthDoc } from "../../sources/sourceHealth.js";
 
 interface CircuitBreakerModelLike {
-  find(filter: Record<string, unknown>): { lean(): Promise<unknown> };
+  find: (filter: Record<string, unknown>) => { lean: () => Promise<unknown> };
 }
 
 type LoadSourceHealth = () => Promise<SourceHealthDoc[]>;

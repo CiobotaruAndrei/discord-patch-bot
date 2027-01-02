@@ -1,5 +1,7 @@
 "use strict";
 
+import type { PriceValue } from "../../shared/currencyTypes.js";
+import type { CommandColors } from "../command-cache/runtimeLimits.js";
 import { dateNow, timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { serverStatusPageOf, serverStatusProviderOf, type GameServerState, type ServerStatusSource } from "../../sources/gameServerStatus.js";
@@ -36,11 +38,11 @@ interface SteamAppDetails {
 
 export interface GameStatusEmbedsDeps {
   EmbedBuilder: new () => ChainableEmbed;
-  COLORS: Record<string, number>;
+  COLORS: CommandColors;
   logger: LoggerFunction;
   fetchServerStatus: ServerStatusSource["fetchServerStatus"];
   DEFAULT_CURRENCY: string;
-  formatPrice(value: unknown, currencyCode?: string): string;
+  formatPrice: (value: PriceValue, currencyCode?: string) => string;
 }
 
 export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, fetchServerStatus, DEFAULT_CURRENCY, formatPrice }: GameStatusEmbedsDeps) {

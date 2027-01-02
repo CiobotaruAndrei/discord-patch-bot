@@ -30,7 +30,7 @@ export type ProtectionInput = {
   readonly recorders: MetricRecorders;
   readonly inspectContent: RuntimeServices["contentInspection"]["inspect"];
   readonly scrapers: ScraperRuntime;
-  readonly crypto: { randomBytes(size: number): Buffer };
+  readonly crypto: { randomBytes: (size: number) => Buffer };
   readonly onThreatDetails: ReputationEngineInput["onDetails"];
   readonly onThreatFailure: ReputationEngineInput["onFailure"];
 };

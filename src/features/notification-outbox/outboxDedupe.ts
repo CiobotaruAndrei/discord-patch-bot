@@ -1,6 +1,6 @@
 "use strict";
 
-import { isRecord, listOf, recordOf, textOf } from "../../shared/unknownValues.js";
+import { listOf, recordOf, textOf } from "../../shared/unknownValues.js";
 import type { OutboxKind } from "../notification-delivery/outboxTypes.js";
 
 import { createHash } from "crypto";
@@ -23,8 +23,8 @@ export function outboxDedupeMarker(dedupeKey: string): string {
   return `id:${dedupeKey.slice(0, 16)}`;
 }
 
-export function applyDedupeMarker(payload: unknown, dedupeKey: string | undefined): unknown {
-  if (!dedupeKey || !isRecord(payload)) return payload;
+export function applyDedupeMarker(payload: Record<string, unknown>, dedupeKey: string | undefined): Record<string, unknown> {
+  if (!dedupeKey) return payload;
   const embeds = listOf(payload.embeds);
   if (!embeds.length) return payload;
   const marker = outboxDedupeMarker(dedupeKey);

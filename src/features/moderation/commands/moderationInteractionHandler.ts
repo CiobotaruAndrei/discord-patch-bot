@@ -1,5 +1,8 @@
 "use strict";
 
+import type { GuildSliceModel } from "../../../shared/guildDomainSliceStore.js";
+import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
+import { requiredId } from "../../../shared/knownIds.js";
 import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { dateNow, timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
@@ -19,7 +22,6 @@ import type {
 import { randomUUID } from "node:crypto";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { errorDetail, isChannelUnreachableError } from "../../../shared/errors.js";
-import type { ModerationGuildModel } from "../moderationModel.js";
 import { findModerationRecordsForUser, getModerationState } from "../moderationStateReader.js";
 import { removeModeration, saveMute, saveTimeout } from "../sanctionRepository.js";
 import { saveSecurityChannel } from "../../protection-settings/protectionSettingsRepository.js";
@@ -68,11 +70,11 @@ type Interaction = ChatInputInteraction<
   user?: ModerationUser | null;
   member?: ModerationActorMember | null;
 };
-type Deps = CommandReplies<unknown> & {
-  GuildModel: ModerationGuildModel;
-  GuildModerationModel: ModerationGuildModel;
+type Deps = CommandReplies<DiscordReplyPayload> & {
+  GuildModel: GuildSliceModel;
+  GuildModerationModel: GuildSliceModel;
   ModerationCaseModel: ModerationCaseModelLike;
-  getGuildSettings(guildId: string): Promise<{ warningChannelId?: string | null } | null>;
+  getGuildSettings: (guildId: string) => Promise<{ warningChannelId?: string | null } | null>;
   OperationJournalModel: OperationJournalModelLike;
   logger: LoggerFunction;
 };
@@ -138,11 +140,11 @@ function createModerationInteractionHandler(deps: Deps) {
       const send = typeof channel.send === "function" ? channel.send.bind(channel) : null;
       if (!send) return { status: "unavailable" };
       const attachment = optionsOf(interaction, ...SANCTION_PATHS).attachmentIfGiven("atasament");
-      const moderatorId = interaction.user?.id || "";
+      const moderatorId = requiredId(interaction.user?.id, "interaction.user");
       return {
         status: "ready",
         send: (reason, count) => send({
-          content: tr`Warn pentru ${mention(user?.id ?? "", user?.username)} (${count} total) | moderator <@${moderatorId}> | motiv: ${reason ?? tr`atasament direct`}`,
+          content: tr`Warn pentru ${mention(user?.id, user?.username)} (${count} total) | moderator <@${moderatorId}> | motiv: ${reason ?? tr`atasament direct`}`,
           files: attachment?.url ? [attachment.url] : [],
           allowedMentions: { parse: [] }
         })
@@ -153,7 +155,7 @@ function createModerationInteractionHandler(deps: Deps) {
   function useCasePorts(interaction: Interaction, guild: ModerationGuild, user: ModerationUser | null): ModerationDeps {
     const attachment = optionsOf(interaction, ...SANCTION_PATHS).attachmentIfGiven("atasament");
     const userId = user?.id ?? "";
-    const moderatorId = interaction.user?.id || "";
+    const moderatorId = requiredId(interaction.user?.id, "interaction.user");
     const actor = { actorId: interaction.user?.id, actorMember: interaction.member };
     const notice = createSanctionNotice({
       cases,
@@ -228,11 +230,11 @@ function createModerationInteractionHandler(deps: Deps) {
         limit: options.integerIfGiven("numar"),
         userId: user?.id ?? null,
         username: user?.username,
-        moderatorId: interaction.user?.id || ""
+        moderatorId: requiredId(interaction.user?.id, "interaction.user")
       },
       useCasePorts(interaction, guild, user)
     );
-    const message = acceptedReply(moderationOutcomeMessage(outcome, mention(user?.id ?? "", user?.username)));
+    const message = acceptedReply(moderationOutcomeMessage(outcome, mention(user?.id, user?.username)));
     const reply = await safeEdit(interaction, message);
     return outcome.kind === "warn-orphaned" || outcome.kind === "sanction-remove-partial" ? handledCommandError(message) : reply;
   }

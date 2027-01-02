@@ -11,7 +11,7 @@ const uri = process.env.MONGO_TEST_URI || "mongodb://127.0.0.1:27017";
 const DAY_MS = 86_400_000;
 const NOW = new Date("2026-12-28T12:00:00Z");
 
-async function withDatabase(t: { skip(reason: string): void }, run: (models: ReturnType<typeof testMongoModels>) => Promise<void>): Promise<void> {
+async function withDatabase(t: { skip: (reason: string) => void }, run: (models: ReturnType<typeof testMongoModels>) => Promise<void>): Promise<void> {
   try {
     await mongoose.connect(uri, { dbName: `itest-cazuri-${process.pid}-${Date.now()}`, serverSelectionTimeoutMS: 1500, autoIndex: false });
   } catch {

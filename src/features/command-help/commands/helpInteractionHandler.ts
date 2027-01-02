@@ -22,10 +22,10 @@ type DiscordInteraction = BaseChatInputInteraction & AlwaysReplies & { options?:
 export type HelpEmbed = object;
 
 type EmbedBuilderInstance = {
-  setColor(color: number): EmbedBuilderInstance;
-  setTitle(title: string): EmbedBuilderInstance;
-  setDescription(desc: string): EmbedBuilderInstance;
-  addFields(...fields: Array<{ name: string; value: string }>): EmbedBuilderInstance;
+  setColor: (color: number) => EmbedBuilderInstance;
+  setTitle: (title: string) => EmbedBuilderInstance;
+  setDescription: (desc: string) => EmbedBuilderInstance;
+  addFields: (...fields: Array<{ name: string; value: string }>) => EmbedBuilderInstance;
 };
 type EmbedBuilderCtor = new () => EmbedBuilderInstance;
 

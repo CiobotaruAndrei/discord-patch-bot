@@ -8,7 +8,7 @@ function makeRuntime(opts: {
   enabled: boolean;
   connect?: () => Promise<void>;
   ping?: () => Promise<unknown>;
-  client?: { ping(): Promise<unknown> } | null;
+  client?: { ping: () => Promise<unknown> } | null;
 }) {
   const calls = { connect: 0, close: 0, ping: 0 };
   const client = opts.client === undefined

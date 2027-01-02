@@ -1,5 +1,6 @@
 "use strict";
 
+import { requiredId } from "../../../shared/knownIds.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, readInteractionSource } from "../../command-routing/commandMatch.js";
 import type {
@@ -76,11 +77,11 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
         return interaction.respond(buildSettableAdminScopeChoices(focused.value)).catch(() => null);
       }
       if (isCommand(interaction, "contest") && focused.name === "server") {
-        return interaction.respond(await contestableServerChoices(cases, interaction.user?.id ?? "", textFrom(focused.value))).catch(() => null);
+        return interaction.respond(await contestableServerChoices(cases, requiredId(interaction.user?.id, "interaction.user"), textFrom(focused.value))).catch(() => null);
       }
       if (isCommand(interaction, "personal-price-alert remove")) {
         const input = textFrom(focused.value).toLowerCase();
-        const mine = await personalAlerts.ofUser(interaction.user?.id ?? "");
+        const mine = await personalAlerts.ofUser(requiredId(interaction.user?.id, "interaction.user"));
         return interaction.respond(mine
           .filter(alert => alert.gameName.toLowerCase().includes(input))
           .map(alert => ({ name: alert.gameName.slice(0, 100), value: alert.gameKey }))

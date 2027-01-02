@@ -1,7 +1,7 @@
 export interface LimitedCheck {
   signal: AbortSignal;
-  timedOut(): boolean;
-  finish(): void;
+  timedOut: () => boolean;
+  finish: () => void;
 }
 
 export function limitCheckTime(cycle: AbortSignal, limitMs: number, onTimeout: () => void): LimitedCheck {

@@ -104,7 +104,7 @@ test("runner-ul amanat detecteaza suportul o singura data, la prima folosire", a
 
 test("o detectie facuta inainte de conectare nu ramane fixata pe fara-tranzactii", async () => {
   const session = { endSession: () => undefined, withTransaction: async (work: () => Promise<void>) => { await work(); } };
-  const connection: { db?: { admin(): { command(): Promise<Record<string, unknown>> } } } = {};
+  const connection: { db?: { admin: () => { command: () => Promise<Record<string, unknown>> } } } = {};
   const runner = createDeferredTransactionRunner({ connection, startSession: async () => session }, () => undefined);
 
   assert.equal(await runner.atomic("a", async current => current === null), true, "fara conexiune ruleaza secvential");

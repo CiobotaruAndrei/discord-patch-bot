@@ -34,18 +34,18 @@ export interface StructureGuardGuild extends StructureRollbackPort, SanctionServ
   ownerId: string | null;
   selfBotId?: string | null;
   changedAt: number;
-  findStructureActor(kind: StructureChangeKind, resourceId: string): Promise<FoundAuthor | null>;
+  findStructureActor: (kind: StructureChangeKind, resourceId: string) => Promise<FoundAuthor | null>;
 }
 
 interface StructureGuardGate extends GuardSituationReader {
-  consumeApproval(
+  consumeApproval: (
     guildId: string,
     actorId: string,
     resourceId: string,
     action: string,
     resourceKind: string,
     change: ApprovedChange
-  ): Promise<{ _id: string } | null>;
+  ) => Promise<{ _id: string } | null>;
 }
 
 export interface ServerStructureGuardDeps {

@@ -1,7 +1,7 @@
 "use strict";
 
 export interface DealsSourcePort {
-  sweepEnrichedCache(): void;
+  sweepEnrichedCache: () => void;
 }
 
 export interface SourcePorts {

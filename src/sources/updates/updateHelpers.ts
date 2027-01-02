@@ -24,7 +24,7 @@ interface RssItem {
 }
 
 interface RssParserLike {
-  parseString(input: string): Promise<{ items?: RssItem[] }>;
+  parseString: (input: string) => Promise<{ items?: RssItem[] }>;
 }
 
 function absoluteUrl(base: string | undefined, maybeRelative: string | undefined): string {

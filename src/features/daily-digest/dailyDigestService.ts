@@ -1,3 +1,4 @@
+import { requiredId } from "../../shared/knownIds.js";
 import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
@@ -14,7 +15,6 @@ import { buildDigestMessage, dealLines, takeFitting, updateLine, type DigestLine
 import { markDigestSent } from "./digestSettingsRepository.js";
 import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
-import { textFrom } from "../../shared/plainValues.js";
 
 const NOTIFICATION_KIND: NotificationKind = "digest";
 const CRON_CONTEXT = cronContextFor(NOTIFICATION_KIND);
@@ -89,8 +89,8 @@ export function createDailyDigestService(deps: DailyDigestServiceDeps) {
     const allDeals = pendingDealLines(guild);
     const updates = takeFitting(allUpdates);
     const deals = takeFitting(allDeals);
-    const updatesToSend = await announceable(updates, item => deps.canAnnounceUpdate(guildId, textFrom(guild.notificationChannelId), seenEntryOf(item)));
-    const dealsToSend = await announceable(deals, item => deps.canAnnounceDiscount(guildId, textFrom(guild.discountChannelId), item.hash));
+    const updatesToSend = await announceable(updates, item => deps.canAnnounceUpdate(guildId, requiredId(guild.notificationChannelId, "notificationChannelId"), seenEntryOf(item)));
+    const dealsToSend = await announceable(deals, item => deps.canAnnounceDiscount(guildId, requiredId(guild.discountChannelId, "discountChannelId"), item.hash));
     const queued = await channel.alreadyQueued([
       ...updatesToSend.flatMap(line => updateAnnouncements(line.item)), ...dealsToSend.map(line => announcedDiscount(line.item.hash)), announcedDigest(day)
     ]);

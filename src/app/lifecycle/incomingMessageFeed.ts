@@ -8,7 +8,7 @@ type MessageChange = "created" | "edited";
 type IncomingMessageListener = (message: IncomingMessage, change: MessageChange) => void;
 
 export interface IncomingMessageFeed {
-  subscribe(listener: IncomingMessageListener): void;
+  subscribe: (listener: IncomingMessageListener) => void;
 }
 
 function memberEditedContent(previous: LifecycleDiscordMessage, next: LifecycleDiscordMessage): boolean {

@@ -10,22 +10,22 @@ function alertNotSent(userId: string, error: unknown): Error {
 }
 
 export interface NewAccountAlertDeliveryModelLike {
-  findOneAndUpdate(
+  findOneAndUpdate: (
     filter: Record<string, object | string | object[]>,
     update: Record<string, object>,
     options: Record<string, boolean | string>
-  ): Promise<{ claimToken?: string | null } | null>;
-  updateOne(filter: Record<string, unknown>, update: Record<string, object>): Promise<{ modifiedCount?: number }>;
-  updateMany?(filter: Record<string, unknown>, update: Record<string, object>): Promise<{ modifiedCount?: number }>;
-  countDocuments?(filter: Record<string, unknown>): Promise<number>;
+  ) => Promise<{ claimToken?: string | null } | null>;
+  updateOne: (filter: Record<string, unknown>, update: Record<string, object>) => Promise<{ modifiedCount?: number }>;
+  updateMany?: (filter: Record<string, unknown>, update: Record<string, object>) => Promise<{ modifiedCount?: number }>;
+  countDocuments?: (filter: Record<string, unknown>) => Promise<number>;
 }
 
 export interface NewAccountAlertClaim {
   token: string;
-  beginSend(): Promise<boolean>;
-  markDelivered(): Promise<boolean>;
-  markSentUnconfirmed(): Promise<boolean>;
-  release(): Promise<boolean>;
+  beginSend: () => Promise<boolean>;
+  markDelivered: () => Promise<boolean>;
+  markSentUnconfirmed: () => Promise<boolean>;
+  release: () => Promise<boolean>;
 }
 
 type NewAccountAlertOutcome = "delivered" | "sent-unconfirmed" | "undetermined" | "not-claimed";
@@ -41,7 +41,7 @@ export function createNewAccountAlertDelivery(
   model: NewAccountAlertDeliveryModelLike,
   createToken: () => string,
   now: () => number = timeNow
-): { claim(guildId: string, userId: string): Promise<NewAccountAlertClaim | null> } {
+): { claim: (guildId: string, userId: string) => Promise<NewAccountAlertClaim | null> } {
   async function claim(guildId: string, userId: string): Promise<NewAccountAlertClaim | null> {
     if (!guildId || !userId) return null;
     const token = createToken();

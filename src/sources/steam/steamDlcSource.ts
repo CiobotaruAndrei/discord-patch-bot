@@ -1,5 +1,6 @@
 "use strict";
 
+import { idIfKnown } from "../../shared/knownIds.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { CheerioAPI } from "cheerio";
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
@@ -26,15 +27,15 @@ export type FetchGameDlcsOutcome =
   | { status: "unavailable" };
 
 export function normalizeDlcKey(id: string | null | undefined, name: string): string {
-  const trimmed = String(id ?? "").trim();
-  if (/^\d+$/.test(trimmed)) return trimmed;
+  const trimmed = idIfKnown(id);
+  if (trimmed !== undefined && /^\d+$/.test(trimmed)) return trimmed;
   return `name:${name.toLowerCase().replace(/\s+/g, " ").trim()}`;
 }
 
 export const STEAM_DLC_PAGE_LIMIT = 200;
 
 export type SteamDlcSource = {
-  fetchGameDlcs(appId: string | number, country: string): Promise<FetchGameDlcsOutcome>;
+  fetchGameDlcs: (appId: string | number, country: string) => Promise<FetchGameDlcsOutcome>;
 };
 
 export function createSteamDlcSource(deps: SteamDlcSourceDeps): SteamDlcSource {

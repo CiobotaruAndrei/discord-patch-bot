@@ -3,14 +3,13 @@ import { recordOf } from "../shared/unknownValues.js";
 import { valueAt } from "./recordedValuePath.js";
 import { itemAt } from "./itemAt.js";
 import { requiredNumber, requiredText } from "./requiredValues.js";
-import { textFrom } from "../shared/plainValues.js";
 
 function watchRecord(value: unknown): PlayerCountWatchRecord {
   const raw = recordOf(value);
   return {
     guildId: requiredText(raw.guildId),
     gameKey: requiredText(raw.gameKey),
-    appId: textFrom(raw.appId),
+    appId: requiredText(raw.appId),
     playerCount: requiredNumber(raw.playerCount),
     fetchedAt: raw.fetchedAt instanceof Date ? raw.fetchedAt : new Date(0)
   };

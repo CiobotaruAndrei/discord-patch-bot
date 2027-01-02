@@ -10,18 +10,18 @@ interface RoutedSlice extends SliceDomain {
   model: GuildSliceModel;
 }
 
-type LeanPromise = Promise<SliceDoc> & { lean(): Promise<SliceDoc> };
+type LeanPromise = Promise<SliceDoc> & { lean: () => Promise<SliceDoc> };
 
 function withLean(document: Promise<SliceDoc>): LeanPromise {
   return Object.assign(document, { lean: () => document });
 }
 
 export interface RoutedGuildWrites {
-  updateOne(filter: Record<string, unknown>, update: SliceUpdate, options?: Record<string, unknown>): Promise<WriteCounts>;
-  findOneAndUpdate(filter: Record<string, unknown>, update: SliceUpdate, options?: Record<string, unknown>): LeanPromise;
-  findOne(filter: Record<string, unknown>): LeanPromise;
-  countDocuments(filter?: Record<string, unknown>): Promise<number>;
-  exists(filter?: Record<string, unknown>): Promise<{ _id: unknown } | null>;
+  updateOne: (filter: Record<string, unknown>, update: SliceUpdate, options?: Record<string, unknown>) => Promise<WriteCounts>;
+  findOneAndUpdate: (filter: Record<string, unknown>, update: SliceUpdate, options?: Record<string, unknown>) => LeanPromise;
+  findOne: (filter: Record<string, unknown>) => LeanPromise;
+  countDocuments: (filter?: Record<string, unknown>) => Promise<number>;
+  exists: (filter?: Record<string, unknown>) => Promise<{ _id: unknown } | null>;
 }
 
 export function routeGuildSliceWrites<Reads extends object>(

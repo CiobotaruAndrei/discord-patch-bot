@@ -23,7 +23,7 @@ export function inlineCode(value: unknown, maxLength = 300): string {
   return `\`${singleLine(value).replaceAll("`", "'").slice(0, maxLength)}\``;
 }
 
-export function formatUserReference(userId: string): string {
+export function formatUserReference(userId: string | null | undefined): string {
   return userId ? `<@${userId}>` : tr`user necunoscut`;
 }
 

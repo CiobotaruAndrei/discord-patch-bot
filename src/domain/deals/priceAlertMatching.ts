@@ -1,3 +1,4 @@
+import { idIfKnown } from "../../shared/knownIds.js";
 import { isSameGameOrEdition, normalizeGameTitle } from "../../shared/gameTitleMatching.js";
 import { comparableDealPrice, type PricedDeal } from "./comparablePrice.js";
 
@@ -20,8 +21,8 @@ export function isMatchableTitle(title: string): boolean {
 }
 
 export function dealMatchesPriceAlert(deal: ListedDeal, alert: WatchedPrice): boolean {
-  const alertAppId = String(alert.appId || "").trim();
-  const dealAppId = String(deal.appId || deal.steamAppID || "").trim();
+  const alertAppId = idIfKnown(alert.appId);
+  const dealAppId = idIfKnown(deal.appId || deal.steamAppID);
   if (alertAppId && dealAppId) return alertAppId === dealAppId;
   const title = String(deal.title ?? "");
   const terms = [alert.gameName, alert.gameKey, ...(alert.aliases || [])]

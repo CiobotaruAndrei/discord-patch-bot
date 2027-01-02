@@ -42,12 +42,12 @@ export function planRoleSanction(input: SanctionInput): SanctionPlan {
 
 export interface SanctionActorLike {
   roles: readonly SanctionRole[];
-  removeRoles(roleIds: readonly string[], reason: string): Promise<unknown>;
+  removeRoles: (roleIds: readonly string[], reason: string) => Promise<unknown>;
 }
 
 interface SanctionExecution {
   resolveActor: () => Promise<SanctionActorLike | null>;
-  botHighestRolePosition(): number | null;
+  botHighestRolePosition: () => number | null;
   everyoneRoleId: string;
   reason: string;
   failures: FailureLog;
@@ -197,5 +197,5 @@ function describeResult(outcome: SanctionOutcome): string {
 export interface SanctionServer {
   botHighestRolePosition: number | null;
   everyoneRoleId: string;
-  resolveActor(actorId: string): Promise<SanctionActorLike | null>;
+  resolveActor: (actorId: string) => Promise<SanctionActorLike | null>;
 }

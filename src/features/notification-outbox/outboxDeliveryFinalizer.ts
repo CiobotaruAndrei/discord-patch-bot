@@ -3,16 +3,16 @@
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { DeliverResult, OutboxJob, OutboxLeaseToken } from "../notification-delivery/outboxTypes.js";
-import { textFrom } from "../../shared/plainValues.js";
+import { describeValue } from "../../shared/plainValues.js";
 import { errorMessage } from "../../shared/errors.js";
 
 interface OutboxDeliveryFinalizerDeps {
-  deliver(job: OutboxJob): Promise<DeliverResult>;
-  markSent(dedupeKey: string | undefined): Promise<boolean>;
-  recordDeadLetterBeforeDelete(job: OutboxJob, reason: string): Promise<void>;
-  markDeliveryAccepted(lease: OutboxLeaseToken): Promise<boolean>;
-  saveFollowUp(job: OutboxJob): Promise<boolean>;
-  finalizeDelivered(lease: OutboxLeaseToken): Promise<FinalizeDeliveredResult>;
+  deliver: (job: OutboxJob) => Promise<DeliverResult>;
+  markSent: (dedupeKey: string | undefined) => Promise<boolean>;
+  recordDeadLetterBeforeDelete: (job: OutboxJob, reason: string) => Promise<void>;
+  markDeliveryAccepted: (lease: OutboxLeaseToken) => Promise<boolean>;
+  saveFollowUp: (job: OutboxJob) => Promise<boolean>;
+  finalizeDelivered: (lease: OutboxLeaseToken) => Promise<FinalizeDeliveredResult>;
   logger: LoggerFunction;
 }
 
@@ -43,7 +43,7 @@ export function createOutboxDeliveryFinalizer({ deliver, markSent, recordDeadLet
       result = await deliver(job);
     } catch (err) {
       logger("WARN", "OUTBOX",
-        `Livrarea jobului ${textFrom(job._id)} a aruncat o exceptie (tratata ca esec tranzitoriu)`,
+        `Livrarea jobului ${describeValue(job._id)} a aruncat o exceptie (tratata ca esec tranzitoriu)`,
         errorMessage(err));
       threw = true;
       result = { ok: false, permanent: false };

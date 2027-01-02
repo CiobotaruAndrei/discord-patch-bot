@@ -1,5 +1,7 @@
 
 type SeenGuildModel = GuildWriteModel & GuildExistsModel<Promise<{ _id: unknown } | null>>;
+import type { InsertOnceWrite } from "../../shared/insertOnceWrite.js";
+import { idIfKnown } from "../../shared/knownIds.js";
 import type { GuildExistsModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { dateNow, timeNow } from "../../shared/clock.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
@@ -8,26 +10,25 @@ import { SUBSCRIPTION_CHANNEL_LOSS } from "../subscriptions/subscriptionChannelL
 import { stopModuleAfterChannelLoss, type ChannelLossSpec } from "../notification-delivery/channelLoss.js";
 import { saveSeenHashVersion, type SeenHashVersionField } from "../subscriptions/subscriptionStateRepository.js";
 import { dlcSeenDedupKey, type SeenDlcEntry } from "./seenDlcKeys.js";
-import { textFrom } from "../../shared/plainValues.js";
 type MongoFilter = Record<string, unknown>;
 type MongoUpdate = Record<string, unknown>;
 type MongoProjection = Record<string, unknown>;
 type MongoQueryOptions = Record<string, unknown>;
 
 interface GuildSeenDiscountModelLike {
-  updateMany(filter: MongoFilter, update: MongoUpdate): Promise<unknown>;
-  find(filter: MongoFilter, projection?: MongoProjection): { lean(): Promise<Array<{ dealHash?: unknown; seenAt?: unknown }>> };
-  bulkWrite(ops: unknown[], opts?: MongoQueryOptions): Promise<unknown>;
+  updateMany: (filter: MongoFilter, update: MongoUpdate) => Promise<unknown>;
+  find: (filter: MongoFilter, projection?: MongoProjection) => { lean: () => Promise<Array<{ dealHash?: unknown; seenAt?: unknown }>> };
+  bulkWrite: (ops: InsertOnceWrite[], opts?: { ordered?: boolean }) => Promise<unknown>;
 }
 
 interface GuildSeenUpdateModelLike {
-  find(filter: MongoFilter, projection?: MongoProjection, opts?: MongoQueryOptions): { lean(): Promise<Array<{ gameKey?: unknown; updateId?: unknown; publishedAt?: unknown }>> };
-  bulkWrite(ops: unknown[], opts?: MongoQueryOptions): Promise<unknown>;
+  find: (filter: MongoFilter, projection?: MongoProjection, opts?: MongoQueryOptions) => { lean: () => Promise<Array<{ gameKey?: unknown; updateId?: unknown; publishedAt?: unknown }>> };
+  bulkWrite: (ops: InsertOnceWrite[], opts?: { ordered?: boolean }) => Promise<unknown>;
 }
 
 interface GuildSeenDlcModelLike {
-  find(filter: MongoFilter, projection?: MongoProjection): { lean(): Promise<Array<{ gameKey?: unknown; dlcKey?: unknown }>> };
-  bulkWrite(ops: unknown[], opts?: MongoQueryOptions): Promise<unknown>;
+  find: (filter: MongoFilter, projection?: MongoProjection) => { lean: () => Promise<Array<{ gameKey?: unknown; dlcKey?: unknown }>> };
+  bulkWrite: (ops: InsertOnceWrite[], opts?: { ordered?: boolean }) => Promise<unknown>;
 }
 
 const LATE_DISCOVERY_MARGIN_MS = 3 * 24 * 60 * 60_000;
@@ -66,22 +67,22 @@ export interface SeenRepositoryDeps {
 }
 
 export interface SeenRepository {
-  canAnnounceUpdate(guildId: string, channelId: string, update: SeenUpdateEntry): Promise<boolean>;
-  seedSeenUpdates(guildId: string, entries: SeenUpdateEntry[]): Promise<void>;
-  loadSeenUpdates(guildId: string, candidates: readonly SeenUpdateEntry[]): Promise<SeenUpdateEntry[]>;
-  disableUpdatesForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts>;
-  canAnnounceDiscount(guildId: string, channelId: string, hash: string): Promise<boolean>;
-  seedSeenDiscounts(guildId: string, hashes: string[]): Promise<void>;
-  loadSeenDiscountHashes(guildId: string, candidateHashes?: string[]): Promise<string[]>;
-  disableDiscountsForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts>;
-  canAnnounceDlc(guildId: string, channelId: string, gameKey: string, dlcKey: string): Promise<boolean>;
-  seedSeenDlcs(guildId: string, entries: Array<{ gameKey: string; dlcKey: string }>): Promise<void>;
-  loadSeenDlcs(guildId: string): Promise<SeenDlcEntry[]>;
-  disableDlcForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts>;
-  setSeenHashVersion(guildId: string, field: SeenHashVersionField, version: number): Promise<WriteCounts>;
+  canAnnounceUpdate: (guildId: string, channelId: string, update: SeenUpdateEntry) => Promise<boolean>;
+  seedSeenUpdates: (guildId: string, entries: SeenUpdateEntry[]) => Promise<void>;
+  loadSeenUpdates: (guildId: string, candidates: readonly SeenUpdateEntry[]) => Promise<SeenUpdateEntry[]>;
+  disableUpdatesForChannelError: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
+  canAnnounceDiscount: (guildId: string, channelId: string, hash: string) => Promise<boolean>;
+  seedSeenDiscounts: (guildId: string, hashes: string[]) => Promise<void>;
+  loadSeenDiscountHashes: (guildId: string, candidateHashes?: string[]) => Promise<string[]>;
+  disableDiscountsForChannelError: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
+  canAnnounceDlc: (guildId: string, channelId: string, gameKey: string, dlcKey: string) => Promise<boolean>;
+  seedSeenDlcs: (guildId: string, entries: Array<{ gameKey: string; dlcKey: string }>) => Promise<void>;
+  loadSeenDlcs: (guildId: string) => Promise<SeenDlcEntry[]>;
+  disableDlcForChannelError: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
+  setSeenHashVersion: (guildId: string, field: SeenHashVersionField, version: number) => Promise<WriteCounts>;
 }
 
-interface SeenMark {
+type SeenMark = {
   guildId: string;
   gameKey?: string;
   updateId?: string;
@@ -89,7 +90,7 @@ interface SeenMark {
   dealHash?: string;
   publishedAt?: Date;
   seenAt: Date;
-}
+};
 
 export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
   const { GuildModel, GuildSeenDiscountModel, GuildSeenUpdateModel, GuildSeenDlcModel, OP_UPDATE_OPTS } = deps;
@@ -146,7 +147,11 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
       gameKey: { $in: Array.from(new Set(candidates.map(entry => entry.gameKey))) },
       updateId: { $in: Array.from(new Set(candidates.map(entry => entry.updateId))) }
     }, { gameKey: 1, updateId: 1 }).lean();
-    return docs.flatMap(doc => doc.gameKey && doc.updateId ? [{ gameKey: textFrom(doc.gameKey), updateId: textFrom(doc.updateId) }] : []);
+    return docs.flatMap(doc => {
+      const gameKey = idIfKnown(doc.gameKey);
+      const updateId = idIfKnown(doc.updateId);
+      return gameKey && updateId ? [{ gameKey, updateId }] : [];
+    });
   }
 
   function disableUpdatesForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts> {
@@ -178,7 +183,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
 
   async function keepActiveDiscountsSeen(guildId: string, docs: ReadonlyArray<{ dealHash?: unknown; seenAt?: unknown }>): Promise<void> {
     const staleBefore = new Date(timeNow() - SEEN_DISCOUNT_REFRESH_MS);
-    const stale = docs.flatMap(doc => doc.seenAt instanceof Date && doc.seenAt < staleBefore ? [textFrom(doc.dealHash)] : []);
+    const stale = docs.flatMap(doc => doc.seenAt instanceof Date && doc.seenAt < staleBefore ? idIfKnown(doc.dealHash) ?? [] : []);
     if (!stale.length) return;
     await GuildSeenDiscountModel.updateMany({ guildId, dealHash: { $in: stale } }, { $set: { seenAt: dateNow() } }).catch(() => undefined);
   }
@@ -192,7 +197,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     }
     const docs = await GuildSeenDiscountModel.find(filter, { dealHash: 1, seenAt: 1 }).lean();
     if (Array.isArray(candidateHashes)) await keepActiveDiscountsSeen(guildId, docs);
-    return docs.map(doc => textFrom(doc.dealHash)).filter(Boolean);
+    return docs.flatMap(doc => idIfKnown(doc.dealHash) ?? []);
   }
 
   function disableDiscountsForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts> {
@@ -227,7 +232,11 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
 
   async function loadSeenDlcs(guildId: string): Promise<SeenDlcEntry[]> {
     const docs = await GuildSeenDlcModel.find({ guildId }, { gameKey: 1, dlcKey: 1 }).lean();
-    return docs.flatMap(doc => doc.gameKey && doc.dlcKey ? [{ gameKey: textFrom(doc.gameKey), dlcKey: textFrom(doc.dlcKey) }] : []);
+    return docs.flatMap(doc => {
+      const gameKey = idIfKnown(doc.gameKey);
+      const dlcKey = idIfKnown(doc.dlcKey);
+      return gameKey && dlcKey ? [{ gameKey, dlcKey }] : [];
+    });
   }
 
   function disableDlcForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts> {

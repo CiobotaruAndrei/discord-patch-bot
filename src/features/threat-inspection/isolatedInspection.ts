@@ -15,14 +15,14 @@ import type { InspectorMetricRecorder } from "../../shared/metricRecorderPorts.j
 import type { InspectionLimits, InspectionReport } from "./passiveArchiveInspection.js";
 
 export interface IsolatedInspectorClient {
-  inspect(
+  inspect: (
     content: Buffer,
     filename: string,
     mime: string,
     mode: string,
     limits: InspectionLimits
-  ): Promise<{ report: InspectionReport | null; sandboxed: boolean; failure: string }>;
-  stop(): void;
+  ) => Promise<{ report: InspectionReport | null; sandboxed: boolean; failure: string }>;
+  stop: () => void;
 }
 
 interface IsolatedInspectionDeps {
@@ -31,21 +31,21 @@ interface IsolatedInspectionDeps {
   production: boolean;
   binaryPath: string | null;
   processCount: number;
-  createClient(binaryPath: string): IsolatedInspectorClient;
+  createClient: (binaryPath: string) => IsolatedInspectorClient;
   logger: LoggerFunction;
 }
 
 export interface IsolatedInspectionRouter {
   isolated: boolean;
   reason: string;
-  inspect(
+  inspect: (
     content: Buffer,
     filename: string,
     mime: string,
     mode: string,
     limits: InspectionLimits
-  ): Promise<InspectionReport | null>;
-  stop(): void;
+  ) => Promise<InspectionReport | null>;
+  stop: () => void;
 }
 
 export function createIsolatedInspectionRouter(deps: IsolatedInspectionDeps): IsolatedInspectionRouter {

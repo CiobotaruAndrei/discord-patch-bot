@@ -17,8 +17,8 @@ interface LockHeartbeatDeps {
 }
 
 interface LockHeartbeat {
-  start(token: string): void;
-  stop(): void;
+  start: (token: string) => void;
+  stop: () => void;
 }
 
 function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeat {

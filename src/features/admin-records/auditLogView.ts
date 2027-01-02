@@ -14,7 +14,7 @@ function formatAuditDate(value: Date | string): string {
 export function botLogLines(entries: BotAuditLogEntry[]): string[] {
   if (!entries.length) return [tr`Nu exista actiuni admin salvate pentru acest server.`];
   const lines = entries.map(entry => [
-    `- ${formatAuditDate(entry.at)} ${formatUserReference(entry.userId || "")}`,
+    `- ${formatAuditDate(entry.at)} ${formatUserReference(entry.userId)}`,
     tr`comanda: \`${entry.command}\``,
     tr`rezultat: ${escapeInlineText(auditResultText(entry.result), 200)}`,
     entry.details ? tr`detalii: ${escapeInlineText(auditDetailText(entry.details), 400)}` : ""
@@ -25,7 +25,7 @@ export function botLogLines(entries: BotAuditLogEntry[]): string[] {
 export function serverLogLines(entries: ServerAuditLogEntry[]): string[] {
   if (!entries.length) return [tr`Nu exista schimbari importante salvate pentru acest server.`];
   const lines = entries.map(entry => [
-    `- ${formatAuditDate(entry.at)} actor: ${formatUserReference(entry.actorId || entry.userId || "")}`,
+    `- ${formatAuditDate(entry.at)} actor: ${formatUserReference(entry.actorId || entry.userId)}`,
     entry.targetId ? tr`tinta: ${formatUserReference(entry.targetId)}` : "",
     tr`actiune: \`${entry.action}\``,
     entry.details ? tr`detalii: ${escapeInlineText(auditDetailText(entry.details), 400)}` : ""

@@ -16,16 +16,16 @@ export interface PlayerCountWatchRecord {
 }
 
 export interface PlayerCountWatchModelLike {
-  find(filter: Record<string, unknown>): { lean(): Promise<PlayerCountWatchRecord[]> };
-  updateOne(
+  find: (filter: Record<string, unknown>) => { lean: () => Promise<PlayerCountWatchRecord[]> };
+  updateOne: (
     filter: Record<string, unknown>,
     update: Record<string, unknown>,
     options?: Record<string, unknown>
-  ): Promise<WriteCounts | null | undefined>;
+  ) => Promise<WriteCounts | null | undefined>;
 }
 
 export interface PlayerCountWatchCleanupModel {
-  deleteMany(filter: Record<string, unknown>): Promise<unknown>;
+  deleteMany: (filter: Record<string, unknown>) => Promise<unknown>;
 }
 
 export async function forgetGuildPlayerCounts(model: PlayerCountWatchCleanupModel, guildId: string): Promise<void> {

@@ -8,9 +8,9 @@ type AdminAlert = (kind: string, title: TextPerLanguage, body: TextPerLanguage, 
 type ErrorFormatter = (err: unknown) => string;
 
 interface DatabaseStartupDeps {
-  connectMongo(): Promise<void>;
-  waitForMongoReady(timeoutMs?: number): Promise<boolean>;
-  runMigrations(logger: unknown): Promise<{ applied: number[] }>;
+  connectMongo: () => Promise<void>;
+  waitForMongoReady: (timeoutMs?: number) => Promise<boolean>;
+  runMigrations: (logger: LoggerFunction) => Promise<{ applied: number[] }>;
   migrationsContinueOnError: boolean;
   recoverOperationJournal: () => Promise<{ recovered: number; failed: number }>;
   logger: LoggerFunction;
@@ -51,7 +51,7 @@ export async function runDatabaseStartupPhase(deps: DatabaseStartupDeps): Promis
 }
 
 interface CacheHydrationDeps {
-  hydrateCaches(): Promise<void>;
+  hydrateCaches: () => Promise<void>;
   logger: LoggerFunction;
   errorMessage: ErrorFormatter;
 }
@@ -66,8 +66,8 @@ export async function runCacheHydrationPhase(deps: CacheHydrationDeps): Promise<
 
 interface HttpStartupDeps {
   httpServer: {
-    on(event: "error", listener: (err: Error) => void): unknown;
-    listen(port: number | string, callback?: () => void): unknown;
+    on: (event: "error", listener: (err: Error) => void) => void;
+    listen: (port: number | string, callback?: () => void) => void;
   };
   port: number | string;
   logger: LoggerFunction;
@@ -89,7 +89,7 @@ export function runHttpStartupPhase(deps: HttpStartupDeps): void {
 }
 
 interface DiscordStartupDeps {
-  client: { login(token: string): Promise<unknown> };
+  client: { login: (token: string) => Promise<unknown> };
   token: string;
 }
 

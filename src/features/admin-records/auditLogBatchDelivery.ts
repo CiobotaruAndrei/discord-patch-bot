@@ -5,7 +5,7 @@ import { createFailureLog } from "../../shared/failureLog.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
-export type ScheduledAuditBatch = { cancel(): void };
+export type ScheduledAuditBatch = { cancel: () => void };
 
 export type AuditBatchScheduler = (task: () => Promise<void>, delayMs: number) => ScheduledAuditBatch;
 
@@ -26,7 +26,7 @@ export type AuditBatchDeliveryDeps = {
   onCompleted: () => void;
 };
 
-export type AuditBatchDelivery = { cancel(): boolean; isActive(): boolean };
+export type AuditBatchDelivery = { cancel: () => boolean; isActive: () => boolean };
 
 export function batchStatusLine(
   batchNumber: number,

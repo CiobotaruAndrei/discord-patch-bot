@@ -62,7 +62,7 @@ function makeStartUpdatesInteraction(channel: { id: string }) {
   };
 }
 
-function buildContext(guild: StoredGuild, channel: { id: string; send(payload: SentPayload): Promise<unknown> }) {
+function buildContext(guild: StoredGuild, channel: { id: string; send: (payload: SentPayload) => Promise<unknown> }) {
   let latestCallCount = 0;
   const outbox = makeStore();
   const replies: unknown[] = [];

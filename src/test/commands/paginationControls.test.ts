@@ -20,7 +20,7 @@ class FakeRow {
 
 class FakeCollector implements ComponentCollector {
   collect: (button: PaginationButtonInteraction) => unknown = () => undefined;
-  end: () => unknown = () => undefined;
+  end: () => void = () => undefined;
   on(event: "collect" | "end", listener: (button: PaginationButtonInteraction) => unknown): this {
     if (event === "collect") this.collect = listener;
     else this.end = () => listener({ user: { id: "" }, customId: "", reply: async () => undefined, deferUpdate: async () => undefined });

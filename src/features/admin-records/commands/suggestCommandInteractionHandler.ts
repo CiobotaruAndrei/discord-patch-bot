@@ -1,5 +1,6 @@
 "use strict";
 
+import { requiredId } from "../../../shared/knownIds.js";
 import type { CommandCooldown, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
 import { MessageFlags } from "discord.js";
@@ -77,7 +78,7 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
     const { record, added, evicted } = await saveSuggestedCommand(GuildSuggestedCommandModel, guildId, {
       commandName,
       description,
-      createdBy: interaction.user?.id || ""
+      createdBy: requiredId(interaction.user?.id, "interaction.user")
     });
     return added
       ? safeEdit(interaction, success(tr`sugestia \`/${record.commandName}\` a fost salvata.${evictedSuggestionsNote(evicted, MAX_SUGGESTED_COMMANDS)}`))
@@ -88,7 +89,7 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
     if (!(await requireGuildAdminAudited(requireGuildAdmin, GuildAuditLogModel, interaction, guildId, "/list suggest-command"))) return undefined;
     const limit = Math.max(1, Math.min(MAX_SUGGESTED_COMMANDS, optionsOf(interaction, "list suggest-command").integerIfGiven("numar") ?? 10));
     const entries = await listSuggestedCommands(GuildSuggestedCommandModel, guildId, limit);
-    await recordBotAuditEntry(GuildAuditLogModel, guildId, { userId: interaction.user?.id || "", command: "/list suggest-command", result: "Access granted." }).catch(failures.instead("recordBotAuditEntry", undefined, guildId));
+    await recordBotAuditEntry(GuildAuditLogModel, guildId, { userId: interaction.user?.id, command: "/list suggest-command", result: "Access granted." }).catch(failures.instead("recordBotAuditEntry", undefined, guildId));
     const pages = paginateTextLines(renderSuggestedCommandLines(entries));
     const first = await safeEdit(interaction, { content: pages[0], allowedMentions: NO_MENTIONS });
     for (const page of pages.slice(1)) {
@@ -102,12 +103,12 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
     const commandName = normalizeCommandName(optionsOf(interaction, "delete suggest-command").text("name"));
     if (!commandName) throw refusal(tr`trebuie sa alegi numele comenzii sugerate.`);
     const deleted = await deleteSuggestedCommand(GuildSuggestedCommandModel, GuildAuditLogModel, guildId, commandName, {
-      userId: interaction.user?.id || "",
+      userId: interaction.user?.id,
       action: "suggest_command_delete",
       details: commandName
     });
     await recordBotAuditEntry(GuildAuditLogModel, guildId, {
-      userId: interaction.user?.id || "",
+      userId: interaction.user?.id,
       command: "/delete suggest-command",
       result: "Access granted.",
       details: deleted ? `stearsa: ${commandName}` : `negasita: ${commandName}`

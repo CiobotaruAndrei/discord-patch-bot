@@ -1,5 +1,7 @@
 "use strict";
 
+import type { APIModalInteractionResponseCallbackData, JSONEncodable } from "discord.js";
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { AccessCodeAttempts } from "./accessCodeAttempts.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
@@ -7,9 +9,9 @@ import type { AdminCommandAccessByCommand, AdminCommandAccessConfig } from "../g
 
 import type { MaybePromise } from "../../shared/concurrentWork.js";
 interface AdminGuardAnswers {
-  followUp(payload: AdminGuardPayload): Promise<unknown>;
-  deferReply(payload?: unknown): Promise<unknown>;
-  editReply(payload: unknown): Promise<unknown>;
+  followUp: (payload: AdminGuardPayload) => Promise<unknown>;
+  deferReply: (payload?: { flags?: number }) => Promise<unknown>;
+  editReply: (payload: DiscordReplyPayload) => Promise<unknown>;
 }
 
 type AdminGuardGameConfig = { key: string; name: string } & Record<string, unknown>;
@@ -21,7 +23,7 @@ export type ModalSubmitLike = {
   deferred?: boolean;
   replied?: boolean;
   fields?: { getTextInputValue?: (customId: string) => string };
-  reply?(payload: AdminGuardPayload): Promise<unknown>;
+  reply?: (payload: AdminGuardPayload) => Promise<unknown>;
   followUp?: AdminGuardAnswers["followUp"] | undefined;
   deferReply?: AdminGuardAnswers["deferReply"] | undefined;
   editReply?: AdminGuardAnswers["editReply"] | undefined;
@@ -44,25 +46,25 @@ export type AdminGuardInteraction = {
   guild?: {
     id?: string;
     ownerId?: string | null;
-    fetchOwner?(): Promise<GuildOwnerMember | null>;
+    fetchOwner?: () => Promise<GuildOwnerMember | null>;
     roles?: { cache?: RoleCacheLike | null } | null;
   } | null;
   member?: { roles?: MemberRolesLike | null } | null;
-  memberPermissions?: { has(permission: bigint): boolean } | null;
+  memberPermissions?: { has: (permission: bigint) => boolean } | null;
   user?: { id?: string } | null;
   globalAccessCodeAuthorized?: boolean;
-  isChatInputCommand?(): boolean;
+  isChatInputCommand?: () => boolean;
   deferred?: boolean;
   replied?: boolean;
-  reply?(payload: AdminGuardPayload): Promise<unknown>;
+  reply?: (payload: AdminGuardPayload) => Promise<unknown>;
   followUp?: AdminGuardAnswers["followUp"] | undefined;
   deferReply?: AdminGuardAnswers["deferReply"] | undefined;
   editReply?: AdminGuardAnswers["editReply"] | undefined;
-  showModal?(modal: unknown): Promise<unknown>;
-  awaitModalSubmit?(options: { filter: (interaction: ModalSubmitLike) => boolean; time: number }): Promise<ModalSubmitLike>;
+  showModal?: (modal: JSONEncodable<APIModalInteractionResponseCallbackData>) => Promise<unknown>;
+  awaitModalSubmit?: (options: { filter: (interaction: ModalSubmitLike) => boolean; time: number }) => Promise<ModalSubmitLike>;
   options?: {
-    getSubcommand?(required?: boolean): string;
-    getSubcommandGroup?(required?: boolean): string | null;
+    getSubcommand?: (required: false) => string | null;
+    getSubcommandGroup?: (required?: boolean) => string | null;
   };
 };
 

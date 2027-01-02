@@ -1,5 +1,6 @@
 "use strict";
 
+import { idIfKnown } from "../../shared/knownIds.js";
 import type { GuildSettingsReader } from "../guild-config/guildSettingsTypes.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
@@ -20,8 +21,8 @@ type DiscordInteraction = {
   guild?: { id?: string } | null;
   isChatInputCommand?: () => boolean;
   options?: {
-    getSubcommandGroup?(required: false): string | null;
-    getSubcommand?(required: false): string | null;
+    getSubcommandGroup?: (required: false) => string | null;
+    getSubcommand?: (required: false) => string | null;
   };
   reply?: (payload: InteractionPayload) => Promise<unknown>;
 };
@@ -49,9 +50,9 @@ function createCommandSnoozeGuard(deps: CommandSnoozeGuardDeps) {
       return undefined;
     }
 
-    const guildId = String(interaction.guild?.id || "");
+    const guildId = idIfKnown(interaction.guild?.id);
     const commandPath = buildInteractionCommandPath(interaction);
-    const guild = await deps.getGuildSettings(guildId).catch((err) => {
+    const guild = guildId === undefined ? null : await deps.getGuildSettings(guildId).catch((err) => {
       deps.logger("WARN", "COMMAND_SNOOZE", "Nu am putut citi starea de snooze", err);
       return null;
     });

@@ -4,9 +4,14 @@ export type DeepReadonly<T> = T extends (...args: never[]) => unknown
     ? { readonly [K in keyof T]: DeepReadonly<T[K]> }
     : T;
 
-export function deepFreeze<T>(value: T): T {
-  if (value === null || typeof value !== "object" || Object.isFrozen(value)) return value;
+function freezeContent(value: unknown): void {
+  if (value === null || typeof value !== "object" || Object.isFrozen(value)) return;
   Object.freeze(value);
-  for (const nested of Object.values(value)) deepFreeze(nested);
+  const contents: unknown[] = Object.values(value);
+  contents.forEach(freezeContent);
+}
+
+export function deepFreeze<T>(value: T): T {
+  freezeContent(value);
   return value;
 }

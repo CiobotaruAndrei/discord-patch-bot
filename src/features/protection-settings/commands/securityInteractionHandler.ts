@@ -1,5 +1,6 @@
 "use strict";
 
+import { describeValue } from "../../../shared/plainValues.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
 import { isCommand, receivedSubcommand } from "../../command-routing/commandMatch.js";
 import { PermissionFlagsBits } from "discord.js";
@@ -76,8 +77,8 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
     const overwrites = channel?.permissionOverwrites;
     const channelId = channel?.id;
     const renderLock = (outcome: ChannelLockOutcome): CommandReply => renderChannelLockOutcome(outcome, {
-      channelId: channelId ?? "",
-      openRoleIds: rolesWithExplicitWriting(channel, everyone?.id ?? "").filter(access => access.sendMessages).map(access => access.roleId),
+      channelId: describeValue(channelId),
+      openRoleIds: rolesWithExplicitWriting(channel, everyone?.id).filter(access => access.sendMessages).map(access => access.roleId),
       openThreads: hasActiveThreads(channel)
     });
     if (!channel || !channelId || !overwrites?.edit || !everyone) {
@@ -226,7 +227,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
       return respond(interaction, typeof reply === "string" && webhookNote ? `${reply}\n${webhookNote}` : reply);
     }
     if (isCommand(interaction, "lock-channel", "unlock-channel")) {
-      const channelId = optionsOf(interaction, "lock-channel", "unlock-channel").channel("canal")?.id ?? "";
+      const channelId = optionsOf(interaction, "lock-channel", "unlock-channel").channel("canal")?.id ?? "fara-canal";
       return channelLocksInOrder(`${guildId}:${channelId}`, () => changeChannelLock(interaction, guildId));
     }
     if (isCommand(interaction, "purge", "purge-amount")) {

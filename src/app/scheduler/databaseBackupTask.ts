@@ -3,7 +3,7 @@ import type { ScheduledTaskRunner } from "./scheduledTaskRunner.js";
 
 const BACKUP_CHECK_INTERVAL_MS = 10 * 60 * 1000;
 
-export function createDatabaseBackupTask(deps: ScheduledTaskReporting & { backUpIfDue(signal: AbortSignal): Promise<void> }): ScheduledTaskRunner {
+export function createDatabaseBackupTask(deps: ScheduledTaskReporting & { backUpIfDue: (signal: AbortSignal) => Promise<void> }): ScheduledTaskRunner {
   return createAlertingScheduledTask({
     ...deps,
     intervalMs: BACKUP_CHECK_INTERVAL_MS,

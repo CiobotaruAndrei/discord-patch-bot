@@ -1,5 +1,6 @@
 "use strict";
 
+import { idIfKnown } from "../../shared/knownIds.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
@@ -239,7 +240,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
   function groupAlertAppIds(guilds: readonly GuildSettings[]): Map<string, Set<string>> {
     const grouped = new Map<string, Set<string>>();
     for (const alert of guilds.flatMap(alertsOf)) {
-      const appId = String(alert.appId || "").trim();
+      const appId = idIfKnown(alert.appId);
       if (!appId) continue;
       const currency = normalizeCurrencyKey(alert.currency);
       const appIds = grouped.get(currency) ?? new Set<string>();

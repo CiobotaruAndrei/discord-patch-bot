@@ -14,14 +14,14 @@ import type { RuntimeEnv } from "../config/runtimeEnvTypes.js";
 export interface SourceRuntimeDeps {
   env: RuntimeEnv;
   logger: LoggerFunction;
-  getAbortSignal(): AbortSignal | null;
-  getCurrencyConfig(code?: CurrencyCode | string | null): CurrencyConfig;
-  formatPrice(value: PriceValue, currencyCode?: CurrencyCode | string | null): string;
+  getAbortSignal: () => AbortSignal | null;
+  getCurrencyConfig: (code?: CurrencyCode | string | null) => CurrencyConfig;
+  formatPrice: (value: PriceValue, currencyCode?: CurrencyCode | string | null) => string;
   runConcurrent: RunConcurrent;
-  adminAlert(kind: string, title: TextPerLanguage, body: unknown, guildId?: string): Promise<boolean>;
+  adminAlert: (kind: string, title: TextPerLanguage, body: unknown, guildId?: string) => Promise<boolean>;
   SchemaDriftError: new (message: string, source?: string) => Error;
   circuitBreakerStore: CircuitBreakerStore;
-  saveSourceAnswer(answer: SourceAnswer): Promise<void>;
+  saveSourceAnswer: (answer: SourceAnswer) => Promise<void>;
 }
 
 export function createSourceRuntime(deps: SourceRuntimeDeps) {

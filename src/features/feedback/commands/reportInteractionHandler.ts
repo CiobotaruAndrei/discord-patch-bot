@@ -1,5 +1,7 @@
 "use strict";
 
+import type { APIModalInteractionResponseCallbackData, JSONEncodable } from "discord.js";
+import { requiredId } from "../../../shared/knownIds.js";
 import type { CommandCooldown, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
 import { timeNow } from "../../../shared/clock.js";
@@ -40,32 +42,32 @@ interface ModalSubmit {
   user?: DiscordUser | null;
   deferred?: boolean;
   replied?: boolean;
-  fields: { getTextInputValue(id: string): string };
-  deferReply?(options?: { flags?: number }): Promise<unknown>;
-  editReply?(payload: DiscordReplyPayload): Promise<unknown>;
-  reply?(payload: DiscordReplyPayload): Promise<unknown>;
-  followUp?(payload: DiscordReplyPayload): Promise<unknown>;
+  fields: { getTextInputValue: (id: string) => string };
+  deferReply?: (options?: { flags?: number }) => Promise<unknown>;
+  editReply?: (payload: DiscordReplyPayload) => Promise<unknown>;
+  reply?: (payload: DiscordReplyPayload) => Promise<unknown>;
+  followUp?: (payload: DiscordReplyPayload) => Promise<unknown>;
 }
 
 type DiscordInteraction = ChatInputInteraction<
   SubcommandOption & SubcommandGroupOption & StringOption & UserOption<DiscordUser>
 > & {
   user?: DiscordUser | null;
-  showModal?(modal: unknown): Promise<unknown>;
-  awaitModalSubmit?(options: { time: number; filter(interaction: ModalSubmit): boolean }): Promise<ModalSubmit>;
+  showModal?: (modal: JSONEncodable<APIModalInteractionResponseCallbackData>) => Promise<unknown>;
+  awaitModalSubmit?: (options: { time: number; filter: (interaction: ModalSubmit) => boolean }) => Promise<ModalSubmit>;
 };
 
-interface ReportDeclaredKeysDeps extends CommandReplies<unknown, InteractionMessage | null>, CommandCooldown {
+interface ReportDeclaredKeysDeps extends CommandReplies<DiscordReplyPayload, InteractionMessage | null>, CommandCooldown {
   logger: LoggerFunction;
-  findGameAndSuggestion(query: string, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
-  saveBug(input: { guildId: string; reportType: string; gameKey: string; description: string; authorId: string }): Promise<SaveReportResult<BugReportRecord>>;
-  saveComplaint(input: { guildId: string; reporterId: string; targetId: string; reason: string }): Promise<SaveReportResult<UserComplaintRecord>>;
-  listBugs(guildId: string): Promise<BugReportRecord[]>;
-  listComplaints(guildId: string): Promise<UserComplaintRecord[]>;
-  removeBug(guildId: string, id: string): Promise<boolean>;
-  removeComplaint(guildId: string, id: string): Promise<boolean>;
-  adminAlert(kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string): Promise<unknown>;
-  handlePagination<TItem, TEmbed>(message: InteractionMessage, userId: string, prefix: string, items: TItem[], pageSize: number, render: (page: number, totalPages: number) => TEmbed[]): Promise<void>;
+  findGameAndSuggestion: (query: string, games: readonly GameConfig[]) => { game: GameConfig | null; suggestion: GameConfig | null };
+  saveBug: (input: { guildId: string; reportType: string; gameKey: string; description: string; authorId: string }) => Promise<SaveReportResult<BugReportRecord>>;
+  saveComplaint: (input: { guildId: string; reporterId: string; targetId: string; reason: string }) => Promise<SaveReportResult<UserComplaintRecord>>;
+  listBugs: (guildId: string) => Promise<BugReportRecord[]>;
+  listComplaints: (guildId: string) => Promise<UserComplaintRecord[]>;
+  removeBug: (guildId: string, id: string) => Promise<boolean>;
+  removeComplaint: (guildId: string, id: string) => Promise<boolean>;
+  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
+  handlePagination: <TItem, TEmbed>(message: InteractionMessage, userId: string, prefix: string, items: TItem[], pageSize: number, render: (page: number, totalPages: number) => TEmbed[]) => Promise<void>;
   MessageFlags: { Ephemeral: number };
 }
 
@@ -161,7 +163,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
       reportType: optionsOf(interaction, "report bug").text("tip"),
       gameKey: game.key,
       description: modal.description,
-      authorId: interaction.user?.id || ""
+      authorId: requiredId(interaction.user?.id, "interaction.user")
     }));
     if (!outcome.saved) return outcome.failure;
     const { result } = outcome;
@@ -179,7 +181,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     if (!modal) return undefined;
     if (containsExternalLink(modal.description)) return replyModal(modal.submit, withTypedText(tr`Motivul reclamatiei nu poate contine linkuri. Descrie motivul in text fara linkuri.`, modal.description), deps.MessageFlags.Ephemeral);
     const outcome = await saveFromModal(modal, () =>
-      deps.saveComplaint({ guildId, reporterId: interaction.user?.id || "", targetId: target.id, reason: modal.description }));
+      deps.saveComplaint({ guildId, reporterId: requiredId(interaction.user?.id, "interaction.user"), targetId: target.id, reason: modal.description }));
     if (!outcome.saved) return outcome.failure;
     const { result } = outcome;
     if (!result.created) return replyModal(modal.submit, tr`Ai trimis deja aceasta reclamatie. ID: \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);

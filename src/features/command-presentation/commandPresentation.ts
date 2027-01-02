@@ -1,5 +1,8 @@
+import type { PriceValue } from "../../shared/currencyTypes.js";
+import type { ButtonBuilder, ButtonStyle } from "discord.js";
+import type { CommandColors } from "../command-cache/runtimeLimits.js";
 import type { LoggerFunction } from "../../shared/logging.js";
-import type { ActionRowComponent, ButtonComponent, ChainableEmbed } from "./presentationContracts.js";
+import type { ActionRowComponent, ChainableEmbed } from "./presentationContracts.js";
 import { createInteractionReplyHelpers } from "./interactionReplyHelpers.js";
 import { createNotificationEmbeds } from "./notificationEmbeds.js";
 import { createPaginationControls } from "./paginationControls.js";
@@ -9,20 +12,20 @@ import { createGameStatusEmbeds } from "./gameStatusEmbeds.js";
 
 type CommandUiDeps = {
   crypto: {
-    randomBytes(size: number): { toString(encoding: BufferEncoding): string };
+    randomBytes: (size: number) => { toString: (encoding: BufferEncoding) => string };
   };
   EmbedBuilder: new () => ChainableEmbed;
   ActionRowBuilder: new () => ActionRowComponent;
-  ButtonBuilder: new () => ButtonComponent;
-  ButtonStyle: { Primary: unknown; Secondary: unknown };
+  ButtonBuilder: new () => ButtonBuilder;
+  ButtonStyle: { Primary: ButtonStyle.Primary; Secondary: ButtonStyle.Secondary };
   ComponentType: { Button: unknown };
   MessageFlags: { Ephemeral: number };
   logger: LoggerFunction;
-  checkUserCooldown(userId: unknown, command: string): { allowed: boolean; remainingMs?: number };
-  COLORS: Record<string, number>;
-  truncate(value: unknown, maxLen: number): string;
+  checkUserCooldown: (userId: unknown, command: string) => { allowed: boolean; remainingMs?: number };
+  COLORS: CommandColors;
+  truncate: (value: unknown, maxLen: number) => string;
   DEFAULT_CURRENCY: string;
-  formatPrice(value: unknown, currencyCode?: string): string;
+  formatPrice: (value: PriceValue, currencyCode?: string) => string;
   COLLECTOR_TIMEOUT_MS: number;
   MAX_FUZZY_SEARCH_INPUT: number;
   fetchServerStatus: ServerStatusSource["fetchServerStatus"];

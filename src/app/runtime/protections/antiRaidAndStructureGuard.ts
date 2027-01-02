@@ -6,7 +6,7 @@ import { createMissedStructureReview } from "./missedStructureReview.js";
 import type { ProtectionContext } from "./protectionContext.js";
 import { structureRaidSignal } from "./structureRaidSignal.js";
 
-export function startAntiRaidAndStructureGuard(context: ProtectionContext): GatewayEventModule & { reviewMissedChanges(guildId: string, since: number, until: number): Promise<boolean> } {
+export function startAntiRaidAndStructureGuard(context: ProtectionContext): GatewayEventModule & { reviewMissedChanges: (guildId: string, since: number, until: number) => Promise<boolean> } {
   const { approvals, protectedResources } = context;
   const structureGuard = createServerStructureGuardRuntime({
     retrySanctionLater: context.unfinishedSanctions.remember,

@@ -13,18 +13,18 @@ const AD_APPROVED_TTL_MS = 60 * 60 * 1000;
 const HISTORY_LIMIT = 50;
 
 export interface AdRequestModelLike {
-  findOne(filter: Record<string, unknown>, projection?: Record<string, unknown>): {
-    lean(): Promise<Record<string, unknown> | null>;
+  findOne: (filter: Record<string, unknown>, projection?: Record<string, unknown>) => {
+    lean: () => Promise<Record<string, unknown> | null>;
   };
-  find(filter: Record<string, unknown>, projection?: Record<string, unknown>): {
-    sort(spec: unknown): { limit(count: number): { lean(): Promise<Array<Record<string, unknown>>> } };
+  find: (filter: Record<string, unknown>, projection?: Record<string, unknown>) => {
+    sort: (spec: Record<string, 1 | -1>) => { limit: (count: number) => { lean: () => Promise<Array<Record<string, unknown>>> } };
   };
-  updateOne(
+  updateOne: (
     filter: Record<string, unknown>,
     update: Record<string, unknown>,
     options?: Record<string, unknown>
-  ): Promise<WriteCounts | null | undefined>;
-  updateMany(filter: Record<string, unknown>, update: Record<string, unknown>): Promise<unknown>;
+  ) => Promise<WriteCounts | null | undefined>;
+  updateMany: (filter: Record<string, unknown>, update: Record<string, unknown>) => Promise<unknown>;
 }
 
 export type AdAttemptModelLike = AdRequestModelLike;

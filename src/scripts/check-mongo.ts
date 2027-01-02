@@ -4,10 +4,10 @@ import mongoose from "mongoose";
 import { errorMessage } from "../shared/errors.js";
 
 export interface MongoConnectionProbe {
-  connect(uri: string, timeoutMs: number): Promise<void>;
-  ping(): Promise<void>;
-  databaseName(): string;
-  disconnect(): Promise<void>;
+  connect: (uri: string, timeoutMs: number) => Promise<void>;
+  ping: () => Promise<void>;
+  databaseName: () => string;
+  disconnect: () => Promise<void>;
 }
 
 const mongooseProbe: MongoConnectionProbe = {

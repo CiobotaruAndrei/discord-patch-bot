@@ -20,7 +20,7 @@ const RISKS = ["normal", "suspicious", "dangerous"] as const;
 
 export interface BotObservationRecord {
   botId: string;
-  requesterId: string;
+  requesterId: string | undefined;
   approval: typeof APPROVALS[number];
   initialRisk: typeof RISKS[number];
   joinedAt: Date;
@@ -35,7 +35,7 @@ export type BotObservationModelLike = ModerationGuildModel;
 
 interface StartBotObservationInput {
   botId: string;
-  requesterId: string;
+  requesterId?: string | undefined;
   approval: BotObservationRecord["approval"];
   initialRisk: BotObservationRecord["initialRisk"];
   joinedAt: Date;

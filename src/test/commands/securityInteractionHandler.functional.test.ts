@@ -116,8 +116,8 @@ test("/start new-account-alerts: un membru deja alertat (claim esueaza) NU e re-
         const set = recordOf(update.$set);
         return delivered.has(requiredText(set.userId)) ? { claimToken: "already-delivered-token" } : { claimToken: textOrNull(set.claimToken) };
       },
-      updateOne: async (filter: Record<string, string>) => {
-        const userId = String(filter._id ?? "").split(":")[1];
+      updateOne: async (filter: Record<string, unknown>) => {
+        const userId = requiredText(filter._id).split(":")[1];
         if (userId) delivered.add(userId);
         return { modifiedCount: 1 };
       }

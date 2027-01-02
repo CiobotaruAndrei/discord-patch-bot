@@ -1,3 +1,4 @@
+import { idIfKnown } from "../../shared/knownIds.js";
 import { dateNow } from "../../shared/clock.js";
 import { dateOrNull, isRecord, listOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import type { PendingDiscount, PendingUpdate } from "../guild-config/notificationSettingsTypes.js";
@@ -17,8 +18,11 @@ function pendingAliasIds(value: unknown): { aliasIds?: string[] } {
 }
 
 export function normalizePendingUpdateArray(arr: unknown): PendingUpdate[] {
-  return recordsIn(arr).filter(candidate => Boolean(candidate.id)).map(candidate => ({
-    id: textFrom(candidate.id),
+  return recordsIn(arr).flatMap(candidate => {
+    const id = idIfKnown(candidate.id);
+    return id ? [{ candidate, id }] : [];
+  }).map(({ candidate, id }) => ({
+    id,
     title: textFrom(candidate.title),
     link: textFrom(candidate.link),
     excerpt: textFrom(candidate.excerpt),
@@ -33,8 +37,11 @@ export function normalizePendingUpdateArray(arr: unknown): PendingUpdate[] {
 }
 
 export function normalizePendingDiscountArray(arr: unknown): PendingDiscount[] {
-  return recordsIn(arr).filter(candidate => Boolean(candidate.hash)).map(candidate => ({
-    hash: textFrom(candidate.hash),
+  return recordsIn(arr).flatMap(candidate => {
+    const hash = idIfKnown(candidate.hash);
+    return hash ? [{ candidate, hash }] : [];
+  }).map(({ candidate, hash }) => ({
+    hash,
     snapshot: isRecord(candidate.snapshot) ? candidate.snapshot : null,
     lastSeenAt: coerceValidDate(candidate.lastSeenAt),
     attempts: countOf(candidate.attempts)

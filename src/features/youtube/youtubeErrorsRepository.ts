@@ -19,17 +19,17 @@ export interface GuildYoutubeErrorRecord {
 }
 
 interface YoutubeErrorQueryLike {
-  sort(spec: Record<string, 1 | -1>): YoutubeErrorQueryLike;
-  skip(count: number): YoutubeErrorQueryLike;
-  limit(count: number): YoutubeErrorQueryLike;
-  lean(): Promise<GuildYoutubeErrorRecord[]>;
+  sort: (spec: Record<string, 1 | -1>) => YoutubeErrorQueryLike;
+  skip: (count: number) => YoutubeErrorQueryLike;
+  limit: (count: number) => YoutubeErrorQueryLike;
+  lean: () => Promise<GuildYoutubeErrorRecord[]>;
 }
 
 export interface YoutubeErrorModelLike {
-  create(doc: GuildYoutubeErrorRecord): Promise<unknown>;
-  deleteMany(filter: Record<string, unknown>, options?: Record<string, unknown>): Promise<{ deletedCount?: number }>;
-  countDocuments(filter: Record<string, unknown>): Promise<number>;
-  find(filter: Record<string, unknown>): YoutubeErrorQueryLike;
+  create: (doc: GuildYoutubeErrorRecord) => Promise<unknown>;
+  deleteMany: (filter: Record<string, unknown>, options?: Record<string, unknown>) => Promise<{ deletedCount?: number }>;
+  countDocuments: (filter: Record<string, unknown>) => Promise<number>;
+  find: (filter: Record<string, unknown>) => YoutubeErrorQueryLike;
 }
 
 export const YOUTUBE_ERROR_LIMIT = 20;

@@ -36,7 +36,7 @@ type StatusDeps = {
   startCommandLog: (interaction: object, command: string) => (status?: string, extra?: unknown) => void;
   safeDefer: (interaction: object) => Promise<void>;
   safeEdit: (interaction: object, payload: unknown) => Promise<null>;
-  findGameAndSuggestion: (text: unknown, games: GameLike[]) => FindGameResult;
+  findGameAndSuggestion: (text: unknown, games: readonly GameLike[]) => FindGameResult;
   fetchGameStatus: (game: GameLike) => Promise<unknown>;
   fetchGameStatusSummary: (game: GameLike) => Promise<never>;
   getGuildSettings: () => Promise<null>;
@@ -51,7 +51,7 @@ function makeBaseDeps(replies: unknown[], logs: Array<{ level: string; context: 
     startCommandLog: () => () => { endCalls++; },
     safeDefer: async () => undefined,
     safeEdit: async (_interaction: object, payload: unknown) => { replies.push(payload); return null; },
-    findGameAndSuggestion: (text: unknown, games: GameLike[]) => {
+    findGameAndSuggestion: (text: unknown, games: readonly GameLike[]) => {
       const game = games.find((g) => g.key === textFrom(text));
       return { game: game || null, suggestion: null };
     },

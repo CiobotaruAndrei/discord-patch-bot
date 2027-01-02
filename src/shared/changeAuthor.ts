@@ -24,7 +24,7 @@ export interface FoundAuthor {
 
 export interface MissedChangeSearch {
   since: number;
-  settled(entryIds: readonly string[]): Promise<ReadonlySet<string>>;
+  settled: (entryIds: readonly string[]) => Promise<ReadonlySet<string>>;
 }
 
 export function foundAuthor(author: ChangeAuthor | null, settled = false): FoundAuthor | null {
@@ -35,7 +35,7 @@ interface ChangeAuthorSearch {
   guild: unknown;
   types: readonly number[];
   eventTime: number;
-  concerns(entry: AuditEntry): boolean;
+  concerns: (entry: AuditEntry) => boolean;
   isExactChange?: ((entry: AuditEntry) => boolean) | undefined;
   wait?: ((milliseconds: number) => Promise<void>) | undefined;
   isAlreadyKnown?: () => boolean;

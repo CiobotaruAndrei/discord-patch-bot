@@ -1,3 +1,5 @@
+import { recordOf } from "../../shared/unknownValues.js";
+import { requiredText } from "../requiredValues.js";
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
@@ -41,7 +43,7 @@ function discord(guildId: string, member: Record<string, unknown>, banned = fals
   const client = {
     guilds: { cache: new Map([[guildId, guild]]) },
     channels: { fetch: async () => null },
-    users: { send: async (_userId: string, payload: { content: string }) => { messages.push(payload.content); } }
+    users: { send: async (_userId: string, payload: object) => { messages.push(requiredText(recordOf(payload).content)); } }
   };
   const settle = createUnfinishedCommandsRuntime({
     mongo: { GuildModel, GuildModerationModel, ModerationCaseModel, OperationJournalModel, logger, guildLanguages: { runLoaded: async (_guildId, work) => work(), run: (_guildId, work) => work() } },

@@ -1,7 +1,7 @@
 "use strict";
 
 export interface GuildConfigStore {
-  sweepExpired(): void;
+  sweepExpired: () => void;
 }
 
 export interface MongoPorts {

@@ -4,13 +4,13 @@ import type { LoggerFunction } from "../../shared/logging.js";
 import type { TransactionRunner, TransactionSession, TransactionSupport } from "../../shared/transactionPort.js";
 
 type SessionLike = TransactionSession & {
-  withTransaction?(fn: () => Promise<void>): Promise<unknown>;
+  withTransaction?: (fn: () => Promise<void>) => Promise<unknown>;
 };
 
 type MongooseLike = {
   startSession?: () => Promise<SessionLike>;
   connection?: {
-    db?: { admin(): { command(cmd: Record<string, unknown>): Promise<Record<string, unknown>> } } | null | undefined;
+    db?: { admin: () => { command: (cmd: Record<string, unknown>) => Promise<Record<string, unknown>> } } | null | undefined;
   };
 };
 export async function detectTransactionSupport(mongoose: MongooseLike): Promise<TransactionSupport> {

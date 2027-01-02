@@ -1,3 +1,4 @@
+import { idIfKnown } from "../../shared/knownIds.js";
 import { dateNow, timeNow } from "../../shared/clock.js";
 import { parseNumericPrice } from "../../shared/priceParsing.js";
 import type { PriceValue } from "../../shared/currencyTypes.js";
@@ -10,14 +11,14 @@ interface DailyPriceDoc {
 }
 
 interface DealPriceSnapshotModelLike {
-  bulkWrite(operations: Array<{
+  bulkWrite: (operations: Array<{
     updateOne: {
       filter: { _id: string };
       update: { $set: DealPriceSnapshotDocument };
       upsert: true;
     };
-  }>): Promise<object>;
-  aggregate(pipeline: Array<{ $match: Record<string, unknown> } | { $group: { _id: object; price: { $min: string }; fetchedAt: { $max: string } } } | { $sort: Record<string, 1> }>): PromiseLike<DailyPriceDoc[]>;
+  }>) => Promise<object>;
+  aggregate: (pipeline: Array<{ $match: Record<string, unknown> } | { $group: { _id: object; price: { $min: string }; fetchedAt: { $max: string } } } | { $sort: Record<string, 1> }>) => PromiseLike<DailyPriceDoc[]>;
 }
 
 interface DealPriceSnapshotDocument {
@@ -65,7 +66,8 @@ function normalizeIdentity(value: string): string {
 }
 
 export function dealPriceSeriesIdentity(deal: DealInfo, fallbackCurrency: string): { gameKey: string; store: string; currency: string } | null {
-  const gameKey = normalizeIdentity(String(deal.appId ?? deal.steamAppID ?? deal.id ?? deal.title ?? ""));
+  const identity = idIfKnown(deal.appId ?? deal.steamAppID ?? deal.id ?? deal.title);
+  const gameKey = identity && normalizeIdentity(identity);
   if (!gameKey) return null;
   return {
     gameKey,

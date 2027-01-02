@@ -1,10 +1,12 @@
 "use strict";
 
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
+
 export interface PaginationButtonInteraction {
   user: { id: string };
   customId: string;
-  reply(payload: unknown): Promise<unknown>;
-  deferUpdate(): Promise<unknown>;
+  reply: (payload: DiscordReplyPayload) => Promise<unknown>;
+  deferUpdate: () => Promise<unknown>;
 }
 
 export interface MessageComponentInteraction extends PaginationButtonInteraction {
@@ -12,12 +14,14 @@ export interface MessageComponentInteraction extends PaginationButtonInteraction
 }
 
 export interface ComponentCollector {
-  on(event: "collect", listener: (component: MessageComponentInteraction) => unknown): this;
-  on(event: "end", listener: () => unknown): this;
-  stop(reason?: string): void;
+  on: {
+    (event: "collect", listener: (component: MessageComponentInteraction) => void): ComponentCollector;
+    (event: "end", listener: () => void): ComponentCollector;
+  };
+  stop: (reason?: string) => void;
 }
 
 export interface InteractionMessage {
-  edit(payload: unknown): Promise<unknown>;
-  createMessageComponentCollector(options: unknown): ComponentCollector;
+  edit: (payload: DiscordReplyPayload) => Promise<unknown>;
+  createMessageComponentCollector: (options: unknown) => ComponentCollector;
 }

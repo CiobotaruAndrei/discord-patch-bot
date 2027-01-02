@@ -68,8 +68,8 @@ export function makeFakeModel(jobs: OutboxJob[], initialSent: string[] = [], enf
     }
   };
   const sentModel: OutboxSentModelMock = {
-    exists: async (filter: { dedupeKey: string }) => (sentKeys.has(filter.dedupeKey) ? { _id: filter.dedupeKey } : null),
-    updateOne: async (filter: { dedupeKey: string }) => { sentKeys.add(filter.dedupeKey); return { upsertedCount: 1 }; }
+    exists: async (filter: Record<string, unknown>) => (sentKeys.has(requiredText(filter.dedupeKey)) ? { _id: filter.dedupeKey } : null),
+    updateOne: async (filter: Record<string, unknown>) => { sentKeys.add(requiredText(filter.dedupeKey)); return { upsertedCount: 1 }; }
   };
   const finalized = (): Array<{ id: unknown; status: string }> => updated
     .map(u => ({ u, status: valueAt(u.update, "$set", "status") }))
@@ -111,7 +111,7 @@ export function makeSweepRuntime(job: OutboxJob & { lockedUntil?: Date | null })
     find: (filter: { $or?: Array<{ lockedUntil: unknown }> }) => ({
       sort: () => ({ limit: () => ({ lean: async () => (leaseFreeMatches(filter, job) ? [job] : []) }) })
     }),
-    deleteOne: async (filter: { _id: string; $or?: Array<{ lockedUntil: unknown }> }) => {
+    deleteOne: async (filter: { _id?: unknown; $or?: Array<{ lockedUntil: unknown }> }) => {
       const ok = filter._id === job._id && leaseFreeMatches(filter, job);
       if (ok) deleted.push(filter);
       return { deletedCount: ok ? 1 : 0 };

@@ -1,12 +1,12 @@
 import { timeNow } from "./clock.js";
 
 export interface ExpiringMemory<T> {
-  get(key: string): T | undefined;
-  set(key: string, value: T): void;
-  delete(key: string): void;
-  clear(): void;
-  sweep(): void;
-  size(): number;
+  get: (key: string) => T | undefined;
+  set: (key: string, value: T) => void;
+  delete: (key: string) => void;
+  clear: () => void;
+  sweep: () => void;
+  size: () => number;
 }
 
 interface ExpiringMemoryOptions {

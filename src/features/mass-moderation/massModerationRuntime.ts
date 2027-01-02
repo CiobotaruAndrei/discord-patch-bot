@@ -20,15 +20,15 @@ export interface MassModerationGuild extends SanctionServer {
   id: string;
   ownerId: string | null;
   selfBotId?: string | null;
-  liftBan(targetId: string, reason: string): Promise<boolean>;
+  liftBan: (targetId: string, reason: string) => Promise<boolean>;
 }
 
 export interface MassModerationGate extends GuardSituationReader {
-  consumeApprovals(
+  consumeApprovals: (
     guildId: string,
     actorId: string,
     slices: readonly { action: string; amount: number }[]
-  ): Promise<{ _id: string }[] | null>;
+  ) => Promise<{ _id: string }[] | null>;
 }
 
 export interface MassModerationDeps {

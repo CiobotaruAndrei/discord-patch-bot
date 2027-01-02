@@ -1,32 +1,36 @@
 "use strict";
 
+import { idIfKnown, requiredId } from "../../shared/knownIds.js";
 import { recordsIn } from "../../shared/unknownValues.js";
 import { updatedDocument } from "../../shared/persistenceOutcome.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { WebhookSnapshotEntry, WebhookSnapshotRecord } from "./webhookGuardTypes.js";
-import { textFrom } from "../../shared/plainValues.js";
 
 export interface WebhookSnapshotModelLike {
-  findOne(filter: Record<string, unknown>): { lean(): Promise<Record<string, unknown> | null> };
-  find(filter: Record<string, unknown>): { lean(): Promise<ReadonlyArray<Record<string, unknown>>> };
-  updateOne(
+  findOne: (filter: Record<string, unknown>) => { lean: () => Promise<Record<string, unknown> | null> };
+  find: (filter: Record<string, unknown>) => { lean: () => Promise<ReadonlyArray<Record<string, unknown>>> };
+  updateOne: (
     filter: Record<string, unknown>,
     update: Record<string, unknown>,
     options?: Record<string, unknown>
-  ): Promise<WriteCounts | null | undefined>;
-  deleteMany(filter: Record<string, unknown>): Promise<{ deletedCount?: number } | null | undefined>;
+  ) => Promise<WriteCounts | null | undefined>;
+  deleteMany: (filter: Record<string, unknown>) => Promise<{ deletedCount?: number } | null | undefined>;
 }
 
 function asEntries(value: unknown): WebhookSnapshotEntry[] {
   return recordsIn(value)
-    .map(entry => ({
-      webhookId: textFrom(entry.webhookId),
-      channelId: textFrom(entry.channelId),
+    .flatMap(entry => {
+      const webhookId = idIfKnown(entry.webhookId);
+      const channelId = idIfKnown(entry.channelId);
+      return webhookId && channelId ? [{ entry, webhookId, channelId }] : [];
+    })
+    .map(({ entry, webhookId, channelId }) => ({
+      webhookId,
+      channelId,
       name: typeof entry.name === "string" ? entry.name : "",
       avatar: typeof entry.avatar === "string" ? entry.avatar : null,
       creatorId: typeof entry.creatorId === "string" ? entry.creatorId : null
-    }))
-    .filter(entry => entry.webhookId.length > 0);
+    }));
 }
 
 export function createWebhookSnapshotRepository(model: WebhookSnapshotModelLike) {
@@ -40,12 +44,12 @@ export function createWebhookSnapshotRepository(model: WebhookSnapshotModelLike)
   }
 
   async function list(guildId: string): Promise<WebhookSnapshotRecord[]> {
-    return (await model.find({ guildId }).lean()).map(document => recordFrom(document, guildId, textFrom(document.channelId)));
+    return (await model.find({ guildId }).lean()).map(document => recordFrom(document, guildId, requiredId(document.channelId, "webhookSnapshot.channelId")));
   }
 
   function recordFrom(document: Record<string, unknown>, guildId: string, channelId: string): WebhookSnapshotRecord {
     return {
-      _id: textFrom(document._id),
+      _id: requiredId(document._id, "webhookSnapshot._id"),
       guildId,
       channelId,
       entries: asEntries(document.entries),

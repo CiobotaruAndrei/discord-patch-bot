@@ -7,9 +7,9 @@ import { shownText, type TextPerLanguage } from "../../shared/language/botLangua
 interface ModerationGuardAlertsDeps {
   notices: RepeatedNotices;
   failures: FailureLog;
-  readSettings(guildId: string): Promise<{ moderationGuardEnabled?: boolean; permissionRequestChannelId?: string | null } | null>;
-  publish(guildId: string, message: string): Promise<unknown>;
-  adminAlert(kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string): Promise<unknown>;
+  readSettings: (guildId: string) => Promise<{ moderationGuardEnabled?: boolean; permissionRequestChannelId?: string | null } | null>;
+  publish: (guildId: string, message: string) => Promise<unknown>;
+  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
 }
 
 export function createModerationGuardAlerts(deps: ModerationGuardAlertsDeps): ModerationGuardAlertsDeps["adminAlert"] {

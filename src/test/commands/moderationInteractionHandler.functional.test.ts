@@ -20,8 +20,8 @@ type TestTarget = {
 };
 
 type TestGuildExtra = {
-  bans?: { remove(userId: string, reason?: string): Promise<unknown> };
-  channels?: { fetch(channelId: string): Promise<{ id?: string; send?: (payload: unknown) => Promise<unknown>; permissionsFor?: (memberId: string) => { has(permission: bigint): boolean } | null } | null> };
+  bans?: { remove: (userId: string, reason?: string) => Promise<unknown> };
+  channels?: { fetch: (channelId: string) => Promise<{ id?: string; send?: (payload: unknown) => Promise<unknown>; permissionsFor?: (memberId: string) => { has: (permission: bigint) => boolean } | null } | null> };
 };
 
 type HandlerDeps = Parameters<typeof moderationInteractionHandler.createModerationInteractionHandler>[0];
@@ -30,7 +30,7 @@ function moderationHandlerWith(deps: Omit<HandlerDeps, "GuildModerationModel">) 
   return moderationInteractionHandler.createModerationInteractionHandler({ ...deps, GuildModerationModel: deps.GuildModel });
 }
 
-function options(userId: string, reason: string | null = null, selectedChannel: { id: string; send(payload: unknown): Promise<unknown>; permissionsFor(memberId: string): { has(permission: bigint): boolean } } | null = null) {
+function options(userId: string, reason: string | null = null, selectedChannel: { id: string; send: (payload: unknown) => Promise<unknown>; permissionsFor: (memberId: string) => { has: (permission: bigint) => boolean } } | null = null) {
   return {
     getUser: () => ({ id: userId, username: "target" }),
     getString: (name: string) => name === "motiv" ? reason : null,

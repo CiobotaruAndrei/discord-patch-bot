@@ -5,26 +5,26 @@ import { errorMessage } from "../../shared/errors.js";
 import redisMetrics from "./redisMetrics.js";
 
 interface RedisClientLike {
-  on(event: "error", listener: (err: unknown) => void): unknown;
-  connect(): Promise<unknown>;
-  quit(): Promise<unknown>;
-  ping(): Promise<unknown>;
-  get(key: string): Promise<string | null>;
-  set(key: string, value: string, options?: { EX?: number }): Promise<unknown>;
-  del(key: string): Promise<unknown>;
-  publish?(channel: string, message: string): Promise<unknown>;
-  duplicate?(): RedisSubscriberLike;
-  destroy(): void;
+  on: (event: "error", listener: (err: unknown) => void) => void;
+  connect: () => Promise<unknown>;
+  quit: () => Promise<unknown>;
+  ping: () => Promise<unknown>;
+  get: (key: string) => Promise<string | null>;
+  set: (key: string, value: string, options?: { EX?: number }) => Promise<unknown>;
+  del: (key: string) => Promise<unknown>;
+  publish?: (channel: string, message: string) => Promise<unknown>;
+  duplicate?: () => RedisSubscriberLike;
+  destroy: () => void;
   readonly isOpen: boolean;
   readonly isReady: boolean;
 }
 
 interface RedisSubscriberLike {
-  on(event: "error", listener: (err: unknown) => void): unknown;
-  connect(): Promise<unknown>;
-  quit(): Promise<unknown>;
-  subscribe(channel: string, listener: (message: string) => void): Promise<unknown>;
-  destroy(): void;
+  on: (event: "error", listener: (err: unknown) => void) => void;
+  connect: () => Promise<unknown>;
+  quit: () => Promise<unknown>;
+  subscribe: (channel: string, listener: (message: string) => void) => Promise<unknown>;
+  destroy: () => void;
   readonly isOpen: boolean;
   readonly isReady: boolean;
 }
@@ -33,7 +33,7 @@ interface RedisClientOptions {
   url: string;
   disableOfflineQueue: boolean;
   commandOptions: { timeout: number; rejectInFlight: boolean };
-  socket: { reconnectStrategy(retries: number, cause: Error): number | Error };
+  socket: { reconnectStrategy: (retries: number, cause: Error) => number | Error };
 }
 
 type RedisClientFactory = (options: RedisClientOptions) => RedisClientLike;
@@ -46,10 +46,10 @@ interface RedisRuntimeEnv {
 
 interface RedisRuntime {
   readonly enabled: boolean;
-  getClient(): RedisClientLike | null;
-  status(): RedisStatus;
-  connect(): Promise<void>;
-  close(): Promise<void>;
+  getClient: () => RedisClientLike | null;
+  status: () => RedisStatus;
+  connect: () => Promise<void>;
+  close: () => Promise<void>;
 }
 
 const COMMAND_TIMEOUT_MS = 2000;

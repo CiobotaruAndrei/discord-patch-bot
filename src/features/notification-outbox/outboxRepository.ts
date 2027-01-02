@@ -1,11 +1,11 @@
 "use strict";
 
+import { requiredId } from "../../shared/knownIds.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import { dateNow } from "../../shared/clock.js";
 import { isDuplicateKeyError } from "../../shared/errors.js";
 import type { EnqueueOutboxJobInput, EnqueueOutcome, OutboxJob, OutboxLeaseToken, OutboxRuntimeDeps } from "../notification-delivery/outboxTypes.js";
 import { modifiedDocuments } from "../../shared/persistenceOutcome.js";
-import { textFrom } from "../../shared/plainValues.js";
 
 function announcementKey(guildId: string, announcement: string): string {
   return `${guildId}|${announcement}`;
@@ -14,7 +14,7 @@ function announcementKey(guildId: string, announcement: string): string {
 const ACTIVE_STATUS_FILTER = { $or: [{ status: { $in: ["queued", "leased", "delivered-pending"] } }, { status: { $exists: false } }] };
 
 export function countGuildQueuedJobs(
-  model: { countDocuments(filter: Record<string, unknown>): PromiseLike<number> },
+  model: { countDocuments: (filter: Record<string, unknown>) => PromiseLike<number> },
   guildId: string
 ): PromiseLike<number> {
   return model.countDocuments({ guildId, ...ACTIVE_STATUS_FILTER });
@@ -23,7 +23,7 @@ export function countGuildQueuedJobs(
 export const DELAYED_JOB_MINUTES = 10;
 
 export function countGuildDelayedJobs(
-  model: { countDocuments(filter: Record<string, unknown>): PromiseLike<number> },
+  model: { countDocuments: (filter: Record<string, unknown>) => PromiseLike<number> },
   guildId: string,
   now: number
 ): PromiseLike<number> {
@@ -45,7 +45,7 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
     if (!announces.length) return new Set();
     const byKey = new Map(announces.map(announcement => [announcementKey(guildId, announcement), announcement]));
     const found = await NotificationOutboxModel.distinct("announces", { announces: { $in: [...byKey.keys()] } });
-    return new Set(found.flatMap(key => byKey.get(textFrom(key)) ?? []));
+    return new Set(found.flatMap(key => byKey.get(requiredId(key, "announces")) ?? []));
   }
 
   async function insertJob(job: EnqueueOutboxJobInput, dedupeKey: string, at: Date): Promise<EnqueueOutcome> {

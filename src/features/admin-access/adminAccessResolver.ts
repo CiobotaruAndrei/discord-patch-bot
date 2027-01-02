@@ -1,5 +1,6 @@
 "use strict";
 
+import { idIfKnown } from "../../shared/knownIds.js";
 import { isOwnerOnlyCommandPath, isRouterAdminCommandPath, isSensitiveCommandPath } from "./commandAccessManifest.js";
 import { loadAdminAccessDoc as loadAdminAccessDocFromModel } from "./adminAccessRepository.js";
 import type {
@@ -44,13 +45,13 @@ export function isOwnerOnlyAdminAccessCommand(interaction: AdminGuardInteraction
   return isOwnerOnlyCommandPath(interaction.commandName || "", getCommandSubcommand(interaction));
 }
 
-async function resolveOwnerId(interaction: OwnerCheckInteraction): Promise<string> {
+async function resolveOwnerId(interaction: OwnerCheckInteraction): Promise<string | undefined> {
   const guild = interaction.guild;
-  if (!guild) return "";
+  if (!guild) return undefined;
   if (typeof guild.ownerId === "string" && guild.ownerId) return guild.ownerId;
-  if (typeof guild.fetchOwner !== "function") return "";
+  if (typeof guild.fetchOwner !== "function") return undefined;
   const owner = await guild.fetchOwner().catch(() => null);
-  return owner?.id || owner?.user?.id || "";
+  return idIfKnown(owner?.id) ?? idIfKnown(owner?.user?.id);
 }
 
 type OwnerCheckInteraction = {
@@ -64,16 +65,16 @@ type OwnerCheckInteraction = {
 };
 
 export async function isGuildOwner(interaction: OwnerCheckInteraction): Promise<boolean> {
-  const userId = interaction.user?.id || "";
-  return Boolean(userId && (await resolveOwnerId(interaction)) === userId);
+  const userId = idIfKnown(interaction.user?.id);
+  return userId !== undefined && (await resolveOwnerId(interaction)) === userId;
 }
 
 export async function isGuildOwnerOrGlobalCode(interaction: OwnerCheckInteraction): Promise<boolean> {
   if (interaction.globalAccessCodeAuthorized === true) return true;
   return isGuildOwner(interaction);
 }
-export function guildIdOf(interaction: AdminGuardInteraction): string {
-  return typeof interaction.guild?.id === "string" ? interaction.guild.id : "";
+export function guildIdOf(interaction: AdminGuardInteraction): string | undefined {
+  return idIfKnown(interaction.guild?.id);
 }
 
 function usableGuildModel(model: GuildModelLike | null | undefined): GuildModelLike | null {

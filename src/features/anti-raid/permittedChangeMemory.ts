@@ -16,10 +16,10 @@ export interface ObservedChange {
 
 export interface PermittedChangeMemory {
   remember: RememberPermittedChange;
-  created(kind: ResourceKind, change: ObservedChange, state: ProtectedResourceSnapshot): Promise<void>;
-  updated(kind: ResourceKind, change: ObservedChange, before: ProtectedResourceSnapshot, after: ProtectedResourceSnapshot): Promise<void>;
-  deleted(kind: ResourceKind, change: ObservedChange): Promise<void>;
-  webhooksChanged(change: ObservedChange): Promise<void>;
+  created: (kind: ResourceKind, change: ObservedChange, state: ProtectedResourceSnapshot) => Promise<void>;
+  updated: (kind: ResourceKind, change: ObservedChange, before: ProtectedResourceSnapshot, after: ProtectedResourceSnapshot) => Promise<void>;
+  deleted: (kind: ResourceKind, change: ObservedChange) => Promise<void>;
+  webhooksChanged: (change: ObservedChange) => Promise<void>;
 }
 
 export function createPermittedChangeMemory(

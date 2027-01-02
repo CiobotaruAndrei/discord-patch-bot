@@ -5,7 +5,8 @@ import type { ModerationRecord, WarningRecord } from "./moderationRecords.js";
 import { tr } from "../../shared/language/botLanguage.js";
 import { discordTime } from "../../shared/discordMoment.js";
 
-export function mention(userId: string, name?: string): string {
+export function mention(userId: string | null | undefined, name?: string): string {
+  if (!userId) return name ?? tr`membru necunoscut`;
   return name ? `${name} (<@${userId}>)` : `<@${userId}>`;
 }
 

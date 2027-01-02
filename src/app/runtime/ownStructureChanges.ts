@@ -7,13 +7,13 @@ const MAX_REMEMBERED = 2_000;
 const LEFT_WITH_CATEGORY_MS = 5_000;
 
 export interface OwnStructureChanges {
-  remember(kind: StructureChangeKind, resourceId: string, at?: number): void;
-  forget(kind: StructureChangeKind, resourceId: string): void;
-  includes(kind: StructureChangeKind, resourceId: string, at?: number): boolean;
-  rememberRestored(resourceId: string, state: ProtectedResourceSnapshot, at?: number): void;
-  restoredState(resourceId: string, at?: number): ProtectedResourceSnapshot | null;
-  rememberLeftCategory(channelId: string, categoryId: string, at?: number): void;
-  leftWithCategory(categoryId: string, at: number): string[];
+  remember: (kind: StructureChangeKind, resourceId: string, at?: number) => void;
+  forget: (kind: StructureChangeKind, resourceId: string) => void;
+  includes: (kind: StructureChangeKind, resourceId: string, at?: number) => boolean;
+  rememberRestored: (resourceId: string, state: ProtectedResourceSnapshot, at?: number) => void;
+  restoredState: (resourceId: string, at?: number) => ProtectedResourceSnapshot | null;
+  rememberLeftCategory: (channelId: string, categoryId: string, at?: number) => void;
+  leftWithCategory: (categoryId: string, at: number) => string[];
 }
 
 function recentMemory<Value>() {

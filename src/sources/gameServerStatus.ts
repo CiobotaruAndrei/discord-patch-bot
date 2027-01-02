@@ -17,7 +17,7 @@ export interface ServerStatusReading {
 }
 
 export type ServerStatusSource = {
-  fetchServerStatus(provider: ServerStatusProvider): Promise<ServerStatusReading>;
+  fetchServerStatus: (provider: ServerStatusProvider) => Promise<ServerStatusReading>;
 };
 
 const REMEMBERED_FOR_MS = 60_000;

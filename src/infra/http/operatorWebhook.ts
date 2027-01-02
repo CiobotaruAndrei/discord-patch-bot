@@ -2,7 +2,7 @@ import type { OperatorWebhook } from "../../features/admin-alerts/adminAlertDest
 
 interface OperatorWebhookDeps {
   url: string;
-  http: { post(url: string, data: unknown, config: { timeout: number }): Promise<unknown> };
+  http: { post: (url: string, data: unknown, config: { timeout: number }) => Promise<unknown> };
 }
 
 const WEBHOOK_TIMEOUT_MS = 5_000;

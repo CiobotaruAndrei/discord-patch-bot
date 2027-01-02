@@ -1,31 +1,37 @@
 "use strict";
 
+import { idIfKnown, requiredId } from "../../shared/knownIds.js";
+import { numberFrom } from "../../shared/plainValues.js";
 import { recordsIn } from "../../shared/unknownValues.js";
 import { MASS_MODERATION_WINDOW_MS, stillCounted } from "./massModerationTypes.js";
 import { updatedDocument } from "../../shared/persistenceOutcome.js";
 
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { MassModerationAction, MassModerationEvent, MassModerationWindow } from "./massModerationTypes.js";
-import { textFrom } from "../../shared/plainValues.js";
 
 export interface MassModerationModelLike {
-  findOne(filter: Record<string, unknown>): { lean(): Promise<Record<string, unknown> | null> };
-  updateOne(
+  findOne: (filter: Record<string, unknown>) => { lean: () => Promise<Record<string, unknown> | null> };
+  updateOne: (
     filter: Record<string, unknown>,
     update: Record<string, unknown>,
     options?: Record<string, unknown>
-  ): Promise<WriteCounts | null | undefined>;
+  ) => Promise<WriteCounts | null | undefined>;
 }
 
 function asEvents(value: unknown): MassModerationEvent[] {
   return recordsIn(value)
-    .map(entry => ({
-      auditId: textFrom(entry.auditId),
-      targetId: textFrom(entry.targetId),
+    .flatMap(entry => {
+      const auditId = idIfKnown(entry.auditId);
+      const targetId = idIfKnown(entry.targetId);
+      return auditId && targetId ? [{ entry, auditId, targetId }] : [];
+    })
+    .map(({ entry, auditId, targetId }) => ({
+      auditId,
+      targetId,
       action: (entry.action === "ban" ? "ban" : "kick") as MassModerationAction,
-      at: entry.at instanceof Date ? entry.at : new Date(textFrom(entry.at ?? 0))
+      at: entry.at instanceof Date ? entry.at : new Date(numberFrom(entry.at))
     }))
-    .filter(event => event.targetId.length > 0 && Number.isFinite(event.at.getTime()));
+    .filter(event => Number.isFinite(event.at.getTime()));
 }
 
 export function createMassModerationRepository(model: MassModerationModelLike) {
@@ -37,7 +43,7 @@ export function createMassModerationRepository(model: MassModerationModelLike) {
     const document = await model.findOne({ _id: documentId(guildId, actorId) }).lean();
     if (!document) return null;
     return {
-      _id: textFrom(document._id),
+      _id: requiredId(document._id, "massModeration._id"),
       guildId,
       actorId,
       events: asEvents(document.events),

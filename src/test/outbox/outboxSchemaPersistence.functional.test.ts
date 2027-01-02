@@ -1,3 +1,4 @@
+import type { CreateIndexesOptions } from "mongodb";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -43,7 +44,7 @@ test("notificationOutbox: indexul unic dedupeKey este partial doar pe statusuril
 
 test("m22 inlocuieste indexul legacy dedupeKey_1 cu index partial activ si ramane idempotenta", async () => {
   const dropped: string[] = [];
-  const created: Array<{ spec: unknown; options?: Record<string, unknown> | undefined }> = [];
+  const created: Array<{ spec: unknown; options?: CreateIndexesOptions | undefined }> = [];
   const legacyDb = {
     collection: () => ({
       findOne: async () => null,
@@ -53,7 +54,7 @@ test("m22 inlocuieste indexul legacy dedupeKey_1 cu index partial activ si raman
       bulkWrite: async () => undefined,
       indexes: async () => [{ name: "dedupeKey_1" }],
       dropIndex: async (name: string) => { dropped.push(name); },
-      createIndex: async (spec: unknown, options?: Record<string, unknown>) => { created.push({ spec, options }); }
+      createIndex: async (spec: unknown, options?: CreateIndexesOptions) => { created.push({ spec, options }); }
     })
   };
   await m22_scopeOutboxDedupeIndexToActive.up(legacyDb);

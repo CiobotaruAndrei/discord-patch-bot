@@ -8,11 +8,11 @@ import { clearDeadLetters, type DeadLetterModelLike } from "../dead-letters/dead
 import { sequentialRunner, type TransactionRunner } from "../../shared/transactionPort.js";
 
 export interface ApprovalCancellationModel {
-  updateMany(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
+  updateMany: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
 }
 
 interface GuildRecordsCleanup {
-  deleteMany(filter: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
+  deleteMany: (filter: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
 }
 
 export async function resetGuildConfigurationWithAudit(

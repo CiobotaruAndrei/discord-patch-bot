@@ -19,18 +19,18 @@ import type {
 const PARTICIPANT_LIMIT = 500;
 
 export interface RaidIncidentModelLike {
-  findOne(filter: Record<string, unknown>, projection?: Record<string, unknown>): {
-    sort(spec: unknown): { lean(): Promise<Record<string, unknown> | null> };
-    lean(): Promise<Record<string, unknown> | null>;
+  findOne: (filter: Record<string, unknown>, projection?: Record<string, unknown>) => {
+    sort: (spec: Record<string, 1 | -1>) => { lean: () => Promise<Record<string, unknown> | null> };
+    lean: () => Promise<Record<string, unknown> | null>;
   };
-  find(filter: Record<string, unknown>, projection?: Record<string, unknown>): {
-    sort(spec: unknown): { limit(count: number): { lean(): Promise<Array<Record<string, unknown>>> } };
+  find: (filter: Record<string, unknown>, projection?: Record<string, unknown>) => {
+    sort: (spec: Record<string, 1 | -1>) => { limit: (count: number) => { lean: () => Promise<Array<Record<string, unknown>>> } };
   };
-  updateOne(
+  updateOne: (
     filter: Record<string, unknown>,
     update: Record<string, unknown>,
     options?: Record<string, unknown>
-  ): Promise<WriteCounts | null | undefined>;
+  ) => Promise<WriteCounts | null | undefined>;
 }
 
 interface OpenIncidentInput {

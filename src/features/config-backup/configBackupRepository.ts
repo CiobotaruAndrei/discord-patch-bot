@@ -24,21 +24,21 @@ export interface GuildConfigBackupRecord {
 }
 
 interface ConfigBackupQueryLike {
-  sort(spec: Record<string, 1 | -1>): ConfigBackupQueryLike;
-  skip(count: number): ConfigBackupQueryLike;
-  limit(count: number): ConfigBackupQueryLike;
-  lean(): Promise<GuildConfigBackupRecord[]>;
+  sort: (spec: Record<string, 1 | -1>) => ConfigBackupQueryLike;
+  skip: (count: number) => ConfigBackupQueryLike;
+  limit: (count: number) => ConfigBackupQueryLike;
+  lean: () => Promise<GuildConfigBackupRecord[]>;
 }
 
 interface ConfigBackupFindOneLike {
-  lean(): Promise<GuildConfigBackupRecord | null>;
+  lean: () => Promise<GuildConfigBackupRecord | null>;
 }
 
 export interface ConfigBackupModelLike {
-  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<WriteCounts>;
-  deleteOne(filter: Record<string, unknown>): Promise<{ deletedCount?: number }>;
-  find(filter: Record<string, unknown>): ConfigBackupQueryLike;
-  findOne(filter: Record<string, unknown>): ConfigBackupFindOneLike;
+  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<WriteCounts>;
+  deleteOne: (filter: Record<string, unknown>) => Promise<{ deletedCount?: number }>;
+  find: (filter: Record<string, unknown>) => ConfigBackupQueryLike;
+  findOne: (filter: Record<string, unknown>) => ConfigBackupFindOneLike;
 }
 
 export const MAX_CONFIG_BACKUPS = 20;

@@ -11,7 +11,7 @@ type MongoUpdate = Record<string, unknown>;
 type MongoQueryOptions = Record<string, unknown>;
 
 interface CryptoLike {
-  randomUUID(): string;
+  randomUUID: () => string;
 }
 
 interface JobLockDocumentLike {
@@ -24,13 +24,13 @@ interface MongoWriteResultLike {
 }
 
 interface JobLockModelLike {
-  findOneAndUpdate(query: MongoFilter, update: MongoUpdate, options: MongoQueryOptions): Promise<JobLockDocumentLike | null>;
-  updateOne(query: MongoFilter, update: MongoUpdate): Promise<MongoWriteResultLike>;
-  deleteOne(query: MongoFilter): Promise<unknown>;
+  findOneAndUpdate: (query: MongoFilter, update: MongoUpdate, options: MongoQueryOptions) => Promise<JobLockDocumentLike | null>;
+  updateOne: (query: MongoFilter, update: MongoUpdate) => Promise<MongoWriteResultLike>;
+  deleteOne: (query: MongoFilter) => Promise<unknown>;
 }
 
 interface LocksContext {
-  withMongoRetry<T>(fn: () => Promise<T>, options?: { label?: string }): Promise<T>;
+  withMongoRetry: <T>(fn: () => Promise<T>, options?: { label?: string }) => Promise<T>;
   crypto: CryptoLike;
   JobLockModel: JobLockModelLike;
   logger: LoggerFunction;

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { GameConfig } from "../../../config/configTypes.js";
@@ -21,7 +22,7 @@ interface SteamPriceData {
   price_overview?: { initial: number; final: number; discount_percent: number; currency?: string | undefined } | null | undefined;
 }
 
-export interface PriceSearchHandlerDeps extends CommandReplies<unknown>, CommandCooldown, CommandLog, GuildSettingsReader {
+export interface PriceSearchHandlerDeps extends CommandReplies<DiscordReplyPayload>, CommandCooldown, CommandLog, GuildSettingsReader {
   findSteamGame: SteamSourceApi["findSteamGame"];
   fetchSteamPriceDetails: (appId: string | number, currency: string) => Promise<SteamPriceData | null>;
   extractSteamOfferEndDate: (appId: string | number, currency: string) => Promise<string | null>;

@@ -13,8 +13,8 @@ export interface ChannelLockIntent {
 }
 
 interface UnfinishedChannelLockDeps {
-  fetchChannel(channelId: string): Promise<RecoveryChannel | null>;
-  persistState(guildId: string, channelId: string, previous: LockedChannelPermissionState, locked: boolean): Promise<unknown>;
+  fetchChannel: (channelId: string) => Promise<RecoveryChannel | null>;
+  persistState: (guildId: string, channelId: string, previous: LockedChannelPermissionState, locked: boolean) => Promise<unknown>;
   logger: LoggerFunction;
 }
 

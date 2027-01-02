@@ -1,7 +1,7 @@
 "use strict";
 
 export interface InflightTracker {
-  withInflightTimeout<T>(promise: Promise<T>, label: string): Promise<T>;
+  withInflightTimeout: <T>(promise: Promise<T>, label: string) => Promise<T>;
 }
 
 export function createInflightTracker(timeoutMs: number): InflightTracker {

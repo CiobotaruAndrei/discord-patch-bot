@@ -1,3 +1,6 @@
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
+import { recordOf } from "../../shared/unknownValues.js";
+import { requiredText } from "../requiredValues.js";
 import { inertRuntimeModels } from "../app/inertRuntimeModels.js";
 import { silentFailures } from "../silentFailures.js";
 import { inspectContent } from "./inProcessInspection.js";
@@ -72,7 +75,7 @@ test("un bot fara aprobare exacta este eliminat si auditat", async () => {
     client: {
       channels: {
         fetch: async () => ({
-          send: async (payload: { content?: string }) => { sent.push(payload); }
+          send: async (payload: DiscordReplyPayload) => { sent.push({ content: requiredText(recordOf(payload).content) }); }
         })
       }
     },
@@ -154,7 +157,7 @@ test("ownerul serverului poate adauga un bot direct, fara aprobare one-time (far
     client: {
       channels: {
         fetch: async () => ({
-          send: async (payload: { content?: string }) => { sent.push(payload); }
+          send: async (payload: DiscordReplyPayload) => { sent.push({ content: requiredText(recordOf(payload).content) }); }
         })
       }
     },
@@ -227,7 +230,7 @@ test("un bot SUSPECT (nu periculos) produce tot 3 mesaje cu tag owner: admitere 
     client: {
       channels: {
         fetch: async () => ({
-          send: async (payload: { content?: string }) => { sent.push(payload); }
+          send: async (payload: DiscordReplyPayload) => { sent.push({ content: requiredText(recordOf(payload).content) }); }
         })
       }
     },
@@ -298,7 +301,7 @@ test("Audit Log intarziat: solicitantul e gasit la reincercare, botul aprobat nu
     client: {
       channels: {
         fetch: async () => ({
-          send: async (payload: { content?: string }) => { sent.push(payload); }
+          send: async (payload: DiscordReplyPayload) => { sent.push({ content: requiredText(recordOf(payload).content) }); }
         })
       }
     },
@@ -365,7 +368,7 @@ test("solicitant nedetectat dupa toate reincercarile Audit Log => botul e elimin
     client: {
       channels: {
         fetch: async () => ({
-          send: async (payload: { content?: string }) => { sent.push(payload); }
+          send: async (payload: DiscordReplyPayload) => { sent.push({ content: requiredText(recordOf(payload).content) }); }
         })
       }
     },
@@ -410,7 +413,7 @@ test("alerta de cont nou include toate campurile si e deduplicata persistent per
     metrics: createMetricRecorders(createMetrics()).security,
     inspectContent,
     getGuildSettings: async () => ({ _id: "guild-1", newAccountAlertsEnabled: true, newAccountAlertChannelId: "sec" }),
-    client: { channels: { fetch: async () => ({ send: async (payload: { content?: string }) => { sent.push(payload); } }) } },
+    client: { channels: { fetch: async () => ({ send: async (payload: DiscordReplyPayload) => { sent.push({ content: requiredText(recordOf(payload).content) }); } }) } },
     PermissionRequestModel: permissionRequestStore(),
     GuildModel: emptyGuildModel(),
     GuildAuditLogModel: auditModel([]),
@@ -460,7 +463,7 @@ function threatRuntime(input: {
     client: {
       channels: {
         fetch: async () => ({
-          send: async (payload: { content?: string }) => { input.sent.push(payload); }
+          send: async (payload: DiscordReplyPayload) => { input.sent.push({ content: requiredText(recordOf(payload).content) }); }
         })
       }
     },
@@ -606,7 +609,7 @@ test("wiring end-to-end: un motor de reputatie care raporteaza malware duce la v
     client: {
       channels: {
         fetch: async () => ({
-          send: async (payload: { content?: string }) => { sent.push(payload); }
+          send: async (payload: DiscordReplyPayload) => { sent.push({ content: requiredText(recordOf(payload).content) }); }
         })
       }
     },
@@ -645,7 +648,7 @@ test("bot neaprobat care NU poate fi eliminat (ierarhie) => incident critic cu t
     retrySanctionLater: async () => undefined,
     inspectContent,
     getGuildSettings: async () => ({ _id: "guild-1", moderationGuardEnabled: true, permissionRequestChannelId: "security" }),
-    client: { channels: { fetch: async () => ({ send: async (payload: { content?: string }) => { sent.push(payload); } }) } },
+    client: { channels: { fetch: async () => ({ send: async (payload: DiscordReplyPayload) => { sent.push({ content: requiredText(recordOf(payload).content) }); } }) } },
     PermissionRequestModel: permissionRequestStore(),
     GuildModel: emptyGuildModel(),
     GuildAuditLogModel: auditModel(audits),
@@ -678,7 +681,7 @@ test("un bot monitorizat care posteaza continut CONFIRMAT periculos => incident 
     metrics: createMetricRecorders(createMetrics()).security,
     inspectContent,
     getGuildSettings: async () => ({ _id: "guild-1", moderationGuardEnabled: true, permissionRequestChannelId: "security" }),
-    client: { channels: { fetch: async () => ({ send: async (payload: { content?: string }) => { sent.push(payload); } }) } },
+    client: { channels: { fetch: async () => ({ send: async (payload: DiscordReplyPayload) => { sent.push({ content: requiredText(recordOf(payload).content) }); } }) } },
     PermissionRequestModel: permissionRequestStore(),
     GuildModel: emptyGuildModel(),
     GuildAuditLogModel: auditModel(audits),
@@ -714,7 +717,7 @@ test("un bot monitorizat care posteaza continut NECONFIRMAT (risky-file) => aler
     metrics: createMetricRecorders(createMetrics()).security,
     inspectContent,
     getGuildSettings: async () => ({ _id: "guild-1", moderationGuardEnabled: true, permissionRequestChannelId: "security" }),
-    client: { channels: { fetch: async () => ({ send: async (payload: { content?: string }) => { sent.push(payload); } }) } },
+    client: { channels: { fetch: async () => ({ send: async (payload: DiscordReplyPayload) => { sent.push({ content: requiredText(recordOf(payload).content) }); } }) } },
     PermissionRequestModel: permissionRequestStore(),
     GuildModel: emptyGuildModel(),
     GuildAuditLogModel: auditModel([]),
@@ -747,7 +750,7 @@ test("threat protection inspecteaza mesajele boturilor si fara bot-add protectio
     metrics: createMetricRecorders(createMetrics()).security,
     inspectContent,
     getGuildSettings: async () => ({ _id: "guild-1", threatProtectionEnabled: true, threatAlertChannelId: "threat" }),
-    client: { channels: { fetch: async channelId => ({ id: channelId, send: async (payload: { content?: string }) => { sent.push(payload); } }) } },
+    client: { channels: { fetch: async channelId => ({ id: channelId, send: async (payload: DiscordReplyPayload) => { sent.push({ content: requiredText(recordOf(payload).content) }); } }) } },
     PermissionRequestModel: permissionRequestStore(),
     GuildModel: emptyGuildModel(),
     GuildAuditLogModel: auditModel([]),
@@ -782,7 +785,7 @@ test("esecul stergerii nu blocheaza alerta si auditul amenintarii confirmate (au
     retrySanctionLater: async () => undefined,
     inspectContent,
     getGuildSettings: async () => ({ _id: "guild-1", threatProtectionEnabled: true, threatAlertChannelId: "security" }),
-    client: { channels: { fetch: async () => ({ send: async (payload: { content?: string }) => { sent.push(payload); } }) } },
+    client: { channels: { fetch: async () => ({ send: async (payload: DiscordReplyPayload) => { sent.push({ content: requiredText(recordOf(payload).content) }); } }) } },
     PermissionRequestModel: permissionRequestStore(),
     GuildModel: emptyGuildModel(),
     GuildAuditLogModel: auditModel(audits),
@@ -853,7 +856,7 @@ test("alerta pentru o amenintare confirmata ajunge pe canal chiar daca baza de d
       metrics: createMetricRecorders(createMetrics()).security,
       inspectContent,
       getGuildSettings: async () => ({ _id: "guild-1", threatProtectionEnabled: true, threatAlertChannelId: "alerte" }),
-      client: { channels: { fetch: async () => ({ send: async (payload: { content?: string }) => { sent.push(payload); } }) } },
+      client: { channels: { fetch: async () => ({ send: async (payload: DiscordReplyPayload) => { sent.push({ content: requiredText(recordOf(payload).content) }); } }) } },
       PermissionRequestModel: permissionRequestStore(),
       GuildModel: { findOne: down, findOneAndUpdate: down, updateOne: down },
       GuildAuditLogModel: { ...auditModel([]), create: down },
@@ -889,9 +892,10 @@ test("o alerta mai lunga decat un mesaj Discord ajunge intreaga, pe mai multe pa
     inspectContent,
     getGuildSettings: async () => ({ _id: "guild-1", threatProtectionEnabled: true, threatAlertChannelId: "alerte" }),
     client: { channels: { fetch: async () => ({
-      send: async (payload: { content?: string }) => {
-        if ((payload.content ?? "").length > 2000) throw new Error("Invalid Form Body");
-        sent.push(payload.content ?? "");
+      send: async (payload: DiscordReplyPayload) => {
+        const content = requiredText(recordOf(payload).content);
+        if (content.length > 2000) throw new Error("Invalid Form Body");
+        sent.push(content);
       }
     }) } },
     GuildModel: emptyGuildModel(),
@@ -919,9 +923,9 @@ test("un site care nu poate fi verificat produce o singura alerta pe zi, iar aud
     metrics: createMetricRecorders(createMetrics()).security,
     inspectContent,
     getGuildSettings: async () => ({ _id: "guild-1", threatProtectionEnabled: true, threatAlertChannelId: "security" }),
-    client: { channels: { fetch: async () => ({ send: async (payload: { content?: string }) => {
+    client: { channels: { fetch: async () => ({ send: async (payload: DiscordReplyPayload) => {
       if (channelDown) throw new Error("Discord indisponibil");
-      sent.push(payload);
+      sent.push({ content: requiredText(recordOf(payload).content) });
     } }) } },
     PermissionRequestModel: permissionRequestStore(),
     GuildModel: emptyGuildModel(),

@@ -8,14 +8,14 @@ const ALERT_AFTER_CONSECUTIVE_FAILURES = 3;
 export interface ScheduledTaskReporting {
   metrics: ScheduledTaskMetricRecorder;
   logger: LoggerFunction;
-  adminAlert(kind: string, title: string, body: string): Promise<unknown>;
-  errorMessage(err: unknown): string;
-  errorDetail(err: unknown): string;
+  adminAlert: (kind: string, title: string, body: string) => Promise<unknown>;
+  errorMessage: (err: unknown) => string;
+  errorDetail: (err: unknown) => string;
 }
 
 interface AlertingScheduledTaskDeps extends ScheduledTaskReporting {
   intervalMs: number;
-  task(signal: AbortSignal): Promise<void>;
+  task: (signal: AbortSignal) => Promise<void>;
   logContext: string;
   failureMessage: string;
   alertKind: string;

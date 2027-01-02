@@ -23,7 +23,7 @@ import type { GuildSettingsEventBus } from "./guildSettingsEventBus.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 
 export function guildChangePublisher(bus: GuildSettingsEventBus) {
-  return function publishChangedGuild(this: { getFilter(): { _id?: unknown } }): void {
+  return function publishChangedGuild(this: { getFilter: () => { _id?: unknown } }): void {
     const guildId = this.getFilter()._id;
     if (typeof guildId === "string") {
       bus.publish(guildId);

@@ -29,7 +29,7 @@ test("isGuildOwner foloseste ownerId direct si cade pe fetchOwner cand lipseste"
   assert.equal(await isGuildOwner({ user: { id: "u4" } }), false);
 });
 
-test("guildIdOf intoarce text gol cand guild-ul lipseste", () => {
+test("guildIdOf spune ca id-ul lipseste cand comanda nu vine de pe un server", () => {
   assert.equal(guildIdOf({ guild: { id: "g1" } }), "g1");
-  assert.equal(guildIdOf({}), "");
+  assert.equal(guildIdOf({}), undefined);
 });

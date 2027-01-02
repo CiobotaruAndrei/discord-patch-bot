@@ -1,5 +1,6 @@
 "use strict";
 
+import { idIfKnown } from "../../shared/knownIds.js";
 import type {
   PlayerCountEndpoints,
   PlayerCountHistoryLeanDoc,
@@ -23,9 +24,9 @@ const ENDPOINT_BATCH = 10;
 function historyPoint(doc: PlayerCountHistoryLeanDoc): PlayerCountHistoryPoint | null {
   const fetchedAt = validDate(doc.fetchedAt);
   const playerCount = validCount(doc.playerCount);
-  const appId = String(doc.appId || "");
+  const appId = idIfKnown(doc.appId);
   if (!appId || !fetchedAt || playerCount === null) return null;
-  return { appId, gameKey: String(doc.gameKey || ""), playerCount, fetchedAt };
+  return { appId, gameKey: idIfKnown(doc.gameKey) ?? appId, playerCount, fetchedAt };
 }
 
 export function createPlayerCountQueryService(deps: PlayerCountQueryDeps) {
@@ -40,7 +41,7 @@ export function createPlayerCountQueryService(deps: PlayerCountQueryDeps) {
       const fetchedAt = validDate(doc.fetchedAt);
       const playerCount = validCount(doc.playerCount);
       if (!fetchedAt || playerCount === null) continue;
-      snapshots.set(String(doc._id), { appId: String(doc._id), gameKey: String(doc.gameKey || ""), playerCount, fetchedAt });
+      snapshots.set(String(doc._id), { appId: String(doc._id), gameKey: idIfKnown(doc.gameKey) ?? String(doc._id), playerCount, fetchedAt });
     }
     return snapshots;
   }
@@ -78,7 +79,7 @@ export function createPlayerCountQueryService(deps: PlayerCountQueryDeps) {
       const reachedAt = validDate(doc.reachedAt);
       const playerCount = validCount(doc.playerCount);
       if (!reachedAt || playerCount === null) continue;
-      records.set(String(doc._id), { appId: String(doc._id), gameKey: String(doc.gameKey || ""), playerCount, reachedAt });
+      records.set(String(doc._id), { appId: String(doc._id), gameKey: idIfKnown(doc.gameKey) ?? String(doc._id), playerCount, reachedAt });
     }
     return records;
   }

@@ -145,7 +145,7 @@ export function validatePermissionRequest(input: PermissionRequestInput): Valida
     return { ok: false, problem: tr`Cantitatea aprobata trebuie sa fie mai mare ca zero.` };
   }
 
-  const botId = input.type === "bot-add" ? target : canonicalTarget(input.botId ?? "") || null;
+  const botId = input.type === "bot-add" ? target : input.botId ? canonicalTarget(input.botId) || null : null;
   if (botId && !SNOWFLAKE.test(botId)) {
     return { ok: false, problem: tr`ID-ul botului executor trebuie sa aiba 17-20 de cifre.` };
   }

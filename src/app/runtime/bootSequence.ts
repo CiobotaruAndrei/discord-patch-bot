@@ -79,7 +79,7 @@ async function hydrateStartupCaches(deps: HydrateCachesDeps): Promise<void> {
   if (hydratedUpdates || hydratedDeals) logger("INFO", "BOOT", `Cache hidratat din snapshot DB: updates=${hydratedUpdates}, deals=${hydratedDeals}`);
 }
 
-function createBootSequence(deps: SharedRuntimeDeps, context: { games: readonly { key: string }[]; client: DiscordClientLike; httpServer: HttpServerLike; guildInvalidationChannel: { start(): Promise<void> }; onMongoConnected: () => void; recoverOperationJournal: () => Promise<{ recovered: number; failed: number }>; startOperationJournalRecovery: () => void }): () => Promise<void> {
+function createBootSequence(deps: SharedRuntimeDeps, context: { games: readonly { key: string }[]; client: DiscordClientLike; httpServer: HttpServerLike; guildInvalidationChannel: { start: () => Promise<void> }; onMongoConnected: () => void; recoverOperationJournal: () => Promise<{ recovered: number; failed: number }>; startOperationJournalRecovery: () => void }): () => Promise<void> {
   const { errorMessage, errorDetail, redis, mongo } = deps;
   const { logger, env, adminAlert, waitForMongoReady, runMigrations } = mongo;
   const { client, httpServer, guildInvalidationChannel, onMongoConnected, recoverOperationJournal, startOperationJournalRecovery } = context;

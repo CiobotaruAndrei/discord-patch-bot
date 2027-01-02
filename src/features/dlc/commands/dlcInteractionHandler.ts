@@ -1,4 +1,6 @@
 "use strict";
+import type { ChainableEmbed } from "../../command-presentation/presentationContracts.js";
+import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { ExpiringMemory } from "../../../shared/expiringMemory.js";
 import type { GameConfig } from "../../../config/configTypes.js";
@@ -35,16 +37,8 @@ type DlcCacheEntry = {
 };
 
 type CurrencyConfig = { cc: string; symbol?: string };
-type ChainableEmbed = {
-  setColor(value: unknown): ChainableEmbed;
-  setTitle(value: unknown): ChainableEmbed;
-  setURL(value: unknown): ChainableEmbed;
-  setThumbnail(value: unknown): ChainableEmbed;
-  setDescription(value: unknown): ChainableEmbed;
-  setFooter(value: unknown): ChainableEmbed;
-};
 
-type DlcDeclaredKeysDeps = CommandReplies<unknown, InteractionMessage | null> & CommandCooldown & CommandLog & {
+type DlcDeclaredKeysDeps = CommandReplies<DiscordReplyPayload, InteractionMessage | null> & CommandCooldown & CommandLog & {
   logger: LoggerFunction;
   getGuildSettings: (guildId: string) => Promise<{ currency?: string } | null>;
   DEFAULT_CURRENCY: string;

@@ -1,5 +1,6 @@
 "use strict";
 
+import { idIfKnown } from "../../shared/knownIds.js";
 import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildExistsModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
@@ -53,18 +54,18 @@ type FutureReleaseGuildModel = GuildExistsModel & GuildWriteModel;
 
 interface ObservationResult {
   observation: FutureReleaseObservation;
-  sourceAppId?: string;
+  sourceAppId?: string | undefined;
 }
 
 export interface FutureReleaseNotificationServiceDeps {
   GuildModel: FutureReleaseGuildModel;
-  listSubscribedGuilds(): Promise<FutureReleaseGuildDoc[]>;
+  listSubscribedGuilds: () => Promise<FutureReleaseGuildDoc[]>;
   logger: LoggerFunction;
   resolveOutboundChannel: ResolveOutboundChannel;
   findSteamGame: SteamSourceApi["findSteamGame"];
-  fetchSteamPriceDetails(appId: string | number, currency: string): Promise<SteamAppDetailsSummary | null>;
+  fetchSteamPriceDetails: (appId: string | number, currency: string) => Promise<SteamAppDetailsSummary | null>;
   DEFAULT_CURRENCY: string;
-  withMongoRetry<T>(fn: () => Promise<T>, options?: { label?: string }): Promise<T>;
+  withMongoRetry: <T>(fn: () => Promise<T>, options?: { label?: string }) => Promise<T>;
   adminAlert: ChannelLossAlert;
   now?: () => Date;
 }
@@ -154,9 +155,9 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
   const clock = deps.now ?? dateNow;
 
   async function fetchObservation(entry: FutureReleaseGameEntry, games: readonly GameConfig[], currency: string, at: Date): Promise<ObservationResult | null> {
-    let appId = entry.sourceAppId?.trim() || "";
+    let appId = idIfKnown(entry.sourceAppId);
     if (!appId) {
-      appId = (await deps.findSteamGame(games, entry.gameName, currency))?.id ?? "";
+      appId = (await deps.findSteamGame(games, entry.gameName, currency))?.id;
       if (!appId) return { observation: manualObservation(entry) };
     }
     const details = await deps.fetchSteamPriceDetails(appId, currency);

@@ -6,15 +6,15 @@ type SecurityGuild = {
   id?: string;
   ownerId?: string;
   roles?: { cache?: { size?: number } };
-  fetchAuditLogs?(options: { type: AuditLogEvent; limit: number }): Promise<unknown>;
+  fetchAuditLogs?: (options: { type: AuditLogEvent; limit: number }) => Promise<unknown>;
 };
-type MemberRoleCollection = { values(): IterableIterator<BotRiskRoleLike> };
+type MemberRoleCollection = { values: () => IterableIterator<BotRiskRoleLike> };
 export type GuildMemberEvent = {
   guild?: SecurityGuild | null;
   joinedTimestamp?: number;
-  user?: { id?: string; tag?: string; bot?: boolean; createdTimestamp?: number; flags?: { has(flag: number): boolean } | null } | null;
+  user?: { id?: string; tag?: string; bot?: boolean; createdTimestamp?: number; flags?: { has: (flag: number) => boolean } | null } | null;
   roles?: { cache?: MemberRoleCollection };
-  kick?(reason?: string): Promise<unknown>;
+  kick?: (reason?: string) => Promise<unknown>;
 };
 
 export async function findBotRequester(

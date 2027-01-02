@@ -32,13 +32,13 @@ export interface ModerationCase {
 }
 
 export interface ModerationCaseModelLike {
-  findOne(filter: Record<string, unknown>): { lean(): PromiseLike<unknown> };
-  find(filter: Record<string, unknown>): {
-    sort(spec: Record<string, 1 | -1>): { limit(count: number): { lean(): PromiseLike<readonly unknown[]> } };
+  findOne: (filter: Record<string, unknown>) => { lean: () => PromiseLike<unknown> };
+  find: (filter: Record<string, unknown>) => {
+    sort: (spec: Record<string, 1 | -1>) => { limit: (count: number) => { lean: () => PromiseLike<readonly unknown[]> } };
   };
-  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): PromiseLike<WriteCounts | null | undefined>;
-  updateMany(filter: Record<string, unknown>, update: Record<string, unknown>): PromiseLike<unknown>;
-  deleteOne(filter: Record<string, unknown>): PromiseLike<unknown>;
+  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => PromiseLike<WriteCounts | null | undefined>;
+  updateMany: (filter: Record<string, unknown>, update: Record<string, unknown>) => PromiseLike<unknown>;
+  deleteOne: (filter: Record<string, unknown>) => PromiseLike<unknown>;
 }
 
 export type NewModerationCase = Pick<ModerationCase, "_id" | "guildId" | "guildName" | "userId" | "sanction" | "reason" | "appliedAt" | "expiresAt" | "warningId">;

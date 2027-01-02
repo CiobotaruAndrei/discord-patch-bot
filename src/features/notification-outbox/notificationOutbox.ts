@@ -19,7 +19,7 @@ import { createOutboxRepository } from "./outboxRepository.js";
 import { backoffWithJitter, createOutboxStateMachine } from "./outboxStateMachine.js";
 import { planNotificationFailure } from "../dead-letters/notificationFailurePolicy.js";
 import { createOutboxDeliveryFinalizer } from "./outboxDeliveryFinalizer.js";
-import { textFrom } from "../../shared/plainValues.js";
+import { describeValue } from "../../shared/plainValues.js";
 import { errorMessage } from "../../shared/errors.js";
 
 export type {
@@ -74,14 +74,14 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
         if (modified === 0) {
           leaseLost++;
           logger("WARN", "OUTBOX",
-            `Lease pierdut pentru jobul ${textFrom(lease._id)} inainte de finalizare (status ${status}); alt worker detine acum jobul, nu suprascriu starea lui`);
+            `Lease pierdut pentru jobul ${describeValue(lease._id)} inainte de finalizare (status ${status}); alt worker detine acum jobul, nu suprascriu starea lui`);
           return false;
         }
         return true;
       } catch (err) {
         deleteFailures++;
         logger("WARN", "OUTBOX",
-          `Finalizarea jobului ${textFrom(lease._id)} (status ${status}) a esuat dupa procesare (ramane in coada, va fi dedus/reluat la urmatorul ciclu)`,
+          `Finalizarea jobului ${describeValue(lease._id)} (status ${status}) a esuat dupa procesare (ramane in coada, va fi dedus/reluat la urmatorul ciclu)`,
           errorMessage(err));
         return false;
       }
@@ -92,7 +92,7 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
       if (!recorded) {
         deadLetterFailures++;
         logger("WARN", "OUTBOX",
-          `Audit-ul dead-letter (${reason}) pentru jobul ${textFrom(job._id)} a esuat; NU sterg jobul (ramane in coada, reluat la urmatorul ciclu) ca sa nu pierd urma mesajului nelivrat`);
+          `Audit-ul dead-letter (${reason}) pentru jobul ${describeValue(job._id)} a esuat; NU sterg jobul (ramane in coada, reluat la urmatorul ciclu) ca sa nu pierd urma mesajului nelivrat`);
       }
       return recorded;
     };
@@ -102,7 +102,7 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
       if (!recorded) {
         deadLetterFailures++;
         logger("WARN", "OUTBOX",
-          `Audit-ul dead-letter (${reason}) pentru jobul ${textFrom(job._id)} a esuat; jobul a fost totusi sters fiindca mesajul era deja livrat (risc de dedupe degradat fara audit) - verifica disponibilitatea Mongo`);
+          `Audit-ul dead-letter (${reason}) pentru jobul ${describeValue(job._id)} a esuat; jobul a fost totusi sters fiindca mesajul era deja livrat (risc de dedupe degradat fara audit) - verifica disponibilitatea Mongo`);
       }
     };
 
@@ -117,7 +117,7 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
       if (rescheduled === 0) {
         leaseLost++;
         logger("WARN", "OUTBOX",
-          `Lease pierdut pentru jobul ${textFrom(job._id)} inainte de reprogramare; alt worker detine acum jobul, nu suprascriu starea lui`);
+          `Lease pierdut pentru jobul ${describeValue(job._id)} inainte de reprogramare; alt worker detine acum jobul, nu suprascriu starea lui`);
         return;
       }
       retried++;
@@ -139,8 +139,8 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
         try {
           return (await repository.markDeliveryAccepted(lease, nowFn())) > 0;
         } catch (err) {
-          deliveredUnconfirmed.add(textFrom(lease._id));
-          logger("WARN", "OUTBOX", `Nu am putut persista confirmarea livrarii Discord pentru jobul ${textFrom(lease._id)}; opresc drain-ul ca sa reduc riscul de duplicare`, errorMessage(err));
+          deliveredUnconfirmed.add(describeValue(lease._id));
+          logger("WARN", "OUTBOX", `Nu am putut persista confirmarea livrarii Discord pentru jobul ${describeValue(lease._id)}; opresc drain-ul ca sa reduc riscul de duplicare`, errorMessage(err));
           return false;
         }
       },
@@ -150,14 +150,14 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
           if (modified === 0) {
             leaseLost++;
             logger("WARN", "OUTBOX",
-              `Lease pierdut pentru jobul livrat ${textFrom(lease._id)} inainte de finalizare; alt worker detine acum jobul, mesajul a fost livrat extern si opresc drain-ul`);
+              `Lease pierdut pentru jobul livrat ${describeValue(lease._id)} inainte de finalizare; alt worker detine acum jobul, mesajul a fost livrat extern si opresc drain-ul`);
             return "lease-lost";
           }
           return "finalized";
         } catch (err) {
           deleteFailures++;
           logger("WARN", "OUTBOX",
-            `Finalizarea jobului livrat ${textFrom(lease._id)} a esuat (ramane in coada, va fi re-finalizat la urmatorul ciclu); NU opresc drain-ul`,
+            `Finalizarea jobului livrat ${describeValue(lease._id)} a esuat (ramane in coada, va fi re-finalizat la urmatorul ciclu); NU opresc drain-ul`,
             errorMessage(err));
           return "delete-failed";
         }
@@ -167,7 +167,7 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
           await options.onDelivered?.(job);
           return true;
         } catch (err) {
-          logger("WARN", "OUTBOX", `Urmarile livrarii jobului ${textFrom(job._id)} nu au putut fi salvate; jobul ramane in coada pana reusesc, fara alt mesaj`, errorMessage(err));
+          logger("WARN", "OUTBOX", `Urmarile livrarii jobului ${describeValue(job._id)} nu au putut fi salvate; jobul ramane in coada pana reusesc, fara alt mesaj`, errorMessage(err));
           return false;
         }
       },
@@ -175,7 +175,7 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
     });
 
     const processClaimedJob = async (job: OutboxJob): Promise<"continue" | "stop"> => {
-      if (job.deliveryAcceptedAt || deliveredUnconfirmed.delete(textFrom(job._id))) {
+      if (job.deliveryAcceptedAt || deliveredUnconfirmed.delete(describeValue(job._id))) {
         const outcome = await finalizer.finalizeDeliveredJob(job, { ok: true });
         resumedFinalizations++;
         if (outcome.markSentFailed) markSentFailures++;
@@ -246,7 +246,7 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
         } catch (err) {
           deleteFailures++;
           logger("WARN", "OUTBOX",
-            `Stergerea (sweep TTL) jobului ${textFrom(job._id)} a esuat (ramane in coada pana se reia; audit-ul dead-letter e deja scris)`,
+            `Stergerea (sweep TTL) jobului ${describeValue(job._id)} a esuat (ramane in coada pana se reia; audit-ul dead-letter e deja scris)`,
             errorMessage(err));
           continue;
         }

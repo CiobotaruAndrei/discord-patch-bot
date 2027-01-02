@@ -1,3 +1,4 @@
+import { requiredText } from "../requiredValues.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { OverwriteType, PermissionFlagsBits } from "discord.js";
@@ -83,7 +84,7 @@ test("blocarea si restaurarea raman complete cand cache-ul Discord se actualizea
 
 test("starea rolurilor si a thread-urilor trece prin baza de date, inclusiv la a doua blocare", async () => {
   const incidents = createRaidIncidentRepository(raidIncidentStore());
-  const id = (await incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }))?._id ?? "";
+  const id = requiredText((await incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }))?._id);
   const first = { threads: { previous: null }, roles: [{ roleId: "membri", sendMessages: true, threadMessages: false }] };
   await incidents.lockChannel(id, "c1", null, new Date(1), first);
   assert.deepEqual((await incidents.read(id))?.lockedChannels[0]?.previousAccess, first);

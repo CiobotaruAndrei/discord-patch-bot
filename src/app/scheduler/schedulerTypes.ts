@@ -10,8 +10,8 @@ export interface CronHealthReport extends CronHealthSnapshot {
 }
 
 export interface CronController {
-  scheduleNextCron(): void;
-  runCronCycle(): Promise<void>;
-  stop(): void | Promise<void>;
-  getHealthSnapshot(): CronHealthReport;
+  scheduleNextCron: () => void;
+  runCronCycle: () => Promise<void>;
+  stop: () => void | Promise<void>;
+  getHealthSnapshot: () => CronHealthReport;
 }

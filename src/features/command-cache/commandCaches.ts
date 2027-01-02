@@ -13,8 +13,8 @@ interface CommandCachesDeps {
   DEALS_CURRENCY_CACHE_MAX_SIZE: number;
   SINGLE_CACHE_MAX_SIZE: number;
   DLC_CACHE_MAX_SIZE: number;
-  cleanUserCooldowns(): void;
-  getUserCooldownsSize(): number;
+  cleanUserCooldowns: () => void;
+  getUserCooldownsSize: () => number;
 }
 
 export function createCommandCaches(deps: CommandCachesDeps) {

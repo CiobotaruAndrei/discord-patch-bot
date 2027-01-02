@@ -16,18 +16,18 @@ interface MissedChangeReviewDeps {
   coverage: ReviewCoverage;
   guard: GuardSituationReader;
   guildLanguages: Pick<GuildLanguageRunner, "runLoaded">;
-  readyGuildIds(): readonly string[];
-  structure(guildId: string, since: number, until: number): Promise<boolean>;
+  readyGuildIds: () => readonly string[];
+  structure: (guildId: string, since: number, until: number) => Promise<boolean>;
   state: readonly StateReview[];
   followUnguarded: StateReview;
   retryUnfinished: ReadonlyArray<(guildId: string) => Promise<boolean>>;
-  forgetSanctions(guildId: string): Promise<void>;
+  forgetSanctions: (guildId: string) => Promise<void>;
   logger: LoggerFunction;
 }
 
 export interface MissedChangeReview {
-  begin(guildId: string): Promise<void>;
-  reviewAll(): Promise<void>;
+  begin: (guildId: string) => Promise<void>;
+  reviewAll: () => Promise<void>;
 }
 
 export function createMissedChangeReview(deps: MissedChangeReviewDeps): MissedChangeReview {

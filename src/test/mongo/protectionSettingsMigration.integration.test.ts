@@ -14,7 +14,7 @@ import type { MigrationDocument } from "../../infra/mongo/migrations/migrationTy
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 const THRESHOLDS = { joinsPerMinute: 12 };
 
-async function withDatabase(name: string, t: { skip(reason: string): void }, run: (collection: (name: string) => mongoose.Collection<MigrationDocument>) => Promise<void>): Promise<void> {
+async function withDatabase(name: string, t: { skip: (reason: string) => void }, run: (collection: (name: string) => mongoose.Collection<MigrationDocument>) => Promise<void>): Promise<void> {
   const connection = mongoose.createConnection(MONGO_URI, { serverSelectionTimeoutMS: 2000, dbName: `discord-patch-bot-itest-${name}` });
   if (!(await connection.asPromise().then(() => true, () => false))) { t.skip("MongoDB indisponibil"); return; }
   try {
