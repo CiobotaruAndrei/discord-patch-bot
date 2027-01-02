@@ -1,6 +1,7 @@
 "use strict";
 
 import { gunzipSync, inflateRawSync } from "node:zlib";
+import { recordOf } from "../../shared/unknownValues.js";
 import { timeNow } from "../../shared/clock.js";
 import { enforceBudget, inspected, resolveLimits, uncertain } from "./archiveInspectionBudget.js";
 import type { InspectionBudget, InspectionLimits, PassiveArchiveFinding } from "./archiveInspectionBudget.js";
@@ -26,10 +27,19 @@ export interface InspectionReport {
 export { hasObfuscatedPdfActionName } from "./pdfInspection.js";
 export { inspectCompoundFileBinary } from "./compoundFileInspection.js";
 
+function inflateEntry(compressed: Buffer, maxOutputLength: number): Buffer {
+  if (maxOutputLength <= 0) throw new Error("intrarea ZIP depaseste limita decomprimata");
+  try {
+    return inflateRawSync(compressed, { maxOutputLength });
+  } catch (error: unknown) {
+    throw new Error(recordOf(error).code === "ERR_BUFFER_TOO_LARGE" ? "intrarea ZIP depaseste limita decomprimata" : "intrarea ZIP nu a putut fi decomprimata", { cause: error });
+  }
+}
+
 function zipEntryData(buffer: Buffer, offset: number, compressedSize: number, uncompressedSize: number, method: number, maxExpandedBytes: number): Buffer {
   const compressed = buffer.subarray(offset, offset + compressedSize);
   if (method === 0) return Buffer.from(compressed);
-  if (method === 8) return inflateRawSync(compressed, { maxOutputLength: Math.min(uncompressedSize || maxExpandedBytes, maxExpandedBytes) });
+  if (method === 8) return inflateEntry(compressed, uncompressedSize === 0 ? maxExpandedBytes : Math.min(uncompressedSize, maxExpandedBytes));
   throw new Error(`metoda ZIP ${method} nu este suportata pasiv`);
 }
 
@@ -55,15 +65,22 @@ function inspectZip(buffer: Buffer, depth: number, budget: InspectionBudget): Pa
     const endOffset = dataOffset + compressedSize;
     if (dataOffset > buffer.length || endOffset > buffer.length) return uncertain("intrare ZIP trunchiata", indicators);
     const name = buffer.subarray(offset + 30, offset + 30 + nameLength).toString("utf8");
-    if (!name.endsWith("/")) {
-      const limitFailure = enforceBudget(budget, compressedSize, uncompressedSize);
+    if (name.endsWith("/")) {
+      const limitFailure = enforceBudget(budget, 0, 0);
       if (limitFailure) return uncertain(limitFailure, indicators);
+    } else {
+      const remainingBytes = Math.max(0, budget.limits.maxExpandedBytes - budget.expandedBytes);
+      if (uncompressedSize === 0 && compressedSize > 0 && method === 0) return uncertain("dimensiunea decomprimata ZIP nu corespunde headerului", indicators);
+      const declaredFailure = uncompressedSize > 0 ? enforceBudget(budget, compressedSize, uncompressedSize) : null;
+      if (declaredFailure) return uncertain(declaredFailure, indicators);
       let entry: Buffer;
       try {
-        entry = zipEntryData(buffer, dataOffset, compressedSize, uncompressedSize, method, budget.limits.maxExpandedBytes);
+        entry = zipEntryData(buffer, dataOffset, compressedSize, uncompressedSize, method, remainingBytes);
       } catch (error) {
         return uncertain(error instanceof Error ? error.message : "intrarea ZIP nu a putut fi decomprimata", indicators);
       }
+      const expandedFailure = uncompressedSize === 0 ? enforceBudget(budget, compressedSize, entry.length) : null;
+      if (expandedFailure) return uncertain(expandedFailure, indicators);
       if (uncompressedSize !== 0 && entry.length !== uncompressedSize) return uncertain("dimensiunea decomprimata ZIP nu corespunde headerului", indicators);
       indicators.push(...contentIndicators(name, entry, budget));
       const nested = inspectNested(name, entry, depth + 1, budget);

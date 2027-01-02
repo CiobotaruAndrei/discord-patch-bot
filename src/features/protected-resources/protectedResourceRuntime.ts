@@ -17,7 +17,7 @@ import { acceptActions, diffSnapshot, withUntrackedFields } from "../resource-st
 import { withPermissionChange } from "../resource-state/permissionChange.js";
 import { withRefusedUndone } from "./refusedChangeReversal.js";
 import { ROLE_OVERWRITE, withRaidLockdown } from "./raidLockdownView.js";
-import { renderIncident } from "./protectedResourceSanction.js";
+import { describeChanges, renderIncident } from "./protectedResourceSanction.js";
 import type { RememberUnfinishedRefill } from "../resource-state/unfinishedRefills.js";
 import { refillRecreatedCategory, type CategoryRefill } from "../resource-state/recreatedCategory.js";
 import { auditEventsFor } from "../resource-state/changeEvidence.js";
@@ -325,7 +325,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     await deps
       .publish(guild.id, [
         tr`Resursa protejata \`${resourceId}\` a fost modificata in timpul unui raid confirmat.`,
-        tr`Modificari: ${actions.join(", ")}`,
+        tr`Modificari: ${describeChanges(actions)}`,
         describeRaidCorrection("protected-resource", "change"),
         restored ? "" : tr`Restaurarea NU a reusit; resursa ramane in planul de recovery.`
       ].filter(line => line.length > 0).join("\n"))

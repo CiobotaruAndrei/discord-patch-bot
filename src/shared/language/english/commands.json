@@ -826,5 +826,8 @@
   " Nu l-am gasit inca pe Steam; notificarile il cauta din nou la fiecare verificare.": " I have not found it on Steam yet; the notifications look for it again at every check.",
   " Pe Steam l-am gasit ca {0}, care este deja lansat. Daca asteptai alt joc, sterge-l si scrie numele complet.": " On Steam I found {0}, which is already released. If you were waiting for another game, remove it and write the full name.",
   " Pe Steam urmaresc {0}.": " On Steam I am tracking {0}.",
-  " Steam nu raspunde acum; notificarile cauta jocul la urmatoarea verificare.": " Steam is not answering right now; the notifications will look for the game at the next check."
+  " Steam nu raspunde acum; notificarile cauta jocul la urmatoarea verificare.": " Steam is not answering right now; the notifications will look for the game at the next check.",
+  "mica": "low",
+  "medie": "medium",
+  "mare": "high"
 }

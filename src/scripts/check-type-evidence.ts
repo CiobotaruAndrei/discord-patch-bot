@@ -23,6 +23,7 @@ const LABELS: Record<FindingCategory, string> = {
   lostPromises: "operatie pornita fara ca eroarea ei sa fie prinsa",
   lostOptions: "camp optional care se pierde pe drum",
   unknownMatches: "id necunoscut comparat cu alt id necunoscut",
+  shownCodes: "cod intern pus direct intr-un mesaj",
   assertions: "conversie `as X` nedovedita",
   predicates: "functie `x is T` nedovedita de compilator",
   indexLosses: "Record<string, unknown> dat drept tip cu campuri optionale",

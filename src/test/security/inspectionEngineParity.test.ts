@@ -32,6 +32,12 @@ test("corpusul de paritate acopera ZIP/TAR/GZIP/CFB/PDF/RAR/7z plus cazurile de 
     "zip-criptat",
     "zip-trunchiat",
     "zip-bomba-raport",
+    "zip-marime-zero-bomba",
+    "zip-marime-zero-peste-limita",
+    "zip-marime-zero-necomprimat",
+    "zip-marime-zero-cu-executabil",
+    "zip-comprimat-stricat",
+    "zip-doar-directoare",
     "tar-office",
     "gzip-tar",
     "gzip-trunchiat",
@@ -482,4 +488,16 @@ test("un continut care nu e imagine nu intra pe ruta vizuala", async () => {
     !report.indicators.some(entry => /cod QR|coduri vizuale/.test(entry)),
     JSON.stringify(report.indicators)
   );
+});
+
+test("o arhiva care declara marimea 0 este socotita dupa ce contine cu adevarat", () => {
+  const reportOf = (name: string): InspectionReport => {
+    const fixture = buildInspectionFixtures().find(entry => entry.name === name);
+    assert.ok(fixture, name);
+    return inspectUntrustedContentFallback(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
+  };
+  assert.match(reportOf("zip-marime-zero-bomba").reason, /raportul maxim de compresie/);
+  assert.match(reportOf("zip-marime-zero-peste-limita").reason, /depaseste limita decomprimata/);
+  assert.match(reportOf("zip-marime-zero-necomprimat").reason, /nu corespunde headerului/);
+  assert.ok(reportOf("zip-marime-zero-cu-executabil").expandedBytes > 0);
 });

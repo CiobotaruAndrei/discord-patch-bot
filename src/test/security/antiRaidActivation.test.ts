@@ -285,7 +285,7 @@ test("/stop anti-raid refuza cand incidentul e doar suspectat (F-25)", async () 
   );
 
   assert.equal(outcome.kind, "stop-refused");
-  assert.match(shownReplyText(renderToggleProtectionOutcome(outcome)), /suspected/);
+  assert.match(shownReplyText(renderToggleProtectionOutcome(outcome)), /etapa \*\*suspectat\*\*/);
 });
 
 test("/stop anti-raid trece cand incidentul e intr-o etapa de interventie (F-25)", async () => {

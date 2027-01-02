@@ -17,7 +17,6 @@
   "Rol {0}; {1}: {2}; permisiunile neprotejate raman; actor {3}. {4}": "Role {0}; {1}: {2}; unprotected permissions stay; actor {3}. {4}",
   "Canal: {0}\nMotiv: {1}": "Channel: {0}\nReason: {1}",
   "Eroare YouTube: {0}": "YouTube error: {0}",
-  "Protectia {0} a esuat": "The {0} protection failed",
   "(fara detalii)": "(no details)",
   "**Cauza:**\n{0}": "**Cause:**\n{0}",
   "Ce inseamna": "What it means",
@@ -154,5 +153,9 @@
   "Un utilizator a gresit de mai multe ori codul de acces global, iar incercarile lui au fost blocate temporar.": "A user entered the wrong global access code several times, and their attempts were temporarily blocked.",
   "Daca nu recunosti utilizatorul, schimba codul de acces global al botului. Daca este un admin care l-a gresit, asteapta sa treaca blocarea.": "If you do not recognize the user, change the bot's global access code. If it is an admin who mistyped it, wait for the block to end.",
   "Botul nu a putut verifica daca blocarile de canale au ramas la fel pe Discord si in baza de date.": "The bot could not check whether the channel locks are still the same on Discord and in the database.",
-  "Verifica conexiunea catre MongoDB si log-urile [LOCK_CHANNEL_RECOVERY]. Verificarea se reia singura la fiecare 2 minute.": "Check the connection to MongoDB and the [LOCK_CHANNEL_RECOVERY] logs. The check runs again by itself every 2 minutes."
+  "Verifica conexiunea catre MongoDB si log-urile [LOCK_CHANNEL_RECOVERY]. Verificarea se reia singura la fiecare 2 minute.": "Check the connection to MongoDB and the [LOCK_CHANNEL_RECOVERY] logs. The check runs again by itself every 2 minutes.",
+  "Verificarea unui membru nou a esuat": "Checking a new member failed",
+  "Verificarea unui mesaj a esuat": "Checking a message failed",
+  "Verificarea unui mesaj editat a esuat": "Checking an edited message failed",
+  "Verificarea unui canal sters a esuat": "Checking a deleted channel failed"
 }

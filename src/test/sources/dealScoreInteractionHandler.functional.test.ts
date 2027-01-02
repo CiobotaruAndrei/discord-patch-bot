@@ -130,7 +130,7 @@ test("/deal-score foloseste numai seria istorica furnizata pentru oferta selecta
   await handler.handleDealScore(makeInteraction("Elden Ring"));
   const payload = replies[0];
   assert.match(textFrom(valueAt(payload, "embeds", 0, "fields", 0, "value")), /minim istoric 20/);
-  assert.match(textFrom(valueAt(payload, "embeds", 0, "fields", 0, "value")), /incredere medium/);
+  assert.match(textFrom(valueAt(payload, "embeds", 0, "fields", 0, "value")), /incredere medie/);
 });
 
 test("scoreDeal da acelasi scor aceleiasi oferte, indiferent de valuta serverului", () => {

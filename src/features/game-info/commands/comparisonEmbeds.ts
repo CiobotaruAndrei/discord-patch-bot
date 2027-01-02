@@ -1,5 +1,6 @@
 "use strict";
 
+import { CONFIDENCE_LABELS } from "./confidenceLabels.js";
 import type { SteamReviewData } from "../../../sources/sourceTypes.js";
 import type { SteamAppDetailsSummary } from "../../../sources/sourceApis.js";
 import type { ReviewTrendAnalysis } from "../reviewTrendAnalysis.js";
@@ -37,9 +38,9 @@ export function buildReviewTrendEmbed(
     : historyUnreadable ? tr`Istoricul nu a putut fi citit acum. Incearca din nou peste cateva minute.`
     : tr`Istoric insuficient: sunt necesare snapshot-uri valide din doua ferestre temporale.`;
   const bombing = analysis?.possibleReviewBombing
-    ? tr`${analysis.note} Incredere ${analysis.confidence}.`
+    ? tr`${analysis.note} Incredere ${CONFIDENCE_LABELS[analysis.confidence]}.`
     : analysis
-      ? tr`Nu exista un semnal suficient de puternic pentru review-bombing. Incredere ${analysis.confidence}.`
+      ? tr`Nu exista un semnal suficient de puternic pentru review-bombing. Incredere ${CONFIDENCE_LABELS[analysis.confidence]}.`
       : tr`Semnalul de review-bombing nu poate fi evaluat inca.`;
   return {
     title: embedTitle("Review trend", details.name || query),

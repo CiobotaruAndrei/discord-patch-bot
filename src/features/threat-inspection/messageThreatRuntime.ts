@@ -1,5 +1,6 @@
 "use strict";
 
+import { THREAT_VERDICT_LABELS } from "./threatVerdictLabels.js";
 import { describeValue } from "../../shared/plainValues.js";
 import type { GuildSettingsReader } from "../guild-config/guildSettingsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
@@ -103,7 +104,8 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     const result = await threatInspector.inspectMessage(message.text, message.attachments);
     if (shouldAutoDelete(result)) return reportConfirmedBotThreat(message, guildId, authorId, channelId, result.reason);
     const observation = await observeBotMessage(guildId, authorId, message, result.verdict);
-    if (result.verdict === "safe") return;
+    const { verdict } = result;
+    if (verdict === "safe") return;
     if (observation.duplicate) return;
     const notice = unreachableNotices.noticeFor(guildId, result.unreachableHosts);
     if (notice.repeated && !observation.burstStarted) return;
@@ -111,7 +113,7 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     if (!notice.repeated) await deliverNotice(notice, async () => {
       const channel = await alertChannel(deps, channelId);
       await channel.send({
-        content: tr`${owner.prefix}:warning: Bot monitorizat: <@${authorId}> a postat continut clasificat ${result.verdict} (neconfirmat ca amenintare). Motiv: ${result.reason}${notice.detail}. Botul aprobat NU e eliminat automat pentru suspiciune; verificare manuala recomandata.`,
+        content: tr`${owner.prefix}:warning: Bot monitorizat: <@${authorId}> a postat continut clasificat: ${THREAT_VERDICT_LABELS[verdict]} (neconfirmat ca amenintare). Motiv: ${result.reason}${notice.detail}. Botul aprobat NU e eliminat automat pentru suspiciune; verificare manuala recomandata.`,
         allowedMentions: owner.allowedMentions
       });
     });
@@ -152,7 +154,7 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
       const channel = await alertChannel(deps, alertChannelId);
       await channel.send({
         content: [
-          tr`:warning: Alerta securitate ${verdict}.`,
+          tr`:warning: Alerta securitate: ${THREAT_VERDICT_LABELS[verdict]}.`,
           tr`Severitate: ${threatSeverityLabel(verdict)}.`,
           tr`Motiv: ${result.reason}${notice.detail}.`,
           tr`Utilizator: <@${authorId}>.`,

@@ -4,7 +4,7 @@ import type { ResourceChangeAction } from "../resource-state/resourceState.js";
 import { describeSanctionOutcome } from "../moderation-guard/elevatedRoleSanction.js";
 
 import type { SanctionOutcome } from "../moderation-guard/elevatedRoleSanction.js";
-import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js";
+import { msg, tr, translated, type DeferredText } from "../../shared/language/botLanguage.js";
 
 interface IncidentReport {
   actorId: string | null;
@@ -23,8 +23,12 @@ const ACTION_LABELS: Record<ResourceChangeAction, DeferredText> = {
   permissions: msg("modificare de permisiuni")
 };
 
+export function describeChanges(actions: readonly ResourceChangeAction[]): string {
+  return actions.map(action => translated(ACTION_LABELS[action])).join(", ");
+}
+
 export function renderIncident(report: IncidentReport): string {
-  const actions = report.actions.map(action => ACTION_LABELS[action]).join(", ");
+  const actions = describeChanges(report.actions);
   const lines = [
     report.actorId
       ? tr`<@${report.actorId}> a modificat o resursa protejata fara aprobare.`

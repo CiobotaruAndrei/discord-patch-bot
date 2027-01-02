@@ -35,12 +35,17 @@ function nativeTexts(): { place: string; text: string }[] {
     });
 }
 
+function isCommandText(node: ts.Node): boolean {
+  const { parent } = node;
+  return ts.isTaggedTemplateExpression(parent) || (ts.isCallExpression(parent) && parent.expression.getText() === "msg");
+}
+
 function scannerTexts(): { place: string; text: string }[] {
   const found: { place: string; text: string }[] = [];
   for (const query of loadModulesUnder(["features", "threat-inspection"], file => !OPERATOR_ONLY.test(file))) {
     eachNode(query, node => {
       const text = romanianTextOf(node);
-      if (text !== null && !ts.isTaggedTemplateExpression(node.parent)) found.push({ place: query.relativePath, text });
+      if (text !== null && !isCommandText(node)) found.push({ place: query.relativePath, text });
     });
   }
   return found;

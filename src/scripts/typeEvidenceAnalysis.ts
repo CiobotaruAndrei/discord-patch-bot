@@ -65,6 +65,7 @@ import {
 } from "@typescript/native/ast/is";
 
 import { createHiddenShapeReader } from "./hiddenShapeChecks.js";
+import { createShownCodeReader } from "./shownCodeChecks.js";
 import { createLostOptionReader } from "./lostOptionChecks.js";
 import { callbackIn, convertedValues, createHiddenValueReader } from "./hiddenValueChecks.js";
 
@@ -81,7 +82,7 @@ export interface AnalysisShard {
 }
 
 export const FINDING_CATEGORIES = [
-  "declarations", "expressions", "assertions", "predicates", "indexLosses", "nonNull", "writes", "hiddenText", "lostPromises", "lostOptions", "unknownMatches", "directives"
+  "declarations", "expressions", "assertions", "predicates", "indexLosses", "nonNull", "writes", "hiddenText", "lostPromises", "lostOptions", "unknownMatches", "shownCodes", "directives"
 ] as const;
 
 export type FindingCategory = typeof FINDING_CATEGORIES[number];
@@ -467,6 +468,7 @@ function createEvidenceReader(project: Project, checker: Checker) {
   return {
     primeTypes,
     hidden,
+    shownCode: createShownCodeReader(checker, typeOf),
     declaration(node: Node): { name: Identifier; type: Type } | null {
       const name = declaredName(node);
       if (!name) return null;
@@ -567,7 +569,7 @@ function collectBatchTargets(source: SourceFile): Node[] {
 }
 
 export function emptyEvidence(): TypeEvidence {
-  return { files: 0, discovered: 0, declarations: [], expressions: [], assertions: [], predicates: [], indexLosses: [], nonNull: [], writes: [], hiddenText: [], lostPromises: [], lostOptions: [], unknownMatches: [], directives: [] };
+  return { files: 0, discovered: 0, declarations: [], expressions: [], assertions: [], predicates: [], indexLosses: [], nonNull: [], writes: [], hiddenText: [], lostPromises: [], lostOptions: [], unknownMatches: [], shownCodes: [], directives: [] };
 }
 
 export function analyzeTypeEvidence(root: string, tsconfig = "tsconfig.json", shard: AnalysisShard = { index: 0, count: 1 }): TypeEvidence {
@@ -617,6 +619,8 @@ export function analyzeTypeEvidence(root: string, tsconfig = "tsconfig.json", sh
         if (promise) evidence.lostPromises.push(finding(node, nodeText(sourceText, node), promise));
         const match = reader.unknownMatch(node);
         if (match) evidence.unknownMatches.push(finding(node, nodeText(sourceText, node), match));
+        const code = reader.shownCode(node);
+        if (code) evidence.shownCodes.push(finding(node, nodeText(sourceText, node), code));
         const option = reader.lostOption(node, relative.startsWith("test/"));
         if (option) evidence.lostOptions.push(finding(node, nodeText(sourceText, node), option));
         if (isTypePredicateNode(node) && node.parent && "body" in node.parent && node.parent.body) {
