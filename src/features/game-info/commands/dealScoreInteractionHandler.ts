@@ -1,4 +1,5 @@
 "use strict";
+import { CONFIDENCE_LABELS } from "./confidenceLabels.js";
 import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
@@ -106,7 +107,7 @@ export function scoreDeal(deal: DealInfo, requestedCurrency: string, knownHistor
       ? tr`istoricul preturilor nu a putut fi citit acum; incredere redusa`
       : history.confidence === "low"
         ? tr`istoric insuficient (${history.sampleCount}/3 zile cu preturi); incredere redusa`
-        : tr`minim istoric ${history.historicalMin ?? "-"} ${currency}; mediana recenta ${history.recentMedian ?? "-"} ${currency}; incredere ${history.confidence}`
+        : tr`minim istoric ${history.historicalMin ?? "-"} ${currency}; mediana recenta ${history.recentMedian ?? "-"} ${currency}; incredere ${CONFIDENCE_LABELS[history.confidence]}`
   ];
   return { score, reasons, confidence: history.confidence };
 }

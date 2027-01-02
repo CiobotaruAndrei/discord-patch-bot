@@ -5,6 +5,7 @@ import type { PurgeOutcome } from "../../moderation/purgeMessagesUseCase.js";
 import type { ToggleProtectionOutcome } from "../toggleProtectionUseCase.js";
 import { channelSettingOf } from "../securityCommandFields.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { PERMISSION_STATE_LABELS } from "./permissionStateLabels.js";
 import { refusal, success, warning , type CommandReply } from "../../../shared/commandReply.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 
@@ -98,7 +99,7 @@ function renderDivergedLock(outcome: Extract<ChannelLockOutcome, { kind: "diverg
     : tr` Divergenta NU a putut fi inregistrata pentru recovery automat, deci necesita interventie manuala.`;
   const locking = outcome.command === "lock-channel";
   const discordStateLabel = locking ? tr`blocat (SendMessages=deny)` : tr`deblocat`;
-  return warning(tr`${locking ? tr`blocarea` : tr`deblocarea`} canalului <#${channelId}> a modificat permisiunea in Discord, dar persistenta a esuat, iar revenirea permisiunii a esuat si dupa reincercare. Stare divergenta: Discord = ${discordStateLabel}, persistenta = NESALVATA. Restaureaza manual SendMessages la \`${outcome.previous}\` pentru acel canal.${recoveryNote}`);
+  return warning(tr`${locking ? tr`blocarea` : tr`deblocarea`} canalului <#${channelId}> a modificat permisiunea in Discord, dar persistenta a esuat, iar revenirea permisiunii a esuat si dupa reincercare. Stare divergenta: Discord = ${discordStateLabel}, persistenta = NESALVATA. Restaureaza manual SendMessages la **${PERMISSION_STATE_LABELS[outcome.previous]}** pentru acel canal.${recoveryNote}`);
 }
 
 export function renderPurgeOutcome(outcome: PurgeOutcome): CommandReply {

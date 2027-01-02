@@ -386,7 +386,7 @@ test("/lock-channel: persistenta esueaza SI rollback-ul Discord esueaza -> stare
   const body = JSON.stringify(scenario.responses[0]);
   assert.match(body, /Stare divergenta/, "divergenta Discord/Mongo e vizibila");
   assert.match(body, /persistenta = NESALVATA/);
-  assert.match(body, /SendMessages la .allow./, "mesajul spune exact starea de restaurat (allow/deny/inherit)");
+  assert.match(body, /SendMessages la \*\*permis\*\*/, "mesajul spune exact starea de restaurat (allow/deny/inherit)");
   assert.doesNotMatch(body, /Eroare la modificarea permisiunilor/, "nu mai raporteaza doar eroarea generica");
   assert.equal(scenario.calls(), 3, "revenirea a fost reincercata (1 aplicare + 2 incercari de rollback)");
 });
@@ -405,7 +405,7 @@ test("/unlock-channel: persistenta esueaza SI rollback-ul Discord esueaza -> sta
   const body = JSON.stringify(scenario.responses[0]);
   assert.match(body, /deblocarea/, "cazul unlock e raportat separat");
   assert.match(body, /Stare divergenta/);
-  assert.match(body, /SendMessages la .deny./, "restaurarea exacta pentru unlock");
+  assert.match(body, /SendMessages la \*\*interzis\*\*/, "restaurarea exacta pentru unlock");
 });
 
 test("/lock-channel: rollback-ul Discord reuseste dupa reincercare -> stare consistenta, eroare generica (audit 154b #4)", async () => {

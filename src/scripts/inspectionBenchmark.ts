@@ -259,6 +259,48 @@ export function buildInspectionFixtures(): InspectionFixture[] {
       mode: "archive"
     },
     {
+      name: "zip-marime-zero-bomba",
+      bytes: zipArchive([{ name: "bomb.bin", data: Buffer.alloc(4 * 1024 * 1024, 65), deflate: true, declaredSize: 0 }]),
+      filename: "zip-marime-zero-bomba.zip",
+      mime: "application/zip",
+      mode: "archive"
+    },
+    {
+      name: "zip-marime-zero-peste-limita",
+      bytes: zipArchive([{ name: "bomb.bin", data: Buffer.alloc(9 * 1024 * 1024, 65), deflate: true, declaredSize: 0 }]),
+      filename: "zip-marime-zero-peste-limita.zip",
+      mime: "application/zip",
+      mode: "archive"
+    },
+    {
+      name: "zip-marime-zero-necomprimat",
+      bytes: zipArchive([{ name: "ascuns.bin", data: Buffer.alloc(2048, 65), declaredSize: 0 }]),
+      filename: "zip-marime-zero-necomprimat.zip",
+      mime: "application/zip",
+      mode: "archive"
+    },
+    {
+      name: "zip-marime-zero-cu-executabil",
+      bytes: zipArchive([{ name: "setup.bin", data: Buffer.from("MZ program intern"), deflate: true, declaredSize: 0 }]),
+      filename: "zip-marime-zero-cu-executabil.zip",
+      mime: "application/zip",
+      mode: "archive"
+    },
+    {
+      name: "zip-comprimat-stricat",
+      bytes: zipArchive([{ name: "stricat.bin", data: Buffer.alloc(0), deflate: false }, { name: "a.txt", data: Buffer.from("text"), deflate: true, declaredSize: 2 }]),
+      filename: "zip-comprimat-stricat.zip",
+      mime: "application/zip",
+      mode: "archive"
+    },
+    {
+      name: "zip-doar-directoare",
+      bytes: zipArchive(Array.from({ length: 70 }, (_, index) => ({ name: `folder${index}/`, data: Buffer.alloc(0) }))),
+      filename: "zip-doar-directoare.zip",
+      mime: "application/zip",
+      mode: "archive"
+    },
+    {
       name: "tar-office",
       bytes: officeTar,
       filename: "office.tar",

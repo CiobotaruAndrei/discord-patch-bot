@@ -1,3 +1,4 @@
+import { RAID_STAGE_LABELS } from "../raidStateLabels.js";
 import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
@@ -99,7 +100,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       await incidents.resolveDryRuns(guild.id);
     } else if (existing) {
       return out.reply({
-        content: tr`Exista deja un incident activ: \`${existing._id}\` (etapa ${existing.stage}). Foloseste \`/anti-raid status\`.`,
+        content: tr`Exista deja un incident activ: \`${existing._id}\` (etapa ${RAID_STAGE_LABELS[existing.stage]}). Foloseste \`/anti-raid status\`.`,
         flags: MessageFlags.Ephemeral
       });
     }

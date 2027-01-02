@@ -198,7 +198,6 @@
   " Divergenta a fost inregistrata pentru recovery automat: un worker idempotent reincearca restaurarea si o inchide doar dupa ce Discord si baza de date converg (nu suprascrie o schimbare legitima facuta intre timp).": " The mismatch was recorded for automatic recovery: an idempotent worker retries the restore and closes it only after Discord and the database agree (it does not overwrite a legitimate change made in the meantime).",
   " Divergenta NU a putut fi inregistrata pentru recovery automat, deci necesita interventie manuala.": " The mismatch could NOT be recorded for automatic recovery, so it needs manual action.",
   "blocat (SendMessages=deny)": "locked (SendMessages=deny)",
-  "{0} canalului <#{1}> a modificat permisiunea in Discord, dar persistenta a esuat, iar revenirea permisiunii a esuat si dupa reincercare. Stare divergenta: Discord = {2}, persistenta = NESALVATA. Restaureaza manual SendMessages la `{3}` pentru acel canal.{4}": "{0} the channel <#{1}> changed the permission in Discord, but saving failed, and reverting the permission also failed after a retry. Mismatched state: Discord = {2}, database = NOT SAVED. Restore SendMessages to `{3}` manually for that channel.{4}",
   "numarul de mesaje trebuie sa fie intre {0} si {1}.": "the number of messages must be between {0} and {1}.",
   "canalul curent nu permite stergerea mesajelor.": "the current channel does not allow deleting messages.",
   "botul nu are permisiunile efective necesare in acest canal pentru stergerea in masa: {0}. Acorda-le si reincearca.": "the bot lacks the effective permissions needed for bulk deletion in this channel: {0}. Grant them and try again.",
@@ -268,5 +267,6 @@
   "cererile de aprobare si alertele moderation-guard": "approval requests and moderation-guard alerts",
   "alertele anti-raid": "anti-raid alerts",
   "cererile si alertele despre reclame": "ad requests and alerts",
-  "avertismentele date cu `/warn add`": "warnings given with `/warn add`"
+  "avertismentele date cu `/warn add`": "warnings given with `/warn add`",
+  "{0} canalului <#{1}> a modificat permisiunea in Discord, dar persistenta a esuat, iar revenirea permisiunii a esuat si dupa reincercare. Stare divergenta: Discord = {2}, persistenta = NESALVATA. Restaureaza manual SendMessages la **{3}** pentru acel canal.{4}": "{0} the channel <#{1}> changed the permission in Discord, but saving failed, and reverting the permission also failed after a retry. Mismatched state: Discord = {2}, database = NOT SAVED. Restore SendMessages to **{3}** manually for that channel.{4}"
 }

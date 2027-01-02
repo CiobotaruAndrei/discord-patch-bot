@@ -246,13 +246,13 @@ test("webhook-ul operatorului urmeaza BOT_OPERATOR_LANGUAGE, chiar daca alerta p
   const before = process.env.BOT_OPERATOR_LANGUAGE;
   process.env.BOT_OPERATOR_LANGUAGE = "en";
   try {
-    assert.equal(await inLanguage("ro", () => adminAlert("security:role-update", () => tr`Protectia ${"roleUpdate"} a esuat`, "Baza de date nu este conectata", "g1")), true);
+    assert.equal(await inLanguage("ro", () => adminAlert("security:role-update", () => tr`Verificarea unui mesaj a esuat`, "Baza de date nu este conectata", "g1")), true);
   } finally {
     if (before === undefined) delete process.env.BOT_OPERATOR_LANGUAGE;
     else process.env.BOT_OPERATOR_LANGUAGE = before;
   }
   const sent = JSON.stringify(posts);
-  for (const text of ["The roleUpdate protection failed", "The database is not connected", "What to do"]) assert.ok(sent.includes(text), text);
+  for (const text of ["Checking a message failed", "The database is not connected", "What to do"]) assert.ok(sent.includes(text), text);
 });
 
 test("raportul operatorului numara doar problemele globale, nu alertele unui server sau rapoartele membrilor", async () => {

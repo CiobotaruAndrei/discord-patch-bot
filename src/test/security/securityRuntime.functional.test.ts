@@ -507,7 +507,7 @@ test("implicit: incalcarile de politica si resursele neconfirmate NU se sterg â€
 
   assert.equal(deleted, 0, "fara politica explicita, nimic nu se sterge automat");
   assert.equal(sent.length, 2);
-  assert.match(itemAt(sent, 0).content ?? "", /policy-violation/);
+  assert.match(itemAt(sent, 0).content ?? "", /Alerta securitate: continut interzis de regulile serverului/);
   assert.match(itemAt(sent, 0).content ?? "", /incalcare de politica a serverului, nu amenintare informatica/);
   assert.match(itemAt(sent, 0).content ?? "", /nu a sters mesajul/);
   assert.match(itemAt(sent, 1).content ?? "", /nu a sters mesajul/);
@@ -534,7 +534,7 @@ test("implicit: un executabil detectat prin continut e tip riscant â€” alerta fa
   });
 
   assert.equal(deleted, 0, "un instalator legitim nu mai e sters ca malware confirmat");
-  assert.match(itemAt(sent, 0).content ?? "", /risky-file/);
+  assert.match(itemAt(sent, 0).content ?? "", /Alerta securitate: fisier riscant/);
   assert.match(itemAt(sent, 0).content ?? "", /neconfirmata ca malware/);
   assert.match(itemAt(sent, 0).content ?? "", /nu a sters mesajul/);
 });
@@ -559,7 +559,7 @@ test("un mesaj cu incalcare de politica SI fisier riscant NU se sterge fara conf
   });
 
   assert.equal(deleted, 0, "risky-file + policy-violation nu mai produc stergere; nu exista optiune de opt-in");
-  assert.match(itemAt(sent, 0).content ?? "", /risky-file/, "alerta raporteaza verdictul cel mai sever");
+  assert.match(itemAt(sent, 0).content ?? "", /Alerta securitate: fisier riscant/, "alerta raporteaza verdictul cel mai sever");
   assert.match(itemAt(sent, 0).content ?? "", /mentionare in masa/, "motivul incalcarii de politica e pastrat in alerta");
   assert.match(itemAt(sent, 0).content ?? "", /nu a sters mesajul/, "mesajul e pastrat pentru verificare manuala");
 });
@@ -631,7 +631,7 @@ test("wiring end-to-end: un motor de reputatie care raporteaza malware duce la v
   });
 
   assert.equal(deleted, 1, "verdictul confirmed de motorul de reputatie declanseaza stergerea neconditionata");
-  assert.match(itemAt(sent, 0).content ?? "", /confirmed/);
+  assert.match(itemAt(sent, 0).content ?? "", /Alerta securitate: amenintare confirmata/);
 });
 
 test("bot neaprobat care NU poate fi eliminat (ierarhie) => incident critic cu tag owner + audit removal-failed, fara throw (audit, #25)", async () => {
@@ -875,7 +875,7 @@ test("alerta pentru o amenintare confirmata ajunge pe canal chiar daca baza de d
 
     assert.equal(deleted, 1);
     assert.equal(sent.length, 1);
-    assert.match(sent[0]?.content ?? "", bot ? /INCIDENT CRITIC/ : /confirmed/);
+    assert.match(sent[0]?.content ?? "", bot ? /INCIDENT CRITIC/ : /Alerta securitate: amenintare confirmata/);
   }
 });
 
