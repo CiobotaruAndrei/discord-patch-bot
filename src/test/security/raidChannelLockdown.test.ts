@@ -147,6 +147,7 @@ test("garda resurselor protejate nu anuleaza inchiderea rolurilor facuta de lock
   const closed = { ...members, allow: "0" };
   const during = { ...base, overwrites: [{ ...everyone, deny: send }, closed] };
   assert.deepEqual(withRaidLockdown(expected, during, { everyoneRoleId: "g1" }).overwrites, during.overwrites);
+  assert.deepEqual(withRaidLockdown(expected, during, { everyoneRoleId: null }), expected, "fara id-ul rolului @everyone nu se poate spune ca este un lockdown");
   const withoutLock = { ...base, overwrites: [everyone, closed] };
   assert.deepEqual(withRaidLockdown(expected, withoutLock, { everyoneRoleId: "g1" }), expected, "fara lockdown, retragerea dreptului se corecteaza");
 });

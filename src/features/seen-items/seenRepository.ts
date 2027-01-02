@@ -1,5 +1,6 @@
 
 type SeenGuildModel = GuildWriteModel & GuildExistsModel<Promise<{ _id: unknown } | null>>;
+import type { CollectionDocument, CollectionFilter, CollectionProjection, CollectionUpdate } from "../../shared/collectionQueries.js";
 import type { InsertOnceWrite } from "../../shared/insertOnceWrite.js";
 import { idIfKnown } from "../../shared/knownIds.js";
 import type { GuildExistsModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
@@ -10,25 +11,22 @@ import { SUBSCRIPTION_CHANNEL_LOSS } from "../subscriptions/subscriptionChannelL
 import { stopModuleAfterChannelLoss, type ChannelLossSpec } from "../notification-delivery/channelLoss.js";
 import { saveSeenHashVersion, type SeenHashVersionField } from "../subscriptions/subscriptionStateRepository.js";
 import { dlcSeenDedupKey, type SeenDlcEntry } from "./seenDlcKeys.js";
-type MongoFilter = Record<string, unknown>;
-type MongoUpdate = Record<string, unknown>;
-type MongoProjection = Record<string, unknown>;
 type MongoQueryOptions = Record<string, unknown>;
 
 interface GuildSeenDiscountModelLike {
-  updateMany: (filter: MongoFilter, update: MongoUpdate) => Promise<unknown>;
-  find: (filter: MongoFilter, projection?: MongoProjection) => { lean: () => Promise<Array<{ dealHash?: unknown; seenAt?: unknown }>> };
-  bulkWrite: (ops: InsertOnceWrite[], opts?: { ordered?: boolean }) => Promise<unknown>;
+  updateMany: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"guildSeenDiscounts", Filter>, update: CollectionUpdate<"guildSeenDiscounts", Update>) => Promise<unknown>;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildSeenDiscounts", Filter>, projection?: CollectionProjection<"guildSeenDiscounts">) => { lean: () => Promise<Array<{ dealHash?: unknown; seenAt?: unknown }>> };
+  bulkWrite: (ops: InsertOnceWrite<"guildSeenDiscounts">[], opts?: { ordered?: boolean }) => Promise<unknown>;
 }
 
 interface GuildSeenUpdateModelLike {
-  find: (filter: MongoFilter, projection?: MongoProjection, opts?: MongoQueryOptions) => { lean: () => Promise<Array<{ gameKey?: unknown; updateId?: unknown; publishedAt?: unknown }>> };
-  bulkWrite: (ops: InsertOnceWrite[], opts?: { ordered?: boolean }) => Promise<unknown>;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildSeenUpdates", Filter>, projection?: CollectionProjection<"guildSeenUpdates">, opts?: MongoQueryOptions) => { lean: () => Promise<Array<{ gameKey?: unknown; updateId?: unknown; publishedAt?: unknown }>> };
+  bulkWrite: (ops: InsertOnceWrite<"guildSeenUpdates">[], opts?: { ordered?: boolean }) => Promise<unknown>;
 }
 
 interface GuildSeenDlcModelLike {
-  find: (filter: MongoFilter, projection?: MongoProjection) => { lean: () => Promise<Array<{ gameKey?: unknown; dlcKey?: unknown }>> };
-  bulkWrite: (ops: InsertOnceWrite[], opts?: { ordered?: boolean }) => Promise<unknown>;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildSeenDlc", Filter>, projection?: CollectionProjection<"guildSeenDlc">) => { lean: () => Promise<Array<{ gameKey?: unknown; dlcKey?: unknown }>> };
+  bulkWrite: (ops: InsertOnceWrite<"guildSeenDlc">[], opts?: { ordered?: boolean }) => Promise<unknown>;
 }
 
 const LATE_DISCOVERY_MARGIN_MS = 3 * 24 * 60 * 60_000;
@@ -189,7 +187,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
   }
 
   async function loadSeenDiscountHashes(guildId: string, candidateHashes?: string[]): Promise<string[]> {
-    const filter: Record<string, unknown> = { guildId };
+    const filter: CollectionDocument<"guildSeenDiscounts"> = { guildId };
     if (Array.isArray(candidateHashes)) {
       const unique = Array.from(new Set(candidateHashes.filter(hash => typeof hash === "string" && hash.length > 0)));
       if (!unique.length) return [];

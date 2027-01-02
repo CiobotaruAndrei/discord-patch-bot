@@ -1,3 +1,4 @@
+import type { CollectionDocument, CollectionFilter, CollectionSort, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { idIfKnown } from "../../shared/knownIds.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { PriceAlertRule } from "../guild-config/notificationSettingsTypes.js";
@@ -25,10 +26,10 @@ export function personalAlertItemKey(alert: Pick<PersonalPriceAlert, "_id" | "cr
 }
 
 export interface PersonalPriceAlertModelLike {
-  find: (filter: Record<string, unknown>) => { sort: (spec: Record<string, 1 | -1>) => { lean: () => PromiseLike<readonly unknown[]> } };
-  updateMany: (filter: Record<string, unknown>, update: Record<string, unknown>) => PromiseLike<unknown>;
-  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => PromiseLike<unknown>;
-  deleteOne: (filter: Record<string, unknown>) => PromiseLike<{ deletedCount?: number }>;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"personalPriceAlerts", Filter>) => { sort: (spec: CollectionSort<"personalPriceAlerts">) => { lean: () => PromiseLike<readonly unknown[]> } };
+  updateMany: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"personalPriceAlerts", Filter>, update: CollectionUpdate<"personalPriceAlerts", Update>) => PromiseLike<unknown>;
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"personalPriceAlerts", Filter>, update: CollectionUpdate<"personalPriceAlerts", Update>, options?: Record<string, unknown>) => PromiseLike<unknown>;
+  deleteOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"personalPriceAlerts", Filter>) => PromiseLike<{ deletedCount?: number }>;
 }
 
 export interface WatchedGame {
@@ -69,7 +70,7 @@ function decodeAlert(document: unknown): PersonalPriceAlert | null {
 }
 
 export function createPersonalPriceAlertRepository(model: PersonalPriceAlertModelLike) {
-  async function read(filter: Record<string, unknown>): Promise<PersonalPriceAlert[]> {
+  async function read(filter: CollectionDocument<"personalPriceAlerts">): Promise<PersonalPriceAlert[]> {
     const documents = await model.find(filter).sort({ createdAt: 1 }).lean();
     return documents.flatMap(document => decodeAlert(document) ?? []);
   }

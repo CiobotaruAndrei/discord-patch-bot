@@ -21,6 +21,7 @@ const LABELS: Record<FindingCategory, string> = {
   directives: "directiva care opreste verificarea tipurilor",
   hiddenText: "valoare care poate lipsi sau fara forma cunoscuta, transformata direct in text sau numar",
   lostPromises: "operatie pornita fara ca eroarea ei sa fie prinsa",
+  lostOptions: "camp optional care se pierde pe drum",
   assertions: "conversie `as X` nedovedita",
   predicates: "functie `x is T` nedovedita de compilator",
   indexLosses: "Record<string, unknown> dat drept tip cu campuri optionale",

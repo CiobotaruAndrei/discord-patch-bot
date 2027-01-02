@@ -113,6 +113,8 @@ function textsOf(messages: readonly RecordedMessage[]): string[] {
 
 export async function mongoIsReachable(dbName: string): Promise<boolean> {
   mongoose.set("updatePipeline", true);
+  mongoose.set("strict", "throw");
+  mongoose.set("strictQuery", "throw");
   return mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 2000, dbName }).then(() => true, () => false);
 }
 

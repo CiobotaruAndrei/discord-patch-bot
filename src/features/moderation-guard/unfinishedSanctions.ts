@@ -1,12 +1,13 @@
+import type { CollectionFilter, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { dateNow } from "../../shared/clock.js";
 import { textOf } from "../../shared/unknownValues.js";
 
 export const SANCTION_RETRY_HOURS = 24;
 
 export interface UnfinishedSanctionModelLike {
-  find: (filter: Record<string, unknown>) => { lean: () => Promise<ReadonlyArray<Record<string, unknown>>> };
-  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
-  deleteMany: (filter: Record<string, unknown>) => Promise<unknown>;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildUnfinishedSanctions", Filter>) => { lean: () => Promise<ReadonlyArray<Record<string, unknown>>> };
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"guildUnfinishedSanctions", Filter>, update: CollectionUpdate<"guildUnfinishedSanctions", Update>, options?: Record<string, unknown>) => Promise<unknown>;
+  deleteMany: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildUnfinishedSanctions", Filter>) => Promise<unknown>;
 }
 
 export interface UnfinishedSanction {

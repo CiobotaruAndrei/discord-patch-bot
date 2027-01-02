@@ -64,6 +64,7 @@ import {
   isWhileStatement
 } from "@typescript/native/ast/is";
 
+import { createLostOptionReader } from "./lostOptionChecks.js";
 import { callbackIn, convertedValues, createHiddenValueReader } from "./hiddenValueChecks.js";
 
 export interface TypeFinding {
@@ -79,7 +80,7 @@ export interface AnalysisShard {
 }
 
 export const FINDING_CATEGORIES = [
-  "declarations", "expressions", "assertions", "predicates", "indexLosses", "nonNull", "writes", "hiddenText", "lostPromises", "directives"
+  "declarations", "expressions", "assertions", "predicates", "indexLosses", "nonNull", "writes", "hiddenText", "lostPromises", "lostOptions", "directives"
 ] as const;
 
 export type FindingCategory = typeof FINDING_CATEGORIES[number];
@@ -443,6 +444,7 @@ function createEvidenceReader(project: Project, checker: Checker) {
   };
 
   const hidden = createHiddenValueReader(checker, typeOf);
+  const options = createLostOptionReader(checker, isPackageType, unwrapAwaited);
 
   return {
     primeTypes,
@@ -473,6 +475,14 @@ function createEvidenceReader(project: Project, checker: Checker) {
       if (!type || !(hasStringIndexAnyOrUnknown(type) || isShapeless(type))) return null;
       const slot = isReturned(value) ? returnTypeOf(value) : checker.getContextualType(value);
       return slot && losesIndex(type, slot) ? `${checker.typeToString(type)} -> ${checker.typeToString(slot)}` : null;
+    },
+    lostOption(node: Node, isTest: boolean): string | null {
+      const value = node.parent && isShorthandPropertyAssignment(node.parent) && isIdentifier(node) ? node : usedValue(node);
+      const type = value ? typeOf(value) : undefined;
+      if (!value || !type || (isPropertyAccessExpression(value.parent) && value.parent.expression === value) || !options.canLose(type)) return null;
+      const alternative = isBinaryExpression(value.parent) && value.parent.operatorToken.kind !== SyntaxKind.EqualsToken;
+      const slot = isReturned(value) ? returnTypeOf(value) : checker.getContextualType(alternative ? value.parent : value);
+      return slot ? options.lost(value, type, slot, isTest) : null;
     },
     assertion(node: Node, sourceText: string): string | null {
       if (!(isAsExpression(node) || isTypeAssertion(node)) || isConstTypeReference(node.type)) return null;
@@ -530,7 +540,7 @@ function collectBatchTargets(source: SourceFile): Node[] {
 }
 
 export function emptyEvidence(): TypeEvidence {
-  return { files: 0, discovered: 0, declarations: [], expressions: [], assertions: [], predicates: [], indexLosses: [], nonNull: [], writes: [], hiddenText: [], lostPromises: [], directives: [] };
+  return { files: 0, discovered: 0, declarations: [], expressions: [], assertions: [], predicates: [], indexLosses: [], nonNull: [], writes: [], hiddenText: [], lostPromises: [], lostOptions: [], directives: [] };
 }
 
 export function analyzeTypeEvidence(root: string, tsconfig = "tsconfig.json", shard: AnalysisShard = { index: 0, count: 1 }): TypeEvidence {
@@ -578,6 +588,8 @@ export function analyzeTypeEvidence(root: string, tsconfig = "tsconfig.json", sh
         if (text) evidence.hiddenText.push(finding(node, nodeText(sourceText, node), text));
         const promise = reader.hidden.promise(node);
         if (promise) evidence.lostPromises.push(finding(node, nodeText(sourceText, node), promise));
+        const option = reader.lostOption(node, relative.startsWith("test/"));
+        if (option) evidence.lostOptions.push(finding(node, nodeText(sourceText, node), option));
         if (isTypePredicateNode(node) && node.parent && "body" in node.parent && node.parent.body) {
           evidence.predicates.push(finding(node, nodeText(sourceText, node), node.assertsModifier ? "asserts" : "is"));
         }

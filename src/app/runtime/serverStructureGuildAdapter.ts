@@ -45,7 +45,7 @@ export function adaptStructureGuardGuild(
     selfBotId,
     changedAt: eventTime,
     get botHighestRolePosition() { return botHighestRolePosition(guild); },
-    everyoneRoleId: everyoneRoleId(guild) ?? "",
+    everyoneRoleId: everyoneRoleId(guild),
     async findStructureActor(kind, resourceId) {
       const isOwnChange = (): boolean => ownChanges.includes(kind, resourceId);
       const author = await findChangeAuthor({

@@ -1,10 +1,11 @@
+import type { CollectionFilter, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { dateNow } from "../../shared/clock.js";
 import { recordOf } from "../../shared/unknownValues.js";
 
 export interface ChangeReviewModelLike {
-  findOne: (filter: Record<string, unknown>) => { lean: () => Promise<unknown> };
-  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
-  deleteOne: (filter: Record<string, unknown>) => Promise<unknown>;
+  findOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildChangeReviews", Filter>) => { lean: () => Promise<unknown> };
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"guildChangeReviews", Filter>, update: CollectionUpdate<"guildChangeReviews", Update>, options?: Record<string, unknown>) => Promise<unknown>;
+  deleteOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildChangeReviews", Filter>) => Promise<unknown>;
 }
 
 export interface CoveredPeriod {

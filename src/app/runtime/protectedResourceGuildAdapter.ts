@@ -76,7 +76,7 @@ export function adaptProtectedResourceGuild(
     id: guildId,
     ownerId: identifierAt(guild, "ownerId"),
     selfBotId: identifier(fieldAt(guild, "members", "me", "id")),
-    everyoneRoleId: everyoneRoleId(guild) ?? "",
+    everyoneRoleId: everyoneRoleId(guild),
     get botHighestRolePosition() { return botHighestRolePosition(guild); },
     findAuditActor,
     liveState(resourceId) {

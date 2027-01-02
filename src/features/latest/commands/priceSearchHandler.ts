@@ -7,7 +7,7 @@ import type { GameConfig } from "../../../config/configTypes.js";
 import type { SteamSourceApi } from "../../../sources/sourceApis.js";
 import type {
   AlwaysReplies,
-  InteractionGuildRef,
+  ChatInputInteraction,
   StringOption
 } from "../../command-routing/discordInteractionPorts.js";
 import { errorMessage } from "../../../shared/errors.js";
@@ -16,7 +16,7 @@ import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { isRefusal, refusal, success } from "../../../shared/commandReply.js";
 
-type DiscordInteraction = { guild?: InteractionGuildRef | null; options: StringOption } & AlwaysReplies;
+type DiscordInteraction = ChatInputInteraction<StringOption> & AlwaysReplies;
 
 interface SteamPriceData {
   price_overview?: { initial: number; final: number; discount_percent: number; currency?: string | undefined } | null | undefined;

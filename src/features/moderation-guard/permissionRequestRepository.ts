@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CollectionCondition, CollectionDocument, CollectionFilter, CollectionProjection, CollectionSort, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { type FailureLog } from "../../shared/failureLog.js";
 import { dateNow } from "../../shared/clock.js";
 import { lookupApproval } from "./approvalLookup.js";
@@ -29,21 +30,21 @@ function claimSequence(): number {
 }
 
 export interface PermissionRequestModelLike {
-  findOne: (filter: Record<string, unknown>, projection?: Record<string, unknown>) => {
+  findOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildPermissionRequests", Filter>, projection?: CollectionProjection<"guildPermissionRequests">) => {
     lean: () => Promise<Record<string, unknown> | null>;
   };
-  find: (filter: Record<string, unknown>, projection?: Record<string, unknown>) => {
-    sort: (spec: Record<string, 1 | -1>) => { limit: (count: number) => { lean: () => Promise<Array<Record<string, unknown>>> } };
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildPermissionRequests", Filter>, projection?: CollectionProjection<"guildPermissionRequests">) => {
+    sort: (spec: CollectionSort<"guildPermissionRequests">) => { limit: (count: number) => { lean: () => Promise<Array<Record<string, unknown>>> } };
   };
-  updateOne: (
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(
+    filter: CollectionFilter<"guildPermissionRequests", Filter>,
+    update: CollectionUpdate<"guildPermissionRequests", Update>,
     options?: Record<string, unknown>
   ) => Promise<WriteCounts | null | undefined>;
-  updateMany: (filter: Record<string, unknown>, update: Record<string, unknown>) => Promise<WriteCounts | null | undefined>;
+  updateMany: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"guildPermissionRequests", Filter>, update: CollectionUpdate<"guildPermissionRequests", Update>) => Promise<WriteCounts | null | undefined>;
 }
 
-function executorFilter(type: PermissionRequestType, actorId: string): Record<string, unknown> {
+function executorFilter(type: PermissionRequestType, actorId: string): CollectionCondition<"guildPermissionRequests"> {
   if (type === "bot-add") return { requesterId: actorId };
   return { $or: [{ requesterId: actorId }, { botId: actorId }, { approvedBotId: actorId }] };
 }
@@ -135,7 +136,7 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     now = dateNow()
   ): Promise<PermissionRequestRecord[]> {
     await expireStale(guildId, now);
-    const filter: Record<string, unknown> = { guildId };
+    const filter: CollectionDocument<"guildPermissionRequests"> = { guildId };
     if (filters.status) filter.status = filters.status;
     if (filters.type) filter.type = filters.type;
     return asRecords(await model.find(filter).sort({ requestedAt: -1 }).limit(limit).lean());
@@ -152,7 +153,7 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     await expireStale(guildId, now);
     const requested = decision === "approved" ? await read(guildId, requestId) : null;
     const approvedTtlMs = restriction.ttlMs ?? requested?.requestedTtlMs ?? APPROVED_TTL_MS;
-    const set: Record<string, unknown> = {
+    const set: CollectionDocument<"guildPermissionRequests"> = {
       status: decision,
       ownerId,
       respondedAt: now,
@@ -189,7 +190,7 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     await expireStale(guildId, now);
     const spentOn = change?.entryId ?? `${guildId}:${now.getTime()}:${claimSequence()}`;
     const validAt = change && change.madeAt < now.getTime() ? new Date(change.madeAt) : now;
-    const matching = async (filter: Record<string, unknown>): Promise<PermissionRequestRecord[]> => asRecords(await model
+    const matching = async (filter: CollectionDocument<"guildPermissionRequests">): Promise<PermissionRequestRecord[]> => asRecords(await model
       .find({ guildId, type, ...filter, ...executorFilter(type, requesterId) })
       .sort({ respondedAt: 1 })
       .limit(20)

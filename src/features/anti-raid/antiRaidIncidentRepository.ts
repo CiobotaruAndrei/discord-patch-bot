@@ -1,5 +1,7 @@
 "use strict";
 
+import { storedField } from "../../shared/storedField.js";
+import type { CollectionDocument, CollectionFilter, CollectionProjection, CollectionSort, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { isDuplicateKeyError } from "../../shared/errors.js";
 import { dateNow } from "../../shared/clock.js";
 import { decodeRaidIncident } from "./raidIncidentDecoder.js";
@@ -19,16 +21,16 @@ import type {
 const PARTICIPANT_LIMIT = 500;
 
 export interface RaidIncidentModelLike {
-  findOne: (filter: Record<string, unknown>, projection?: Record<string, unknown>) => {
-    sort: (spec: Record<string, 1 | -1>) => { lean: () => Promise<Record<string, unknown> | null> };
+  findOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildRaidIncidents", Filter>, projection?: CollectionProjection<"guildRaidIncidents">) => {
+    sort: (spec: CollectionSort<"guildRaidIncidents">) => { lean: () => Promise<Record<string, unknown> | null> };
     lean: () => Promise<Record<string, unknown> | null>;
   };
-  find: (filter: Record<string, unknown>, projection?: Record<string, unknown>) => {
-    sort: (spec: Record<string, 1 | -1>) => { limit: (count: number) => { lean: () => Promise<Array<Record<string, unknown>>> } };
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildRaidIncidents", Filter>, projection?: CollectionProjection<"guildRaidIncidents">) => {
+    sort: (spec: CollectionSort<"guildRaidIncidents">) => { limit: (count: number) => { lean: () => Promise<Array<Record<string, unknown>>> } };
   };
-  updateOne: (
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(
+    filter: CollectionFilter<"guildRaidIncidents", Filter>,
+    update: CollectionUpdate<"guildRaidIncidents", Update>,
     options?: Record<string, unknown>
   ) => Promise<WriteCounts | null | undefined>;
 }
@@ -129,12 +131,13 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
 
   async function advance(incidentId: string, from: RaidStage, to: RaidStage, now = dateNow()): Promise<boolean> {
     if (!canAdvance(from, to)) return false;
-    const set: Record<string, unknown> = { stage: to, lastActivityAt: now };
+    const set: CollectionDocument<"guildRaidIncidents"> = { stage: to, lastActivityAt: now };
     if (to === "confirmed") set.confirmedAt = now;
     if (to === "resolved") set.resolvedAt = now;
-    const update: Record<string, unknown> = { $set: set };
-    if (to === "resolved") update.$unset = { activeKey: "" };
-    return updatedDocument(await model.updateOne({ _id: incidentId, stage: from }, update));
+    return updatedDocument(await model.updateOne(
+      { _id: incidentId, stage: from },
+      { $set: set, $unset: to === "resolved" ? { activeKey: "" } : {} }
+    ));
   }
 
   async function reopenContainment(incidentId: string, from: "cleanup" | "recovery", now = dateNow()): Promise<boolean> {
@@ -164,7 +167,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
       lastError: null
     };
     const result = await model.updateOne(
-      { _id: incidentId, "participants.userId": { $ne: userId }, [`participants.${PARTICIPANT_LIMIT - 1}`]: { $exists: false } },
+      { _id: incidentId, "participants.userId": { $ne: userId }, ...storedField(`participants.${PARTICIPANT_LIMIT - 1}`, { $exists: false }) },
       { $push: { participants: participant }, $set: { lastActivityAt: now } }
     );
     return updatedDocument(result);
@@ -187,11 +190,12 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     now = dateNow()
   ): Promise<boolean> {
     const listField = succeeded ? "appliedSteps" : "failedSteps";
-    const set: Record<string, unknown> = { lastActivityAt: now, "participants.$.lastError": error };
-    if (succeeded) set["participants.$.state"] = "stopped";
     const result = await model.updateOne(
       { _id: incidentId, participants: { $elemMatch: { userId, [listField]: { $ne: step } } } },
-      { $push: { [`participants.$.${listField}`]: step }, $set: set }
+      {
+        $push: storedField(`participants.$.${listField}`, step),
+        $set: { lastActivityAt: now, "participants.$.lastError": error, ...(succeeded ? { "participants.$.state": "stopped" } : {}) }
+      }
     );
     return updatedDocument(result);
   }
@@ -309,8 +313,8 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
   async function recordRaidResource(incidentId: string, surface: "channel" | "role", resourceId: string): Promise<boolean> {
     const field = surface === "role" ? "raidCreatedRoleIds" : "raidCreatedChannelIds";
     return updatedDocument(await model.updateOne(
-      { _id: incidentId, [field]: { $ne: resourceId } },
-      { $push: { [field]: resourceId } }
+      { _id: incidentId, ...storedField(field, { $ne: resourceId }) },
+      { $push: storedField(field, resourceId) }
     ));
   }
 

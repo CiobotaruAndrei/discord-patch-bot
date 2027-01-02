@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CollectionFilter, CollectionSort } from "../../shared/collectionQueries.js";
 import { NOTIFICATION_DEAD_LETTER_LIMIT, type DeadLetterEntry } from "./deadLetter.js";
 import type { DeadLetterKind } from "../../shared/notificationKinds.js";
 
@@ -17,7 +18,7 @@ export interface GuildDeadLetterRecord {
 }
 
 interface DeadLetterQueryLike {
-  sort: (spec: Record<string, 1 | -1>) => DeadLetterQueryLike;
+  sort: (spec: CollectionSort<"guildDeadLetters">) => DeadLetterQueryLike;
   skip: (count: number) => DeadLetterQueryLike;
   limit: (count: number) => DeadLetterQueryLike;
   lean: () => Promise<GuildDeadLetterRecord[]>;
@@ -25,9 +26,9 @@ interface DeadLetterQueryLike {
 
 export interface DeadLetterModelLike {
   insertMany: (docs: GuildDeadLetterRecord[], options?: Record<string, unknown>) => Promise<unknown>;
-  deleteMany: (filter: Record<string, unknown>, options?: Record<string, unknown>) => Promise<{ deletedCount?: number }>;
-  countDocuments: (filter: Record<string, unknown>) => Promise<number>;
-  find: (filter: Record<string, unknown>) => DeadLetterQueryLike;
+  deleteMany: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildDeadLetters", Filter>, options?: Record<string, unknown>) => Promise<{ deletedCount?: number }>;
+  countDocuments: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildDeadLetters", Filter>) => Promise<number>;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildDeadLetters", Filter>) => DeadLetterQueryLike;
 }
 export async function recordDeadLetters(
   model: Pick<DeadLetterModelLike, "insertMany" | "find" | "deleteMany">,

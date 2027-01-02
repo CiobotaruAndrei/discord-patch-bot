@@ -46,6 +46,8 @@ export interface DeferEditInteraction {
   followUp?: (payload: DiscordReplyPayload) => Promise<unknown>;
 }
 
+export type DeferredReplies = Pick<DeferEditInteraction, "deferReply" | "editReply">;
+
 export interface LoggableInteraction {
   user?: { id?: unknown } | null;
   guild?: { id?: unknown } | null;

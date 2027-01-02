@@ -1,3 +1,4 @@
+import { callMethod } from "../shared/objectMethods.js";
 import { recordOf } from "../shared/unknownValues.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -50,7 +51,7 @@ test("saveSystemTime writes a single dot-path field, not the whole executionTime
 test("saveSystemTime ignores unknown keys and non-positive numbers", async () => {
   const { runtime, writes } = makeTarget();
 
-  await (runtime.saveSystemTime as (key: string, value: number) => Promise<void>)("bogus", 100);
+  await callMethod(runtime, "saveSystemTime", "bogus", 100);
   await runtime.saveSystemTime("single", 0);
   await runtime.saveSystemTime("single", -10);
   await runtime.saveSystemTime("single", Number.NaN);

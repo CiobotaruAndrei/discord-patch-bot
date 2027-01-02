@@ -55,8 +55,10 @@ export interface GuildSnapshotModel {
   updateOne: (filter: { _id: string }, update: GuildSnapshotUpdate, options?: Record<string, unknown>) => Promise<WriteCounts>;
 }
 
+export type GuildProjection = { [Field in GuildField]?: 1 } & { _id?: 1 };
+
 export interface GuildFindModel<Document> {
-  find: <Filter extends Condition>(filter: Filter & GuildFilter<Filter>, projection?: { [Field in GuildField]?: 1 } & { _id?: 1 }) => { lean: () => Promise<Document[]> };
+  find: <Filter extends Condition>(filter: Filter & GuildFilter<Filter>, projection?: GuildProjection) => { lean: () => Promise<Document[]> };
 }
 
 export interface GuildCountModel {

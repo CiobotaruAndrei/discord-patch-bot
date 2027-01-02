@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CollectionDocument, CollectionFilter, CollectionSort } from "../../shared/collectionQueries.js";
 import { requiredId } from "../../shared/knownIds.js";
 import { fieldOf } from "../../shared/unknownValues.js";
 import { dateNow } from "../../shared/clock.js";
@@ -33,14 +34,14 @@ interface FindOneQuery {
 }
 
 interface FindManyQuery {
-  sort: (spec: Record<string, 1 | -1>) => { limit: (value: number) => { lean: () => Promise<LeanRecord[]> } };
+  sort: (spec: CollectionSort<"bugReports" | "userComplaints">) => { limit: (value: number) => { lean: () => Promise<LeanRecord[]> } };
 }
 
 interface ReportModelLike {
-  create: (doc: Record<string, unknown>) => Promise<unknown>;
-  findOne: (filter: Record<string, unknown>) => FindOneQuery;
-  find: (filter: Record<string, unknown>) => FindManyQuery;
-  deleteOne: (filter: Record<string, unknown>) => Promise<{ deletedCount?: number }>;
+  create: (doc: CollectionDocument<"bugReports" | "userComplaints">) => Promise<unknown>;
+  findOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"bugReports" | "userComplaints", Filter>) => FindOneQuery;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"bugReports" | "userComplaints", Filter>) => FindManyQuery;
+  deleteOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"bugReports" | "userComplaints", Filter>) => Promise<{ deletedCount?: number }>;
 }
 
 interface ReportRepositoryDeps {

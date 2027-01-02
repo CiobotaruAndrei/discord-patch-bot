@@ -31,7 +31,7 @@ export function foundAuthor(author: ChangeAuthor | null, settled = false): Found
   return author && { executorId: author.executorId, entryId: author.id, madeAt: author.createdTimestamp, settled };
 }
 
-interface ChangeAuthorSearch {
+export interface ChangeAuthorSearch {
   guild: unknown;
   types: readonly number[];
   eventTime: number;

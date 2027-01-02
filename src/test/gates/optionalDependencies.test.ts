@@ -15,7 +15,6 @@ const OPTIONAL_WITH_REASON: Record<string, string> = {
   "CreateScheduledTaskRunnerDeps.onResult": "unele sarcini isi raporteaza singure rezultatul",
   "CreateShutdownControllerDeps.cronController": "rolul web nu porneste cron",
   "CreateShutdownControllerDeps.outboxWorker": "rolul web nu livreaza notificari",
-  "InterruptedActivationDeps.forgetMeasurements": "doar modulul player-count are masuratori de sters",
   "MessageThreatRuntimeDeps.reputationScan": "serviciul de reputatie este optional in .env",
   "OperationJournalRuntimeDeps.GuildConfigBackupModel": "fiecare comanda da doar colectiile operatiei ei; lipsa opreste operatia cu eroare",
   "OperationJournalRuntimeDeps.GuildDeadLetterModel": "fiecare comanda da doar colectiile operatiei ei; lipsa opreste operatia cu eroare",

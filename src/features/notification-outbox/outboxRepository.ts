@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CollectionCondition, CollectionDocument, CollectionFilter } from "../../shared/collectionQueries.js";
 import { requiredId } from "../../shared/knownIds.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import { dateNow } from "../../shared/clock.js";
@@ -14,7 +15,7 @@ function announcementKey(guildId: string, announcement: string): string {
 const ACTIVE_STATUS_FILTER = { $or: [{ status: { $in: ["queued", "leased", "delivered-pending"] } }, { status: { $exists: false } }] };
 
 export function countGuildQueuedJobs(
-  model: { countDocuments: (filter: Record<string, unknown>) => PromiseLike<number> },
+  model: { countDocuments: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"notificationOutbox", Filter>) => PromiseLike<number> },
   guildId: string
 ): PromiseLike<number> {
   return model.countDocuments({ guildId, ...ACTIVE_STATUS_FILTER });
@@ -23,7 +24,7 @@ export function countGuildQueuedJobs(
 export const DELAYED_JOB_MINUTES = 10;
 
 export function countGuildDelayedJobs(
-  model: { countDocuments: (filter: Record<string, unknown>) => PromiseLike<number> },
+  model: { countDocuments: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"notificationOutbox", Filter>) => PromiseLike<number> },
   guildId: string,
   now: number
 ): PromiseLike<number> {
@@ -127,8 +128,8 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
     );
   }
 
-  function leaseGuard(lease: OutboxLeaseToken): Record<string, unknown> {
-    const filter: Record<string, unknown> = { _id: lease._id };
+  function leaseGuard(lease: OutboxLeaseToken): CollectionDocument<"notificationOutbox"> {
+    const filter: CollectionDocument<"notificationOutbox"> = { _id: lease._id };
     if (lease.lockedBy !== undefined && lease.lockedBy !== null) filter.lockedBy = lease.lockedBy;
     if (lease.leaseVersion !== undefined) filter.leaseVersion = lease.leaseVersion;
     return filter;
@@ -180,7 +181,7 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
     return NotificationOutboxModel.countDocuments(ACTIVE_STATUS_FILTER).catch(failures.instead("countQueued", 0));
   }
 
-  function leaseFreeFilter(sweepNow: Date): { $or: Array<Record<string, unknown>> } {
+  function leaseFreeFilter(sweepNow: Date): CollectionCondition<"notificationOutbox"> {
     return { $or: [{ lockedUntil: null }, { lockedUntil: { $lte: sweepNow } }] };
   }
 

@@ -1,3 +1,4 @@
+import type { ComponentType } from "discord.js";
 import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { ButtonBuilder, ButtonStyle } from "discord.js";
 import type { CommandColors } from "../command-cache/runtimeLimits.js";
@@ -18,7 +19,7 @@ type CommandUiDeps = {
   ActionRowBuilder: new () => ActionRowComponent;
   ButtonBuilder: new () => ButtonBuilder;
   ButtonStyle: { Primary: ButtonStyle.Primary; Secondary: ButtonStyle.Secondary };
-  ComponentType: { Button: unknown };
+  ComponentType: { Button: ComponentType.Button };
   MessageFlags: { Ephemeral: number };
   logger: LoggerFunction;
   checkUserCooldown: (userId: unknown, command: string) => { allowed: boolean; remainingMs?: number };

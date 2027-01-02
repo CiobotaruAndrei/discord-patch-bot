@@ -10,7 +10,7 @@ const LOCKED = PermissionFlagsBits.SendMessages | PermissionFlagsBits.SendMessag
 const ALERTS = PermissionFlagsBits.ViewChannel | PermissionFlagsBits.SendMessages;
 
 interface RaidLockdownIdentities {
-  everyoneRoleId: string;
+  everyoneRoleId: string | null;
   selfBotId?: string | null;
 }
 
@@ -32,15 +32,16 @@ export function withRaidLockdown(
   identities: RaidLockdownIdentities
 ): ProtectedResourceSnapshot {
   const kept: ProtectedOverwrite[] = [];
-  const locked = BigInt(overwriteOf(current, identities.everyoneRoleId, ROLE_OVERWRITE).deny) & LOCKED;
-  if (locked !== 0n) {
-    const before = overwriteOf(expected, identities.everyoneRoleId, ROLE_OVERWRITE);
+  const everyoneId = identities.everyoneRoleId;
+  const locked = everyoneId ? BigInt(overwriteOf(current, everyoneId, ROLE_OVERWRITE).deny) & LOCKED : 0n;
+  if (everyoneId && locked !== 0n) {
+    const before = overwriteOf(expected, everyoneId, ROLE_OVERWRITE);
     kept.push({
       ...before,
       allow: (BigInt(before.allow) & ~locked).toString(),
       deny: (BigInt(before.deny) | locked).toString()
     });
-    kept.push(...rolesClosedByLockdown(expected, current, identities.everyoneRoleId));
+    kept.push(...rolesClosedByLockdown(expected, current, everyoneId));
   }
   const botId = identities.selfBotId;
   const granted = botId ? BigInt(overwriteOf(current, botId, MEMBER_OVERWRITE).allow) & ALERTS : 0n;

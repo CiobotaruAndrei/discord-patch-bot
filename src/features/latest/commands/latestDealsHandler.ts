@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoadEstimateKey } from "./loadEstimate.js";
 import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import { requiredId } from "../../../shared/knownIds.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
@@ -8,7 +9,7 @@ import { createFailureLog } from "../../../shared/failureLog.js";
 import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type {
-  InteractionGuildRef,
+  BaseChatInputInteraction,
   InteractionUserRef
 } from "../../command-routing/discordInteractionPorts.js";
 import type { InteractionMessage } from "../../command-presentation/paginationTypes.js";
@@ -27,7 +28,7 @@ type NotificationMode = "compact" | "detailed";
 const SNAPSHOT_FALLBACK_MAX_AGE_MS = 60 * 60 * 1000;
 const LIVE_FETCH_NEGATIVE_BACKOFF_MS = 60 * 1000;
 
-type DiscordInteraction = { guild?: InteractionGuildRef | null; user?: InteractionUserRef };
+type DiscordInteraction = BaseChatInputInteraction & { user?: InteractionUserRef };
 
 export interface LatestDealsHandlerDeps extends CommandReplies<DiscordReplyPayload, InteractionMessage | null>, CommandCooldown, CommandLog, GuildSettingsReader {
   logger: LoggerFunction;
@@ -39,7 +40,7 @@ export interface LatestDealsHandlerDeps extends CommandReplies<DiscordReplyPaylo
   enrichDealData: (deal: DealInfo, currency: string) => Promise<DealInfo>;
   dealPassesFilters: (deal: DealInfo, guild: GuildSettings | null) => boolean;
   getSystemTimes: () => Promise<{ reduceri?: number }>;
-  saveSystemTime: (key: string, value: number) => Promise<unknown>;
+  saveSystemTime: (key: LoadEstimateKey, value: number) => Promise<unknown>;
   smoothTime: (estimate: number, actual: number) => number;
   buildDealEmbed: (deal: DealInfo, mode: NotificationMode, currency: string) => { setFooter: (opts: { text: string }) => unknown };
   handlePagination: (

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CollectionFilter, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { type FailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import { errorMessage, isDuplicateKeyError } from "../../shared/errors.js";
@@ -10,14 +11,14 @@ function alertNotSent(userId: string, error: unknown): Error {
 }
 
 export interface NewAccountAlertDeliveryModelLike {
-  findOneAndUpdate: (
-    filter: Record<string, object | string | object[]>,
-    update: Record<string, object>,
+  findOneAndUpdate: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(
+    filter: CollectionFilter<"newAccountAlertDeliveries", Filter>,
+    update: CollectionUpdate<"newAccountAlertDeliveries", Update>,
     options: Record<string, boolean | string>
   ) => Promise<{ claimToken?: string | null } | null>;
-  updateOne: (filter: Record<string, unknown>, update: Record<string, object>) => Promise<{ modifiedCount?: number }>;
-  updateMany?: (filter: Record<string, unknown>, update: Record<string, object>) => Promise<{ modifiedCount?: number }>;
-  countDocuments?: (filter: Record<string, unknown>) => Promise<number>;
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"newAccountAlertDeliveries", Filter>, update: CollectionUpdate<"newAccountAlertDeliveries", Update>) => Promise<{ modifiedCount?: number }>;
+  updateMany?: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"newAccountAlertDeliveries", Filter>, update: CollectionUpdate<"newAccountAlertDeliveries", Update>) => Promise<{ modifiedCount?: number }>;
+  countDocuments?: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"newAccountAlertDeliveries", Filter>) => Promise<number>;
 }
 
 export interface NewAccountAlertClaim {

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { ComponentType } from "discord.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 
 export interface PaginationButtonInteraction {
@@ -21,7 +22,12 @@ export interface ComponentCollector {
   stop: (reason?: string) => void;
 }
 
+interface ComponentCollectorOptions {
+  componentType?: ComponentType.Button;
+  time: number;
+}
+
 export interface InteractionMessage {
   edit: (payload: DiscordReplyPayload) => Promise<unknown>;
-  createMessageComponentCollector: (options: unknown) => ComponentCollector;
+  createMessageComponentCollector: (options: ComponentCollectorOptions) => ComponentCollector;
 }

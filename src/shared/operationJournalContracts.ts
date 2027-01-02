@@ -1,4 +1,5 @@
 
+import type { CollectionFilter, CollectionSort, CollectionUpdate } from "./collectionQueries.js";
 import type { LoggerFunction } from "./logging.js";
 import { errorMessage } from "./errors.js";
 const DISCORD_COMMAND_KINDS = ["sanction", "appeal-lift", "channel-lock"] as const;
@@ -32,19 +33,19 @@ interface OperationJournalQuery {
 }
 
 interface OperationJournalModelLike {
-  findOne: (filter: Record<string, unknown>) => OperationJournalQuery;
-  findOneAndUpdate: (
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
+  findOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"operationJournal", Filter>) => OperationJournalQuery;
+  findOneAndUpdate: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(
+    filter: CollectionFilter<"operationJournal", Filter>,
+    update: CollectionUpdate<"operationJournal", Update>,
     options: Record<string, unknown>
   ) => OperationJournalQuery;
-  updateOne: (
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(
+    filter: CollectionFilter<"operationJournal", Filter>,
+    update: CollectionUpdate<"operationJournal", Update>,
     options?: Record<string, unknown>
   ) => Promise<MongoWriteResult>;
-  find: (filter: Record<string, unknown>) => {
-    sort: (spec: Record<string, 1 | -1>) => { limit: (count: number) => { lean: () => Promise<OperationJournalDoc[]> } };
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"operationJournal", Filter>) => {
+    sort: (spec: CollectionSort<"operationJournal">) => { limit: (count: number) => { lean: () => Promise<OperationJournalDoc[]> } };
   };
 }
 

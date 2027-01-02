@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CollectionFilter } from "../../../shared/collectionQueries.js";
 import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
@@ -51,7 +52,7 @@ interface GuildConfigurationAdminDeps extends CommandReplies<InteractionPayload>
   GuildDeadLetterModel: Pick<DeadLetterModelLike, "deleteMany">;
   OperationJournalModel: OperationJournalModelLike;
   transactionRunner: TransactionRunner;
-  PlayerCountWatchModel: { deleteMany: (filter: Record<string, unknown>) => Promise<unknown> };
+  PlayerCountWatchModel: { deleteMany: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildPlayerCountWatch", Filter>) => Promise<unknown> };
   PermissionRequestModel: ApprovalCancellationModel;
   AdRequestModel: ApprovalCancellationModel;
   checkChannelPermissions: (interaction: DiscordInteraction, channelId: string) => Promise<ChannelPermissions | null>;

@@ -1,3 +1,4 @@
+import type { CollectionFilter, CollectionUpdate } from "../../shared/collectionQueries.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { CheerioAPI } from "cheerio";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
@@ -23,8 +24,8 @@ export interface CircuitBreakerDoc {
 }
 
 export interface CircuitBreakerModelLike {
-  findOneAndUpdate: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<CircuitBreakerDoc | null>;
-  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
+  findOneAndUpdate: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"circuitbreakers", Filter>, update: CollectionUpdate<"circuitbreakers", Update>, options?: Record<string, unknown>) => Promise<CircuitBreakerDoc | null>;
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<"circuitbreakers", Filter>, update: CollectionUpdate<"circuitbreakers", Update>, options?: Record<string, unknown>) => Promise<unknown>;
 }
 
 export interface UpdatesDeps {

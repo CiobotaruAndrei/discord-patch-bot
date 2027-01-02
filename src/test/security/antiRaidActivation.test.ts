@@ -202,7 +202,7 @@ test("fiecare optiune este citita cu tipul ei declarat, altfel duratele nu pot f
     getChannel: () => null
   });
 
-  const provided = readThresholdOptions(options);
+  const provided = readThresholdOptions({ options });
 
   assert.deepEqual(provided, { "mention-count": 9, "safety-period": "1h" });
   const declared = Object.entries(COMMAND_OPTIONS["set anti-raid-thresholds"]);
@@ -226,7 +226,7 @@ test("daca pragurile curente nu pot fi citite, nu se scrie nimic (review #943)",
     getChannel: () => null
   });
 
-  const message = shownReplyText(await runAntiRaidThresholdsCommand(options, {
+  const message = shownReplyText(await runAntiRaidThresholdsCommand({ options }, {
     readStored: () => ({ ok: false, error: new Error("mongo down") }),
     persist: async thresholds => { persisted.push(thresholds); }
   }));

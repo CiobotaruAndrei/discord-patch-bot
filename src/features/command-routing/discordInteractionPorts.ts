@@ -1,5 +1,6 @@
 "use strict";
 
+import type { DeferredReplies } from "../command-presentation/presentationContracts.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 export type { DiscordReplyPayload };
 
@@ -20,7 +21,7 @@ export interface PartialInteractionUserRef {
   id?: string;
 }
 
-export interface BaseChatInputInteraction<Guild = InteractionGuildRef, Payload = DiscordReplyPayload> {
+export interface BaseChatInputInteraction<Guild = InteractionGuildRef, Payload = DiscordReplyPayload> extends DeferredReplies {
   id?: string;
   commandName?: string;
   guild?: Guild | null;

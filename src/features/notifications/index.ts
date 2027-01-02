@@ -69,7 +69,7 @@ function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
 
   function afterRecovering<Args extends unknown[]>(kind: SubscriptionKind, check: (...args: Args) => Promise<void>) {
     return async (...args: Args): Promise<void> => {
-      await resumeInterruptedActivations(deps, SUBSCRIPTION_ACTIVATIONS[kind]);
+      await resumeInterruptedActivations({ GuildModel: deps.GuildModel, logger: deps.logger, forgetMeasurements: null }, SUBSCRIPTION_ACTIVATIONS[kind]);
       return check(...args);
     };
   }

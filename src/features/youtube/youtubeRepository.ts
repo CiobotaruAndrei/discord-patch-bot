@@ -1,3 +1,4 @@
+import type { CollectionFilter, CollectionProjection } from "../../shared/collectionQueries.js";
 import type { InsertOnceWrite } from "../../shared/insertOnceWrite.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { dateNow } from "../../shared/clock.js";
@@ -15,9 +16,9 @@ import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
 
 interface SeenYoutubeModelLike {
-  find: (filter: Record<string, unknown>, projection: Record<string, 0 | 1>) => { lean: () => PromiseLike<Array<{ videoId?: string }>> };
-  bulkWrite: (operations: InsertOnceWrite[], options?: { ordered?: boolean }) => Promise<object>;
-  deleteMany: (filter: Record<string, unknown>) => Promise<object>;
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildSeenYoutube", Filter>, projection: CollectionProjection<"guildSeenYoutube">) => { lean: () => PromiseLike<Array<{ videoId?: string }>> };
+  bulkWrite: (operations: InsertOnceWrite<"guildSeenYoutube">[], options?: { ordered?: boolean }) => Promise<object>;
+  deleteMany: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildSeenYoutube", Filter>) => Promise<object>;
 }
 
 type WithMongoRetry = <T>(

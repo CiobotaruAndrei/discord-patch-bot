@@ -1,5 +1,6 @@
 "use strict";
 
+import type { OutboxModelLike } from "../../notification-delivery/outboxTypes.js";
 import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
@@ -9,7 +10,6 @@ import type {
 } from "../../command-routing/discordInteractionPorts.js";
 import type { ConfigBackupRecord } from "../../admin-records/adminRecordsTypes.js";
 import type { GuildConfigurationSettings, GuildOperationalSettings, GuildSecuritySettings, GuildSettings } from "../../guild-config/guildSettingsTypes.js";
-type MongoFilter = Record<string, unknown>;
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { findNewestConfigBackup, type ConfigBackupModelLike } from "../../config-backup/configBackupRepository.js";
 import { countYoutubeErrors, type YoutubeErrorModelLike } from "../../youtube/youtubeErrorsRepository.js";
@@ -35,13 +35,9 @@ type ChannelExists = (channelId: string) => boolean;
 
 type DiscordInteraction = BaseChatInputInteraction<MaintenanceGuild>;
 
-interface CountModel {
-  countDocuments: (filter?: MongoFilter) => Promise<number>;
-}
-
 interface MaintenanceDeps extends CommandReplies<DiscordReplyPayload>, CommandCooldown, CommandLog, GuildSettingsReader {
   logger: LoggerFunction;
-  NotificationOutboxModel: CountModel;
+  NotificationOutboxModel: Pick<OutboxModelLike, "countDocuments">;
   GuildConfigBackupModel: Pick<ConfigBackupModelLike, "find">;
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "countDocuments">;
   GuildDeadLetterModel: Pick<DeadLetterModelLike, "countDocuments">;

@@ -1,3 +1,4 @@
+import type { CollectionFilter, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { dateNow } from "../../shared/clock.js";
 import { errorMessage } from "../../shared/errors.js";
 import type { LoggerFunction } from "../../shared/logging.js";
@@ -8,10 +9,10 @@ export const HANDLED_CHANGE_TTL_MS = 8 * 24 * 60 * 60 * 1000;
 const MAX_REMEMBERED = 5_000;
 
 export interface AuditEntryClaimModelLike {
-  find: (filter: Record<string, unknown>) => { lean: () => Promise<ReadonlyArray<Record<string, unknown>>> };
-  updateOne: (
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<"guildAuditEntryClaims", Filter>) => { lean: () => Promise<ReadonlyArray<Record<string, unknown>>> };
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(
+    filter: CollectionFilter<"guildAuditEntryClaims", Filter>,
+    update: CollectionUpdate<"guildAuditEntryClaims", Update>,
     options?: Record<string, unknown>
   ) => Promise<WriteCounts | null | undefined>;
 }

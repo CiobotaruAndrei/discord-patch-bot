@@ -1,5 +1,7 @@
 "use strict";
 
+import type { CollectionName } from "../../shared/collectionFields.js";
+import type { CollectionFilter, CollectionProjection, CollectionSort, CollectionUpdate } from "../../shared/collectionQueries.js";
 import { dateNow } from "../../shared/clock.js";
 import { decodeAdAttempt, decodeAdRequest } from "./adRecordDecoders.js";
 import { createdDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
@@ -12,22 +14,23 @@ const AD_PENDING_TTL_MS = 24 * 60 * 60 * 1000;
 const AD_APPROVED_TTL_MS = 60 * 60 * 1000;
 const HISTORY_LIMIT = 50;
 
-export interface AdRequestModelLike {
-  findOne: (filter: Record<string, unknown>, projection?: Record<string, unknown>) => {
+interface AdRecordModel<Name extends CollectionName> {
+  findOne: <Filter extends Record<string, unknown>>(filter: CollectionFilter<Name, Filter>, projection?: CollectionProjection<Name>) => {
     lean: () => Promise<Record<string, unknown> | null>;
   };
-  find: (filter: Record<string, unknown>, projection?: Record<string, unknown>) => {
-    sort: (spec: Record<string, 1 | -1>) => { limit: (count: number) => { lean: () => Promise<Array<Record<string, unknown>>> } };
+  find: <Filter extends Record<string, unknown>>(filter: CollectionFilter<Name, Filter>, projection?: CollectionProjection<Name>) => {
+    sort: (spec: CollectionSort<Name>) => { limit: (count: number) => { lean: () => Promise<Array<Record<string, unknown>>> } };
   };
-  updateOne: (
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
+  updateOne: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(
+    filter: CollectionFilter<Name, Filter>,
+    update: CollectionUpdate<Name, Update>,
     options?: Record<string, unknown>
   ) => Promise<WriteCounts | null | undefined>;
-  updateMany: (filter: Record<string, unknown>, update: Record<string, unknown>) => Promise<unknown>;
+  updateMany: <Filter extends Record<string, unknown>, Update extends Record<string, unknown>>(filter: CollectionFilter<Name, Filter>, update: CollectionUpdate<Name, Update>) => Promise<unknown>;
 }
 
-export type AdAttemptModelLike = AdRequestModelLike;
+export type AdRequestModelLike = AdRecordModel<"guildAdRequests">;
+export type AdAttemptModelLike = AdRecordModel<"guildAdAttempts">;
 
 interface CreateAdRequestInput {
   requestId: string;

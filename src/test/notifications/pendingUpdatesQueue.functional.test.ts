@@ -167,3 +167,13 @@ test("update-urile stranse pentru rezumat raman si dupa oprirea lui, iar fara re
   assert.equal(queuedAfterNewUpdate(8, { heldForDigestAt: new Date() }, null), 9);
   assert.equal(queuedAfterNewUpdate(5, {}, null), 5);
 });
+
+test("in coada intra doar campurile pe care le pastreaza baza de date", () => {
+  const { pendingByGame } = runQueue({
+    guild: { _id: "g", pendingUpdates: {} },
+    latestResults: [{ game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u1", excerpt: "scurt", fullText: "tot textul" }), error: null }]
+  });
+  const [queued] = pendingByGame.get("cs2") ?? [];
+  assert.equal(queued?.excerpt, "scurt");
+  assert.equal(Object.hasOwn(queued, "fullText"), false);
+});

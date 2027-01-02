@@ -23,7 +23,7 @@ export function makeFakeModel(jobs: OutboxJob[], initialSent: string[] = [], enf
   const finds: unknown[] = [];
   const sentKeys = new Set<string>(initialSent);
   const pending = [...jobs];
-  const model: OutboxModelMock = {
+  const model = {
     create: async (doc: Record<string, unknown>) => {
       if (enforceUniqueDedupe && doc.dedupeKey && created.some(existing => existing.dedupeKey === doc.dedupeKey)) {
         throw Object.assign(new Error("E11000 duplicate key error"), { code: 11000 });

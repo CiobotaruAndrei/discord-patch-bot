@@ -3,12 +3,12 @@ import { errorMessage } from "../../../shared/errors.js";
 
 interface LoadEstimateDeps {
   getSystemTimes: () => Promise<Partial<Record<LoadEstimateKey, number>>>;
-  saveSystemTime: (key: string, value: number) => Promise<unknown>;
+  saveSystemTime: (key: LoadEstimateKey, value: number) => Promise<unknown>;
   smoothTime: (estimate: number, actual: number) => number;
   logger: LoggerFunction;
 }
 
-type LoadEstimateKey = "all" | "single" | "reduceri";
+export type LoadEstimateKey = "all" | "single" | "reduceri";
 
 const DEFAULT_ESTIMATES_MS: Record<LoadEstimateKey, number> = { all: 35_000, single: 2_000, reduceri: 10_000 };
 
