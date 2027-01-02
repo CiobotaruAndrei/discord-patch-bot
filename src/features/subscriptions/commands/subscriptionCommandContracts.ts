@@ -25,8 +25,7 @@ export interface DiscordChannel {
 
 export type SubscriptionInteraction = ChatInputInteraction<
   SubcommandOption & Partial<StringOption> & Partial<IntegerOption>,
-  InteractionGuildRef,
-  InteractionPayload
+  InteractionGuildRef
 > & {
   channel?: DiscordChannel | null;
   client?: { user?: InteractionUserRef | null } | null;

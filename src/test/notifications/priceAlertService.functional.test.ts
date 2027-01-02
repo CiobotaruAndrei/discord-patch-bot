@@ -6,6 +6,7 @@ import { recordOf } from "../../shared/unknownValues.js";
 import { cheapestMatchingDeal, dealMatchesPriceAlert } from "../../domain/deals/priceAlertMatching.js";
 import { createPriceAlertService, numericPrice } from "../../features/price-alerts/priceAlertService.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
+import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { PriceAlertRule } from "../../features/guild-config/notificationSettingsTypes.js";
 import { queueingChannel } from "../outboundChannelTestKit.js";
 import { makeNotificationDiscordClient } from "../typedTestBuilders.js";
@@ -181,7 +182,7 @@ test("price alert service doar incrementeaza contorul de absenta sub pragul de r
 test("price alert service NU rearmeaza pe esec global de sursa (moneda lipseste din feed) - nicio scriere", async () => {
   const { service, updates, sent } = makeService(true, 1);
   const triggered = { ...alert, triggeredAt: new Date("2026-06-24T06:00:00Z"), absentCycles: 5 };
-  const dealsWithoutCurrency = new Map<string, Array<Record<string, unknown>>>();
+  const dealsWithoutCurrency = new Map<string, DealInfo[]>();
 
   await service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild(triggered), dealsWithoutCurrency);
 

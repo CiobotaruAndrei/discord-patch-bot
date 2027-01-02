@@ -4,19 +4,38 @@ import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../admin-re
 import { sequentialRunner, type TransactionRunner } from "../../shared/transactionPort.js";
 import type { ServerAuditLogEntry } from "../admin-records/adminRecordsTypes.js";
 import type { AdminCommandAccessConfig } from "../guild-config/adminAccessSettingsTypes.js";
+import { ADMIN_ACCESS_MODES } from "../guild-config/adminAccessSettingsTypes.js";
+import { dateOrNull, entriesOf, isRecord, memberOf, textOrNull } from "../../shared/unknownValues.js";
 import { guildPath, guildPaths, type GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { AdminScopeId } from "./adminScopeIds.js";
 import type { GuildAdminAccessDoc, GuildAdminAccessQuery } from "./adminGuardContracts.js";
 
 interface AdminAccessReadModelLike {
-  findOne?: (filter: { _id: string }) => GuildAdminAccessQuery | Promise<GuildAdminAccessDoc | null>;
+  findOne?: (filter: { _id: string }) => GuildAdminAccessQuery | Promise<Record<string, unknown> | null>;
+}
+
+function decodeAccessRule(value: unknown): AdminCommandAccessConfig | null {
+  if (!isRecord(value)) return null;
+  return {
+    mode: memberOf(ADMIN_ACCESS_MODES, value.mode),
+    roleId: textOrNull(value.roleId),
+    updatedBy: textOrNull(value.updatedBy),
+    updatedAt: dateOrNull(value.updatedAt)
+  };
+}
+
+function decodeAdminAccess(stored: Record<string, unknown>): GuildAdminAccessDoc {
+  return {
+    adminCommandAccess: decodeAccessRule(stored.adminCommandAccess),
+    adminCommandAccessByCommand: Object.fromEntries(entriesOf(stored.adminCommandAccessByCommand).map(([scope, rule]) => [scope, decodeAccessRule(rule)]))
+  };
 }
 
 export async function loadAdminAccessDoc(GuildModel: AdminAccessReadModelLike, guildId: string): Promise<GuildAdminAccessDoc | null> {
   if (!GuildModel.findOne) return null;
   const result = GuildModel.findOne({ _id: guildId });
   const doc = "lean" in result ? await result.lean() : await result;
-  return doc || null;
+  return doc ? decodeAdminAccess(doc) : null;
 }
 
 function accessRules(keys: readonly string[]) {

@@ -27,8 +27,7 @@ export interface DiscordChannel {
 
 export type DiscordInteraction = ChatInputInteraction<
   SubcommandOption & SubcommandGroupOption & StringOption & BooleanOption & IntegerOption & ChannelOption<DiscordChannel>,
-  InteractionGuildRef,
-  InteractionPayload
+  InteractionGuildRef
 > & { client?: NotificationDiscordClient };
 
 export interface ChannelPermissions {

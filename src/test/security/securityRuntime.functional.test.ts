@@ -8,6 +8,7 @@ import { createMetrics } from "../../app/health/metrics.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import test from "node:test";
 import assert from "node:assert/strict";
+import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 
 import { readIncomingMessage } from "../../shared/incomingMessage.js";
 import { AuditLogEvent, PermissionFlagsBits } from "discord.js";
@@ -442,7 +443,7 @@ test("alerta de cont nou include toate campurile si e deduplicata persistent per
 
 function threatRuntime(input: {
   sent: Array<{ content?: string }>;
-  settings?: Record<string, unknown>;
+  settings?: Partial<GuildSettings>;
   httpReq?: () => Promise<{ data: Buffer; headers: Record<string, string>; status: number }>;
   reputationScan?: () => Promise<"malware" | "clean" | "unknown">;
 }) {

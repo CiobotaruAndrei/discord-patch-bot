@@ -64,6 +64,7 @@ import {
   isWhileStatement
 } from "@typescript/native/ast/is";
 
+import { createHiddenShapeReader } from "./hiddenShapeChecks.js";
 import { createLostOptionReader } from "./lostOptionChecks.js";
 import { callbackIn, convertedValues, createHiddenValueReader } from "./hiddenValueChecks.js";
 
@@ -460,6 +461,7 @@ function createEvidenceReader(project: Project, checker: Checker) {
   };
 
   const hidden = createHiddenValueReader(checker, typeOf);
+  const hiddenShape = createHiddenShapeReader(checker, { isPackageType, argumentsOf, losesIndex });
   const options = createLostOptionReader(checker, isPackageType, unwrapAwaited);
 
   return {
@@ -488,9 +490,10 @@ function createEvidenceReader(project: Project, checker: Checker) {
       const value = usedValue(node);
       if (!value) return null;
       const type = typeOf(value);
-      if (!type || !(hasStringIndexAnyOrUnknown(type) || isShapeless(type))) return null;
+      if (!type || (type.flags & TypeFlags.Any) !== 0) return null;
       const slot = isReturned(value) ? returnTypeOf(value) : checker.getContextualType(value);
-      return slot && losesIndex(type, slot) ? `${checker.typeToString(type)} -> ${checker.typeToString(slot)}` : null;
+      const path = slot ? hiddenShape(type, slot) : null;
+      return slot && path !== null ? `${path && `${path}: `}${checker.typeToString(type)} -> ${checker.typeToString(slot)}` : null;
     },
     lostOption(node: Node, isTest: boolean): string | null {
       const value = node.parent && isShorthandPropertyAssignment(node.parent) && isIdentifier(node) ? node : usedValue(node);

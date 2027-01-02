@@ -7,11 +7,9 @@ import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { FutureReleaseGameEntry } from "../guild-config/gameListSettingsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { updatedDocument } from "../../shared/persistenceOutcome.js";
-import { isRecord } from "../../shared/unknownValues.js";
+import { isRecord, recordsIn } from "../../shared/unknownValues.js";
 
 
-
-type FutureReleaseGuildModel = GuildReadWriteModel<Promise<{ futureReleaseGames?: FutureReleaseGameEntry[] } | null>>;
 
 const MAX_FUTURE_RELEASE_GAMES = 20;
 
@@ -65,7 +63,7 @@ function buildFutureReleaseUpsertPipeline(
 }
 
 export async function saveFutureReleaseGame(
-  GuildModel: FutureReleaseGuildModel,
+  GuildModel: GuildReadWriteModel,
   guildId: string,
   entry: Omit<FutureReleaseGameEntry, "addedAt">
 ): Promise<{ record: FutureReleaseGameEntry; saved: boolean }> {
@@ -80,8 +78,7 @@ export async function saveFutureReleaseGame(
     buildFutureReleaseUpsertPipeline(record, MAX_FUTURE_RELEASE_GAMES),
     { upsert: true, returnDocument: "after" }
   );
-  const games = Array.isArray(updated?.futureReleaseGames) ? updated.futureReleaseGames : [];
-  const saved = games.some(game => game.gameName === record.gameName);
+  const saved = recordsIn(updated?.futureReleaseGames).some(game => game.gameName === record.gameName);
   return { record, saved };
 }
 

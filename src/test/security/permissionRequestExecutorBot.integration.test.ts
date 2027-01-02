@@ -16,7 +16,7 @@ test("real Mongo: o aprobare cu bot executor acopera botul numit si nimic altcev
     const repository = createPermissionRequestRepository({
       findOne: filter => ({ lean: () => requests.findOne(filter) }),
       find: filter => ({ sort: () => ({ limit: count => ({ lean: () => requests.find(filter).sort({ respondedAt: 1 }).limit(count).toArray() }) }) }),
-      updateOne: (filter, update, options) => requests.updateOne(filter, update, options),
+      updateOne: (filter, update, options) => requests.updateOne(filter, update, { upsert: options?.upsert === true }),
       updateMany: (filter, update) => requests.updateMany(filter, update)
     }, silentFailures);
     const create = async (requestId: string, botId: string | null, approvedBotId?: string): Promise<void> => {

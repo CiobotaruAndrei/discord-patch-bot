@@ -75,9 +75,9 @@ export type GuildAdminAccessDoc = {
   adminCommandAccess?: AdminCommandAccessConfig | null;
   adminCommandAccessByCommand?: AdminCommandAccessByCommand | null;
 };
-export type GuildAdminAccessQuery = { lean: () => Promise<GuildAdminAccessDoc | null> };
+export type GuildAdminAccessQuery = { lean: () => Promise<Record<string, unknown> | null> };
 export type GuildAdminAccessModel = {
-  findOne?: (filter: { _id: string }) => GuildAdminAccessQuery | Promise<GuildAdminAccessDoc | null>;
+  findOne?: (filter: { _id: string }) => GuildAdminAccessQuery | Promise<Record<string, unknown> | null>;
   db?: { readyState?: number };
 };
 export type GuildModelLike = GuildAdminAccessModel;

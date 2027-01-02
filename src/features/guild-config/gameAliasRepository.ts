@@ -1,11 +1,10 @@
 "use strict";
 
 import { guildPath, type GuildReadWriteModel } from "./guildDocumentWrites.js";
-import type { GuildSettings } from "./guildSettingsTypes.js";
 import { MAX_ALIASES_PER_GAME, MAX_TOTAL_GAME_ALIASES, gameAliasRecord } from "./gameAliasService.js";
 import { updatedDocument } from "../../shared/persistenceOutcome.js";
 
-export type GameAliasGuildModel = GuildReadWriteModel<Promise<Pick<GuildSettings, "gameAliases"> | null>>;
+export type GameAliasGuildModel = GuildReadWriteModel;
 
 export function buildAddGameAliasPipeline(gameKey: string, alias: string) {
   const field = `gameAliases.${gameKey}`;

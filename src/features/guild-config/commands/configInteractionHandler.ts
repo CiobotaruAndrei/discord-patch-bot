@@ -16,7 +16,7 @@ import { buildConfigEmbed, type ConfigEmbed } from "./configView.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { refusal } from "../../../shared/commandReply.js";
 
-type DiscordInteraction = BaseChatInputInteraction<PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
+type DiscordInteraction = BaseChatInputInteraction<PartialInteractionGuildRef> & AlwaysReplies;
 type InteractionPayload = string | { content?: string; embeds?: ConfigEmbed[]; flags?: number };
 
 interface ConfigHandlerDeps extends CommandReplies<InteractionPayload>, CommandCooldown, CommandLog, GuildSettingsReader {

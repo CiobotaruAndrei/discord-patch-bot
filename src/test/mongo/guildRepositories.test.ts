@@ -138,3 +138,12 @@ test("priceAlertRepository: upsert raporteaza saved pe baza documentului intors,
   assert.equal(await removePriceAlertsForGame(fullModel, "g1", "cs2"), 0);
   assert.equal(await removePriceAlertsForGame(savedModel, "g1", "cs2"), 1);
 });
+
+test("adminAccessRepository: o regula stricata in baza nu ajunge citita ca un rol", async () => {
+  const stored = { adminCommandAccess: { mode: "oricine", roleId: 42 }, adminCommandAccessByCommand: new Map<string, unknown>([["warn:add", { mode: "role", roleId: "r1" }], ["ban", "r2"]]) };
+  const doc = await loadAdminAccessDoc({ findOne: () => Promise.resolve(stored) }, "g1");
+  assert.deepEqual(doc, {
+    adminCommandAccess: { mode: null, roleId: null, updatedBy: null, updatedAt: null },
+    adminCommandAccessByCommand: { "warn:add": { mode: "role", roleId: "r1", updatedBy: null, updatedAt: null }, ban: null }
+  });
+});

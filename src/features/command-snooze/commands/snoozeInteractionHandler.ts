@@ -27,7 +27,7 @@ import { discordTime } from "../../../shared/discordMoment.js";
 
 type InteractionPayload = DiscordReplyPayload;
 
-type DiscordInteraction = ChatInputInteraction<StringOption, PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
+type DiscordInteraction = ChatInputInteraction<StringOption, PartialInteractionGuildRef> & AlwaysReplies;
 
 type SnoozeInteractionDeps = CommandReplies<InteractionPayload> & {
   GuildModel: GuildWriteModel;

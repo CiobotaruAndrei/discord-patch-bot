@@ -23,7 +23,7 @@ import { errorMessage } from "../../../shared/errors.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 
-type DiscordInteraction = ChatInputInteraction<SubcommandOption, PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
+type DiscordInteraction = ChatInputInteraction<SubcommandOption, PartialInteractionGuildRef> & AlwaysReplies;
 type InteractionPayload = string | { content?: string; embeds?: SourcesStatusEmbed[]; flags?: number };
 
 interface SourcesStatusDeps extends CommandReplies<InteractionPayload>, CommandCooldown, CommandLog {

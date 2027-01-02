@@ -1,4 +1,6 @@
-type AdminRoleAccessMode = "role" | "role-or-higher";
+export const ADMIN_ACCESS_MODES = ["role", "role-or-higher"] as const;
+
+type AdminRoleAccessMode = typeof ADMIN_ACCESS_MODES[number];
 
 export type AdminCommandAccessConfig = {
   mode?: AdminRoleAccessMode | null;

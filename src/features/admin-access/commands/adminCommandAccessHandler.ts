@@ -44,7 +44,7 @@ import {
   type GuildAdminAccessDoc
 } from "./adminCommandAccessViews.js";
 import { parseAdminScopeId } from "../adminScopeIds.js";
-import type { SecurityEnvSlice } from "../adminGuardContracts.js";
+import type { GuildAdminAccessQuery, SecurityEnvSlice } from "../adminGuardContracts.js";
 import type { AccessCodeAttempts } from "../accessCodeAttempts.js";
 import adminCommandRouterGuard from "../adminCommandRouterGuard.js";
 import { tr, type TextPerLanguage } from "../../../shared/language/botLanguage.js";
@@ -71,19 +71,14 @@ type DiscordGuild = {
 
 type DiscordInteraction = ChatInputInteraction<
   SubcommandOption & RoleOption<DiscordRole> & StringOption & BooleanOption,
-  DiscordGuild,
-  InteractionPayload
+  DiscordGuild
 > & {
   user?: PartialInteractionUserRef | null;
   globalAccessCodeAuthorized?: boolean;
 };
 
-type GuildFindQuery = {
-  lean: () => Promise<GuildAdminAccessDoc | null>;
-};
-
 type GuildModelLike = GuildWriteModel & GuildSnapshotModel & {
-  findOne: (filter: { _id: string }) => GuildFindQuery | Promise<GuildAdminAccessDoc | null>;
+  findOne: (filter: { _id: string }) => GuildAdminAccessQuery | Promise<Record<string, unknown> | null>;
 };
 
 type AdminCommandAccessDeps = CommandReplies<InteractionPayload> & {

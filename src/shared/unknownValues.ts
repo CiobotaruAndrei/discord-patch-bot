@@ -67,3 +67,9 @@ export function fieldOf(value: unknown, key: string): unknown {
   const found: unknown = value !== null && (typeof value === "object" || typeof value === "function") ? Reflect.get(value, key) : undefined;
   return found;
 }
+
+export function entriesOf(value: unknown): Array<[string, unknown]> {
+  if (!(value instanceof Map)) return Object.entries(recordOf(value));
+  const stored: ReadonlyMap<unknown, unknown> = value;
+  return [...stored].flatMap(([key, entry]): Array<[string, unknown]> => typeof key === "string" ? [[key, entry]] : []);
+}

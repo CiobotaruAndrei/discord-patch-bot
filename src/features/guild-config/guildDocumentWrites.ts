@@ -69,7 +69,9 @@ export interface GuildExistsModel<Found = PromiseLike<unknown>> {
   exists: <Filter extends Condition>(filter: Filter & GuildFilter<Filter>) => Found;
 }
 
-export interface GuildReadWriteModel<Document, Result = WriteCounts> extends GuildWriteModel<Result> {
+type GuildDocument = Promise<Record<string, unknown> | null>;
+
+export interface GuildReadWriteModel<Document = GuildDocument, Result = WriteCounts> extends GuildWriteModel<Result> {
   findOneAndUpdate: <Filter extends Condition, Update extends Condition | Pipeline>(
     filter: Filter & GuildFilter<Filter>,
     update: Update & GuildUpdate<Update>,

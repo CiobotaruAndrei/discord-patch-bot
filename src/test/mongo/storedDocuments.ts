@@ -17,7 +17,6 @@ import type { JobLockDocumentLike } from "../../infra/mongo/locks.js";
 import type { AdminAlertCooldownDoc } from "../../infra/mongo/adminAlertCooldowns.js";
 import type { CircuitBreakerDoc } from "../../sources/updates/updatesContracts.js";
 import type { SeenVideoDocument } from "../../features/youtube/youtubeRepository.js";
-import type { GuildAdminAccessDoc } from "../../features/admin-access/adminGuardContracts.js";
 import type { AdminAlertGuildDoc } from "../../features/admin-alerts/adminAlertDestinations.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import type { DlcGuildDoc } from "../../features/dlc/dlcNotificationService.js";
@@ -90,7 +89,6 @@ export const STORED_DOCUMENTS = {
   AdminAlertCooldownDoc: (document: Read<"AdminAlertCooldownModel", AdminAlertCooldownDoc>): AdminAlertCooldownDoc => document,
   CircuitBreakerDoc: (document: Read<"CircuitBreakerModel", CircuitBreakerDoc>): CircuitBreakerDoc => document,
   SeenVideoDocument: (document: Read<"GuildSeenYoutubeModel", SeenVideoDocument>): SeenVideoDocument => document,
-  GuildAdminAccessDoc: (document: Read<"GuildModel", GuildAdminAccessDoc>): GuildAdminAccessDoc => document,
   AdminAlertGuildDoc: (document: Read<"GuildModel", AdminAlertGuildDoc>): AdminAlertGuildDoc => document,
   GuildSettings: (document: Read<"everyGuildCollection", GuildSettings>): GuildSettings => document,
   DlcGuildDoc: (document: Read<"GuildModel", DlcGuildDoc>): DlcGuildDoc => document,

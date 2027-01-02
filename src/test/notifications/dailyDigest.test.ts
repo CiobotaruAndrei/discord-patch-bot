@@ -32,8 +32,8 @@ function digestGuild(overrides: Partial<GuildSettings> = {}): GuildSettings {
     currency: "EUR",
     pendingUpdates: { cs2: [{ id: "u1", title: "Patch nou", link: "https://example.com/u1", createdAt: NOON }] },
     pendingDiscounts: [
-      { hash: "mic", snapshot: { title: "Mic", link: "https://example.com/mic", salePrice: 10, currency: "EUR", discountPercent: 20, store: "Steam" } },
-      { hash: "mare", snapshot: { title: "Mare", link: "https://example.com/mare", salePrice: 5, currency: "EUR", discountPercent: 80, store: "Epic" } }
+      { hash: "mic", snapshot: { title: "Mic", link: "https://example.com/mic", salePrice: 10, normalPrice: 12.5, savings: 20, currency: "EUR", discountPercent: 20, store: "Steam" } },
+      { hash: "mare", snapshot: { title: "Mare", link: "https://example.com/mare", salePrice: 5, normalPrice: 25, savings: 80, currency: "EUR", discountPercent: 80, store: "Epic" } }
     ],
     ...overrides
   };
@@ -158,7 +158,7 @@ test("rezumatul zilnic: o noutate aparuta dupa punerea in coada asteapta rezumat
 test("rezumatul zilnic: ce nu incape ramane nemarcat pentru a doua zi, iar mesajul respecta limita Discord", async () => {
   const pendingDiscounts = Array.from({ length: 60 }, (_, index) => ({
     hash: `h${index}`,
-    snapshot: { title: `Joc ${index} ${"x".repeat(80)}`, link: `https://example.com/${"a".repeat(60)}${index}`, salePrice: 5, currency: "EUR", discountPercent: 50, store: "Steam" }
+    snapshot: { title: `Joc ${index} ${"x".repeat(80)}`, link: `https://example.com/${"a".repeat(60)}${index}`, salePrice: 5, normalPrice: 10, savings: 50, currency: "EUR", discountPercent: 50, store: "Steam" }
   }));
   const digest = makeDigest(digestGuild({ pendingUpdates: {}, pendingDiscounts }));
   await digest.run();
@@ -248,4 +248,10 @@ test("rezumatul zilnic pleaca in limba aleasa de server", async () => {
   const text = JSON.stringify(digest.sent);
   assert.match(text, /Digest for 28\.12\.2026/);
   assert.doesNotMatch(text, /Rezumatul/);
+});
+
+test("o reducere salvata incomplet nu ajunge in rezumat", () => {
+  const complete = { title: "Joc", link: "https://example.com/joc", store: "Steam", salePrice: 5, normalPrice: 10, savings: 50, currency: "EUR" };
+  const pending = normalizePendingDiscountArray([{ hash: "buna", snapshot: complete }, { hash: "fara-titlu", snapshot: { ...complete, title: 7 } }, { hash: "fara-pret", snapshot: { ...complete, salePrice: undefined } }]);
+  assert.deepEqual(dealLines(pending, "EUR", String).map(line => line.item.hash), ["buna"]);
 });
