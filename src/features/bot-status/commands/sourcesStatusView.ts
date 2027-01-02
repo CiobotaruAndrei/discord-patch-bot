@@ -1,5 +1,6 @@
 "use strict";
 
+import { idIfKnown } from "../../../shared/knownIds.js";
 import { dateNow } from "../../../shared/clock.js";
 import { isRecord } from "../../../shared/unknownValues.js";
 import type { GameConfig } from "../../../config/configTypes.js";
@@ -37,7 +38,7 @@ function findUpdateEntry(payload: unknown, gameKey: string): Record<string, unkn
   const lowerKey = gameKey.toLowerCase();
   for (const item of payload) {
     if (!isRecord(item) || !isRecord(item.game)) continue;
-    if (textFrom(item.game.key).toLowerCase() === lowerKey) return item;
+    if (idIfKnown(item.game.key)?.toLowerCase() === lowerKey) return item;
   }
   return null;
 }

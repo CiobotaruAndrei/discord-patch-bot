@@ -15,12 +15,12 @@ interface SlashCommandDefinitionsDeps {
   SlashCommandBuilder: typeof import("discord.js").SlashCommandBuilder;
   PermissionsBitField: PermissionsBitFieldLike;
   Routes: {
-    applicationCommands(clientId: string): string;
-    applicationGuildCommands(clientId: string, guildId: string): string;
+    applicationCommands: (clientId: string) => `/${string}`;
+    applicationGuildCommands: (clientId: string, guildId: string) => `/${string}`;
   };
   REST: new (options: { version: string }) => {
-    setToken(token: string): {
-      put(route: string, options: { body: SlashCommandJson[] }): Promise<unknown>;
+    setToken: (token: string) => {
+      put: (route: `/${string}`, options: { body: SlashCommandJson[] }) => Promise<unknown>;
     };
   };
   SUPPORTED_CURRENCIES: CurrencyRegistry;

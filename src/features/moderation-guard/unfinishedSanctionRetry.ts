@@ -6,8 +6,8 @@ import type { UnfinishedSanctions } from "./unfinishedSanctions.js";
 
 interface SanctionRetryDeps {
   sanctions: Pick<UnfinishedSanctions, "list" | "finish">;
-  sanctionServer(guildId: string): Promise<SanctionServer | null>;
-  publish(guildId: string, message: string): Promise<unknown>;
+  sanctionServer: (guildId: string) => Promise<SanctionServer | null>;
+  publish: (guildId: string, message: string) => Promise<unknown>;
   logger: LoggerFunction;
 }
 

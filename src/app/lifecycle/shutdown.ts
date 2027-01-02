@@ -13,22 +13,22 @@ type AdminAlert = (kind: string, title: TextPerLanguage, body: TextPerLanguage) 
 type ShutdownSignal = NodeJS.Signals | "uncaughtException" | "unhandledRejection" | string;
 
 interface DiscordClientLike {
-  destroy(): void | Promise<void>;
+  destroy: () => void | Promise<void>;
 }
 
 interface MongooseLike {
   connection: {
-    close(): Promise<void>;
+    close: () => Promise<void>;
   };
 }
 
 interface HttpServerLike {
 
-  close(callback?: (err?: Error) => void): unknown;
+  close: (callback?: (err?: Error) => void) => void;
 }
 
 interface HousekeepingLike {
-  stop(): void | Promise<void>;
+  stop: () => void | Promise<void>;
 }
 
 type StopStatus = "stopped" | "timed-out" | "failed";
@@ -41,9 +41,9 @@ interface StopOutcome {
 const STOP_BUDGET_MS = 5000;
 
 interface ShutdownController {
-  shutdown(signal: ShutdownSignal, exitCode?: number): Promise<void>;
-  handleFatalProcessError(kind: "uncaughtException" | "unhandledRejection", reason: unknown): void;
-  registerProcessHandlers(): void;
+  shutdown: (signal: ShutdownSignal, exitCode?: number) => Promise<void>;
+  handleFatalProcessError: (kind: "uncaughtException" | "unhandledRejection", reason: unknown) => void;
+  registerProcessHandlers: () => void;
 }
 
 interface CreateShutdownControllerDeps {
@@ -55,16 +55,16 @@ interface CreateShutdownControllerDeps {
   httpServer: HttpServerLike;
   activeLocks: ActiveLocks;
   ingress: Pick<IngressActivityTracker, "activeCount" | "activeLabels" | "waitForIdle">;
-  releaseDbLock(jobName: string, token: string): Promise<unknown>;
+  releaseDbLock: (jobName: string, token: string) => Promise<unknown>;
   stopBudgetMs?: number;
   cronController?: Pick<CronController, "stop"> | undefined;
-  outboxWorker?: { stop(): void | Promise<void> } | undefined;
+  outboxWorker?: { stop: () => void | Promise<void> } | undefined;
   housekeeping: HousekeepingLike;
   stopOperationJournalRecovery: () => Promise<void>;
-  backgroundTasks: readonly { name: string; stop(): void | Promise<void> }[];
+  backgroundTasks: readonly { name: string; stop: () => void | Promise<void> }[];
   stopIsolatedInspection: () => void;
-  redis: { close(): Promise<void> };
-  guildInvalidationChannel: { stop(): Promise<void> };
+  redis: { close: () => Promise<void> };
+  guildInvalidationChannel: { stop: () => Promise<void> };
   adminAlert: AdminAlert;
   errorMessage: ErrorFormatter;
   errorDetail: ErrorFormatter;

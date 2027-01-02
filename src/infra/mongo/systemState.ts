@@ -19,9 +19,9 @@ interface SystemStateDoc {
 }
 
 interface SystemStateModelLike {
-  findOneAndUpdate(filter: MongoFilter, update: MongoUpdate, options?: MongoQueryOptions): { lean(): Promise<SystemStateDoc | null> };
-  findByIdAndUpdate(id: string, update: MongoUpdate, options?: MongoQueryOptions): Promise<unknown>;
-  findById(id: string): { lean(): Promise<SystemStateDoc | null> };
+  findOneAndUpdate: (filter: MongoFilter, update: MongoUpdate, options?: MongoQueryOptions) => { lean: () => Promise<SystemStateDoc | null> };
+  findByIdAndUpdate: (id: string, update: MongoUpdate, options?: MongoQueryOptions) => Promise<unknown>;
+  findById: (id: string) => { lean: () => Promise<SystemStateDoc | null> };
 }
 
 type SystemTimesKey = keyof SystemTimes;

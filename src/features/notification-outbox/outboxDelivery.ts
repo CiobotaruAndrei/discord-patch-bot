@@ -1,5 +1,6 @@
 "use strict";
 
+import { requiredId } from "../../shared/knownIds.js";
 import { asyncMethodOf, itemsIn } from "../../shared/objectMethods.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { PERSONAL_ALERT_KIND } from "../../shared/notificationKinds.js";
@@ -14,9 +15,9 @@ export type OutboxDeliveryClient = OutboxDiscordClient;
 type OutboxDeliveryJob = Pick<OutboxJob, "kind" | "channelId" | "payload" | "dedupeKey" | "itemKey" | "deliveries">;
 
 export interface PersonalAlertRecipient {
-  isWaiting(userId: string, itemKey: string): Promise<boolean>;
-  finish(userId: string, itemKey: string): Promise<void>;
-  pause(userId: string): Promise<void>;
+  isWaiting: (userId: string, itemKey: string) => Promise<boolean>;
+  finish: (userId: string, itemKey: string) => Promise<void>;
+  pause: (userId: string) => Promise<void>;
 }
 
 const UNREACHABLE_USER_CODES: ReadonlySet<number> = new Set([50007, 50278]);
@@ -31,7 +32,7 @@ interface OutboxDeliveryDeps {
   canSendEmbeds: (channel: unknown, botId: string) => boolean;
   isPermanentDiscordError: (err: unknown) => boolean;
   acquireSendSlot: () => Promise<void>;
-  applyDedupeMarker: (payload: unknown, dedupeKey: string | undefined) => unknown;
+  applyDedupeMarker: (payload: Record<string, unknown>, dedupeKey: string | undefined) => Record<string, unknown>;
   messageHasDedupeMarker: (message: unknown, marker: string) => boolean;
   outboxDedupeMarker: (dedupeKey: string) => string;
   personalAlerts: Pick<PersonalAlertRecipient, "finish" | "pause">;
@@ -75,7 +76,7 @@ export function createOutboxDelivery(deps: OutboxDeliveryDeps) {
         return { ok: false, permanent: true };
       }
       if (isMemberMissingError(error)) {
-        await personalAlerts.finish(job.channelId, job.itemKey ?? "");
+        await personalAlerts.finish(job.channelId, requiredId(job.itemKey, "job.itemKey"));
         return { ok: false, permanent: true };
       }
       return { ok: false, permanent: false, rejected: refusedByDiscord(error) };
@@ -96,13 +97,14 @@ export function createOutboxDelivery(deps: OutboxDeliveryDeps) {
         const check = await alreadyPostedInChannel(fetched, dedupeKey);
         if (check.found) return { ok: true, recoveryFetched: true, recoveryDuplicate: true };
         if (check.failed && strict) return { ok: false, permanent: false, recoveryFailed: true };
-        const payload = applyDedupeMarker(job.payload, dedupeKey);
+        const payload = applyDedupeMarker(recordOf(job.payload), dedupeKey);
         await acquireSendSlot();
         await channel.send(payload);
         return { ok: true, recoveryFetched: !check.failed, recoveryFailed: check.failed, recoveryMarkerMissing: !check.failed };
       }
 
-      const payload = recoveryVerify ? applyDedupeMarker(job.payload, job.dedupeKey) : job.payload;
+      const content = recordOf(job.payload);
+      const payload = recoveryVerify ? applyDedupeMarker(content, job.dedupeKey) : content;
       await acquireSendSlot();
       await channel.send(payload);
       return { ok: true };

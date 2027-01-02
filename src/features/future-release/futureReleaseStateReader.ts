@@ -7,11 +7,11 @@ type FutureReleaseStateDoc = Pick<
 >;
 
 interface LeanList<T> {
-  lean(): PromiseLike<T[]>;
+  lean: () => PromiseLike<T[]>;
 }
 
 export interface FutureReleaseStateModel {
-  find(filter: Record<string, unknown>): LeanList<FutureReleaseStateDoc>;
+  find: (filter: Record<string, unknown>) => LeanList<FutureReleaseStateDoc>;
 }
 
 type FutureReleaseGuildPreferencesModel = GuildFindModel<Pick<FutureReleaseGuildDoc, "_id" | "currency" | "language">>;

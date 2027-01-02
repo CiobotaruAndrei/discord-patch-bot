@@ -3,9 +3,9 @@ import { textFrom } from "../../shared/plainValues.js";
 
 interface RedisConnectivityRuntime {
   readonly enabled: boolean;
-  getClient(): { ping(): Promise<unknown> } | null;
-  connect(): Promise<void>;
-  close(): Promise<void>;
+  getClient: () => { ping: () => Promise<unknown> } | null;
+  connect: () => Promise<void>;
+  close: () => Promise<void>;
 }
 
 type RedisConnectivityStatus = "disabled" | "ok" | "failed";

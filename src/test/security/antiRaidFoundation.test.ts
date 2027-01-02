@@ -1,3 +1,4 @@
+import { requiredText } from "../requiredValues.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -131,7 +132,7 @@ test("un singur incident activ per server", async () => {
   assert.ok(first);
   assert.equal(second, null, "al doilea incident ar fi impartit lockdown-ul si sanctiunile in doua");
   assert.ok(other, "alt server poate avea incidentul lui");
-  assert.match(first?._id ?? "", /^raid-/);
+  assert.match(requiredText(first?._id), /^raid-/);
 });
 
 test("o baza de date cazuta nu este confundata cu un incident deja deschis", async () => {
@@ -144,7 +145,7 @@ test("dupa rezolvare se poate deschide un incident nou", async () => {
   const repository = createRaidIncidentRepository(model);
   const first = await repository.open({ guildId: "g1", triggerReason: "spam" });
 
-  await repository.advance(first?._id ?? "", "suspected", "resolved");
+  await repository.advance(requiredText(first?._id), "suspected", "resolved");
   const second = await repository.open({ guildId: "g1", triggerReason: "al doilea val" });
 
   assert.ok(second);
@@ -155,7 +156,7 @@ test("avansarea etapei e un compare-and-set, deci doua instante nu o pot aplica 
   const model = raidIncidentStore();
   const repository = createRaidIncidentRepository(model);
   const incident = await repository.open({ guildId: "g1", triggerReason: "spam" });
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
 
   assert.equal(await repository.advance(id, "suspected", "confirmed"), true);
   assert.equal(await repository.advance(id, "suspected", "confirmed"), false, "a doua instanta nu mai gaseste etapa veche");
@@ -167,7 +168,7 @@ test("un participant nu se dubleaza, iar sanctiunile se noteaza o singura data",
   const model = raidIncidentStore();
   const repository = createRaidIncidentRepository(model);
   const incident = await repository.open({ guildId: "g1", triggerReason: "spam" });
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
 
   assert.equal(await repository.addParticipant(id, "u1", false), true);
   assert.equal(await repository.addParticipant(id, "u1", false), false, "acelasi participant nu poate fi sanctionat de doua ori");
@@ -186,7 +187,7 @@ test("canalele blocate se noteaza cu starea dinainte, ca restaurarea sa nu ghice
   const model = raidIncidentStore();
   const repository = createRaidIncidentRepository(model);
   const incident = await repository.open({ guildId: "g1", triggerReason: "spam" });
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
 
   assert.equal(await repository.lockChannel(id, "c1", true), true);
   assert.equal(await repository.lockChannel(id, "c1", false), false, "un canal deja blocat nu isi rescrie starea anterioara");
@@ -202,7 +203,7 @@ test("incidentul activ e regasit dupa repornire, cu sanctiunile deja aplicate", 
   const model = raidIncidentStore();
   const repository = createRaidIncidentRepository(model);
   const incident = await repository.open({ guildId: "g1", triggerReason: "spam" });
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await repository.advance(id, "suspected", "containment");
   await repository.addParticipant(id, "u1", false);
   await repository.recordSanction(id, "u1", "mute", true, null);
@@ -232,7 +233,7 @@ test("dupa inchidere, cheia de unicitate se elibereaza pentru urmatorul incident
   const model = raidIncidentStore();
   const repository = createRaidIncidentRepository(model);
   const first = await repository.open({ guildId: "g1", triggerReason: "primul" });
-  await repository.advance(first?._id ?? "", "suspected", "resolved");
+  await repository.advance(requiredText(first?._id), "suspected", "resolved");
 
   const second = await repository.open({ guildId: "g1", triggerReason: "al doilea val" });
 

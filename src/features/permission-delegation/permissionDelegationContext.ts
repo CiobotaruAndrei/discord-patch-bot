@@ -19,7 +19,7 @@ import {
 import type { RememberPermittedChange } from "../anti-raid/permittedChanges.js";
 import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
-type PermissionSet = { has(flag: bigint): boolean; bitfield?: bigint };
+type PermissionSet = { has: (flag: bigint) => boolean; bitfield?: bigint };
 export type AuditEntryId = string | number;
 export type RoleLike = {
   id: string;
@@ -27,26 +27,26 @@ export type RoleLike = {
   managed?: boolean;
   permissions: PermissionSet;
   guild: GuildLike;
-  setPermissions?(permissions: bigint, reason?: string): Promise<unknown>;
+  setPermissions?: (permissions: bigint, reason?: string) => Promise<unknown>;
 };
 export type OverwriteLike = { id: string; allow: PermissionSet; deny: PermissionSet };
-type OverwriteCollection = { values(): IterableIterator<OverwriteLike> };
+type OverwriteCollection = { values: () => IterableIterator<OverwriteLike> };
 export type ChannelLike = {
   id: string;
   name?: string;
   guild?: GuildLike | null;
   permissionOverwrites?: {
     cache?: OverwriteCollection;
-    edit?(targetId: string, permissions: Record<string, boolean | null>, options?: { reason?: string }): Promise<unknown>;
+    edit?: (targetId: string, permissions: Record<string, boolean | null>, options?: { reason?: string }) => Promise<unknown>;
   };
 };
-type RoleCollection = { values(): IterableIterator<RoleLike> };
+type RoleCollection = { values: () => IterableIterator<RoleLike> };
 export type MemberLike = {
   id: string;
   guild: GuildLike;
   roles?: {
     cache?: RoleCollection;
-    remove?(roleId: string, reason?: string): Promise<unknown>;
+    remove?: (roleId: string, reason?: string) => Promise<unknown>;
   };
 };
 export interface AuditMatch {
@@ -56,17 +56,17 @@ export interface AuditMatch {
 export type GuildLike = {
   id: string;
   ownerId?: string;
-  fetchAuditLogs?(options: { type: AuditLogEvent; limit: number }): Promise<unknown>;
+  fetchAuditLogs?: (options: { type: AuditLogEvent; limit: number }) => Promise<unknown>;
 };
 export interface GuardedDelegationGate extends GuardSituationReader {
-  consumeApproval(guildId: string, requesterId: string, permissions: readonly string[], targetId: string): Promise<{ _id: string } | null>;
+  consumeApproval: (guildId: string, requesterId: string, permissions: readonly string[], targetId: string) => Promise<{ _id: string } | null>;
 }
 
 export interface PermissionDelegationRuntimeDeps {
-  sanctionContext(guildId: string): Promise<SanctionServer | null>;
+  sanctionContext: (guildId: string) => Promise<SanctionServer | null>;
   GuildModel: BotObservationModelLike;
   GuildAuditLogModel: GuildAuditLogModelLike;
-  adminAlert(kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string): Promise<unknown>;
+  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
   metrics: PermissionDelegationMetricRecorder;
   now?: () => number;
   wait?: (ms: number) => Promise<void>;
@@ -82,9 +82,9 @@ interface AuditMatchSearch {
   types: readonly AuditLogEvent[];
   eventTime: number;
   processed: ReadonlySet<AuditEntryId>;
-  concerns(entry: AuditEntry): boolean;
-  isExactChange?(entry: AuditEntry): boolean;
-  wait(ms: number): Promise<void>;
+  concerns: (entry: AuditEntry) => boolean;
+  isExactChange?: (entry: AuditEntry) => boolean;
+  wait: (ms: number) => Promise<void>;
 }
 
 export interface ProtectedPermission {
@@ -174,7 +174,7 @@ export async function revertEach<T>(
   items: readonly T[],
   label: (item: T) => string,
   revert: (item: T) => Promise<unknown>,
-  onFailure: (error: unknown) => unknown
+  onFailure: (error: unknown) => void
 ): Promise<string[]> {
   const failed: string[] = [];
   for (const item of items) {

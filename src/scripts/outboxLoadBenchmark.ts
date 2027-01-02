@@ -1,3 +1,4 @@
+import { requiredId } from "../shared/knownIds.js";
 import { pathToFileURL as __pathToFileURL } from "node:url";
 
 import { createOutboxRuntime, DeliverResult } from "../features/notification-outbox/notificationOutbox.js";
@@ -13,11 +14,11 @@ type OutboxRuntimeModels = Parameters<typeof createOutboxRuntime>[0];
 
 export interface OutboxLoadModels {
   outboxModel: OutboxRuntimeModels["NotificationOutboxModel"] & {
-    insertMany(docs: Record<string, unknown>[]): Promise<unknown>;
-    deleteMany(filter: unknown): Promise<unknown>;
+    insertMany: (docs: Record<string, unknown>[]) => Promise<unknown>;
+    deleteMany: (filter: Record<string, unknown>) => Promise<unknown>;
   };
   sentModel: OutboxRuntimeModels["NotificationOutboxSentModel"] & {
-    deleteMany(filter: unknown): Promise<unknown>;
+    deleteMany: (filter: Record<string, unknown>) => Promise<unknown>;
   };
 }
 
@@ -56,7 +57,7 @@ export async function runOutboxPhaseBreakdown(models: OutboxLoadModels, jobs: nu
       { $set: { lockedUntil: new Date(Date.now() + 60_000), lockedBy: marker }, $inc: { deliveries: 1 } },
       { sort: { availableAt: 1 }, returnDocument: "after" }
     );
-    if (job) claimed.push({ _id: job._id, dedupeKey: job.dedupeKey ?? "" });
+    if (job) claimed.push({ _id: job._id, dedupeKey: requiredId(job.dedupeKey, "job.dedupeKey") });
   }
   const claimMs = elapsedMs(phaseStart);
 

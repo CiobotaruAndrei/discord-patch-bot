@@ -44,18 +44,18 @@ type CalledParts = readonly [string, string];
 interface ApiRoute {
   method: string;
   pattern: RegExp;
-  answer(request: ApiRequest, parts: CalledParts): Response;
+  answer: (request: ApiRequest, parts: CalledParts) => Response;
 }
 
 export interface SimulatedDiscordApi {
-  makeRequest(url: string, init: { method?: string; body?: unknown; headers?: unknown }): Promise<Response>;
-  startRecording(): DiscordActivity;
-  messagePayload(message: Payload, id?: string): Payload;
-  failRequests(choose: ((path: string) => SimulatedFailure | null) | null): void;
-  loseConnectionAfter(requests: number, onLost: () => void): void;
-  reconnect(): void;
-  delayAnswers(choose: () => number): void;
-  bannedUsers(): readonly string[];
+  makeRequest: (url: string, init: { method?: string; body?: unknown; headers?: unknown }) => Promise<Response>;
+  startRecording: () => DiscordActivity;
+  messagePayload: (message: Payload, id?: string) => Payload;
+  failRequests: (choose: ((path: string) => SimulatedFailure | null) | null) => void;
+  loseConnectionAfter: (requests: number, onLost: () => void) => void;
+  reconnect: () => void;
+  delayAnswers: (choose: () => number) => void;
+  bannedUsers: () => readonly string[];
 }
 
 const MODAL_RESPONSE = 9;

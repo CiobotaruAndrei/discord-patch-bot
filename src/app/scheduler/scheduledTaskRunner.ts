@@ -10,17 +10,17 @@ export interface ScheduledTaskResult {
 }
 
 export interface ScheduledTaskRunner {
-  start(): void;
-  stop(): Promise<void>;
-  runNow(): Promise<ScheduledTaskResult>;
-  runInBackground(): void;
+  start: () => void;
+  stop: () => Promise<void>;
+  runNow: () => Promise<ScheduledTaskResult>;
+  runInBackground: () => void;
 }
 
 interface CreateScheduledTaskRunnerDeps {
   intervalMs: number;
-  task(signal: AbortSignal): void | Promise<void>;
+  task: (signal: AbortSignal) => void | Promise<void>;
   logger: LoggerFunction;
-  onResult?(result: ScheduledTaskResult): void;
+  onResult?: (result: ScheduledTaskResult) => void;
   setIntervalFn?: typeof setInterval;
   clearIntervalFn?: typeof clearInterval;
   shutdownTimeoutMs?: number | undefined;

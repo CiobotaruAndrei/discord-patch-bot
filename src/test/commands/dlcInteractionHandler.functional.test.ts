@@ -70,6 +70,10 @@ function makeBaseDeps(replies: unknown[], cacheMap: DlcCache) {
       setThumbnail() { return this; }
       setDescription() { return this; }
       setFooter() { return this; }
+      setImage() { return this; }
+      setTimestamp() { return this; }
+      setAuthor() { return this; }
+      addFields() { return this; }
     },
     COLORS: { DLC: 0x9b59b6, ERROR: 0xe74c3c, SUCCESS: 0x57f287, FREE: 0xffd700, INFO: 0x3498db, DARK: 0x2b2d31, POSITIVE: 0x2ecc71 },
     handlePagination: async () => undefined

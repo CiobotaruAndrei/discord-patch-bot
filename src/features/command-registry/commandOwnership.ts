@@ -20,7 +20,7 @@ interface CommandOwnershipProbe {
 export interface CommandOwnerCandidate {
   id: string;
   domain: CommandHandlerDomain;
-  canHandle(interaction: unknown): boolean;
+  canHandle: (interaction: unknown) => boolean;
 }
 
 const SUBCOMMAND_TYPE = 1;

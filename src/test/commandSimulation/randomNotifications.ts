@@ -44,14 +44,14 @@ interface Publication {
 }
 
 export interface ChangingSources {
-  adapt(sources: SourceRegistryApi): SourceRegistryApi;
-  publishUpdate(game: string): Publication;
-  publishDeal(): Publication;
-  publishVideo(): Publication;
-  publishDlc(): Publication;
-  publishPreorder(): Publication | null;
-  failNext(): void;
-  calmCycleFinished(): void;
+  adapt: (sources: SourceRegistryApi) => SourceRegistryApi;
+  publishUpdate: (game: string) => Publication;
+  publishDeal: () => Publication;
+  publishVideo: () => Publication;
+  publishDlc: () => Publication;
+  publishPreorder: () => Publication | null;
+  failNext: () => void;
+  calmCycleFinished: () => void;
   published: readonly Publication[];
 }
 
@@ -189,8 +189,8 @@ function deliveredMarks(activity: DiscordActivity): string[] {
 }
 
 export interface DeliveryQueue {
-  watchPrice(gameName: string): Promise<unknown>;
-  abandonedMarks(): Promise<readonly string[]>;
+  watchPrice: (gameName: string) => Promise<unknown>;
+  abandonedMarks: () => Promise<readonly string[]>;
 }
 
 export async function runRandomNotifications(

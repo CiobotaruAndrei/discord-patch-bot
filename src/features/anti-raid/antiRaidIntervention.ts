@@ -41,25 +41,25 @@ export interface ChannelLockResult {
 
 export interface RaidGuildPort {
   id: string;
-  lockChannel(channelId: string): Promise<ChannelLockResult>;
-  unlockChannel(channelId: string, previousSendMessages: boolean | null, previousAccess?: LockedChannelAccess | null): Promise<boolean>;
-  liftMute?(userId: string, reason: string): Promise<boolean>;
-  applySanction(userId: string, step: SanctionStep, durationMs: number, reason: string): Promise<SanctionOutcome>;
-  purgeMessages(
+  lockChannel: (channelId: string) => Promise<ChannelLockResult>;
+  unlockChannel: (channelId: string, previousSendMessages: boolean | null, previousAccess?: LockedChannelAccess | null) => Promise<boolean>;
+  liftMute?: (userId: string, reason: string) => Promise<boolean>;
+  applySanction: (userId: string, step: SanctionStep, durationMs: number, reason: string) => Promise<SanctionOutcome>;
+  purgeMessages: (
     channelIds: readonly string[],
     userIds: readonly string[],
     webhookIds: readonly string[],
     since: number
-  ): Promise<PurgeOutcome>;
-  publish(body: string): Promise<unknown>;
-  alertOwner(body: string): Promise<unknown>;
-  findBotAdder?(botId: string): Promise<string | null>;
-  stripElevatedRoles?(userId: string, reason: string): Promise<{ removed: string[]; blocked: string[] }>;
-  captureStructureSnapshot?(incidentId: string, incidentStartedAt: Date): Promise<unknown>;
-  freezeStructureBaseline?(): Promise<unknown>;
-  refreshStructureBaseline?(): Promise<unknown>;
-  releaseStructureBaseline?(frozenBefore?: Date): Promise<unknown>;
-  restoreStructure?(incidentId: string, incidentStartedAt: Date): Promise<{ complete: boolean; blocked: number }>;
+  ) => Promise<PurgeOutcome>;
+  publish: (body: string) => Promise<unknown>;
+  alertOwner: (body: string) => Promise<unknown>;
+  findBotAdder?: (botId: string) => Promise<string | null>;
+  stripElevatedRoles?: (userId: string, reason: string) => Promise<{ removed: string[]; blocked: string[] }>;
+  captureStructureSnapshot?: (incidentId: string, incidentStartedAt: Date) => Promise<unknown>;
+  freezeStructureBaseline?: () => Promise<unknown>;
+  refreshStructureBaseline?: () => Promise<unknown>;
+  releaseStructureBaseline?: (frozenBefore?: Date) => Promise<unknown>;
+  restoreStructure?: (incidentId: string, incidentStartedAt: Date) => Promise<{ complete: boolean; blocked: number }>;
 }
 
 interface InterventionDeps {

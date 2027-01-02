@@ -11,8 +11,8 @@ interface MongoRetryOptions {
 
 interface MongoConnectionState {
   readyState: number;
-  once(event: "connected" | "error", listener: () => void): unknown;
-  off(event: "connected" | "error", listener: () => void): unknown;
+  once: (event: "connected" | "error", listener: () => void) => void;
+  off: (event: "connected" | "error", listener: () => void) => void;
 }
 
 interface MongoRetryContext {
@@ -24,8 +24,8 @@ interface MongoRetryContext {
 interface OperationPolicy<T> {
   label: string;
   repeatable: boolean;
-  confirm?(result: T): T | undefined;
-  findApplied?(): Promise<T | undefined>;
+  confirm?: (result: T) => T | undefined;
+  findApplied?: () => Promise<T | undefined>;
 }
 
 export type RepeatOperation = <T>(attempt: () => Promise<T>, policy: OperationPolicy<T>) => Promise<T>;

@@ -1,3 +1,4 @@
+import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
 import { MessageFlags } from "discord.js";
@@ -27,9 +28,9 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
   client?: { user?: { id?: string } | null };
   globalAccessCodeAuthorized?: boolean;
   deferReply?: (payload?: { flags?: number }) => Promise<unknown>;
-  editReply?: (payload: { content: string }) => Promise<unknown>;
+  editReply?: (payload: DiscordReplyPayload) => Promise<unknown>;
   options?: StringOption & {
-    getSubcommand?(required?: true): string;
+    getSubcommand?: (required?: true) => string;
     getUser?: (name: string, required?: boolean) => { id?: string; bot?: boolean } | null;
     getBoolean?: (name: string, required?: boolean) => boolean | null;
   };

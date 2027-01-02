@@ -1,3 +1,4 @@
+import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
@@ -7,7 +8,6 @@ import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { numberOrNull } from "../../shared/unknownValues.js";
 import { createModerationCaseRepository, type ModerationCaseModelLike } from "./moderationCaseRepository.js";
-import type { ModerationGuildModel } from "./moderationModel.js";
 import { findModerationRecordsForUser } from "./moderationStateReader.js";
 import { createModerationStore } from "./moderationStore.js";
 
@@ -15,15 +15,15 @@ const SAME_TIMEOUT_TOLERANCE_MS = 60_000;
 
 interface ReturningMemberTimeoutDeps {
   ModerationCaseModel: ModerationCaseModelLike;
-  GuildModel: ModerationGuildModel;
-  GuildModerationModel: ModerationGuildModel;
+  GuildModel: GuildSliceModel;
+  GuildModerationModel: GuildSliceModel;
   logger: LoggerFunction;
-  adminAlert(kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string): Promise<unknown>;
-  now?(): number;
+  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
+  now?: () => number;
 }
 
 export interface ReturningMemberTimeoutRuntime {
-  handleGuildMemberAdd(member: unknown): Promise<void>;
+  handleGuildMemberAdd: (member: unknown) => Promise<void>;
 }
 
 export function createReturningMemberTimeoutRuntime(deps: ReturningMemberTimeoutDeps): ReturningMemberTimeoutRuntime {

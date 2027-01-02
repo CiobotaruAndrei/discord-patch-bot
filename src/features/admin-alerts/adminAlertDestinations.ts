@@ -15,13 +15,13 @@ interface AdminAlertDelivery {
 }
 
 export interface AdminAlertDestination {
-  isReady(): boolean;
-  deliver(buildAlert: () => AdminAlertEmbedPayload, guildId: string | undefined): Promise<AdminAlertDelivery>;
+  isReady: () => boolean;
+  deliver: (buildAlert: () => AdminAlertEmbedPayload, guildId: string | undefined) => Promise<AdminAlertDelivery>;
 }
 
 export interface OperatorWebhook {
   readonly configured: boolean;
-  post(payload: unknown): Promise<void>;
+  post: (payload: object) => Promise<void>;
 }
 
 interface AdminAlertGuildDoc {
@@ -32,12 +32,12 @@ interface AdminAlertGuildDoc {
 
 export interface AdminAlertDiscordClient {
   user?: { id?: string } | null;
-  channels: { fetch(channelId: string): Promise<unknown> | unknown };
+  channels: { fetch: (channelId: string) => Promise<unknown> | unknown };
 }
 
 interface AdminChannelsDeps {
   GuildModel: GuildFindModel<AdminAlertGuildDoc> & GuildWriteModel;
-  getClient(): AdminAlertDiscordClient | null;
+  getClient: () => AdminAlertDiscordClient | null;
   logger: LoggerFunction;
 }
 

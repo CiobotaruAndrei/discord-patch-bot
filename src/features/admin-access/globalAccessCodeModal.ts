@@ -1,5 +1,6 @@
 "use strict";
 
+import { requiredId } from "../../shared/knownIds.js";
 import { timeNow } from "../../shared/clock.js";
 import globalAccessCode from "./globalAccessCode.js";
 import { commandAuditName, guildIdOf } from "./adminAccessResolver.js";
@@ -48,7 +49,7 @@ async function reportWrongCode(target: AccessCodeContext, interaction: AdminGuar
 }
 
 export async function promptGlobalAccessCode<T extends AdminGuardInteraction>(target: AccessCodeContext, interaction: T): Promise<T | null> {
-  const userId = interaction.user?.id || "";
+  const userId = requiredId(interaction.user?.id, "interaction.user");
   if (target.accessCodeAttempts.isLocked(userId)) {
     await replyEphemeral(interaction, tr`Acces refuzat.`);
     return null;

@@ -16,5 +16,5 @@ export interface PeriodicCheck {
   label: string;
   queues?: "fills" | "reads";
   minIntervalMs?: number;
-  run(cycle: PeriodicCheckCycle): Promise<unknown>;
+  run: (cycle: PeriodicCheckCycle) => Promise<unknown>;
 }

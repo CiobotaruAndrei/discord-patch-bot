@@ -2,7 +2,7 @@ import type { CurrencyCode } from "../../shared/currencyTypes.js";
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import type { DealInfo } from "../sourceTypes.js";
 import { normalizeTitleForDedupeFallback } from "../../native/typescriptFallbacks.js";
-import { numberFrom, textFrom } from "../../shared/plainValues.js";
+import { describeValue, numberFrom } from "../../shared/plainValues.js";
 
 export type DealCurrencyCode = CurrencyCode | string | null | undefined;
 export type HttpResponse<T = unknown> = { data: T };
@@ -22,7 +22,7 @@ function popularityOf(deal: DealInfo): number {
 function bestOfEachTitle(deals: readonly DealInfo[]): DealInfo[] {
   const best = new Map<string, DealInfo>();
   for (const deal of deals) {
-    const title = normalizeTitleForDedupeFallback(deal.title) || textFrom(deal.id);
+    const title = normalizeTitleForDedupeFallback(deal.title) || describeValue(deal.id);
     const kept = best.get(title);
     if (!kept || popularityOf(deal) > popularityOf(kept)) best.set(title, deal);
   }

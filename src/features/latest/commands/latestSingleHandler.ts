@@ -1,5 +1,6 @@
 "use strict";
 
+import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { ExpiringMemory } from "../../../shared/expiringMemory.js";
@@ -24,7 +25,7 @@ type NotificationMode = "compact" | "detailed";
 
 type DiscordInteraction = { guild?: InteractionGuildRef | null; options: StringOption } & AlwaysReplies;
 
-export interface LatestSingleHandlerDeps extends CommandReplies<unknown>, CommandCooldown, CommandLog, GuildSettingsReader {
+export interface LatestSingleHandlerDeps extends CommandReplies<DiscordReplyPayload>, CommandCooldown, CommandLog, GuildSettingsReader {
   logger: LoggerFunction;
   findGameAndSuggestion: (query: string, games: readonly GameConfig[]) => { game: GameConfig | null; suggestion: GameConfig | null };
   executeFetchWithCircuitBreaker: (game: GameConfig) => Promise<{ latest?: NormalizedUpdate | null; error?: string | null }>;

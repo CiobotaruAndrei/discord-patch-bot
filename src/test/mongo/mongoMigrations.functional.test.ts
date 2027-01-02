@@ -5,7 +5,7 @@ import { createMigrations } from "../../infra/mongo/migrations.js";
 import { listOf, recordOf, recordsIn } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 import { itemAt } from "../itemAt.js";
-import { requiredNumber } from "../requiredValues.js";
+import { requiredNumber, requiredText } from "../requiredValues.js";
 import { describeValue } from "../../shared/plainValues.js";
 
 interface GuildDoc {
@@ -216,11 +216,11 @@ function createFakeMigrationContext(overrides: FakeMigrationOverrides = {}) {
   };
 
   const systemCollection = {
-    async findOne(filter: { _id: string }) {
+    async findOne(filter: { _id?: unknown }) {
       return migrationState && migrationState._id === filter._id ? migrationState : null;
     },
-    async updateOne(filter: { _id: string }, update: { $set?: Partial<MigrationStateDoc> }) {
-      migrationState = { _id: filter._id, ...migrationState, ...update.$set };
+    async updateOne(filter: { _id?: unknown }, update: unknown) {
+      migrationState = { _id: requiredText(filter._id), ...migrationState, lastApplied: requiredNumber(valueAt(update, "$set", "lastApplied")) };
       return { upsertedCount: 1 };
     }
   };
@@ -267,30 +267,30 @@ function createFakeMigrationContext(overrides: FakeMigrationOverrides = {}) {
       return { upsertedCount: ops.length };
     }
   };
-  const youtubeStateUpdates: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> }> = [];
+  const youtubeStateUpdates: Array<{ filter: Record<string, unknown>; update: unknown }> = [];
   const guildYoutubeStateCollection = {
-    async updateOne(filter: Record<string, unknown>, update: Record<string, unknown>) {
+    async updateOne(filter: Record<string, unknown>, update: unknown) {
       youtubeStateUpdates.push({ filter, update });
       return { matchedCount: 1, modifiedCount: 1, upsertedCount: 0 };
     }
   };
-  const moderationUpdates: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> }> = [];
+  const moderationUpdates: Array<{ filter: Record<string, unknown>; update: unknown }> = [];
   const guildModerationCollection = {
-    async updateOne(filter: Record<string, unknown>, update: Record<string, unknown>) {
+    async updateOne(filter: Record<string, unknown>, update: unknown) {
       moderationUpdates.push({ filter, update });
       return { matchedCount: 1, modifiedCount: 1, upsertedCount: 0 };
     }
   };
-  const playerCountWatchUpdates: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> }> = [];
+  const playerCountWatchUpdates: Array<{ filter: Record<string, unknown>; update: unknown }> = [];
   const guildPlayerCountWatchCollection = {
-    async updateOne(filter: Record<string, unknown>, update: Record<string, unknown>) {
+    async updateOne(filter: Record<string, unknown>, update: unknown) {
       playerCountWatchUpdates.push({ filter, update });
       return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
     }
   };
-  const securityUpdates: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> }> = [];
+  const securityUpdates: Array<{ filter: Record<string, unknown>; update: unknown }> = [];
   const guildSecurityCollection = {
-    async updateOne(filter: Record<string, unknown>, update: Record<string, unknown>) {
+    async updateOne(filter: Record<string, unknown>, update: unknown) {
       securityUpdates.push({ filter, update });
       return { matchedCount: 1, modifiedCount: 1, upsertedCount: 0 };
     }

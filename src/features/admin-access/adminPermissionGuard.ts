@@ -1,5 +1,6 @@
 "use strict";
 
+import { idIfKnown } from "../../shared/knownIds.js";
 import { MessageFlags, PermissionsBitField } from "discord.js";
 import type { AdminGuardInteraction as ContractInteraction, MemberRolesLike, RoleCacheLike } from "./adminGuardContracts.js";
 import { msg, translated } from "../../shared/language/botLanguage.js";
@@ -50,7 +51,7 @@ function hasConfiguredAdminRole(
   interaction: Pick<AdminGuardInteraction, "guild" | "member">,
   config: AdminCommandAccessConfig | null | undefined
 ): boolean {
-  const roleId = config?.roleId || "";
+  const roleId = idIfKnown(config?.roleId);
   if (!roleId || !config?.mode) return false;
   const memberRoles = interaction.member?.roles;
   if (roleHas(memberRoles, roleId)) return true;

@@ -2,7 +2,7 @@ import { createAlertingScheduledTask, type ScheduledTaskReporting } from "./aler
 import type { ScheduledTaskRunner } from "./scheduledTaskRunner.js";
 
 interface CreateModerationCleanupTaskDeps extends ScheduledTaskReporting {
-  cleanupExpired(): Promise<void>;
+  cleanupExpired: () => Promise<void>;
   intervalMs?: number;
   alertAfterConsecutiveFailures?: number;
 }

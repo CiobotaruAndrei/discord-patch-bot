@@ -10,12 +10,12 @@ export interface StoredMessage extends Payload {
 }
 
 export interface SimulatedMessages {
-  connect(deliver: (type: string, data: Payload) => void): void;
-  post(authorId: string, channelId: string, content: string): string;
-  keep(message: StoredMessage): void;
-  in(channelId: string, limit: number, before: string | null): readonly StoredMessage[];
-  remove(channelId: string, ids: readonly unknown[]): void;
-  has(id: string): boolean;
+  connect: (deliver: (type: string, data: Payload) => void) => void;
+  post: (authorId: string, channelId: string, content: string) => string;
+  keep: (message: StoredMessage) => void;
+  in: (channelId: string, limit: number, before: string | null) => readonly StoredMessage[];
+  remove: (channelId: string, ids: readonly unknown[]) => void;
+  has: (id: string) => boolean;
 }
 
 const DISCORD_EPOCH_MS = 1_420_070_400_000;

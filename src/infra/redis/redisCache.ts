@@ -4,19 +4,19 @@ import { errorMessage } from "../../shared/errors.js";
 import redisMetrics from "./redisMetrics.js";
 
 interface RedisCacheClient {
-  get(key: string): Promise<string | null>;
-  set(key: string, value: string, options?: { EX?: number }): Promise<unknown>;
-  del(key: string): Promise<unknown>;
+  get: (key: string) => Promise<string | null>;
+  set: (key: string, value: string, options?: { EX?: number }) => Promise<unknown>;
+  del: (key: string) => Promise<unknown>;
 }
 
 interface RedisCacheRuntime {
   readonly enabled: boolean;
-  getClient(): RedisCacheClient | null;
+  getClient: () => RedisCacheClient | null;
 }
 
 interface RedisCache {
-  getJson<T>(key: string, decode: (value: unknown) => T | null): Promise<T | null>;
-  setJson(key: string, value: unknown, ttlSeconds: number): Promise<void>;
+  getJson: <T>(key: string, decode: (value: unknown) => T | null) => Promise<T | null>;
+  setJson: (key: string, value: unknown, ttlSeconds: number) => Promise<void>;
 }
 
 interface RedisCacheDeps {

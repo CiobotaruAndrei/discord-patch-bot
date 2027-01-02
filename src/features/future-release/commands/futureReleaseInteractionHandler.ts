@@ -1,5 +1,6 @@
 "use strict";
 
+import { requiredId } from "../../../shared/knownIds.js";
 import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { matchesGuildCommand, receivedSubcommand, subcommandOf } from "../../command-routing/commandMatch.js";
@@ -46,10 +47,10 @@ interface FutureReleaseDeps extends CommandReplies<InteractionPayload>, GuildSet
   fetchSteamPriceDetails: SteamSourceApi["fetchSteamPriceDetails"];
   DEFAULT_CURRENCY: string;
   GuildModel: Parameters<typeof saveFutureReleaseGame>[0];
-  canSendEmbeds(channel: DiscordChannel | null | undefined, botId: string): boolean;
-  listMissingChannelPerms(channel: DiscordChannel | null | undefined, botId: string): string[] | null;
-  missingChannelPermsMessage(missing?: string[] | null): string;
-  makeActivationId(): string;
+  canSendEmbeds: (channel: DiscordChannel | null | undefined, botId: string) => boolean;
+  listMissingChannelPerms: (channel: DiscordChannel | null | undefined, botId: string) => string[] | null;
+  missingChannelPermsMessage: (missing?: string[] | null) => string;
+  makeActivationId: () => string;
 }
 
 type FutureReleaseContext = FutureReleaseDeps;
@@ -123,8 +124,8 @@ function createFutureReleaseInteractionHandler(deps: FutureReleaseDeps) {
       releaseDate: writtenDate || previous?.releaseDate || "",
       manualReleaseDate: writtenDate || previous?.manualReleaseDate || "",
       preorderPrice: String(optionsOf(interaction, "future-release add").textIfGiven("preorder-price") || previous?.preorderPrice || "").trim().slice(0, 80),
-      addedBy: interaction.user?.id || "",
-      sourceAppId: steam.sourceAppId ?? previous?.sourceAppId ?? ""
+      addedBy: requiredId(interaction.user?.id, "interaction.user"),
+      sourceAppId: steam.sourceAppId ?? previous?.sourceAppId
     });
     if (!saved) {
       throw refusal(tr`lista future-release poate avea maxim 20 de jocuri (o comanda concurenta a ocupat ultimul loc).`);

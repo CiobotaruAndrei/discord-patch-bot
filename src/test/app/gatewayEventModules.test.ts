@@ -19,6 +19,8 @@ import type { IncomingMessage } from "../../shared/incomingMessage.js";
 import { moduleContext } from "../moduleContextStub.js";
 import type { GatewayEventModule } from "../../app/lifecycle/gatewayEvents/gatewayEventModule.js";
 
+const permissions = { has: () => false };
+
 function start(module: GatewayEventModule) {
   const { client, emit } = recordingLifecycleClient();
   const metrics = createMetrics();
@@ -76,7 +78,7 @@ test("esecul oricarei protectii este contorizat, scris in loguri si anuntat pe s
   for (const [scope, kind, module] of modules) {
     const run = start(module);
     if (scope === "AD_PROTECTION") run.post(message);
-    else await run.emit("roleDelete", { id: "r1", guild: { id: "g1" } });
+    else await run.emit("roleDelete", { id: "r1", guild: { id: "g1" }, permissions });
     await settle();
     assert.deepEqual([run.logged, run.alerts, run.metrics.securityRuntimeErrors], [[scope], [{ kind, guildId: "g1" }], 1]);
   }
@@ -116,8 +118,8 @@ test("jurnalul serverului inregistreaza fiecare eveniment si logheaza esecul far
   await run.emit("guildMemberAdd", { id: "u1", guild });
   await run.emit("channelCreate", { id: "c1", guild });
   await run.emit("channelDelete", { id: "c1", guild });
-  await run.emit("roleCreate", { id: "r1", guild });
-  await run.emit("roleDelete", { id: "r1", guild });
+  await run.emit("roleCreate", { id: "r1", guild, permissions });
+  await run.emit("roleDelete", { id: "r1", guild, permissions });
   await run.emit("guildBanAdd", { id: "u1", guild });
   await run.emit("guildBanRemove", { id: "u1", guild });
   await run.emit("guildMemberRemove", { id: "u1", guild });

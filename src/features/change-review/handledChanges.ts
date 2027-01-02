@@ -8,23 +8,23 @@ export const HANDLED_CHANGE_TTL_MS = 8 * 24 * 60 * 60 * 1000;
 const MAX_REMEMBERED = 5_000;
 
 export interface AuditEntryClaimModelLike {
-  find(filter: Record<string, unknown>): { lean(): Promise<ReadonlyArray<Record<string, unknown>>> };
-  updateOne(
+  find: (filter: Record<string, unknown>) => { lean: () => Promise<ReadonlyArray<Record<string, unknown>>> };
+  updateOne: (
     filter: Record<string, unknown>,
     update: Record<string, unknown>,
     options?: Record<string, unknown>
-  ): Promise<WriteCounts | null | undefined>;
+  ) => Promise<WriteCounts | null | undefined>;
 }
 
 export interface HandledChanges {
-  claim(guildId: string, entryId: string, now?: Date): Promise<boolean>;
-  settle(guildId: string, entryIds: readonly string[], now?: Date): Promise<void>;
-  settled(guildId: string, entryIds: readonly string[]): Promise<ReadonlySet<string>>;
+  claim: (guildId: string, entryId: string, now?: Date) => Promise<boolean>;
+  settle: (guildId: string, entryIds: readonly string[], now?: Date) => Promise<void>;
+  settled: (guildId: string, entryIds: readonly string[]) => Promise<ReadonlySet<string>>;
 }
 
 export interface ChangeTracker {
-  found(entryId: string | null): void;
-  settle(): Promise<void>;
+  found: (entryId: string | null) => void;
+  settle: () => Promise<void>;
 }
 
 export function createHandledChanges(model: AuditEntryClaimModelLike, logger: LoggerFunction): HandledChanges {

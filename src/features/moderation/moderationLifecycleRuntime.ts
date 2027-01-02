@@ -9,9 +9,9 @@ import { planSanctionRemovals } from "./sanctionReconciliationPolicy.js";
 import { errorMessage } from "../../shared/errors.js";
 
 type ReconciliationMember = { id: string; communicationDisabledUntil?: Date | null };
-type ReconciliationMemberCollection = { values(): IterableIterator<ReconciliationMember> };
-type ReconciliationGuild = { id: string; members: { fetch(): Promise<ReconciliationMemberCollection> } };
-type ReconciliationClient = { guilds?: { cache: { values(): IterableIterator<ReconciliationGuild> } } };
+type ReconciliationMemberCollection = { values: () => IterableIterator<ReconciliationMember> };
+type ReconciliationGuild = { id: string; members: { fetch: () => Promise<ReconciliationMemberCollection> } };
+type ReconciliationClient = { guilds?: { cache: { values: () => IterableIterator<ReconciliationGuild> } } };
 
 export function createModerationLifecycleRuntime(GuildModel: ModerationGuildModel, logger: LoggerFunction) {
   async function cleanupExpired(): Promise<void> {

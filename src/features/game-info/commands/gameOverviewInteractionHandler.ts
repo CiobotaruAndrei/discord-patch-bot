@@ -1,5 +1,6 @@
 "use strict";
 
+import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { CommandCooldown, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { cachedDeals } from "../../command-cache/cachedDeals.js";
@@ -24,19 +25,19 @@ import { refusal } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption>;
 
-interface GameOverviewDeps extends CommandReplies<unknown>, CommandCooldown, GuildSettingsReader {
+interface GameOverviewDeps extends CommandReplies<DiscordReplyPayload>, CommandCooldown, GuildSettingsReader {
   logger: LoggerFunction;
-  findGameAndSuggestion(query: string, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
-  executeFetchWithCircuitBreaker(game: GameConfig): Promise<FetchResult>;
-  getDealsCacheData(currency: string): DealInfo[] | null;
-  setDealsCache(currency: string, deals: DealInfo[]): void;
-  fetchDeals(options: { currency: string }): Promise<DealInfo[]>;
-  recordDealPriceSnapshots(deals: readonly DealInfo[], fallbackCurrency: string, at?: Date): Promise<number>;
-  readDealPriceHistory(deal: DealInfo, fallbackCurrency: string, since: Date): Promise<DealPricePoint[]>;
-  fetchSteamCurrentPlayers(appId: string | number): Promise<{ playerCount: number; success: boolean }>;
-  fetchGameStatusSummary(game: GameConfig): Promise<GameServerStatus>;
-  getCurrencyConfig(code?: string): { cc: string };
-  formatPrice(value: PriceValue, currencyCode?: string | null): string;
+  findGameAndSuggestion: (query: string, games: readonly GameConfig[]) => { game: GameConfig | null; suggestion: GameConfig | null };
+  executeFetchWithCircuitBreaker: (game: GameConfig) => Promise<FetchResult>;
+  getDealsCacheData: (currency: string) => DealInfo[] | null;
+  setDealsCache: (currency: string, deals: DealInfo[]) => void;
+  fetchDeals: (options: { currency: string }) => Promise<DealInfo[]>;
+  recordDealPriceSnapshots: (deals: readonly DealInfo[], fallbackCurrency: string, at?: Date) => Promise<number>;
+  readDealPriceHistory: (deal: DealInfo, fallbackCurrency: string, since: Date) => Promise<DealPricePoint[]>;
+  fetchSteamCurrentPlayers: (appId: string | number) => Promise<{ playerCount: number; success: boolean }>;
+  fetchGameStatusSummary: (game: GameConfig) => Promise<GameServerStatus>;
+  getCurrencyConfig: (code?: string) => { cc: string };
+  formatPrice: (value: PriceValue, currencyCode?: string | null) => string;
   fetchGameDlcs: SteamDlcSource["fetchGameDlcs"];
   DEFAULT_CURRENCY: string;
 }

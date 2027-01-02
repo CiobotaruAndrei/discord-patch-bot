@@ -28,12 +28,12 @@ export function decideAdminAccess(facts: AdminAccessPolicyFacts): AdminAccessDec
 interface SensitiveAccessFacts {
   sensitiveCommand: boolean;
   allowlist: readonly string[];
-  userId: string;
+  userId: string | undefined;
 }
 
-export function isSensitiveUserAllowed(allowlist: readonly string[], userId: string): boolean {
+export function isSensitiveUserAllowed(allowlist: readonly string[], userId: string | undefined): boolean {
   if (!allowlist.length) return true;
-  return Boolean(userId) && allowlist.includes(userId);
+  return userId !== undefined && allowlist.includes(userId);
 }
 
 export function decideSensitiveAccess(facts: SensitiveAccessFacts): { blocked: boolean } {

@@ -1,5 +1,7 @@
 "use strict";
 
+import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
+import { requiredId } from "../../../shared/knownIds.js";
 import type { CommandCooldown, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { matchesGuildCommand, subcommandOf } from "../../command-routing/commandMatch.js";
@@ -29,13 +31,13 @@ const PERIODS = ["24h", "7d", "30d"] as const;
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption>;
 
-interface PlayerCountAnalyticsDeps extends CommandReplies<unknown>, CommandCooldown, GuildSettingsReader {
-  findGameAndSuggestion(query: string, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
-  readPlayerCountHistory(appIds: readonly (string | number)[], since: Date): Promise<PlayerCountHistoryPoint[]>;
-  readPlayerCountEndpoints(appIds: readonly (string | number)[], since: Date): Promise<Map<string, PlayerCountEndpoints>>;
-  readPlayerCountRecords(appIds: readonly (string | number)[]): Promise<Map<string, PlayerCountRecord>>;
-  readPlayerCountSnapshots(appIds: readonly (string | number)[]): Promise<Map<string, PlayerCountSnapshot>>;
-  fetchSteamCurrentPlayers(appId: string | number): Promise<{ playerCount: number; success: boolean }>;
+interface PlayerCountAnalyticsDeps extends CommandReplies<DiscordReplyPayload>, CommandCooldown, GuildSettingsReader {
+  findGameAndSuggestion: (query: string, games: readonly GameConfig[]) => { game: GameConfig | null; suggestion: GameConfig | null };
+  readPlayerCountHistory: (appIds: readonly (string | number)[], since: Date) => Promise<PlayerCountHistoryPoint[]>;
+  readPlayerCountEndpoints: (appIds: readonly (string | number)[], since: Date) => Promise<Map<string, PlayerCountEndpoints>>;
+  readPlayerCountRecords: (appIds: readonly (string | number)[]) => Promise<Map<string, PlayerCountRecord>>;
+  readPlayerCountSnapshots: (appIds: readonly (string | number)[]) => Promise<Map<string, PlayerCountSnapshot>>;
+  fetchSteamCurrentPlayers: (appId: string | number) => Promise<{ playerCount: number; success: boolean }>;
 }
 
 export { calculatePlayerCountStats } from "../playerCountTimeAnalysis.js";
@@ -92,7 +94,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
     const period = memberOf(PERIODS, optionsOf(interaction, "player-count trend").text("period")) ?? "24h";
     const to = dateNow();
     const from = new Date(to.getTime() - periodMs(period));
-    const points = await deps.readPlayerCountHistory([textFrom(resolved.game.appId)], from);
+    const points = await deps.readPlayerCountHistory([requiredId(resolved.game.appId, "game.appId")], from);
     const stats = calculatePlayerCountStats(points, { from, to });
     if (!stats) return deps.safeEdit(interaction, tr`Nu exista suficiente date pentru **${resolved.game.name}** in perioada ${period}.`);
     return deps.safeEdit(interaction, {
@@ -114,7 +116,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
   async function milestone(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const resolved = resolveGame(interaction, games, deps);
     if (!resolved.game) throw refusal(resolved.error);
-    const appId = textFrom(resolved.game.appId);
+    const appId = requiredId(resolved.game.appId, "game.appId");
     const [records, snapshots] = await Promise.all([
       deps.readPlayerCountRecords([appId]),
       deps.readPlayerCountSnapshots([appId])
@@ -138,10 +140,10 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
   async function gainers(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const period = memberOf(PERIODS, optionsOf(interaction, "player-count gainers").text("period")) ?? "24h";
     const candidates = games.filter(game => Boolean(game.appId));
-    const endpoints = await deps.readPlayerCountEndpoints(candidates.map(game => textFrom(game.appId)), new Date(timeNow() - periodMs(period)));
+    const endpoints = await deps.readPlayerCountEndpoints(candidates.map(game => requiredId(game.appId, "game.appId")), new Date(timeNow() - periodMs(period)));
     const seen = new Set<string>();
     const rows = candidates.flatMap(game => {
-      const appId = textFrom(game.appId);
+      const appId = requiredId(game.appId, "game.appId");
       const range = endpoints.get(appId);
       if (!range || seen.has(appId)) return [];
       seen.add(appId);
@@ -165,7 +167,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
     const resolved = resolveGame(interaction, games, deps);
     if (!resolved.game) throw refusal(resolved.error);
     const period = memberOf(PERIODS, optionsOf(interaction, "player-count peak-time").text("period")) ?? "7d";
-    const points = await deps.readPlayerCountHistory([textFrom(resolved.game.appId)], new Date(timeNow() - periodMs(period)));
+    const points = await deps.readPlayerCountHistory([requiredId(resolved.game.appId, "game.appId")], new Date(timeNow() - periodMs(period)));
     if (points.length < 6) return deps.safeEdit(interaction, tr`Nu exista suficiente date pentru intervalele de varf ale jocului **${resolved.game.name}**.`);
     const settings = interaction.guild?.id ? await deps.getGuildSettings(interaction.guild.id) : null;
     const timezone = timeZoneOrUtc(settings?.timezone);

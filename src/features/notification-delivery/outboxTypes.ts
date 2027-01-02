@@ -55,18 +55,18 @@ export function isDeliverableOutboxPayload(payload: unknown): boolean {
 }
 
 export interface OutboxModelLike {
-  create(doc: Record<string, unknown>): Promise<unknown>;
-  distinct(field: string, filter: MongoFilter): PromiseLike<unknown[]>;
-  find(filter: MongoFilter): { sort(spec: unknown): { limit(count: number): { lean(): Promise<OutboxJob[]> } } };
-  findOneAndUpdate(filter: MongoFilter, update: MongoUpdate, opts?: MongoQueryOptions): Promise<OutboxJob | null>;
-  deleteOne(filter: MongoFilter): Promise<{ deletedCount?: number }>;
-  updateOne(filter: MongoFilter, update: MongoUpdate): Promise<{ modifiedCount?: number; matchedCount?: number }>;
-  countDocuments(filter?: MongoFilter): Promise<number>;
+  create: (doc: Record<string, unknown>) => Promise<unknown>;
+  distinct: (field: string, filter: MongoFilter) => PromiseLike<unknown[]>;
+  find: (filter: MongoFilter) => { sort: (spec: Record<string, 1 | -1>) => { limit: (count: number) => { lean: () => Promise<OutboxJob[]> } } };
+  findOneAndUpdate: (filter: MongoFilter, update: MongoUpdate, opts?: MongoQueryOptions) => Promise<OutboxJob | null>;
+  deleteOne: (filter: MongoFilter) => Promise<{ deletedCount?: number }>;
+  updateOne: (filter: MongoFilter, update: MongoUpdate) => Promise<{ modifiedCount?: number; matchedCount?: number }>;
+  countDocuments: (filter?: MongoFilter) => Promise<number>;
 }
 
 export interface OutboxSentModelLike {
-  exists(filter: MongoFilter): Promise<unknown>;
-  updateOne(filter: MongoFilter, update: MongoUpdate, opts?: MongoQueryOptions): Promise<unknown>;
+  exists: (filter: MongoFilter) => Promise<unknown>;
+  updateOne: (filter: MongoFilter, update: MongoUpdate, opts?: MongoQueryOptions) => Promise<unknown>;
 }
 
 type WithMongoRetry = <T>(fn: () => Promise<T>, opts?: { label?: string; retries?: number }) => Promise<T>;
@@ -134,7 +134,7 @@ export interface EnqueueOutboxJobInput {
 export type EnqueueOutcome = "queued" | "already-sent";
 
 export interface OutboxRuntime {
-  enqueueOutbox(job: EnqueueOutboxJobInput): Promise<EnqueueOutcome>;
-  queuedAnnouncements(guildId: string, announces: readonly string[]): Promise<ReadonlySet<string>>;
-  drainOutbox(options: DrainOutboxOptions): Promise<DrainOutboxResult>;
+  enqueueOutbox: (job: EnqueueOutboxJobInput) => Promise<EnqueueOutcome>;
+  queuedAnnouncements: (guildId: string, announces: readonly string[]) => Promise<ReadonlySet<string>>;
+  drainOutbox: (options: DrainOutboxOptions) => Promise<DrainOutboxResult>;
 }

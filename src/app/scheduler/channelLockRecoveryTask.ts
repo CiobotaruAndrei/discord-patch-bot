@@ -3,7 +3,7 @@ import type { ScheduledTaskRunner } from "./scheduledTaskRunner.js";
 import type { ChannelLockRecoveryMetricRecorder } from "../../shared/metricRecorderPorts.js";
 
 interface CreateChannelLockRecoveryTaskDeps extends ScheduledTaskReporting {
-  runRecoveryCycle(): Promise<{ converged: number }>;
+  runRecoveryCycle: () => Promise<{ converged: number }>;
   metrics: ChannelLockRecoveryMetricRecorder;
   intervalMs?: number;
   alertAfterConsecutiveFailures?: number;

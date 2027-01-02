@@ -20,11 +20,11 @@ export interface PlayerCountSnapshot {
 export interface GameInfoLookupDeps extends GuildSettingsReader {
   logger: LoggerFunction;
   findSteamGame: SteamSourceApi["findSteamGame"];
-  fetchSteamPriceDetails(appId: string | number, currency: string): Promise<SteamAppDetailsSummary | null>;
-  readPlayerCountSnapshots(appIds: readonly (string | number)[]): Promise<Map<string, { appId: string; gameKey: string; playerCount: number; fetchedAt: Date }>>;
-  getDealsCacheData(currency: string): DealInfo[] | null;
-  setDealsCache(currency: string, deals: DealInfo[]): void;
-  fetchDeals(opts: { currency: string }): Promise<DealInfo[]>;
+  fetchSteamPriceDetails: (appId: string | number, currency: string) => Promise<SteamAppDetailsSummary | null>;
+  readPlayerCountSnapshots: (appIds: readonly (string | number)[]) => Promise<Map<string, { appId: string; gameKey: string; playerCount: number; fetchedAt: Date }>>;
+  getDealsCacheData: (currency: string) => DealInfo[] | null;
+  setDealsCache: (currency: string, deals: DealInfo[]) => void;
+  fetchDeals: (opts: { currency: string }) => Promise<DealInfo[]>;
   DEFAULT_CURRENCY: string;
 }
 

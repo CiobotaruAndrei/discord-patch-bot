@@ -1,5 +1,6 @@
 "use strict";
 
+import { idIfKnown } from "../../shared/knownIds.js";
 import type { DealInfo, NormalizedUpdate, PatchUpdate } from "../../sources/sourceTypes.js";
 import { cleanText as rustCleanText, dealHash as rustDealHash, stableUpdateId as rustStableUpdateId } from "../../native/nativeCalls.js";
 import { textFrom } from "../../shared/plainValues.js";
@@ -26,8 +27,7 @@ export function createContentNormalization({ cheerio, maxHtmlBytes }: ContentNor
   }
 
   function normalizeUpdate(data: PatchUpdate): NormalizedUpdate {
-    let id = String(data.id || "");
-    if (!id) id = stableUpdateId(data.title, data.link);
+    const id = idIfKnown(data.id) ?? stableUpdateId(data.title, data.link);
     return {
       id,
       title: truncate(data.title || "Update nou", 250),

@@ -323,8 +323,8 @@ test("createWebRuntime cu registerDiscordEvents real porneste housekeeping la re
     login = async () => "ok";
     destroy = () => undefined;
     isReady = () => true;
-    once = (event: string, listener: (...args: unknown[]) => unknown) => {
-      if (event === "clientReady") readyHandler = () => { void listener(); };
+    once = (event: string, listener: () => void) => {
+      if (event === "clientReady") readyHandler = listener;
     };
     on = () => undefined;
   }

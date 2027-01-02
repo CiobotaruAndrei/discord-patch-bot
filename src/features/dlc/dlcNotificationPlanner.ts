@@ -1,5 +1,6 @@
 "use strict";
 
+import { idIfKnown } from "../../shared/knownIds.js";
 import type { GameDlc } from "../../sources/steam/steamDlcSource.js";
 import { dlcSeenDedupKey, type SeenDlcEntry } from "../seen-items/seenDlcKeys.js";
 import type { NotificationEmbed } from "../guild-config/notificationSettingsTypes.js";
@@ -15,7 +16,7 @@ interface DlcGameRef {
 export interface DlcCandidate {
   gameKey: string;
   gameName: string;
-  appId: string;
+  appId: string | undefined;
   dlc: GameDlc;
 }
 
@@ -31,15 +32,15 @@ export function planDlcCandidates(
   const candidates: DlcCandidate[] = [];
   for (const game of games) {
     if (candidates.length >= limit) break;
-    const gameKey = String(game?.key ?? "").trim();
+    const gameKey = idIfKnown(game?.key);
     if (!gameKey) continue;
     const dlcs = dlcsByGame.get(gameKey);
     if (!dlcs?.length) continue;
-    const appId = String(game.appId ?? "").trim();
+    const appId = idIfKnown(game.appId);
     const seenKeys = new Set<string>();
     for (const dlc of dlcs) {
       if (candidates.length >= limit) break;
-      const dlcKey = String(dlc?.dlcKey ?? "").trim();
+      const dlcKey = idIfKnown(dlc?.dlcKey);
       const name = String(dlc?.name ?? "").trim();
       if (!dlcKey || !name || seenKeys.has(dlcKey)) continue;
       seenKeys.add(dlcKey);
@@ -56,12 +57,12 @@ export function collectBaselineDlcEntries(
 ): Array<{ gameKey: string; dlcKey: string }> {
   const entries: Array<{ gameKey: string; dlcKey: string }> = [];
   for (const game of games) {
-    const gameKey = String(game?.key ?? "").trim();
+    const gameKey = idIfKnown(game?.key);
     if (!gameKey) continue;
     const dlcs = dlcsByGame.get(gameKey);
     if (!dlcs?.length) continue;
     for (const dlc of dlcs) {
-      const dlcKey = String(dlc?.dlcKey ?? "").trim();
+      const dlcKey = idIfKnown(dlc?.dlcKey);
       if (dlcKey) entries.push({ gameKey, dlcKey });
     }
   }

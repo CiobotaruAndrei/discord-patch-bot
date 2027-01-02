@@ -26,10 +26,10 @@ interface DelegationCorrection<Item> {
   surface: string;
   eventTime: number;
   items: readonly Item[];
-  label(item: Item): string;
-  revert(item: Item): Promise<unknown>;
+  label: (item: Item) => string;
+  revert: (item: Item) => Promise<unknown>;
   audit: { action: string; details: string };
-  alert: { title: TextPerLanguage; body(complete: boolean, actor: string, outcome: string): string };
+  alert: { title: TextPerLanguage; body: (complete: boolean, actor: string, outcome: string) => string };
 }
 
 export function delegationAlertSubject(actorId: string | null, targetId: string): string {
@@ -102,7 +102,7 @@ export async function correctDelegation<Item>(
   const complete = failed.length === 0;
   const needsOwner = sanction.ownerInterventionRequired || !complete;
   await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guild.id, {
-    userId: actorId ?? "",
+    userId: actorId,
     action: complete ? audit.action : INCOMPLETE_REVERT_ACTION,
     details: audit.details
   }));

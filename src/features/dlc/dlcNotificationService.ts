@@ -1,5 +1,6 @@
 "use strict";
 
+import { requiredId } from "../../shared/knownIds.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
@@ -18,7 +19,6 @@ import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "..
 import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
 import { resolveWatchedGames } from "../player-count/playerCountWatchlist.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
-import { textFrom } from "../../shared/plainValues.js";
 
 const NOTIFICATION_KIND: NotificationKind = "dlc";
 const CRON_CONTEXT = cronContextFor(NOTIFICATION_KIND);
@@ -66,9 +66,9 @@ export interface DlcNotificationServiceDeps {
 type LocalPriceCache = Map<string, Promise<string | null>>;
 
 export interface DlcNotificationService {
-  processGuildDlcs(client: NotificationDiscordClient, guild: DlcGuildDoc, games: readonly GameConfig[], dlcsByGame: Map<string, GameDlc[]>, seen?: readonly SeenDlcEntry[], localPrices?: LocalPriceCache): Promise<void>;
-  checkForDlcs(client: NotificationDiscordClient, games: readonly GameConfig[], shouldAbort?: (() => boolean) | null): Promise<void>;
-  seedBaselineDlc(guildId: string, games: readonly GameConfig[]): Promise<readonly string[]>;
+  processGuildDlcs: (client: NotificationDiscordClient, guild: DlcGuildDoc, games: readonly GameConfig[], dlcsByGame: Map<string, GameDlc[]>, seen?: readonly SeenDlcEntry[], localPrices?: LocalPriceCache) => Promise<void>;
+  checkForDlcs: (client: NotificationDiscordClient, games: readonly GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<void>;
+  seedBaselineDlc: (guildId: string, games: readonly GameConfig[]) => Promise<readonly string[]>;
 }
 
 interface FetchedDlcs {
@@ -101,7 +101,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     const country = getCurrencyConfig(DEFAULT_CURRENCY).cc;
     await runConcurrent(fetchable, Math.max(1, DLC_FETCH_CONCURRENCY), async (game) => {
       if (options?.shouldAbort?.()) return;
-      const outcome = await fetchGameDlcs(textFrom(game.appId), country);
+      const outcome = await fetchGameDlcs(requiredId(game.appId, "game.appId"), country);
       if (outcome.status === "ok") {
         confirmedKeys.add(String(game.key));
         if (outcome.dlcs.length) dlcsByGame.set(String(game.key), outcome.dlcs);

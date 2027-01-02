@@ -1,3 +1,4 @@
+import { requiredText } from "./requiredValues.js";
 import requireGuildAdmin from "../features/admin-access/adminPermissionGuard.js";
 import { modalCustomIdOf } from "./typedTestBuilders.js";
 import { moduleContext } from "./moduleContextStub.js";
@@ -94,7 +95,7 @@ export function attachAccessCodeModal(interaction: TestInteraction, code: string
   interaction.awaitModalSubmit = async options => {
     const submit: TestModalSubmit = {
       customId,
-      user: { id: interaction.user?.id || "" },
+      user: { id: requiredText(interaction.user?.id) },
       deferred: false,
       replied: false,
       fields: { getTextInputValue: () => code },

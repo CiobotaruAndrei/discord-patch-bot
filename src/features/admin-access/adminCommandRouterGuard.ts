@@ -106,7 +106,7 @@ function createAdminCommandGuard(
     const sensitiveDecision = decideSensitiveAccess({
       sensitiveCommand: isSensitiveAdminCommand(interaction),
       allowlist: target.env.BOT_SENSITIVE_USER_IDS,
-      userId: interaction.user?.id || ""
+      userId: interaction.user?.id
     });
     if (sensitiveDecision.blocked) {
       await rejectSensitiveUser(interaction);

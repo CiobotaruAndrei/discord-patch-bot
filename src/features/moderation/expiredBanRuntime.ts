@@ -11,15 +11,15 @@ const BATCH_LIMIT = 100;
 const RETRY_DELAY_MS = 60 * 60_000;
 
 interface ExpiredBanClient {
-  guilds?: { cache: { values(): IterableIterator<{ id: string; bans?: GuildBans }> } };
+  guilds?: { cache: { values: () => IterableIterator<{ id: string; bans?: GuildBans }> } };
 }
 
 interface ExpiredBanRuntimeDeps {
   ModerationCaseModel: ModerationCaseModelLike;
   guildLanguages: Pick<GuildLanguageRunner, "runLoaded">;
   logger: LoggerFunction;
-  adminAlert(kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string): Promise<unknown>;
-  now?(): Date;
+  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
+  now?: () => Date;
 }
 
 export function createExpiredBanRuntime(deps: ExpiredBanRuntimeDeps) {

@@ -20,15 +20,15 @@ const NOT_RESTORABLE = new Set(["joblocks", "notificationOutbox"]);
 
 export interface BackupSource {
   databaseName: string;
-  listCollections(): { toArray(): PromiseLike<ReadonlyArray<{ name: string; type?: string }>> };
-  collection(name: string): { find(filter: Record<string, never>, options: { promoteValues: false }): AsyncIterable<unknown> };
+  listCollections: () => { toArray: () => PromiseLike<ReadonlyArray<{ name: string; type?: string }>> };
+  collection: (name: string) => { find: (filter: Record<string, never>, options: { promoteValues: false }) => AsyncIterable<unknown> };
 }
 
 interface RestoreTarget {
-  collection(name: string): {
-    countDocuments(): PromiseLike<number>;
-    deleteMany(filter: Record<string, never>): PromiseLike<unknown>;
-    insertMany(documents: Record<string, unknown>[], options: { ordered: false }): PromiseLike<unknown>;
+  collection: (name: string) => {
+    countDocuments: () => PromiseLike<number>;
+    deleteMany: (filter: Record<string, never>) => PromiseLike<unknown>;
+    insertMany: (documents: Record<string, unknown>[], options: { ordered: false }) => PromiseLike<unknown>;
   };
 }
 

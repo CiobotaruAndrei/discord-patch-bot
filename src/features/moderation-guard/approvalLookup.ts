@@ -6,7 +6,7 @@ export type ApprovalLookup<T> =
 
 export async function lookupApproval<T>(
   consume: () => Promise<T | null>,
-  onUnreadable: (error: unknown) => unknown
+  onUnreadable: (error: unknown) => void
 ): Promise<ApprovalLookup<T>> {
   try {
     return { readable: true, approval: await consume() };

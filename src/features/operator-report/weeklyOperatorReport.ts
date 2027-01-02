@@ -89,10 +89,10 @@ export function buildWeeklyOperatorReport(facts: WeeklyReportFacts, now: Date): 
 
 interface WeeklyOperatorReportDeps {
   activity: OperatorActivityStore;
-  client: { isReady(): boolean; guilds?: { cache: { values(): Iterable<unknown> } } };
-  loadSourceHealth(): Promise<SourceHealthDoc[]>;
-  loadSourceActivity(): Promise<SourceActivities>;
-  send(buildPayload: () => OperatorReportPayload): Promise<void>;
+  client: { isReady: () => boolean; guilds?: { cache: { values: () => Iterable<unknown> } } };
+  loadSourceHealth: () => Promise<SourceHealthDoc[]>;
+  loadSourceActivity: () => Promise<SourceActivities>;
+  send: (buildPayload: () => OperatorReportPayload) => Promise<void>;
   logger: LoggerFunction;
   now?: () => Date;
 }

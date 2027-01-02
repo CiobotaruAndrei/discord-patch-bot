@@ -1,3 +1,4 @@
+import { requiredText } from "../requiredValues.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { runAreaBenchmarks, calibrateIterations } from "../../scripts/cpuBenchmark.js";
@@ -27,9 +28,9 @@ function makeInMemoryModels(): OutboxLoadModels & { jobs: JobDoc[] } {
     },
     distinct: async () => [],
     find: () => ({ sort: () => ({ limit: () => ({ lean: async () => jobs.slice() }) }) }),
-    deleteOne: async (filter: { _id: string }) => { const i = jobs.findIndex(j => j._id === filter._id); if (i >= 0) jobs.splice(i, 1); return { deletedCount: 1 }; },
+    deleteOne: async (filter: Record<string, unknown>) => { const i = jobs.findIndex(j => j._id === filter._id); if (i >= 0) jobs.splice(i, 1); return { deletedCount: 1 }; },
     deleteMany: async () => ({ deletedCount: 0 }),
-    updateOne: async (filter: { _id?: string }, update: { $set?: Record<string, unknown>; $unset?: Record<string, string> }) => {
+    updateOne: async (filter: Record<string, unknown>, update: { $set?: Record<string, unknown>; $unset?: Record<string, string> }) => {
       const job = jobs.find(j => j._id === filter?._id);
       if (job && update.$set) Object.assign(job, update.$set);
       if (job && update.$unset) for (const key of Object.keys(update.$unset)) delete job[key];
@@ -38,8 +39,8 @@ function makeInMemoryModels(): OutboxLoadModels & { jobs: JobDoc[] } {
     countDocuments: async () => jobs.filter(j => !["delivered", "dead-lettered", "dropped"].includes(String(j.status ?? ""))).length
   };
   const sentModel: OutboxSentLoadModel = {
-    exists: async (filter: { dedupeKey: string }) => (sent.has(filter.dedupeKey) ? { _id: filter.dedupeKey } : null),
-    updateOne: async (filter: { dedupeKey: string }) => { sent.add(filter.dedupeKey); return { upsertedCount: 1 }; },
+    exists: async (filter: Record<string, unknown>) => (sent.has(requiredText(filter.dedupeKey)) ? { _id: filter.dedupeKey } : null),
+    updateOne: async (filter: Record<string, unknown>) => { sent.add(requiredText(filter.dedupeKey)); return { upsertedCount: 1 }; },
     deleteMany: async () => ({ deletedCount: 0 })
   };
   return { outboxModel, sentModel, jobs };

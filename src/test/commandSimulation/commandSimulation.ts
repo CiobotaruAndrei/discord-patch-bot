@@ -1,3 +1,4 @@
+import { callNow } from "../callNow.js";
 import { Client, Partials, Status } from "discord.js";
 import { mock } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -7,7 +8,6 @@ import { deliverEventsInGuildLanguage } from "../../app/runtime/guildLanguageEve
 import { isAdminProtectedCommand } from "../../features/admin-access/adminAccessResolver.js";
 import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 import { timeNow } from "../../shared/clock.js";
-import { callMethod } from "../../shared/objectMethods.js";
 import { jsonRecord, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { createSimulatedStructure, type SimulatedStructure } from "./simulatedStructure.js";
 import { createSimulatedDiscordApi, type DiscordActivity, type RecordedMessage, type SimulatedFailure } from "./simulatedDiscordApi.js";
@@ -59,18 +59,18 @@ export interface CommandSimulation {
   messages: SimulatedMessages;
   protections: SimulatedProtections | null;
   logged: readonly string[];
-  startRecording(): DiscordActivity;
-  run(command: SimulatedCommand, choose: OptionChooser, options?: RunOptions): Promise<SimulatedRun>;
-  press(component: Payload, shownIn: RecordedMessage, options?: RunOptions): Promise<SimulatedRun>;
-  runPeriodicChecks(shouldAbort?: () => boolean): Promise<Pick<SimulatedRun, "activity" | "problems" | "logged">>;
-  passTime(milliseconds: number): void;
-  sweepModeration(): Promise<void>;
-  stopDuring(changes: number, work: () => Promise<unknown>): Promise<boolean>;
-  bannedUsers(): readonly string[];
-  delayAnswers(choose: () => number): void;
-  failRequests(choose: ((path: string) => SimulatedFailure | null) | null): void;
-  forgetCachedSettings(): void;
-  close(): Promise<void>;
+  startRecording: () => DiscordActivity;
+  run: (command: SimulatedCommand, choose: OptionChooser, options?: RunOptions) => Promise<SimulatedRun>;
+  press: (component: Payload, shownIn: RecordedMessage, options?: RunOptions) => Promise<SimulatedRun>;
+  runPeriodicChecks: (shouldAbort?: () => boolean) => Promise<Pick<SimulatedRun, "activity" | "problems" | "logged">>;
+  passTime: (milliseconds: number) => void;
+  sweepModeration: () => Promise<void>;
+  stopDuring: (changes: number, work: () => Promise<unknown>) => Promise<boolean>;
+  bannedUsers: () => readonly string[];
+  delayAnswers: (choose: () => number) => void;
+  failRequests: (choose: ((path: string) => SimulatedFailure | null) | null) => void;
+  forgetCachedSettings: () => void;
+  close: () => Promise<void>;
 }
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
@@ -166,10 +166,10 @@ export async function startCommandSimulation(sources: SourceCondition = "working
       setImmediate(() => receive("GUILD_MEMBERS_CHUNK", { guild_id: SIMULATED_IDS.guild, members: guild.members, chunk_index: 0, chunk_count: 1, nonce }));
     }
   };
-  const receive = (type: string, data: Payload): void => { callMethod(client.ws, "handlePacket", { t: type, d: data }, shard); };
-  callMethod(client.ws.shards, "set", shard.id, shard);
+  const receive = (type: string, data: Payload): void => { callNow(client.ws, "handlePacket", { t: type, d: data }, shard); };
+  callNow(client.ws.shards, "set", shard.id, shard);
   receive("READY", { user: { ...guild.members.find(member => member.user.id === SIMULATED_IDS.bot)?.user }, guilds: [guild.payload()], application: { id: SIMULATED_IDS.bot, flags: 0 } });
-  callMethod(client.ws, "triggerClientReady");
+  callNow(client.ws, "triggerClientReady");
   structure.connect(receive);
   messages.connect(receive);
 

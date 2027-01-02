@@ -1,5 +1,7 @@
 "use strict";
 
+import { requiredId } from "../../shared/knownIds.js";
+import { fieldOf } from "../../shared/unknownValues.js";
 import { dateNow } from "../../shared/clock.js";
 import { isDuplicateKeyError } from "../../shared/errors.js";
 import { createHash } from "node:crypto";
@@ -27,18 +29,18 @@ export interface UserComplaintRecord {
 type LeanRecord = Record<string, unknown>;
 
 interface FindOneQuery {
-  lean(): Promise<LeanRecord | null>;
+  lean: () => Promise<LeanRecord | null>;
 }
 
 interface FindManyQuery {
-  sort(spec: Record<string, 1 | -1>): { limit(value: number): { lean(): Promise<LeanRecord[]> } };
+  sort: (spec: Record<string, 1 | -1>) => { limit: (value: number) => { lean: () => Promise<LeanRecord[]> } };
 }
 
 interface ReportModelLike {
-  create(doc: Record<string, unknown>): Promise<unknown>;
-  findOne(filter: Record<string, unknown>): FindOneQuery;
-  find(filter: Record<string, unknown>): FindManyQuery;
-  deleteOne(filter: Record<string, unknown>): Promise<{ deletedCount?: number }>;
+  create: (doc: Record<string, unknown>) => Promise<unknown>;
+  findOne: (filter: Record<string, unknown>) => FindOneQuery;
+  find: (filter: Record<string, unknown>) => FindManyQuery;
+  deleteOne: (filter: Record<string, unknown>) => Promise<{ deletedCount?: number }>;
 }
 
 interface ReportRepositoryDeps {
@@ -58,13 +60,6 @@ function dedupeKey(parts: readonly string[]): string {
   return createHash("sha256").update(parts.map(part => part.toLocaleLowerCase("ro-RO")).join("\u0000")).digest("hex");
 }
 
-function idOf(value: unknown): string {
-  if (!value || typeof value !== "object") return "";
-  const id = Reflect.get(value, "_id");
-  if (typeof id === "string") return id;
-  if (id && typeof id === "object" && typeof Reflect.get(id, "toString") === "function") return textFrom(id);
-  return "";
-}
 
 function dateOf(value: unknown): Date {
   const date = value instanceof Date ? new Date(value.getTime()) : new Date(textFrom(value));
@@ -73,7 +68,7 @@ function dateOf(value: unknown): Date {
 
 function bugFrom(value: LeanRecord, guildId: string): BugReportRecord {
   return {
-    id: idOf(value),
+    id: requiredId(value._id, "report._id"),
     guildId,
     reportType: normalizeText(value.reportType, 100),
     gameKey: normalizeText(value.gameKey, 100),
@@ -85,7 +80,7 @@ function bugFrom(value: LeanRecord, guildId: string): BugReportRecord {
 
 function complaintFrom(value: LeanRecord, guildId: string): UserComplaintRecord {
   return {
-    id: idOf(value),
+    id: requiredId(value._id, "report._id"),
     guildId,
     reporterId: normalizeText(value.reporterId, 40),
     targetId: normalizeText(value.targetId, 40),
@@ -109,7 +104,7 @@ export function createReportRepository(deps: ReportRepositoryDeps) {
     const createdAt = dateNow();
     try {
       const created = await BugReportModel.create({ guildId, reportType, gameKey, description, authorId, dedupeKey: key, createdAt });
-      const record = bugFrom({ _id: idOf(created), guildId, reportType, gameKey, description, authorId, createdAt }, guildId);
+      const record = bugFrom({ _id: requiredId(fieldOf(created, "_id"), "report._id"), guildId, reportType, gameKey, description, authorId, createdAt }, guildId);
       return { created: true, record };
     } catch (error: unknown) {
       if (!isDuplicateKeyError(error)) throw error;
@@ -130,7 +125,7 @@ export function createReportRepository(deps: ReportRepositoryDeps) {
     const createdAt = dateNow();
     try {
       const created = await UserComplaintModel.create({ guildId, reporterId, targetId, reason, dedupeKey: key, createdAt });
-      const record = complaintFrom({ _id: idOf(created), guildId, reporterId, targetId, reason, createdAt }, guildId);
+      const record = complaintFrom({ _id: requiredId(fieldOf(created, "_id"), "report._id"), guildId, reporterId, targetId, reason, createdAt }, guildId);
       return { created: true, record };
     } catch (error: unknown) {
       if (!isDuplicateKeyError(error)) throw error;

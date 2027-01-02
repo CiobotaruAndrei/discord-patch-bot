@@ -1,3 +1,4 @@
+import { idIfKnown } from "../../shared/knownIds.js";
 import type { GuildExistsModel, GuildReadWriteModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { PriceAlertRule } from "../guild-config/notificationSettingsTypes.js";
@@ -21,7 +22,7 @@ export function buildPriceAlertRule(game: GameConfig, threshold: number, currenc
   return {
     gameKey: game.key,
     gameName: game.name,
-    appId: typeof game.appId === "string" ? game.appId : "",
+    appId: idIfKnown(game.appId) ?? "",
     aliases: Array.isArray(game.aliases) ? game.aliases.map(String) : [],
     threshold,
     currency,

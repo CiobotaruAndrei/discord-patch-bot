@@ -37,10 +37,10 @@ interface SanctionNoticeDeps {
   cases: ModerationCaseRepository;
   guild: { id: string; name?: string | undefined };
   userId: string;
-  sendPrivately(payload: NoticePayload): Promise<unknown>;
-  currentBanReason(): Promise<string | null>;
+  sendPrivately: (payload: NoticePayload) => Promise<unknown>;
+  currentBanReason: () => Promise<string | null>;
   logger: LoggerFunction;
-  wait?(milliseconds: number): Promise<void>;
+  wait?: (milliseconds: number) => Promise<void>;
 }
 
 function headline(sanction: AnnouncedSanction, guildName: string): string {
@@ -124,7 +124,7 @@ export function createSanctionNotice(deps: SanctionNoticeDeps) {
     });
   }
 
-  async function announce(sanction: AnnouncedSanction, caseId: string | null): Promise<{ delivered: boolean; withdraw(): Promise<void> }> {
+  async function announce(sanction: AnnouncedSanction, caseId: string | null): Promise<{ delivered: boolean; withdraw: () => Promise<void> }> {
     try {
       const message = await deps.sendPrivately(sanctionNoticePayload(sanction, guildName, caseId));
       return {

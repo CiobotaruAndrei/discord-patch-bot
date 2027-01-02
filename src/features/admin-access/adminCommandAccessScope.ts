@@ -12,7 +12,7 @@ type CommandPathInteraction = {
   commandName?: string;
   options?: {
     getSubcommandGroup?: (required?: boolean) => string | null;
-    getSubcommand?: (required?: boolean) => string | null;
+    getSubcommand?: (required: false) => string | null;
   };
 };
 

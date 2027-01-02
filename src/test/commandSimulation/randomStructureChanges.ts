@@ -21,18 +21,18 @@ interface Change {
   name: string;
   about: string;
   needs: { type: PermissionRequestType; scope: PermissionRequestScope } | null;
-  make(by: string): void;
-  happened(): boolean;
-  undone(): boolean;
-  accepted?(): void;
+  make: (by: string) => void;
+  happened: () => boolean;
+  undone: () => boolean;
+  accepted?: () => void;
 }
 
 interface Rivalry {
   name: string;
   needs: NonNullable<Change["needs"]>;
-  approved(by: string): void;
-  rival(by: string): void;
-  settled(): boolean;
+  approved: (by: string) => void;
+  rival: (by: string) => void;
+  settled: () => boolean;
 }
 
 interface Moderator {

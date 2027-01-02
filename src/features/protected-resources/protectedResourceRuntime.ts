@@ -32,13 +32,13 @@ import { tr } from "../../shared/language/botLanguage.js";
 import { errorMessage } from "../../shared/errors.js";
 
 interface ProtectedResourceGuardGate extends GuardSituationReader {
-  consumeResourceApproval(
+  consumeResourceApproval: (
     guildId: string,
     requesterId: string,
     resourceId: string,
     actions: readonly string[],
     change: ApprovedChange
-  ): Promise<{ _id: string }[] | null>;
+  ) => Promise<{ _id: string }[] | null>;
 }
 
 interface RecreatedRole {
@@ -52,22 +52,22 @@ export interface ProtectedResourceGuild extends SanctionServer, CategoryRefill {
   selfBotId?: string | null;
   eventTime?: number;
   reviewsMissedChange?: boolean;
-  recreatedBefore?(type: ProtectedResourceRecord["type"], name: string, deletedAt: number): Promise<string[]>;
-  findAuditActor(resourceId: string, events: readonly number[], actions?: readonly ResourceChangeAction[], after?: ProtectedResourceSnapshot, before?: ProtectedResourceSnapshot | null): Promise<FoundAuthor | null>;
-  liveState?(resourceId: string): ProtectedResourceSnapshot | null;
-  restoredState?(resourceId: string): ProtectedResourceSnapshot | null;
-  hasChannel(channelId: string): boolean;
-  hasRole(roleId: string): boolean;
-  restoreChannel(resourceId: string, snapshot: ProtectedResourceSnapshot): Promise<boolean>;
-  restoreRole(resourceId: string, snapshot: ProtectedResourceSnapshot): Promise<boolean>;
-  recreateChannel(snapshot: ProtectedResourceSnapshot): Promise<string | null>;
-  recreateRole(snapshot: ProtectedResourceSnapshot): Promise<RecreatedRole>;
+  recreatedBefore?: (type: ProtectedResourceRecord["type"], name: string, deletedAt: number) => Promise<string[]>;
+  findAuditActor: (resourceId: string, events: readonly number[], actions?: readonly ResourceChangeAction[], after?: ProtectedResourceSnapshot, before?: ProtectedResourceSnapshot | null) => Promise<FoundAuthor | null>;
+  liveState?: (resourceId: string) => ProtectedResourceSnapshot | null;
+  restoredState?: (resourceId: string) => ProtectedResourceSnapshot | null;
+  hasChannel: (channelId: string) => boolean;
+  hasRole: (roleId: string) => boolean;
+  restoreChannel: (resourceId: string, snapshot: ProtectedResourceSnapshot) => Promise<boolean>;
+  restoreRole: (resourceId: string, snapshot: ProtectedResourceSnapshot) => Promise<boolean>;
+  recreateChannel: (snapshot: ProtectedResourceSnapshot) => Promise<string | null>;
+  recreateRole: (snapshot: ProtectedResourceSnapshot) => Promise<RecreatedRole>;
 }
 
 export interface ProtectedResourceRuntimeDeps {
   ProtectedResourceModel: ProtectedResourceModelLike;
   guard: ProtectedResourceGuardGate;
-  publish(guildId: string, body: string): Promise<unknown>;
+  publish: (guildId: string, body: string) => Promise<unknown>;
   signalAntiRaid: (guildId: string, resourceId: string, change: { surface: "channel" | "role"; actorId: string | null; at: number }) => Promise<unknown>;
   reportRaidActor: ReportRaidActor;
   rememberPermitted: RememberPermittedChange;

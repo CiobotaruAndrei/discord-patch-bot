@@ -1,5 +1,6 @@
 "use strict";
 
+import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
@@ -32,7 +33,7 @@ type DiscordInteraction = {
 
 type UpdateRecord = FetchResult;
 
-export interface LatestUpdatesHandlerDeps extends CommandReplies<unknown, InteractionMessage | null>, CommandCooldown, CommandLog, GuildSettingsReader {
+export interface LatestUpdatesHandlerDeps extends CommandReplies<DiscordReplyPayload, InteractionMessage | null>, CommandCooldown, CommandLog, GuildSettingsReader {
   logger: LoggerFunction;
   getUpdatesCacheData: () => UpdateRecord[] | null;
   setUpdatesCache: (data: UpdateRecord[]) => void;

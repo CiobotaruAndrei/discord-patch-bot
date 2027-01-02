@@ -3,7 +3,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
-type PermissionSet = { has(flag: bigint): boolean };
+type PermissionSet = { has: (flag: bigint) => boolean };
 
 export interface BotRiskRoleLike {
   id: string;

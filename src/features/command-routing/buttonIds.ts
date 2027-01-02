@@ -10,8 +10,8 @@ export interface PressedButton<Action extends string> {
 export interface ButtonFamily<Action extends string> {
   readonly prefix: string;
   readonly actions: readonly Action[];
-  id(action: Action, subject: string): string;
-  read(customId: unknown): PressedButton<Action> | null;
+  id: (action: Action, subject: string) => string;
+  read: (customId: unknown) => PressedButton<Action> | null;
 }
 
 function buttonFamily<const Action extends string>(prefix: string, actions: readonly Action[]): ButtonFamily<Action> {

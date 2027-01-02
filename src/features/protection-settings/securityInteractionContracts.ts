@@ -16,22 +16,22 @@ import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 export type AccountAlertClaimFn = (guildId: string, userId: string) => Promise<NewAccountAlertClaim | null>;
 
 export type SecurityOptions = {
-  getSubcommand(): string;
-  getInteger(name: string, required?: boolean): number | null;
-  getString(name: string, required?: boolean): string | null;
-  getChannel(name: string, required?: boolean): SecurityChannel | null;
-  getBoolean?(name: string, required?: boolean): boolean | null;
-  getAttachment?(name: string, required?: boolean): DirectAttachment | null;
+  getSubcommand: () => string;
+  getInteger: (name: string, required?: boolean) => number | null;
+  getString: (name: string, required?: boolean) => string | null;
+  getChannel: (name: string, required?: boolean) => SecurityChannel | null;
+  getBoolean?: (name: string, required?: boolean) => boolean | null;
+  getAttachment?: (name: string, required?: boolean) => DirectAttachment | null;
 };
 
 export type SecurityChannel = {
   id?: string;
-  send?(payload: DiscordReplyPayload): Promise<unknown>;
+  send?: (payload: DiscordReplyPayload) => Promise<unknown>;
   permissionOverwrites?: {
-    cache?: { get(targetId: string): { allow?: { has(permission: "SendMessages"): boolean }; deny?: { has(permission: "SendMessages"): boolean } } | undefined };
-    edit(roleId: string, permissions: { SendMessages: boolean | null }): Promise<unknown>;
+    cache?: { get: (targetId: string) => { allow?: { has: (permission: "SendMessages") => boolean }; deny?: { has: (permission: "SendMessages") => boolean } } | undefined };
+    edit: (roleId: string, permissions: { SendMessages: boolean | null }) => Promise<unknown>;
   };
-  permissionsFor?: (memberId: string) => { has(flag: bigint): boolean } | null | undefined;
+  permissionsFor?: (memberId: string) => { has: (flag: bigint) => boolean } | null | undefined;
   bulkDelete?: (amount: number, filterOld?: boolean) => Promise<unknown>;
 };
 
@@ -39,10 +39,10 @@ export type SecurityMember = {
   user?: { id?: string; tag?: string; bot?: boolean; createdTimestamp?: number } | null;
   joinedTimestamp?: number | null;
 };
-export type SecurityMemberCollection = { values(): IterableIterator<SecurityMember> };
+export type SecurityMemberCollection = { values: () => IterableIterator<SecurityMember> };
 export type BotGuildMember = {
   id: string;
-  permissions?: { has(flag: bigint): boolean } | null;
+  permissions?: { has: (flag: bigint) => boolean } | null;
   roles?: { highest?: { position?: number } | null } | null;
 };
 export type SecurityInteraction = {
@@ -51,10 +51,10 @@ export type SecurityInteraction = {
     id?: string;
     ownerId?: string;
     roles?: { everyone?: { id: string } };
-    members?: { me?: BotGuildMember | null; fetch(): Promise<SecurityMemberCollection> };
+    members?: { me?: BotGuildMember | null; fetch: () => Promise<SecurityMemberCollection> };
     channels?: {
-      cache?: { get(channelId: string): SecurityChannel | undefined };
-      fetch(channelId: string): Promise<SecurityChannel | null>;
+      cache?: { get: (channelId: string) => SecurityChannel | undefined };
+      fetch: (channelId: string) => Promise<SecurityChannel | null>;
     };
   } | null;
   channel?: SecurityChannel | null;
@@ -66,7 +66,7 @@ export type SecurityInteraction = {
   replied?: boolean;
 };
 
-export type SecurityDeps = CommandReplies<unknown> & {
+export type SecurityDeps = CommandReplies<DiscordReplyPayload> & {
   GuildModel: GuildWriteModel;
   getGuildSettings: (guildId: string) => Promise<GuildSettingsLike>;
   checkChannelPermissions: (interaction: SecurityInteraction, channelId: string) => Promise<{

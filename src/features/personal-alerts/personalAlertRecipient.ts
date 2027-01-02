@@ -3,7 +3,7 @@ import { createPersonalPriceAlertRepository, personalAlertItemKey, type Personal
 
 interface PersonalAlertRecipientDeps {
   PersonalPriceAlertModel: PersonalPriceAlertModelLike;
-  withMongoRetry<T>(fn: () => Promise<T>, options?: { label?: string }): Promise<T>;
+  withMongoRetry: <T>(fn: () => Promise<T>, options?: { label?: string }) => Promise<T>;
 }
 
 export function createPersonalAlertRecipient({ PersonalPriceAlertModel, withMongoRetry }: PersonalAlertRecipientDeps): PersonalAlertRecipient {

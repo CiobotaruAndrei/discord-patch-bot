@@ -1,3 +1,4 @@
+import { requiredText } from "../requiredValues.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -9,7 +10,6 @@ import { ALL_MIGRATIONS } from "../../infra/mongo/migrations/registry.js";
 
 import type { LedgerEntry, LedgerStatus } from "../../infra/mongo/migrations/migrationLedger.js";
 import type { Migration, MigrationCollectionLike, MigrationDocument } from "../../infra/mongo/migrations/migrationTypes.js";
-import { textFrom } from "../../shared/plainValues.js";
 
 const MANIFEST = { 1: { checksum: "a" }, 2: { checksum: "b" }, 3: { checksum: "c", equivalentTo: ["c-vechi"] } };
 const migration = (id: number): Migration => ({ id, name: `m${id}`, up: async () => undefined });
@@ -27,7 +27,7 @@ function memoryCollection(documents: MigrationDocument[]): MigrationCollectionLi
     async findOne(filter) { return documents.find(document => document._id === filter._id) ?? null; },
     async *find() { yield* documents; },
     async updateOne(filter, update) {
-      const id = textFrom(filter._id);
+      const id = requiredText(filter._id);
       let document = documents.find(item => item._id === id);
       if (!document) documents.push(document = { _id: id });
       if (!Array.isArray(update)) Object.assign(document, update.$set);

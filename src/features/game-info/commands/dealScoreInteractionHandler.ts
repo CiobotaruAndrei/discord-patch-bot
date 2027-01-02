@@ -1,4 +1,5 @@
 "use strict";
+import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { timeNow } from "../../../shared/clock.js";
@@ -34,14 +35,14 @@ import { refusal } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption>;
 
-interface DealScoreDeps extends CommandReplies<unknown>, CommandCooldown, CommandLog, GuildSettingsReader {
+interface DealScoreDeps extends CommandReplies<DiscordReplyPayload>, CommandCooldown, CommandLog, GuildSettingsReader {
   logger: LoggerFunction;
-  getDealsCacheData(currency: string): DealInfo[] | null;
-  setDealsCache(currency: string, deals: DealInfo[]): void;
-  fetchDeals(opts: { currency: string }): Promise<DealInfo[]>;
-  recordDealPriceSnapshots(deals: readonly DealInfo[], fallbackCurrency: string, at?: Date): Promise<number>;
-  readDealPriceHistory(deal: DealInfo, fallbackCurrency: string, since: Date): Promise<DealPricePoint[]>;
-  formatPrice(value: PriceValue, currencyCode?: string | null): string;
+  getDealsCacheData: (currency: string) => DealInfo[] | null;
+  setDealsCache: (currency: string, deals: DealInfo[]) => void;
+  fetchDeals: (opts: { currency: string }) => Promise<DealInfo[]>;
+  recordDealPriceSnapshots: (deals: readonly DealInfo[], fallbackCurrency: string, at?: Date) => Promise<number>;
+  readDealPriceHistory: (deal: DealInfo, fallbackCurrency: string, since: Date) => Promise<DealPricePoint[]>;
+  formatPrice: (value: PriceValue, currencyCode?: string | null) => string;
   DEFAULT_CURRENCY: string;
 }
 

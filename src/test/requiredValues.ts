@@ -11,3 +11,8 @@ export function requiredNumber(value: unknown): number {
   if (Number.isNaN(number)) throw new Error(`Testul astepta un numar, nu ${describeValue(value)}`);
   return number;
 }
+
+export function requiredDate(value: unknown): Date {
+  if (!(value instanceof Date)) throw new Error(`Testul astepta o data, nu ${describeValue(value)}`);
+  return value;
+}

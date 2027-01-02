@@ -1,5 +1,6 @@
 "use strict";
 
+import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { cachedDeals } from "../../command-cache/cachedDeals.js";
@@ -28,13 +29,13 @@ import { isRefusal, refusal, success } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption>;
 
-interface PriceCheckDeps extends CommandReplies<unknown>, CommandCooldown, CommandLog, GuildSettingsReader {
+interface PriceCheckDeps extends CommandReplies<DiscordReplyPayload>, CommandCooldown, CommandLog, GuildSettingsReader {
   findSteamGame: SteamSourceApi["findSteamGame"];
-  fetchSteamPriceDetails(appId: string | number, currency: string): Promise<SteamPriceData | null>;
-  getDealsCacheData(currency: string): DealInfo[] | null;
-  setDealsCache(currency: string, deals: DealInfo[]): void;
-  fetchDeals(opts: { currency: string }): Promise<DealInfo[]>;
-  formatPrice(value: PriceValue, currencyCode?: string | null): string;
+  fetchSteamPriceDetails: (appId: string | number, currency: string) => Promise<SteamPriceData | null>;
+  getDealsCacheData: (currency: string) => DealInfo[] | null;
+  setDealsCache: (currency: string, deals: DealInfo[]) => void;
+  fetchDeals: (opts: { currency: string }) => Promise<DealInfo[]>;
+  formatPrice: (value: PriceValue, currencyCode?: string | null) => string;
   DEFAULT_CURRENCY: string;
 }
 
@@ -80,7 +81,7 @@ function createPriceCheckInteractionHandler(deps: PriceCheckDeps) {
         throw refusal(tr`am gasit jocul pe Steam, dar pretul nu este disponibil.`);
       }
       const comparable = await loadComparableDeals(currency);
-      const externalDeals = findComparableDeals(comparable.deals, query, steamData.name || best.name || query, best.id ?? "");
+      const externalDeals = findComparableDeals(comparable.deals, query, steamData.name || best.name || query, best.id);
       endLog("ok", { appId: best.id, externalDeals: externalDeals.length, ...(comparable.failure ? { sourceFailure: comparable.failure } : {}) });
       const withoutDeals = comparable.failure ? tr`Nu am putut incarca sursele externe acum.` : noComparableDealText(comparable.deals);
       return safeEdit(interaction, {

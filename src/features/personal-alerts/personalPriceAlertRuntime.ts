@@ -20,13 +20,13 @@ interface PersonalAlertMessage {
 
 interface PersonalPriceAlertRuntimeDeps {
   PersonalPriceAlertModel: PersonalPriceAlertModelLike;
-  fetchDeals(options: { currency: string; fromCron?: boolean }): Promise<DealInfo[]>;
-  fetchSteamAppPrices(appIds: readonly string[], currency: string): Promise<DealInfo[]>;
-  getDealsCacheData(currency: string): DealInfo[] | null;
-  setDealsCache(currency: string, deals: DealInfo[]): void;
-  formatPrice(value: string | number, currencyCode?: string | null): string;
+  fetchDeals: (options: { currency: string; fromCron?: boolean }) => Promise<DealInfo[]>;
+  fetchSteamAppPrices: (appIds: readonly string[], currency: string) => Promise<DealInfo[]>;
+  getDealsCacheData: (currency: string) => DealInfo[] | null;
+  setDealsCache: (currency: string, deals: DealInfo[]) => void;
+  formatPrice: (value: string | number, currencyCode?: string | null) => string;
   enqueueOutbox: OutboxRuntime["enqueueOutbox"];
-  withMongoRetry<T>(fn: () => Promise<T>, options?: { label?: string }): Promise<T>;
+  withMongoRetry: <T>(fn: () => Promise<T>, options?: { label?: string }) => Promise<T>;
   logger: LoggerFunction;
 }
 

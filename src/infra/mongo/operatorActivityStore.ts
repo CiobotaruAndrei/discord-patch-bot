@@ -8,11 +8,11 @@ const KEPT_FOR_MS = 35 * 24 * 60 * 60 * 1000;
 const LONGEST_TITLE = 200;
 
 interface OperatorActivityModel {
-  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options: { upsert: true }): PromiseLike<unknown>;
-  find(filter: Record<string, unknown>): { lean(): PromiseLike<ReadonlyArray<{ kind?: unknown; title?: unknown; count?: unknown; failures?: unknown }>> };
-  findOne(filter: Record<string, unknown>): { lean(): PromiseLike<{ count?: unknown } | null> };
-  create(document: Record<string, unknown>): Promise<unknown>;
-  deleteOne(filter: Record<string, unknown>): PromiseLike<unknown>;
+  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options: { upsert: true }) => PromiseLike<unknown>;
+  find: (filter: Record<string, unknown>) => { lean: () => PromiseLike<ReadonlyArray<{ kind?: unknown; title?: unknown; count?: unknown; failures?: unknown }>> };
+  findOne: (filter: Record<string, unknown>) => { lean: () => PromiseLike<{ count?: unknown } | null> };
+  create: (document: Record<string, unknown>) => Promise<unknown>;
+  deleteOne: (filter: Record<string, unknown>) => PromiseLike<unknown>;
 }
 
 interface OperatorActivityContext {

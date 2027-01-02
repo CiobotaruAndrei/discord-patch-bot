@@ -28,7 +28,7 @@ function fixtureJson(name: string): unknown {
 
 function normalizeUpdate(data: Record<string, unknown>): Record<string, unknown> {
   return {
-    id: textFrom(data.id),
+    id: requiredText(data.id),
     title: textFrom(data.title),
     link: textFrom(data.link),
     excerpt: textFrom(data.excerpt),

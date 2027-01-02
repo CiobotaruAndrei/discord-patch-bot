@@ -182,10 +182,10 @@ test("isRaidConfirmed devine adevarat abia dupa confirmare si redevine fals dupa
   assert.equal(await setup.runtime.isRaidConfirmed("g1"), false, "o simpla suspiciune nu suspenda moderation-guard");
 
   const incident = await setup.incidents.active("g1");
-  await setup.incidents.advance(incident?._id ?? "", "suspected", "containment", new Date(T0));
+  await setup.incidents.advance(requiredText(incident?._id), "suspected", "containment", new Date(T0));
   assert.equal(await setup.runtime.isRaidConfirmed("g1"), true);
 
-  await setup.incidents.advance(incident?._id ?? "", "containment", "resolved", new Date(T0));
+  await setup.incidents.advance(requiredText(incident?._id), "containment", "resolved", new Date(T0));
   assert.equal(await setup.runtime.isRaidConfirmed("g1"), false, "dupa inchidere, celelalte protectii reintra in functiune");
 });
 
@@ -269,7 +269,7 @@ test("sweep-ul impinge incidentele active si le ignora pe cele inchise", async (
   const setup = harness();
   await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
   const closed = await setup.incidents.open({ guildId: "g2", triggerReason: "spam" }, new Date(T0));
-  await setup.incidents.advance(closed?._id ?? "", "suspected", "resolved", new Date(T0));
+  await setup.incidents.advance(requiredText(closed?._id), "suspected", "resolved", new Date(T0));
 
   const driven = await setup.runtime.sweep();
 
@@ -323,7 +323,7 @@ test("un bot adaugat in raid: botul e participant, iar cel care l-a adaugat e sa
 
   await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
   const incident = await setup.incidents.active("g1");
-  await setup.incidents.advance(incident?._id ?? "", "suspected", "confirmed", new Date(T0));
+  await setup.incidents.advance(requiredText(incident?._id), "suspected", "confirmed", new Date(T0));
 
   await setup.runtime.observeBotJoin("g1", "bot-9");
 
@@ -345,7 +345,7 @@ test("fara autor identificabil in Audit Log, botul e tratat dar nu se sanctionea
 
   await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
   const incident = await setup.incidents.active("g1");
-  await setup.incidents.advance(incident?._id ?? "", "suspected", "confirmed", new Date(T0));
+  await setup.incidents.advance(requiredText(incident?._id), "suspected", "confirmed", new Date(T0));
 
   await setup.runtime.observeBotJoin("g1", "bot-9");
 
@@ -393,7 +393,7 @@ test("incidentul NU se inchide cat timp restaurarea structurii cere interventia 
 
   await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
   const incident = await setup.incidents.active("g1");
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.advance(id, "suspected", "confirmed", new Date(T0));
   await setup.incidents.advance(id, "confirmed", "containment", new Date(T0));
   await setup.incidents.advance(id, "containment", "cleanup", new Date(T0));
@@ -413,7 +413,7 @@ test("cu structura restaurata complet, incidentul se inchide (F-32)", async () =
 
   await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
   const incident = await setup.incidents.active("g1");
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.advance(id, "suspected", "confirmed", new Date(T0));
   await setup.incidents.advance(id, "confirmed", "containment", new Date(T0));
   await setup.incidents.advance(id, "containment", "cleanup", new Date(T0));
@@ -436,7 +436,7 @@ test("snapshotul structurii se captureaza la trecerea in containment, inainte de
 
   await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
   const incident = await setup.incidents.active("g1");
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.advance(id, "suspected", "confirmed", new Date(T0));
 
   await setup.runtime.tick("g1");
@@ -535,7 +535,7 @@ test("un participant deja cunoscut care continua raidul reseteaza perioada de si
   const opened = await setup.runtime.observeMessage("g1", message({ actorId: "u1", content: "cumpara acum ieftin", at: T0 + 1_000 }));
   assert.equal(opened.kind, "opened");
 
-  const incidentId = opened.kind === "opened" ? opened.incidentId : "";
+  const incidentId = requiredText(opened.kind === "opened" ? opened.incidentId : undefined);
   const before = (await setup.incidents.read(incidentId))?.lastActivityAt;
 
   setup.advance(10 * 60_000);
@@ -553,7 +553,7 @@ test("un mesaj al cuiva strain de incident NU prelungeste perioada de siguranta 
 
   await setup.runtime.observeMessage("g1", message({ actorId: "u1", content: "cumpara acum ieftin" }));
   const opened = await setup.runtime.observeMessage("g1", message({ actorId: "u1", content: "cumpara acum ieftin", at: T0 + 1_000 }));
-  const incidentId = opened.kind === "opened" ? opened.incidentId : "";
+  const incidentId = requiredText(opened.kind === "opened" ? opened.incidentId : undefined);
   const before = (await setup.incidents.read(incidentId))?.lastActivityAt;
 
   setup.advance(10 * 60_000);
@@ -572,7 +572,7 @@ test("un mesaj obisnuit al altcuiva NU prelungeste incidentul doar fiindca ferea
 
   await setup.runtime.observeMessage("g1", message({ actorId: "u1", content: "cumpara acum ieftin" }));
   const opened = await setup.runtime.observeMessage("g1", message({ actorId: "u1", content: "cumpara acum ieftin", at: T0 + 1_000 }));
-  const incidentId = opened.kind === "opened" ? opened.incidentId : "";
+  const incidentId = requiredText(opened.kind === "opened" ? opened.incidentId : undefined);
   const before = (await setup.incidents.read(incidentId))?.lastActivityAt;
 
   setup.advance(60_000);
@@ -724,7 +724,7 @@ test("o restaurare blocata nu alerteaza la fiecare minut", async () => {
   const setup = harness();
   setup.guildPort.restoreStructure = async () => ({ complete: false, blocked: 1 });
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }, new Date(T0));
-  await setup.incidents.advance(incident?._id ?? "", "containment", "recovery", new Date(T0));
+  await setup.incidents.advance(requiredText(incident?._id), "containment", "recovery", new Date(T0));
 
   setup.advance(31 * 60_000);
   for (let minute = 0; minute < 10; minute += 1) {
@@ -750,7 +750,7 @@ test("proprietarul poate inchide un incident ramas blocat in restaurare", async 
   const setup = harness();
   setup.guildPort.restoreStructure = async () => ({ complete: false, blocked: 1 });
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.advance(id, "containment", "recovery", new Date(T0));
 
   assert.equal(await setup.incidents.requestClose(id), true);
@@ -766,8 +766,8 @@ test("expirarea unui mute vechi nu scoate mute-ul aplicat de un incident mai nou
   setup.guildPort.liftMute = async userId => { lifted.push(userId); return true; };
   const muteIn = async (hours: number) => {
     const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }, new Date(T0));
-    await setup.incidents.rememberTemporaryMute(incident?._id ?? "", "u1", new Date(T0 + hours * 3_600_000));
-    await setup.incidents.advance(incident?._id ?? "", "containment", "resolved", new Date(T0));
+    await setup.incidents.rememberTemporaryMute(requiredText(incident?._id), "u1", new Date(T0 + hours * 3_600_000));
+    await setup.incidents.advance(requiredText(incident?._id), "containment", "resolved", new Date(T0));
   };
   await muteIn(24);
   await muteIn(47);
@@ -818,7 +818,7 @@ test("o simulare ramasa deschisa este inlocuita de incidentul real cand protecti
   const simulation = await setup.incidents.open({ guildId: "g1", triggerReason: "simulare", dryRun: true }, new Date(T0));
   for (const offset of [0, 1_000, 2_000]) await setup.runtime.observeMessage("g1", message({ at: T0 + offset }));
 
-  assert.equal((await setup.incidents.read(simulation?._id ?? ""))?.stage, "resolved");
+  assert.equal((await setup.incidents.read(requiredText(simulation?._id)))?.stage, "resolved");
   assert.equal((await setup.incidents.active("g1"))?.dryRun, false);
   assert.deepEqual(setup.sanctions, [{ userId: "u1", step: "mute" }]);
 });
@@ -839,7 +839,7 @@ test("simularea raporteaza in canalul de alerte ce ar fi blocat si pe cine ar fi
 test("un al doilea val in timpul restaurarii blocheaza din nou canalele si sanctioneaza atacatorii noi", async () => {
   const setup = harness();
   const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }, new Date(T0));
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await setup.incidents.lockChannel(id, "c1", true, new Date(T0));
   await setup.incidents.markChannelRestored(id, "c1", new Date(T0));
   await setup.incidents.advance(id, "containment", "recovery", new Date(T0));
@@ -863,7 +863,7 @@ test("un raid confirmat manual fara niciun participant se inchide singur dupa pe
     setup.advance(31 * 60_000);
     await setup.runtime.sweep();
   }
-  assert.equal((await setup.incidents.read(incident?._id ?? ""))?.stage, "resolved");
+  assert.equal((await setup.incidents.read(requiredText(incident?._id)))?.stage, "resolved");
 });
 
 test("mesajele obisnuite nu recitesc incidentul activ la fiecare mesaj, dar un raid deschis intre timp este vazut", async () => {
@@ -1039,7 +1039,7 @@ test("antiRaidRuntime: cursa concurenta la open() ataseaza actorii si resursele 
     { surface: "channel", action: "create" }
   );
   assert.equal(outcome.kind, "existing");
-  assert.equal(outcome.kind === "existing" ? outcome.incidentId : "", "inc-race-1");
+  assert.equal(requiredText(outcome.kind === "existing" ? outcome.incidentId : undefined), "inc-race-1");
   assert.deepEqual(recordedResources, ["chan-97", "chan-98", "chan-99"], "canalele create inainte de prag apartin aceluiasi atac");
   assert.ok(addedParticipants.length >= 1);
 });

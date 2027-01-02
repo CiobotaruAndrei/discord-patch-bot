@@ -1,3 +1,5 @@
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
+import { idIfKnown } from "../../shared/knownIds.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { recordOf } from "../../shared/unknownValues.js";
@@ -6,7 +8,7 @@ import type { OutboxMessagePayload, OutboxRuntime } from "./outboxTypes.js";
 import { notificationKindForContext, DEFAULT_NOTIFICATION_KIND } from "../../shared/notificationKinds.js";
 import type { NotificationKind } from "../../shared/notificationKinds.js";
 import { tr } from "../../shared/language/botLanguage.js";
-import { numberFrom, textFrom, describeValue } from "../../shared/plainValues.js";
+import { numberFrom, describeValue } from "../../shared/plainValues.js";
 
 export const DISCORD_PERMANENT_ERROR_CODES = new Set([10003, 10004, 50001, 50013]);
 
@@ -15,13 +17,13 @@ type DisableChannelFn = (guildId: string, channelId: string, message: string) =>
 export interface NotificationDiscordClient {
   user?: { id?: string } | null;
   channels: {
-    fetch(channelId: string): Promise<unknown> | unknown;
+    fetch: (channelId: string) => Promise<unknown> | unknown;
   };
 }
 
 export type OutboxDiscordClient = NotificationDiscordClient & {
-  isReady(): boolean;
-  users?: { send(userId: string, payload: object): Promise<unknown> };
+  isReady: () => boolean;
+  users?: { send: (userId: string, payload: object) => Promise<unknown> };
 };
 
 interface OutboundChannelGuild {
@@ -45,8 +47,8 @@ export interface OutboundSendMeta {
 
 export interface OutboundChannel {
   id: string;
-  alreadyQueued(announces: readonly string[]): Promise<ReadonlySet<string>>;
-  send(payload: OutboxMessagePayload, meta?: OutboundSendMeta): Promise<unknown>;
+  alreadyQueued: (announces: readonly string[]) => Promise<ReadonlySet<string>>;
+  send: (payload: OutboxMessagePayload, meta?: OutboundSendMeta) => Promise<unknown>;
 }
 
 export type ResolveOutboundChannelResult =
@@ -57,7 +59,7 @@ export type EnqueueOutbox = OutboxRuntime["enqueueOutbox"];
 
 export interface OutboundChannelResolverDeps {
   logger: LoggerFunction;
-  canSendEmbeds(channel: unknown, botId: string): boolean;
+  canSendEmbeds: (channel: unknown, botId: string) => boolean;
   enqueueOutbox: EnqueueOutbox;
   queuedAnnouncements: OutboxRuntime["queuedAnnouncements"];
 }
@@ -79,12 +81,13 @@ function outboxChannel(
 
 export interface SendTarget {
   id: string;
-  send(payload: unknown): Promise<unknown>;
+  send: (payload: DiscordReplyPayload) => Promise<unknown>;
 }
 
 export function sendTargetOf(channel: unknown): SendTarget | null {
   const send = asyncMethodOf(channel, "send");
-  return send ? { id: textFrom(recordOf(channel).id), send: payload => send(payload) } : null;
+  const id = idIfKnown(recordOf(channel).id);
+  return send && id ? { id, send: payload => send(payload) } : null;
 }
 
 export function isPermanentDiscordError(err: unknown): boolean {

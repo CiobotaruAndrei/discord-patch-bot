@@ -18,8 +18,8 @@ const DISCORD_ROUNDING_MS = 1_000;
 interface UnfinishedSanctionDeps {
   cases: ModerationCaseRepository;
   GuildModel: ModerationGuildModel;
-  readGuild(guildId: string): unknown;
-  readUsers(): unknown;
+  readGuild: (guildId: string) => unknown;
+  readUsers: () => unknown;
   logger: LoggerFunction;
 }
 

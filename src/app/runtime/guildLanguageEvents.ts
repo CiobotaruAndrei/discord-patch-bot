@@ -4,7 +4,7 @@ import type { GuildLanguageRunner } from "../../shared/language/guildLanguage.js
 import { recordOf } from "../../shared/unknownValues.js";
 
 interface EventSource {
-  emit?(event: string, ...args: readonly unknown[]): boolean;
+  emit?: (event: string, ...args: readonly unknown[]) => boolean;
 }
 
 const GUILD_POSITION: ReadonlyMap<string, number> = new Map([["guildCreate", 0], ["guildAuditLogEntryCreate", 1]]);

@@ -19,7 +19,7 @@ export async function recordAdminAudit(
   const auditModel = usableAuditModel(target?.GuildAuditLogModel);
   if (!guildId || !auditModel) return;
   await recordBotAuditEntry(auditModel, guildId, {
-    userId: interaction.user?.id || "",
+    userId: interaction.user?.id,
     command: commandAuditName(interaction),
     result,
     details

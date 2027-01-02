@@ -10,6 +10,8 @@ export const COLORS = Object.freeze({
   POSITIVE: 0x2ecc71
 });
 
+export type CommandColors = Readonly<Record<keyof typeof COLORS, number>>;
+
 const OP_UPDATE_OPTS = Object.freeze({ strict: false });
 
 export type RuntimeLimitsEnv = Pick<RuntimeEnv,

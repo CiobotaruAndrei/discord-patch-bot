@@ -140,7 +140,7 @@ function attachAccessCodeModal(interaction: ModalCapableInteraction, code: strin
   interaction.awaitModalSubmit = async options => {
     const submit: ModalSubmit = {
       customId,
-      user: { id: interaction.user?.id || "" },
+      user: { id: requiredText(interaction.user?.id) },
       deferred: false,
       replied: false,
       fields: { getTextInputValue: () => code },

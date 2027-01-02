@@ -16,16 +16,16 @@ export type { SliceUpdate } from "./guildSliceWritePlan.js";
 export type SliceDoc = Record<string, unknown> | null;
 
 export interface SliceUpdateModel {
-  updateOne(filter: Record<string, unknown>, update: SliceUpdate, options?: Record<string, unknown>): PromiseLike<WriteCounts | null | undefined>;
+  updateOne: (filter: Record<string, unknown>, update: SliceUpdate, options?: Record<string, unknown>) => PromiseLike<WriteCounts | null | undefined>;
 }
 
 export interface GuildSliceModel extends SliceUpdateModel {
-  find?(filter: Record<string, unknown>, projection?: Record<string, unknown>): unknown;
-  findOne(filter: Record<string, unknown>): unknown;
-  findOneAndUpdate(filter: Record<string, unknown>, update: SliceUpdate, options?: Record<string, unknown>): unknown;
-  updateMany?(filter: Record<string, unknown>, update: SliceUpdate): PromiseLike<WriteCounts | null | undefined>;
-  countDocuments?(filter: Record<string, unknown>): PromiseLike<number>;
-  exists?(filter: Record<string, unknown>): PromiseLike<unknown>;
+  find?: (filter: Record<string, unknown>, projection?: Record<string, unknown>) => unknown;
+  findOne: (filter: Record<string, unknown>) => unknown;
+  findOneAndUpdate: (filter: Record<string, unknown>, update: SliceUpdate, options?: Record<string, unknown>) => unknown;
+  updateMany?: (filter: Record<string, unknown>, update: SliceUpdate) => PromiseLike<WriteCounts | null | undefined>;
+  countDocuments?: (filter: Record<string, unknown>) => PromiseLike<number>;
+  exists?: (filter: Record<string, unknown>) => PromiseLike<unknown>;
 }
 
 export async function resolveLean(value: unknown): Promise<SliceDoc> {

@@ -1,5 +1,6 @@
 "use strict";
 
+import { requiredId } from "../../shared/knownIds.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import type { RememberUnfinishedSanction } from "../moderation-guard/unfinishedSanctions.js";
 import { timeNow } from "../../shared/clock.js";
@@ -25,12 +26,12 @@ export interface WebhookGuardChannel extends SanctionServer {
   channelName: string;
   ownerId: string | null;
   selfBotId?: string | null;
-  listWebhooks(): Promise<WebhookSnapshotEntry[]>;
-  findAuditActor(change: Pick<WebhookChange, "kind" | "webhookId"> & Partial<WebhookChange>): Promise<FoundAuthor | null>;
+  listWebhooks: () => Promise<WebhookSnapshotEntry[]>;
+  findAuditActor: (change: Pick<WebhookChange, "kind" | "webhookId"> & Partial<WebhookChange>) => Promise<FoundAuthor | null>;
   reviewsMissedChange?: boolean;
-  deleteWebhook(webhookId: string, reason: string): Promise<void>;
-  editWebhook(webhookId: string, patch: { name: string; avatar: string | null }, reason: string): Promise<void>;
-  recreateWebhook(entry: WebhookSnapshotEntry, reason: string): Promise<string | null>;
+  deleteWebhook: (webhookId: string, reason: string) => Promise<void>;
+  editWebhook: (webhookId: string, patch: { name: string; avatar: string | null }, reason: string) => Promise<void>;
+  recreateWebhook: (entry: WebhookSnapshotEntry, reason: string) => Promise<string | null>;
 }
 
 export interface WebhookBaselineChannel {
@@ -39,7 +40,7 @@ export interface WebhookBaselineChannel {
 }
 
 interface WebhookGuardGate extends GuardSituationReader {
-  consumeApproval(guildId: string, actorId: string, channelId: string, action: string, webhookId: string, change: ApprovedChange): Promise<{ _id: string } | null>;
+  consumeApproval: (guildId: string, actorId: string, channelId: string, action: string, webhookId: string, change: ApprovedChange) => Promise<{ _id: string } | null>;
 }
 
 interface RefusedWebhooks {
@@ -260,7 +261,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
 
     let failed = 0;
     for (const entry of refused) {
-      const actorId = entry.refusal.actorId ?? "";
+      const actorId = requiredId(entry.refusal.actorId, "refusal.actorId");
       const report = mode === "on" && !entry.settled ? await sanction(channel, actorId, entry) : null;
       const failedHere = await revertChanges(channel, entry.changes, accepted);
       failed += failedHere;

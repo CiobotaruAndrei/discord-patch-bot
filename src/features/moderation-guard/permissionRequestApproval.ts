@@ -71,7 +71,7 @@ export function restrictionFromModal(
   const permissions = parsePermissionList(raw.permissions);
   if (permissions.length > 0) restriction.permissions = permissions;
 
-  const botId = canonicalTarget(String(raw.botId ?? ""));
+  const botId = raw.botId === undefined ? "" : canonicalTarget(String(raw.botId));
   if (botId && botId !== record.botId) restriction.botId = botId;
 
   const ttlMs = parseRequestedValidity(raw.duration);
@@ -80,7 +80,7 @@ export function restrictionFromModal(
 }
 const NEWLINE = String.fromCharCode(10);
 
-function describeValue(value: unknown): string {
+function requestedValueText(value: unknown): string {
   if (value === null || value === undefined || value === "") return "-";
   if (Array.isArray(value)) return value.length > 0 ? value.join(", ") : "-";
   return textFrom(value);
@@ -96,12 +96,12 @@ export function compareRequestedApproved(record: PermissionRequestRecord): strin
   ];
 
   const lines = rows.map(([label, requested, approved]) => {
-    const left = describeValue(requested);
-    const right = describeValue(approved);
+    const left = requestedValueText(requested);
+    const right = requestedValueText(approved);
     const marker = left === right ? "=" : "->";
     return `- ${label}: ${left} ${marker} ${right}`;
   });
 
-  const narrowed = rows.some(([, requested, approved]) => describeValue(requested) !== describeValue(approved));
+  const narrowed = rows.some(([, requested, approved]) => requestedValueText(requested) !== requestedValueText(approved));
   return [narrowed ? tr`Cerut -> aprobat (restrans):` : tr`Cerut -> aprobat (neschimbat):`, ...lines].join(NEWLINE);
 }

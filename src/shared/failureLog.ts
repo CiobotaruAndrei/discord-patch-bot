@@ -3,8 +3,8 @@ import type { LoggerFunction } from "./logging.js";
 import { numberFrom } from "./plainValues.js";
 
 export interface FailureLog {
-  note(operation: string, error: unknown, guildId?: string | null): void;
-  instead<Fallback>(operation: string, fallback: Fallback, guildId?: string | null): (error: unknown) => Fallback;
+  note: (operation: string, error: unknown, guildId?: string | null) => void;
+  instead: <Fallback>(operation: string, fallback: Fallback, guildId?: string | null) => (error: unknown) => Fallback;
 }
 
 const UNKNOWN_MESSAGE = 10008;

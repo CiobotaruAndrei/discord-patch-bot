@@ -66,21 +66,21 @@ type DiscordInteraction = ChatInputInteraction<
 interface GameInfoDeps extends CommandReplies<InteractionReplyPayload, object | null>, CommandCooldown, CommandLog, GuildSettingsReader {
   logger: LoggerFunction;
   findSteamGame: SteamSourceApi["findSteamGame"];
-  fetchSteamPriceDetails(appId: string | number, currency: string): Promise<SteamAppDetailsSummary | null>;
-  fetchSteamCurrentPlayers(appId: string | number): Promise<SteamCurrentPlayersSummary>;
-  fetchSteamLatestUpdateSize(appId: string | number): Promise<SteamLatestUpdateSizeSummary>;
-  readPlayerCountSnapshots(appIds: readonly (string | number)[]): Promise<Map<string, { appId: string; gameKey: string; playerCount: number; fetchedAt: Date }>>;
-  readPlayerCountHistory(appIds: readonly (string | number)[], since: Date): Promise<PlayerCountHistoryPoint[]>;
-  readPlayerCountRecords(appIds: readonly (string | number)[]): Promise<Map<string, PlayerCountRecord>>;
-  fetchSteamReviewData(appId: string | number): Promise<SteamReviewData>;
-  recordReviewTrendSnapshot(appId: string | number, gameKey: string, review: SteamReviewData, at?: Date): Promise<boolean>;
-  readReviewTrendHistory(appId: string | number, since: Date): Promise<StoredReviewSnapshot[]>;
-  getDealsCacheData(currency: string): DealInfo[] | null;
-  setDealsCache(currency: string, deals: DealInfo[]): void;
-  fetchDeals(opts: { currency: string }): Promise<DealInfo[]>;
-  enrichDealData(deal: DealInfo, currency?: string): Promise<DealInfo>;
-  formatPrice(value: PriceValue, currencyCode?: string | null): string;
-  safeCheerioLoad(html: string): CheerioAPI;
+  fetchSteamPriceDetails: (appId: string | number, currency: string) => Promise<SteamAppDetailsSummary | null>;
+  fetchSteamCurrentPlayers: (appId: string | number) => Promise<SteamCurrentPlayersSummary>;
+  fetchSteamLatestUpdateSize: (appId: string | number) => Promise<SteamLatestUpdateSizeSummary>;
+  readPlayerCountSnapshots: (appIds: readonly (string | number)[]) => Promise<Map<string, { appId: string; gameKey: string; playerCount: number; fetchedAt: Date }>>;
+  readPlayerCountHistory: (appIds: readonly (string | number)[], since: Date) => Promise<PlayerCountHistoryPoint[]>;
+  readPlayerCountRecords: (appIds: readonly (string | number)[]) => Promise<Map<string, PlayerCountRecord>>;
+  fetchSteamReviewData: (appId: string | number) => Promise<SteamReviewData>;
+  recordReviewTrendSnapshot: (appId: string | number, gameKey: string, review: SteamReviewData, at?: Date) => Promise<boolean>;
+  readReviewTrendHistory: (appId: string | number, since: Date) => Promise<StoredReviewSnapshot[]>;
+  getDealsCacheData: (currency: string) => DealInfo[] | null;
+  setDealsCache: (currency: string, deals: DealInfo[]) => void;
+  fetchDeals: (opts: { currency: string }) => Promise<DealInfo[]>;
+  enrichDealData: (deal: DealInfo, currency?: string) => Promise<DealInfo>;
+  formatPrice: (value: PriceValue, currencyCode?: string | null) => string;
+  safeCheerioLoad: (html: string) => CheerioAPI;
   DEFAULT_CURRENCY: string;
 }
 

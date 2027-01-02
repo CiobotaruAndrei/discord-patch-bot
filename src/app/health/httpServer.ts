@@ -17,19 +17,19 @@ interface MongooseLike {
 }
 
 interface CryptoLike {
-  timingSafeEqual(a: Buffer, b: Buffer): boolean;
+  timingSafeEqual: (a: Buffer, b: Buffer) => boolean;
 }
 
 interface DiscordClientLike {
-  isReady(): boolean;
+  isReady: () => boolean;
 }
 
 interface CommandsLike {
-  getCacheSizes(): CommandCacheSizes;
+  getCacheSizes: () => CommandCacheSizes;
 }
 
 interface ScrapersLike {
-  getEnrichedCacheSize(): number;
+  getEnrichedCacheSize: () => number;
 }
 
 interface SizedCollectionLike {

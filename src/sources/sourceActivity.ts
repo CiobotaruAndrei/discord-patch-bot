@@ -55,7 +55,7 @@ function saysNothingAboutSource(error: unknown): boolean {
   return error instanceof UserFacingError || code === "ERR_CANCELED" || name === "AbortError" || recordOf(response).status === 404;
 }
 
-export function createSourceObserver(deps: { save(answer: SourceAnswer): Promise<void>; logger: LoggerFunction }): ObserveSource {
+export function createSourceObserver(deps: { save: (answer: SourceAnswer) => Promise<void>; logger: LoggerFunction }): ObserveSource {
   const saved = new Map<TrackedSource, { failed: boolean; at: number }>();
 
   function remember(source: TrackedSource, failure: string | null): void {

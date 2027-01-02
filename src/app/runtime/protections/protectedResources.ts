@@ -8,7 +8,7 @@ import { adaptProtectedResourceGuild } from "../protectedResourceGuildAdapter.js
 import type { ProtectionContext } from "./protectionContext.js";
 import { structureRaidSignal } from "./structureRaidSignal.js";
 
-export function startProtectedResources(context: ProtectionContext): GatewayEventModule & { reviewMissedChanges(guildId: string, since: number): Promise<boolean> } {
+export function startProtectedResources(context: ProtectionContext): GatewayEventModule & { reviewMissedChanges: (guildId: string, since: number) => Promise<boolean> } {
   const { mongo, approvals } = context;
   const signalStructureChange = structureRaidSignal(context);
   const runtime = createProtectedResourceRuntime({

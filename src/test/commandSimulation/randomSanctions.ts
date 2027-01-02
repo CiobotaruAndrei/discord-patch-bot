@@ -35,8 +35,8 @@ interface RandomSanctionsPlan {
   seed: number;
   actions: number;
   trouble: "none" | "outages" | "stops";
-  plannedUnbans(userId: string): Promise<number>;
-  casesOf(userId: string): Promise<readonly ModerationCase[]>;
+  plannedUnbans: (userId: string) => Promise<number>;
+  casesOf: (userId: string) => Promise<readonly ModerationCase[]>;
 }
 
 const MINUTE_MS = 60_000;

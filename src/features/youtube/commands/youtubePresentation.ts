@@ -44,7 +44,7 @@ export function youTubeListLines(settings: GuildSettings | null): string[] {
 }
 
 export async function sendYouTubePages(
-  interaction: { followUp?(payload: InteractionPayload): Promise<unknown> },
+  interaction: { followUp?: (payload: InteractionPayload) => Promise<unknown> },
   safeEdit: (payload: InteractionPayload) => Promise<unknown>,
   ephemeralFlag: number,
   lines: readonly string[],

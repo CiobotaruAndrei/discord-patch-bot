@@ -1,5 +1,7 @@
 "use strict";
 
+import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
+import { requiredId } from "../../../shared/knownIds.js";
 import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { GuildSettingsReader } from "../guildSettingsTypes.js";
 import { isCommand, matchesGuildCommand, subcommandOf } from "../../command-routing/commandMatch.js";
@@ -20,14 +22,13 @@ import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { refusal, success } from "../../../shared/commandReply.js";
-import { textFrom } from "../../../shared/plainValues.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption> & { user?: InteractionUserRef | null };
 
-interface CoverageAliasDeps extends CommandReplies<unknown, InteractionMessage | null>, GuildSettingsReader {
-  findGameAndSuggestion(query: string, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
+interface CoverageAliasDeps extends CommandReplies<DiscordReplyPayload, InteractionMessage | null>, GuildSettingsReader {
+  findGameAndSuggestion: (query: string, games: readonly GameConfig[]) => { game: GameConfig | null; suggestion: GameConfig | null };
   GuildModel: GameAliasGuildModel;
-  handlePagination<TItem, TEmbed>(message: InteractionMessage, userId: string, prefix: string, items: TItem[], pageSize: number, render: (page: number, totalPages: number) => TEmbed[]): Promise<void>;
+  handlePagination: <TItem, TEmbed>(message: InteractionMessage, userId: string, prefix: string, items: TItem[], pageSize: number, render: (page: number, totalPages: number) => TEmbed[]) => Promise<void>;
 }
 
 const COVERAGE_PAGE_SIZE = 8;
@@ -92,13 +93,13 @@ function createCoverageAliasHandler(deps: CoverageAliasDeps) {
       if (countTotalGameAliases(dynamic) >= MAX_TOTAL_GAME_ALIASES) {
         throw refusal(tr`serverul a atins limita totala de ${MAX_TOTAL_GAME_ALIASES} aliasuri de joc. Sterge cateva inainte de a adauga altele.`);
       }
-      const { saved } = await addGameAlias(deps.GuildModel, textFrom(interaction.guild?.id), game.key, alias);
+      const { saved } = await addGameAlias(deps.GuildModel, requiredId(interaction.guild?.id, "interaction.guild"), game.key, alias);
       if (!saved) {
         throw refusal(tr`nu am putut adauga aliasul (o comanda concurenta a ocupat ultimul loc din limita de ${MAX_ALIASES_PER_GAME}/joc sau ${MAX_TOTAL_GAME_ALIASES}/server). Reincearca.`);
       }
       return deps.safeEdit(interaction, success(tr`aliasul \`${alias}\` a fost adaugat pentru **${game.name}** (${currentForGame.length + 1}/${MAX_ALIASES_PER_GAME}).`));
     }
-    const { removed } = await removeGameAlias(deps.GuildModel, textFrom(interaction.guild?.id), game.key, alias);
+    const { removed } = await removeGameAlias(deps.GuildModel, requiredId(interaction.guild?.id, "interaction.guild"), game.key, alias);
     if (!removed) return deps.safeEdit(interaction, tr`Aliasul \`${alias}\` nu exista pentru **${game.name}**.`);
     return deps.safeEdit(interaction, success(tr`aliasul \`${alias}\` a fost sters pentru **${game.name}**.`));
   }

@@ -13,13 +13,13 @@ export interface YoutubeSliceDocument extends YoutubeSlice {
 }
 
 interface GuildLeanQuery<T> {
-  lean(): Promise<T[]>;
+  lean: () => Promise<T[]>;
 }
 
 export type YoutubeGuildReaderModel = GuildFindModel<GuildSettings>;
 
 export interface YoutubeSliceReaderModel {
-  find(filter: Record<string, unknown>): GuildLeanQuery<YoutubeSliceDocument>;
+  find: (filter: Record<string, unknown>) => GuildLeanQuery<YoutubeSliceDocument>;
 }
 
 export interface YoutubeStateReaderDeps {
@@ -28,7 +28,7 @@ export interface YoutubeStateReaderDeps {
 }
 
 export interface YoutubeStateReader {
-  listActiveGuilds(): Promise<GuildSettings[]>;
+  listActiveGuilds: () => Promise<GuildSettings[]>;
 }
 
 const ACTIVE_FILTER = { "youtubeChannels.0": { $exists: true } };

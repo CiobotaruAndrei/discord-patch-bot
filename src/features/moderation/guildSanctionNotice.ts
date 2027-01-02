@@ -8,7 +8,7 @@ import { createSanctionNotice } from "./sanctionNotice.js";
 
 interface GuildSanctionNoticeDeps {
   cases: ModerationCaseRepository;
-  readUsers(): unknown;
+  readUsers: () => unknown;
   logger: LoggerFunction;
 }
 

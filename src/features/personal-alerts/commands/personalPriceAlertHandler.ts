@@ -1,3 +1,4 @@
+import { requiredId } from "../../../shared/knownIds.js";
 import type { CommandCooldown, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { matchesCommandAnywhere, readInteractionSource, subcommandOf } from "../../command-routing/commandMatch.js";
@@ -25,18 +26,18 @@ interface PersonalAlertInteraction {
   deferred?: boolean;
   replied?: boolean;
   options?: {
-    getSubcommand(): string;
-    getString(name: string, required?: boolean): string | null;
-    getNumber(name: string, required?: boolean): number | null;
+    getSubcommand: () => string;
+    getString: (name: string, required?: boolean) => string | null;
+    getNumber: (name: string, required?: boolean) => number | null;
   };
-  reply?(payload: DiscordReplyPayload): Promise<unknown>;
-  followUp?(payload: DiscordReplyPayload): Promise<unknown>;
+  reply?: (payload: DiscordReplyPayload) => Promise<unknown>;
+  followUp?: (payload: DiscordReplyPayload) => Promise<unknown>;
 }
 
 interface PersonalPriceAlertDeps extends CommandReplies, CommandCooldown, GuildSettingsReader {
   PersonalPriceAlertModel: PersonalPriceAlertModelLike;
   findSteamGame: SteamSourceApi["findSteamGame"];
-  formatPrice(value: string | number, currencyCode?: string | null): string;
+  formatPrice: (value: string | number, currencyCode?: string | null) => string;
   DEFAULT_CURRENCY: string;
 }
 
@@ -109,7 +110,7 @@ function buildCommandHandler(deps: PersonalPriceAlertDeps): CommandHandler<Perso
   }
 
   async function watchFromButton(interaction: PersonalAlertInteraction, userId: string): Promise<unknown> {
-    const request = readPriceWatch(interaction.customId ?? "");
+    const request = interaction.customId ? readPriceWatch(interaction.customId) : null;
     if (!request) return undefined;
     return inLanguage(request.language, async () => {
       if (!(await deps.enforceCooldown(interaction, COMMAND))) return undefined;
@@ -122,7 +123,7 @@ function buildCommandHandler(deps: PersonalPriceAlertDeps): CommandHandler<Perso
   }
 
   async function run(interaction: PersonalAlertInteraction, games: readonly GameConfig[]): Promise<unknown> {
-    const userId = interaction.user?.id ?? "";
+    const userId = requiredId(interaction.user?.id, "interaction.user");
     if (interaction.customId) return watchFromButton(interaction, userId);
     if (!(await deps.enforceCooldown(interaction, COMMAND))) return undefined;
     await deps.safeDefer(interaction, true);

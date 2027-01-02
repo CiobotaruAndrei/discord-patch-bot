@@ -15,8 +15,8 @@ export interface ReturnedChannels {
 }
 
 interface RefillRetryDeps {
-  returnToCategory(guildId: string, categoryId: string, channelIds: readonly string[]): Promise<ReturnedChannels | null>;
-  publish(guildId: string, message: string): Promise<unknown>;
+  returnToCategory: (guildId: string, categoryId: string, channelIds: readonly string[]) => Promise<ReturnedChannels | null>;
+  publish: (guildId: string, message: string) => Promise<unknown>;
   failures: FailureLog;
 }
 

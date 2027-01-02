@@ -28,7 +28,7 @@ function dateOf(value: unknown): Date {
 
 export function projectAuditEntry(record: ServerAuditLogEntry): SecurityIncident {
   return securityIncident({
-    incidentId: `audit:${record.serverId}:${record.action}:${dateOf(record.at).getTime()}:${record.userId}`,
+    incidentId: `audit:${record.serverId}:${record.action}:${dateOf(record.at).getTime()}:${record.userId || "necunoscut"}`,
     module: "audit",
     source: "audit",
     at: dateOf(record.at),

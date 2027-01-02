@@ -1,11 +1,11 @@
+import { recordOf } from "../../shared/unknownValues.js";
+import { requiredDate, requiredText } from "../requiredValues.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
 import { createLocks } from "../../infra/mongo/locks.js";
 import { createMongoRetry } from "../../infra/mongo/mongoRetry.js";
 
-type LockQuery = { _id: string };
-type LockUpdate = { $set: { lockedUntil: Date; ownerToken: string } };
 
 function makeLocksContext(opts: {
   findOneAndUpdateBehavior: "ok" | "throw-duplicate" | "throw-other";
@@ -15,7 +15,7 @@ function makeLocksContext(opts: {
   const logs: Array<{ level: string; context: string; msg: string }> = [];
 
   const JobLockModel = {
-    async findOneAndUpdate(filter: LockQuery, update: LockUpdate) {
+    async findOneAndUpdate(filter: Record<string, unknown>, update: Record<string, unknown>) {
       findCalls.push({ filter, update });
       if (opts.findOneAndUpdateBehavior === "throw-duplicate") {
         const err = Object.assign(new Error("E11000 duplicate key"), { code: 11000 });
@@ -25,11 +25,11 @@ function makeLocksContext(opts: {
         const err = Object.assign(new Error("MongoServerError: write concern timeout"), { code: 64 });
         throw err;
       }
-      const setUpd = update.$set;
+      const setUpd = recordOf(update.$set);
       return {
-        _id: filter._id,
-        lockedUntil: setUpd.lockedUntil,
-        ownerToken: opts.ownerTokenInDoc ?? setUpd.ownerToken
+        _id: requiredText(filter._id),
+        lockedUntil: requiredDate(setUpd.lockedUntil),
+        ownerToken: opts.ownerTokenInDoc ?? requiredText(setUpd.ownerToken)
       };
     },
     async deleteOne() { return { deletedCount: 1 }; },

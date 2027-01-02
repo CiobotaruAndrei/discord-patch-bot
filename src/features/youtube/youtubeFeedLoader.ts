@@ -9,13 +9,13 @@ export interface FeedResult {
 }
 
 interface YouTubeFeedLoaderDeps {
-  runConcurrent<T>(
+  runConcurrent: <T>(
     items: T[],
     concurrency: number,
     fn: (item: T) => Promise<unknown>
-  ): Promise<{ processed: number; errors: Array<{ error: unknown }> }>;
-  fetchYouTubeFeed(channel: { channelId: string; channelName: string }): Promise<YouTubeVideo[]>;
-  transientErrorMessage(error: unknown): string;
+  ) => Promise<{ processed: number; errors: Array<{ error: unknown }> }>;
+  fetchYouTubeFeed: (channel: { channelId: string; channelName: string }) => Promise<YouTubeVideo[]>;
+  transientErrorMessage: (error: unknown) => string;
   fetchConcurrency: number;
 }
 

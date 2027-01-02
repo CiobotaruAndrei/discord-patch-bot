@@ -11,7 +11,7 @@ export type CommandHandlerDomain = "routing" | "core" | "configuration" | "notif
 export interface CommandHandlerDescriptor {
   id: string;
   domain: CommandHandlerDomain;
-  build(services: CommandAppServices): InteractionRoute;
+  build: (services: CommandAppServices) => InteractionRoute;
 }
 
 export function createCommandHandlerDescriptors(): readonly CommandHandlerDescriptor[] {

@@ -15,7 +15,7 @@ export async function requireGuildAdminAudited<T extends AuditInteraction>(
 ): Promise<boolean> {
   if (await requireGuildAdmin(interaction)) return true;
   await recordBotAuditEntry(GuildModel, guildId, {
-    userId: interaction.user?.id || "",
+    userId: interaction.user?.id,
     command,
     result: "Access denied."
   }).catch(() => undefined);

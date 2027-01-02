@@ -1,3 +1,4 @@
+import type { InsertOnceWrite } from "../../shared/insertOnceWrite.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
@@ -14,9 +15,9 @@ import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
 
 interface SeenYoutubeModelLike {
-  find(filter: object, projection: object): { lean(): PromiseLike<Array<{ videoId?: string }>> };
-  bulkWrite(operations: object[], options?: object): Promise<object>;
-  deleteMany(filter: object): Promise<object>;
+  find: (filter: Record<string, unknown>, projection: Record<string, 0 | 1>) => { lean: () => PromiseLike<Array<{ videoId?: string }>> };
+  bulkWrite: (operations: InsertOnceWrite[], options?: { ordered?: boolean }) => Promise<object>;
+  deleteMany: (filter: Record<string, unknown>) => Promise<object>;
 }
 
 type WithMongoRetry = <T>(
@@ -29,7 +30,7 @@ export interface YouTubeRepositoryDeps {
   GuildSeenYoutubeModel: SeenYoutubeModelLike;
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "create" | "find" | "deleteMany">;
   withMongoRetry: WithMongoRetry;
-  adminAlert(kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string): Promise<void>;
+  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<void>;
   logger: LoggerFunction;
 }
 

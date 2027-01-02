@@ -11,9 +11,9 @@ interface AdminAlertCooldownDoc {
 interface AdminAlertCooldownsContext {
   env: Pick<RuntimeEnv, "ADMIN_ALERT_COOLDOWN_MS">;
   AdminAlertCooldownModel: {
-    updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
-    findOneAndUpdate(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<AdminAlertCooldownDoc | null>;
-    create(doc: AdminAlertCooldownDoc): Promise<unknown>;
+    updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
+    findOneAndUpdate: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<AdminAlertCooldownDoc | null>;
+    create: (doc: AdminAlertCooldownDoc) => Promise<unknown>;
   };
   logger: LoggerFunction;
 }

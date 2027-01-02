@@ -38,8 +38,8 @@ export interface EmbeddableUpdate {
   title?: string | undefined;
   link?: string | undefined;
   excerpt?: string;
-  image?: unknown;
-  thumbnail?: unknown;
+  image?: string | null | undefined;
+  thumbnail?: string | null | undefined;
   timestamp?: string | Date | undefined;
 }
 

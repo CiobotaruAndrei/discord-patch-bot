@@ -12,9 +12,9 @@ interface FailedAttempts {
 }
 
 export interface AccessCodeAttempts {
-  recordFailure(userId: string): { count: number; justLocked: boolean };
-  isLocked(userId: string): boolean;
-  clear(userId: string): void;
+  recordFailure: (userId: string) => { count: number; justLocked: boolean };
+  isLocked: (userId: string) => boolean;
+  clear: (userId: string) => void;
 }
 
 export function createAccessCodeAttempts(now: () => number = timeNow): AccessCodeAttempts {

@@ -1,9 +1,11 @@
 "use strict";
 
+import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
+import { idIfKnown, requiredId } from "../../../shared/knownIds.js";
 import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { dateNow, timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
-import type { GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
+import type { GuildSnapshotModel, GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
 import type {
   BooleanOption,
@@ -49,7 +51,7 @@ import { tr, type TextPerLanguage } from "../../../shared/language/botLanguage.j
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { notice, refusal, success } from "../../../shared/commandReply.js";
 
-type InteractionPayload = string | { content: string; flags?: number };
+type InteractionPayload = DiscordReplyPayload;
 
 type DiscordRole = {
   id: string;
@@ -77,11 +79,11 @@ type DiscordInteraction = ChatInputInteraction<
 };
 
 type GuildFindQuery = {
-  lean(): Promise<GuildAdminAccessDoc | null>;
+  lean: () => Promise<GuildAdminAccessDoc | null>;
 };
 
-type GuildModelLike = GuildWriteModel & {
-  findOne(filter: object): GuildFindQuery | Promise<GuildAdminAccessDoc | null>;
+type GuildModelLike = GuildWriteModel & GuildSnapshotModel & {
+  findOne: (filter: { _id: string }) => GuildFindQuery | Promise<GuildAdminAccessDoc | null>;
 };
 
 type AdminCommandAccessDeps = CommandReplies<InteractionPayload> & {
@@ -98,15 +100,15 @@ type AdminCommandAccessDeps = CommandReplies<InteractionPayload> & {
 
 type AdminCommandAccessContext = AdminCommandAccessDeps;
 
-async function resolveOwnerId(guild: DiscordGuild): Promise<string> {
+async function resolveOwnerId(guild: DiscordGuild): Promise<string | undefined> {
   if (typeof guild.ownerId === "string" && guild.ownerId) return guild.ownerId;
-  if (typeof guild.fetchOwner !== "function") return "";
+  if (typeof guild.fetchOwner !== "function") return undefined;
   const owner = await guild.fetchOwner().catch(() => null);
-  return owner?.id || owner?.user?.id || "";
+  return idIfKnown(owner?.id) ?? idIfKnown(owner?.user?.id);
 }
 
 async function isGuildOwner(interaction: DiscordInteraction): Promise<boolean> {
-  const userId = interaction.user?.id || "";
+  const userId = idIfKnown(interaction.user?.id);
   const guild = interaction.guild;
   if (!userId || !guild) return false;
   return (await resolveOwnerId(guild)) === userId;
@@ -152,7 +154,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
     if (!scope) {
       throw refusal(tr`${displayAdminCommandAccessScope(readTargetScope(interaction))} nu este o comanda admin pe care o pot restrictiona, deci regula nu ar fi aplicata niciodata. Alege o comanda admin reala din autocomplete sau lasa \`command\` gol pentru regula globala.`);
     }
-    const access = { mode, roleId: role.id, updatedBy: interaction.user?.id || "", updatedAt: dateNow() };
+    const access = { mode, roleId: role.id, updatedBy: requiredId(interaction.user?.id, "interaction.user"), updatedAt: dateNow() };
     const legacyKeys = scope === "global" ? [] : buildAdminCommandAccessScopeLookupKeys(scope).filter(key => key !== scope);
     await operationJournal.runJournaled(operationKey(interaction, ADMIN_ACCESS_SAVE_KIND, scope), ADMIN_ACCESS_SAVE_KIND, {
       guildId,
@@ -160,7 +162,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
       access,
       legacyKeys,
       audit: {
-        userId: interaction.user?.id || "",
+        userId: requiredId(interaction.user?.id, "interaction.user"),
         action: "admin_access_set",
         details: `${displayAdminCommandAccessScope(scope)}: ${labelMode(mode)} <@&${role.id}>`
       }
@@ -201,7 +203,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
       scope,
       lookupKeys: buildAdminCommandAccessScopeLookupKeys(scope),
       audit: {
-        userId: interaction.user?.id || "",
+        userId: requiredId(interaction.user?.id, "interaction.user"),
         action: "admin_access_delete",
         details: displayAdminCommandAccessScope(scope)
       }

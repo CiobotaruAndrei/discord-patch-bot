@@ -1,3 +1,4 @@
+import { idIfKnown } from "../../shared/knownIds.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { PriceAlertRule } from "../guild-config/notificationSettingsTypes.js";
 import { dateNow } from "../../shared/clock.js";
@@ -24,10 +25,10 @@ export function personalAlertItemKey(alert: Pick<PersonalPriceAlert, "_id" | "cr
 }
 
 export interface PersonalPriceAlertModelLike {
-  find(filter: Record<string, unknown>): { sort(spec: Record<string, 1 | -1>): { lean(): PromiseLike<readonly unknown[]> } };
-  updateMany(filter: Record<string, unknown>, update: Record<string, unknown>): PromiseLike<unknown>;
-  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): PromiseLike<unknown>;
-  deleteOne(filter: Record<string, unknown>): PromiseLike<{ deletedCount?: number }>;
+  find: (filter: Record<string, unknown>) => { sort: (spec: Record<string, 1 | -1>) => { lean: () => PromiseLike<readonly unknown[]> } };
+  updateMany: (filter: Record<string, unknown>, update: Record<string, unknown>) => PromiseLike<unknown>;
+  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => PromiseLike<unknown>;
+  deleteOne: (filter: Record<string, unknown>) => PromiseLike<{ deletedCount?: number }>;
 }
 
 export interface WatchedGame {
@@ -41,7 +42,7 @@ export function watchedGameKey(game: WatchedGame): string {
 }
 
 export function watchedGameOf(deal: DealInfo): WatchedGame {
-  return { name: String(deal.title ?? ""), appId: String(deal.appId || deal.steamAppID || "") };
+  return { name: String(deal.title ?? ""), appId: idIfKnown(deal.appId || deal.steamAppID) };
 }
 
 function decodeAlert(document: unknown): PersonalPriceAlert | null {

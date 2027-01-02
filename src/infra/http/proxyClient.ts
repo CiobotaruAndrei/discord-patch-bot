@@ -7,8 +7,8 @@ import { errorMessage } from "../../shared/errors.js";
 
 interface ProxyClientDeps {
   proxyTemplates: readonly string[];
-  httpReq(method: string, url: string, options?: HttpRequestOptions): Promise<{ data: unknown }>;
-  assertSafeTarget(rawUrl: string, label: string): Promise<string>;
+  httpReq: (method: string, url: string, options?: HttpRequestOptions) => Promise<{ data: unknown }>;
+  assertSafeTarget: (rawUrl: string, label: string) => Promise<string>;
 }
 
 export function createProxyClient({ proxyTemplates, httpReq, assertSafeTarget }: ProxyClientDeps) {

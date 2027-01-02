@@ -152,8 +152,8 @@ test("participant-remove scoate membrul, dar spune raspicat ca sanctiunile raman
   const repository = createRaidIncidentRepository(model);
   await run(model, "force-start");
   const incident = await repository.active("g1");
-  await repository.addParticipant(incident?._id ?? "", "u1", false, new Date(T0));
-  await repository.recordSanction(incident?._id ?? "", "u1", "mute", true, null, new Date(T0));
+  await repository.addParticipant(requiredText(incident?._id), "u1", false, new Date(T0));
+  await repository.recordSanction(requiredText(incident?._id), "u1", "mute", true, null, new Date(T0));
 
   const call = await run(model, "participant-remove", { target: { id: "u1" } });
 
@@ -166,9 +166,9 @@ test("participant-list nu arata incidentul altui server", async () => {
   const model = raidIncidentStore();
   const repository = createRaidIncidentRepository(model);
   const other = await repository.open({ guildId: "g2", triggerReason: "spam" }, new Date(T0));
-  await repository.addParticipant(other?._id ?? "", "strain", false, new Date(T0));
+  await repository.addParticipant(requiredText(other?._id), "strain", false, new Date(T0));
 
-  const call = await run(model, "participant-list", { strings: { "incident-id": other?._id ?? "" } });
+  const call = await run(model, "participant-list", { strings: { "incident-id": requiredText(other?._id) } });
 
   assert.match(requiredText(call.replies[0]?.content), /apartine altui server/);
 });
@@ -265,7 +265,7 @@ test("un participant adaugat dupa inceperea restaurarii e refuzat, nu acceptat d
   const model = raidIncidentStore();
   const repository = createRaidIncidentRepository(model);
   const incident = await repository.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }, new Date(T0));
-  await repository.advance(incident?._id ?? "", "containment", "recovery", new Date(T0));
+  await repository.advance(requiredText(incident?._id), "containment", "recovery", new Date(T0));
 
   const call = await run(model, "participant-add", { target: { id: "u1" } });
 
@@ -324,7 +324,7 @@ test("force-stop rulat din nou in restaurare inchide incidentul blocat", async (
   const model = raidIncidentStore();
   const repository = createRaidIncidentRepository(model);
   const incident = await repository.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }, new Date(T0));
-  await repository.advance(incident?._id ?? "", "containment", "recovery", new Date(T0));
+  await repository.advance(requiredText(incident?._id), "containment", "recovery", new Date(T0));
 
   const call = await run(model, "force-stop", { booleans: { confirm: true } });
 
@@ -409,7 +409,7 @@ test("trusted-bot-add scoate botul din incidentul activ si spune ca sanctiunile 
   const setup = trustedBotsHarness();
   const incidents = createRaidIncidentRepository(setup.model);
   const incident = await incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" });
-  await incidents.addParticipant(incident?._id ?? "", "bot-1", true);
+  await incidents.addParticipant(requiredText(incident?._id), "bot-1", true);
   assert.match(await setup.send("trusted-bot-add", { id: "bot-1", bot: true }), /scos si din incidentul.*NU au fost anulate/);
   assert.deepEqual((await incidents.active("g1"))?.participants, []);
 });

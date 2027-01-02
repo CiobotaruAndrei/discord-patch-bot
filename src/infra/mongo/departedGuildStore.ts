@@ -5,19 +5,19 @@ import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
 import type { DepartedGuildStore } from "../../features/guild-config/departedGuildCleanup.js";
 
 interface GuildOwnedModel {
-  schema: { path(name: string): unknown };
-  distinct(field: string): PromiseLike<unknown[]>;
-  deleteMany(filter: Record<string, unknown>): PromiseLike<unknown>;
+  schema: { path: (name: string) => unknown };
+  distinct: (field: string) => PromiseLike<unknown[]>;
+  deleteMany: (filter: Record<string, unknown>) => PromiseLike<unknown>;
 }
 
 interface GuildDocumentModel extends GuildOwnedModel {
-  deleteOne(filter: Record<string, unknown>): PromiseLike<unknown>;
+  deleteOne: (filter: Record<string, unknown>) => PromiseLike<unknown>;
 }
 
 interface GuildDepartureModel {
-  find(filter: Record<string, never>): { lean(): PromiseLike<ReadonlyArray<{ _id?: unknown; leftAt?: unknown }>> };
-  bulkWrite(operations: Array<{ updateOne: { filter: { _id: string }; update: Record<string, unknown>; upsert: true } }>): Promise<unknown>;
-  deleteMany(filter: Record<string, unknown>): PromiseLike<unknown>;
+  find: (filter: Record<string, never>) => { lean: () => PromiseLike<ReadonlyArray<{ _id?: unknown; leftAt?: unknown }>> };
+  bulkWrite: (operations: Array<{ updateOne: { filter: { _id: string }; update: Record<string, unknown>; upsert: true } }>) => Promise<unknown>;
+  deleteMany: (filter: Record<string, unknown>) => PromiseLike<unknown>;
 }
 
 type GuildDocumentModelName =

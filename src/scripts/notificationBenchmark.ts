@@ -1,3 +1,4 @@
+import { idIfKnown } from "../shared/knownIds.js";
 import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../features/notification-cycle/pendingQueueNormalization.js";
 import { pathToFileURL as __pathToFileURL } from "node:url";
 import type { ConcurrentRunResult } from "../shared/concurrencyPort.js";
@@ -140,7 +141,7 @@ function makeDiscountDeps(counters: Counters, guilds: Array<GuildSettings & Reco
     decodePendingDiscountSnapshot,
     normalizeCurrencyKey: (currency: unknown) => textFrom(currency || "USD").toUpperCase(),
     dealPassesFilters: () => true,
-    dealHash: (deal: unknown) => textFrom(recordOf(deal).id || "h"),
+    dealHash: (deal: unknown) => idIfKnown(recordOf(deal).id) ?? "h",
     fetchSteamAppPrices: async () => [],
     fetchDeals: async () => { counters.fetches++; return Array.from({ length: 8 }, (_, i) => ({ id: `d${i}` })) as DealInfo[]; },
     getDealsCacheData: () => null,

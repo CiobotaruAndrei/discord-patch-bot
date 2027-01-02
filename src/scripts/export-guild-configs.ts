@@ -63,7 +63,7 @@ export function exportFileName(now: Date, mode: GuildExportMode = "config"): str
 }
 
 interface SliceReaderModel {
-  find(filter: Record<string, unknown>): { lean(): PromiseLike<Record<string, unknown>[]> };
+  find: (filter: Record<string, unknown>) => { lean: () => PromiseLike<Record<string, unknown>[]> };
 }
 
 async function main(): Promise<void> {
@@ -93,7 +93,7 @@ async function main(): Promise<void> {
       guildSettingsBus: createGuildSettingsEventBus(),
       env: { GUILD_SEEN_DISCOUNT_TTL_DAYS: 60, GUILD_AUDIT_LOG_TTL_DAYS: 180, NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24 }
     });
-    const GuildModel = models.GuildModel as { find(filter: Record<string, unknown>): { lean(): Promise<GuildExportDocument[]> } };
+    const GuildModel = models.GuildModel as { find: (filter: Record<string, unknown>) => { lean: () => Promise<GuildExportDocument[]> } };
     const now = new Date();
     const slices = await Promise.all(guildSliceDefinitions<SliceReaderModel>(models).map(async slice => ({
       fields: slice.fields,

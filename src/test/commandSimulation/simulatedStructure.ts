@@ -20,29 +20,29 @@ interface AuditRecord {
 }
 
 export interface SimulatedStructure {
-  connect(deliver: Deliver): void;
-  deliverAudit(choose: () => AuditDelivery): void;
-  auditLog(type: number | null): readonly Payload[];
-  createChannel(by: string, data: Payload, reason?: string | null): Payload & { id: string };
-  editChannel(by: string, id: string, data: Payload, reason?: string | null): Payload | null;
-  deleteChannel(by: string, id: string, reason?: string | null): Payload | null;
-  editOverwrite(by: string, channelId: string, targetId: string, overwrite: Payload | null, reason?: string | null): boolean;
-  moveChannels(by: string, moves: readonly Payload[], reason?: string | null): void;
-  createRole(by: string, data: Payload, reason?: string | null, managed?: boolean): Payload & { id: string };
-  editRole(by: string, id: string, data: Payload, reason?: string | null): Payload | null;
-  deleteRole(by: string, id: string, reason?: string | null): boolean;
-  moveRoles(by: string, moves: readonly Payload[], reason?: string | null): void;
-  editMember(by: string, id: string, data: Payload, reason?: string | null): Payload | null;
-  announceMember(member: SimulatedMember): void;
-  addBot(by: string, id: string, permissions: string): void;
-  removeMember(by: string | null, id: string, reason?: string | null): boolean;
-  banMember(by: string, id: string, reason?: string | null): void;
-  administrates(id: string): boolean;
-  webhooks(channelId: string | null): readonly Payload[];
-  createWebhook(by: string, channelId: string, data: Payload, reason?: string | null): Payload & { id: string };
-  editWebhook(by: string, id: string, data: Payload, reason?: string | null): Payload | null;
-  deleteWebhook(by: string, id: string, reason?: string | null): boolean;
-  lateDeliveries(): Promise<void>;
+  connect: (deliver: Deliver) => void;
+  deliverAudit: (choose: () => AuditDelivery) => void;
+  auditLog: (type: number | null) => readonly Payload[];
+  createChannel: (by: string, data: Payload, reason?: string | null) => Payload & { id: string };
+  editChannel: (by: string, id: string, data: Payload, reason?: string | null) => Payload | null;
+  deleteChannel: (by: string, id: string, reason?: string | null) => Payload | null;
+  editOverwrite: (by: string, channelId: string, targetId: string, overwrite: Payload | null, reason?: string | null) => boolean;
+  moveChannels: (by: string, moves: readonly Payload[], reason?: string | null) => void;
+  createRole: (by: string, data: Payload, reason?: string | null, managed?: boolean) => Payload & { id: string };
+  editRole: (by: string, id: string, data: Payload, reason?: string | null) => Payload | null;
+  deleteRole: (by: string, id: string, reason?: string | null) => boolean;
+  moveRoles: (by: string, moves: readonly Payload[], reason?: string | null) => void;
+  editMember: (by: string, id: string, data: Payload, reason?: string | null) => Payload | null;
+  announceMember: (member: SimulatedMember) => void;
+  addBot: (by: string, id: string, permissions: string) => void;
+  removeMember: (by: string | null, id: string, reason?: string | null) => boolean;
+  banMember: (by: string, id: string, reason?: string | null) => void;
+  administrates: (id: string) => boolean;
+  webhooks: (channelId: string | null) => readonly Payload[];
+  createWebhook: (by: string, channelId: string, data: Payload, reason?: string | null) => Payload & { id: string };
+  editWebhook: (by: string, id: string, data: Payload, reason?: string | null) => Payload | null;
+  deleteWebhook: (by: string, id: string, reason?: string | null) => boolean;
+  lateDeliveries: () => Promise<void>;
 }
 
 const DISCORD_EPOCH_MS = 1_420_070_400_000;

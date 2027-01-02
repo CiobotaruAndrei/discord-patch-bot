@@ -98,7 +98,7 @@ test("youtubeDeliveryExecutor: livrarea partiala multi-destinatie raporteaza suc
     resolveOutboundChannel: async ({ channelId }) => ({
       abort: false,
       channel: {
-        id: String(channelId || ""),
+        id: requiredText(channelId),
         alreadyQueued: noneQueued,
         send: async () => {
           if (channelId === "dest-2") throw new Error("channel down");

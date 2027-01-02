@@ -34,7 +34,7 @@ export function paginateTextLines(lines: readonly string[], maxLength = 1900): s
   return pages;
 }
 
-export async function sendInPages(send: (payload: unknown) => Promise<unknown>, payload: unknown): Promise<unknown> {
+export async function sendInPages(send: (payload: DiscordReplyPayload) => Promise<unknown>, payload: DiscordReplyPayload): Promise<unknown> {
   const content = isRecord(payload) ? payload.content : undefined;
   if (typeof content !== "string" || content.length <= MESSAGE_MAX_LENGTH) return send(payload);
   const [firstPage, ...rest] = paginateTextLines(content.split("\n"));
@@ -45,8 +45,8 @@ export async function sendInPages(send: (payload: unknown) => Promise<unknown>, 
 
 export async function sendTextPages(
   interaction: {
-    reply(payload: DiscordReplyPayload): Promise<unknown>;
-    followUp?(payload: DiscordReplyPayload): Promise<unknown>;
+    reply: (payload: DiscordReplyPayload) => Promise<unknown>;
+    followUp?: (payload: DiscordReplyPayload) => Promise<unknown>;
   },
   lines: readonly string[],
   emptyMessage: string,
@@ -62,7 +62,7 @@ export async function sendTextPages(
 }
 
 export async function sendPaginatedEdit(
-  interaction: { followUp?(payload: DiscordReplyPayload): Promise<unknown> },
+  interaction: { followUp?: (payload: DiscordReplyPayload) => Promise<unknown> },
   safeEdit: (payload: { content: string; allowedMentions?: unknown }) => Promise<unknown>,
   lines: readonly string[],
   options: { ephemeral?: boolean; emptyMessage?: string; allowedMentions?: unknown } = {}

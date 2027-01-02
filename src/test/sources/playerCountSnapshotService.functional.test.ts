@@ -179,7 +179,7 @@ test("refreshPlayerCountSnapshots salveaza istoricul si anunta automat un record
   const result = await service.refreshPlayerCountSnapshots(
     [{ key: "cs2", name: "Counter-Strike 2", appId: "10" }],
     null,
-    { channels: { fetch: async () => ({ send: async (payload: unknown) => { sends.push(payload); return payload; } }) } }
+    { channels: { fetch: async (id: string) => ({ id, send: async (payload: unknown) => { sends.push(payload); return payload; } }) } }
   );
   assert.deepEqual(result, { refreshed: 1, failed: 0, milestones: 1 });
   assert.equal(history.length, 1);
@@ -258,7 +258,7 @@ test("notificarile player-count folosesc watchlist-ul, baseline persistent, cool
     fetchSteamCurrentPlayers: async appId => ({ appId: String(appId), playerCount: current, success: true }),
     logger: () => undefined
   });
-  const client = { channels: { fetch: async () => ({ send: async (payload: unknown) => { sends.push(payload); return payload; } }) } };
+  const client = { channels: { fetch: async (id: string) => ({ id, send: async (payload: unknown) => { sends.push(payload); return payload; } }) } };
   const game = { key: "cs2", name: "Counter-Strike 2", appId: "10" };
   const service = buildService();
 
@@ -309,7 +309,7 @@ test("interogarile player-count selecteaza si guild-urile cu watchlist implicit 
     fetchSteamCurrentPlayers: async appId => ({ appId: String(appId), playerCount: 500, success: true }),
     logger: () => undefined
   });
-  const client = { channels: { fetch: async () => ({ send: async () => undefined }) } };
+  const client = { channels: { fetch: async (id: string) => ({ id, send: async () => undefined }) } };
   await service.refreshPlayerCountSnapshots([{ key: "cs2", name: "CS2", appId: "10" }], null, client);
   const notifyFilter = filters.find(entry => "playerCountChannelId" in entry);
   assert.ok(notifyFilter, "interogarea de notificare este emisa");
@@ -340,7 +340,7 @@ test("un varf care creste la fiecare ciclu este salvat mereu, dar anuntat cel mu
     fetchSteamCurrentPlayers: async appId => ({ appId: String(appId), playerCount: current, success: true }),
     logger: () => undefined
   });
-  const client = { channels: { fetch: async () => ({ send: async (payload: unknown) => { sends.push(payload); return payload; } }) } };
+  const client = { channels: { fetch: async (id: string) => ({ id, send: async (payload: unknown) => { sends.push(payload); return payload; } }) } };
   const measure = async (count: number) => {
     current = count;
     await service.refreshPlayerCountSnapshots([{ key: "cs2", name: "Counter-Strike 2", appId: "10" }], null, client);
@@ -374,7 +374,7 @@ test("o pornire player-count reluata nu compara cu masuratorile de dinaintea ei 
     fetchSteamCurrentPlayers: async (appId: string | number) => ({ appId: String(appId), playerCount: 5000, success: true }),
     logger: () => undefined
   });
-  const client = { user: { id: "bot" }, channels: { fetch: async () => ({ send: async (payload: unknown) => { sent.push(payload); return { id: "m1" }; } }) } };
+  const client = { user: { id: "bot" }, channels: { fetch: async (id: string) => ({ id, send: async (payload: unknown) => { sent.push(payload); return { id: "m1" }; } }) } };
 
   await service.refreshPlayerCountSnapshots([{ key: "cs2", name: "Counter-Strike 2", appId: "10" }], null, client);
 

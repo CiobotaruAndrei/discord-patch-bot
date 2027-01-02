@@ -1,5 +1,7 @@
 "use strict";
 
+import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
+import { requiredId } from "../../../shared/knownIds.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
@@ -27,7 +29,7 @@ const LIVE_FETCH_NEGATIVE_BACKOFF_MS = 60 * 1000;
 
 type DiscordInteraction = { guild?: InteractionGuildRef | null; user?: InteractionUserRef };
 
-export interface LatestDealsHandlerDeps extends CommandReplies<unknown, InteractionMessage | null>, CommandCooldown, CommandLog, GuildSettingsReader {
+export interface LatestDealsHandlerDeps extends CommandReplies<DiscordReplyPayload, InteractionMessage | null>, CommandCooldown, CommandLog, GuildSettingsReader {
   logger: LoggerFunction;
   getDealsCacheData: (currency: string) => DealInfo[] | null;
   setDealsCache: (currency: string, deals: DealInfo[]) => void;
@@ -120,7 +122,7 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
         }
       }
     }
-    const filterGuild: GuildSettings = guild ?? { _id: guildId || "", minDiscountPercent: 70 };
+    const filterGuild: GuildSettings = guild ?? { _id: requiredId(guildId, "interaction.guild"), minDiscountPercent: 70 };
     const top = deals.filter(d => dealPassesFilters(d, filterGuild)).slice(0, MAX_DEALS);
     const storesNote = incompleteStoresNote(deals);
     const incompleteNote = storesNote ? `\n${storesNote}` : "";

@@ -4,9 +4,9 @@ import { createScheduledTaskRunner, type ScheduledTaskRunner } from "./scheduled
 const CHECK_INTERVAL_MS = 30 * 60 * 1000;
 
 interface WeeklyOperatorReportTaskDeps {
-  sendIfDue(): Promise<void>;
+  sendIfDue: () => Promise<void>;
   logger: LoggerFunction;
-  errorDetail(err: unknown): string;
+  errorDetail: (err: unknown) => string;
 }
 
 export function createWeeklyOperatorReportTask({ sendIfDue, logger, errorDetail }: WeeklyOperatorReportTaskDeps): ScheduledTaskRunner {

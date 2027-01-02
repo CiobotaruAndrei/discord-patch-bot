@@ -122,7 +122,6 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
 
   return {
     start,
-    stop: (signal: string, exitCode?: number) => shutdownController.shutdown(signal, exitCode),
     registerProcessHandlers: () => shutdownController.registerProcessHandlers(),
     cronController: schedulers?.cronController ?? null,
     outboxWorker: schedulers?.outboxWorker ?? null,

@@ -110,5 +110,5 @@ export interface GuildOperationalSettings {
 export type GuildSettings = GuildSettingsIdentity & GuildConfigurationSettings & GuildSecuritySettings & GuildOperationalSettings;
 
 export interface GuildSettingsReader {
-  getGuildSettings(guildId: string): Promise<GuildSettings | null>;
+  getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
 }

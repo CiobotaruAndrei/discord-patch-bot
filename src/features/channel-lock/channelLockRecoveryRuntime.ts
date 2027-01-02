@@ -14,12 +14,12 @@ import {
 type RecoveryOutcome = "converged" | "superseded" | "unavailable" | "discord-failed" | "persist-failed";
 
 interface LockOverwriteEntry {
-  allow?: { has(flag: "SendMessages"): boolean };
-  deny?: { has(flag: "SendMessages"): boolean };
+  allow?: { has: (flag: "SendMessages") => boolean };
+  deny?: { has: (flag: "SendMessages") => boolean };
 }
 
 interface LockOverwriteHolder {
-  permissionOverwrites?: { cache?: { get(id: string): LockOverwriteEntry | undefined } };
+  permissionOverwrites?: { cache?: { get: (id: string) => LockOverwriteEntry | undefined } };
 }
 
 export function readLockedChannelPermissionState(channel: LockOverwriteHolder, everyoneId: string): LockedChannelPermissionState {
@@ -33,15 +33,15 @@ export interface RecoveryChannel extends LockOverwriteHolder {
   id?: string;
   guild?: { roles?: { everyone?: { id: string } | null } | null } | null;
   permissionOverwrites?: {
-    cache?: { get(id: string): LockOverwriteEntry | undefined };
-    edit(roleId: string, permissions: { SendMessages: boolean | null }): Promise<unknown>;
+    cache?: { get: (id: string) => LockOverwriteEntry | undefined };
+    edit: (roleId: string, permissions: { SendMessages: boolean | null }) => Promise<unknown>;
   };
 }
 
 interface ChannelLockRecoveryDeps {
   RecoveryModel: ChannelLockRecoveryModelLike;
-  fetchChannel(guildId: string, channelId: string): Promise<RecoveryChannel | null>;
-  persistState(guildId: string, channelId: string, previous: LockedChannelPermissionState, locked: boolean): Promise<unknown>;
+  fetchChannel: (guildId: string, channelId: string) => Promise<RecoveryChannel | null>;
+  persistState: (guildId: string, channelId: string, previous: LockedChannelPermissionState, locked: boolean) => Promise<unknown>;
   logger: LoggerFunction;
   batchSize?: number;
 }

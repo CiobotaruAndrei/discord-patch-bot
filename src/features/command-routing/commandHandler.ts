@@ -8,13 +8,13 @@ import type { MaybePromise } from "../../shared/concurrentWork.js";
 export type CommandGame = Pick<GameConfig, "key" | "name" | "appId" | "aliases">;
 
 export interface CommandHandler<I = never> {
-  canHandle(interaction: unknown): boolean;
+  canHandle: (interaction: unknown) => boolean;
   handle: (interaction: I, games: readonly CommandGame[]) => MaybePromise<unknown>;
 }
 
 export interface InteractionRoute {
-  canHandle(interaction: unknown): boolean;
-  handle(interaction: Interaction, games: readonly CommandGame[]): MaybePromise<unknown>;
+  canHandle: (interaction: unknown) => boolean;
+  handle: (interaction: Interaction, games: readonly CommandGame[]) => MaybePromise<unknown>;
 }
 
 function routeMismatch(): never {

@@ -12,12 +12,12 @@ export interface GatewayEventContext {
   logger: LoggerFunction;
   adminAlert: AdminAlert;
   security: SecurityMetricRecorder;
-  errorMessage(error: unknown): string;
-  errorDetail(error: unknown): string;
-  track<T>(label: string, work: Promise<T>): Promise<T>;
+  errorMessage: (error: unknown) => string;
+  errorDetail: (error: unknown) => string;
+  track: <T>(label: string, work: Promise<T>) => Promise<T>;
 }
 
 export interface GatewayEventModule {
   readonly name: string;
-  register(context: GatewayEventContext): void;
+  register: (context: GatewayEventContext) => void;
 }

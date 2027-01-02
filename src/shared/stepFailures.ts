@@ -1,6 +1,6 @@
 export interface StepFailures {
-  attempt<T>(step: () => Promise<T>): Promise<T | null>;
-  rethrowFirst(): void;
+  attempt: <T>(step: () => Promise<T>) => Promise<T | null>;
+  rethrowFirst: () => void;
 }
 
 export function collectStepFailures(): StepFailures {

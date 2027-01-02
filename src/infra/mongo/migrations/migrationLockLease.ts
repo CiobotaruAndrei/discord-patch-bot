@@ -1,6 +1,6 @@
 interface LockLease {
-  assertHeld(): void;
-  stop(): Promise<void>;
+  assertHeld: () => void;
+  stop: () => Promise<void>;
 }
 
 interface LockLeaseOptions {

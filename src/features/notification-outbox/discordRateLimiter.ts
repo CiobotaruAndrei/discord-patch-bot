@@ -1,7 +1,7 @@
 import { timeNow } from "../../shared/clock.js";
 
 export interface DiscordRateLimiter {
-  acquire(): Promise<void>;
+  acquire: () => Promise<void>;
 }
 
 export interface DiscordRateLimiterOptions {

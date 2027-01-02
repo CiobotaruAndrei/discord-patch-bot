@@ -15,9 +15,9 @@ const ROLLBACK_OPERATIONS: Record<StructureChangeKind, StructureRollbackOperatio
 };
 
 export interface StructureRollbackPort {
-  removeCreatedResource(kind: StructureChangeKind, resourceId: string, reason: string): Promise<boolean>;
-  recreateDeletedResource(kind: StructureChangeKind, snapshot: ProtectedResourceSnapshot): Promise<string | null>;
-  resourceExists(kind: StructureChangeKind, resourceId: string): Promise<boolean>;
+  removeCreatedResource: (kind: StructureChangeKind, resourceId: string, reason: string) => Promise<boolean>;
+  recreateDeletedResource: (kind: StructureChangeKind, snapshot: ProtectedResourceSnapshot) => Promise<string | null>;
+  resourceExists: (kind: StructureChangeKind, resourceId: string) => Promise<boolean>;
 }
 
 export interface StructureRollbackOutcome {

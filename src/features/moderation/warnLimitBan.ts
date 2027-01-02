@@ -12,9 +12,9 @@ interface SavedWarning {
 }
 
 interface WarnLimitBanDeps extends ReturnType<typeof createSanctionNotice> {
-  canBan(): boolean | Promise<boolean>;
-  ban(reason: string): Promise<unknown>;
-  reportFailedAutoBan(error: unknown): void;
+  canBan: () => boolean | Promise<boolean>;
+  ban: (reason: string) => Promise<unknown>;
+  reportFailedAutoBan: (error: unknown) => void;
 }
 
 async function banAtLimit({ limit, count, appliedAt }: SavedWarning, deps: WarnLimitBanDeps): Promise<{ autoBan: WarnLimitBanOutcome; memberNotice?: MemberNotice }> {

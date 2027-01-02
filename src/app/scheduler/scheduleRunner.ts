@@ -25,17 +25,17 @@ interface MongooseLike {
 }
 
 interface PerformanceLike {
-  now(): number;
+  now: () => number;
 }
 
 interface CryptoLike {
-  randomBytes(size: number): {
-    toString(encoding: BufferEncoding): string;
+  randomBytes: (size: number) => {
+    toString: (encoding: BufferEncoding) => string;
   };
 }
 
 interface DiscordClientLike extends PeriodicCheckClient {
-  isReady(): boolean;
+  isReady: () => boolean;
 }
 
 interface LifecycleState {
@@ -48,7 +48,7 @@ interface RequestContextStore {
 }
 
 interface RequestContext {
-  run<T>(store: RequestContextStore, callback: () => Promise<T>): Promise<T>;
+  run: <T>(store: RequestContextStore, callback: () => Promise<T>) => Promise<T>;
 }
 
 export interface ScheduleRunnerDeps {
@@ -72,10 +72,10 @@ export interface ScheduleRunnerDeps {
 
 export interface ScheduleRunner {
   name: string;
-  scheduleNext(): void;
-  runNow(): Promise<void>;
-  stop(): Promise<void>;
-  getHealthSnapshot(): CronHealthSnapshot;
+  scheduleNext: () => void;
+  runNow: () => Promise<void>;
+  stop: () => Promise<void>;
+  getHealthSnapshot: () => CronHealthSnapshot;
 }
 
 export function createScheduleRunner({ name, checks }: CheckSchedule, timing: CronScheduleConfig, deps: ScheduleRunnerDeps): ScheduleRunner {

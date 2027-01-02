@@ -1,8 +1,8 @@
 export interface IngressActivityTracker {
-  track<T>(label: string, work: Promise<T>): Promise<T>;
-  activeCount(): number;
-  activeLabels(): string[];
-  waitForIdle(timeoutMs: number): Promise<boolean>;
+  track: <T>(label: string, work: Promise<T>) => Promise<T>;
+  activeCount: () => number;
+  activeLabels: () => string[];
+  waitForIdle: (timeoutMs: number) => Promise<boolean>;
 }
 
 export function createIngressActivityTracker(): IngressActivityTracker {

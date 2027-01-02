@@ -8,8 +8,8 @@ import { success } from "../../../shared/commandReply.js";
 
 export type SetPlanInteraction = {
   options: {
-    getString(name: string): string | null;
-    getInteger(name: string): number | null;
+    getString: (name: string) => string | null;
+    getInteger: (name: string) => number | null;
   };
 };
 

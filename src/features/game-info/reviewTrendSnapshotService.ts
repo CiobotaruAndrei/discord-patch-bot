@@ -1,3 +1,4 @@
+import { idIfKnown } from "../../shared/knownIds.js";
 import { HOURLY_CHECK_MS, type PeriodicCheck } from "../notification-delivery/periodicCheck.js";
 import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
@@ -16,15 +17,15 @@ interface ReviewTrendLeanDoc {
 }
 
 interface ReviewTrendSnapshotModelLike {
-  updateOne(filter: Record<string, string>, update: Record<string, object>, options: { upsert: true }): Promise<object>;
-  find(filter: Record<string, object>): {
-    sort(spec: Record<string, 1 | -1>): { lean(): Promise<ReviewTrendLeanDoc[]> };
+  updateOne: (filter: Record<string, string>, update: Record<string, object>, options: { upsert: true }) => Promise<object>;
+  find: (filter: Record<string, object>) => {
+    sort: (spec: Record<string, 1 | -1>) => { lean: () => Promise<ReviewTrendLeanDoc[]> };
   };
 }
 
 interface ReviewTrendSnapshotDeps {
   ReviewTrendSnapshotModel: ReviewTrendSnapshotModelLike;
-  fetchSteamReviewData(appId: string | number): Promise<SteamReviewData>;
+  fetchSteamReviewData: (appId: string | number) => Promise<SteamReviewData>;
   logger: LoggerFunction;
 }
 
@@ -55,14 +56,14 @@ function snapshotId(appId: string, at: Date): string {
 }
 
 function parseStoredSnapshot(doc: ReviewTrendLeanDoc): StoredReviewSnapshot | null {
-  const appId = String(doc.appId || "");
+  const appId = idIfKnown(doc.appId);
   const at = new Date(doc.fetchedAt ?? Number.NaN);
   if (!appId || !Number.isFinite(at.getTime())) return null;
   if (!Number.isFinite(doc.totalReviews) || !Number.isFinite(doc.qualityPercent)) return null;
   const totalReviews = numberFrom(doc.totalReviews);
   const qualityPercent = numberFrom(doc.qualityPercent);
   if (totalReviews < 0 || qualityPercent < 0 || qualityPercent > 100) return null;
-  return { appId, gameKey: String(doc.gameKey || ""), totalReviews, qualityPercent, at };
+  return { appId, gameKey: idIfKnown(doc.gameKey) ?? appId, totalReviews, qualityPercent, at };
 }
 
 export function selectHistoricalReviewSnapshot(

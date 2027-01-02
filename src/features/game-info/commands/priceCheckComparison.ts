@@ -1,4 +1,5 @@
 "use strict";
+import { idIfKnown } from "../../../shared/knownIds.js";
 import { embedTitle } from "./gameInfoEmbedPrimitives.js";
 import { dealPriceText } from "../../../domain/deals/comparablePrice.js";
 
@@ -35,8 +36,8 @@ const SAME_APP_RANK = 4;
 const EXACT_TITLE_RANK = 3;
 const MAX_COMPARABLE_DEALS = 5;
 
-function comparableRank(deal: DealInfo, targets: readonly string[], appId: string): { rank: number; extraTokens: number } | null {
-  if (appId && String(deal.appId ?? "").trim() === appId) return { rank: SAME_APP_RANK, extraTokens: 0 };
+function comparableRank(deal: DealInfo, targets: readonly string[], appId: string | undefined): { rank: number; extraTokens: number } | null {
+  if (appId && idIfKnown(deal.appId) === appId) return { rank: SAME_APP_RANK, extraTokens: 0 };
   let best: TitleMatch | null = null;
   for (const target of targets) {
     const match = matchGameTitle(target, String(deal.title || ""));
@@ -45,8 +46,8 @@ function comparableRank(deal: DealInfo, targets: readonly string[], appId: strin
   return best;
 }
 
-export function findComparableDeals(deals: DealInfo[], query: string, steamName: string, appId: string | number): DealInfo[] {
-  const appIdStr = String(appId ?? "").trim();
+export function findComparableDeals(deals: DealInfo[], query: string, steamName: string, appId: string | number | undefined): DealInfo[] {
+  const appIdStr = idIfKnown(appId);
   const targets = [query, steamName].map(value => String(value || "")).filter(Boolean);
   const ranked = deals.flatMap(deal => {
     if (normalizeGameTitle(String(deal.store || "")).includes("steam")) return [];

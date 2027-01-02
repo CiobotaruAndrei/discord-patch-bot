@@ -3,7 +3,7 @@
 import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
-import type { GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
+import type { GuildSnapshotModel, GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../../command-routing/commandMatch.js";
 import type {
   BooleanOption,
@@ -45,16 +45,16 @@ interface ChannelPermissions {
 }
 
 interface GuildConfigurationAdminDeps extends CommandReplies<InteractionPayload> {
-  GuildModel: GuildWriteModel;
+  GuildModel: GuildWriteModel & GuildSnapshotModel;
   GuildAuditLogModel: GuildAuditLogModelLike;
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "deleteMany">;
   GuildDeadLetterModel: Pick<DeadLetterModelLike, "deleteMany">;
   OperationJournalModel: OperationJournalModelLike;
   transactionRunner: TransactionRunner;
-  PlayerCountWatchModel: { deleteMany(filter: Record<string, unknown>): Promise<unknown> };
+  PlayerCountWatchModel: { deleteMany: (filter: Record<string, unknown>) => Promise<unknown> };
   PermissionRequestModel: ApprovalCancellationModel;
   AdRequestModel: ApprovalCancellationModel;
-  checkChannelPermissions(interaction: DiscordInteraction, channelId: string): Promise<ChannelPermissions | null>;
+  checkChannelPermissions: (interaction: DiscordInteraction, channelId: string) => Promise<ChannelPermissions | null>;
   DEFAULT_CURRENCY: CurrencyCode;
   logger: LoggerFunction;
 }
@@ -82,7 +82,7 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
       guildId,
       defaultCurrency: DEFAULT_CURRENCY,
       audit: {
-        userId: interaction.user?.id || "",
+        userId: interaction.user?.id,
         action: "reset_config",
         details: tr`Configuratia serverului a fost resetata la valorile implicite`
       }

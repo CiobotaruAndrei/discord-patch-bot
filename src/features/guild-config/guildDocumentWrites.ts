@@ -39,11 +39,11 @@ type GuildUpdate<Update> = Update extends Pipeline
   };
 
 export interface GuildWriteModel<Result = WriteCounts> {
-  updateOne<Filter extends Condition, Update extends Condition | Pipeline>(
+  updateOne: <Filter extends Condition, Update extends Condition | Pipeline>(
     filter: Filter & GuildFilter<Filter>,
     update: Update & GuildUpdate<Update>,
     options?: Record<string, unknown>
-  ): Promise<Result>;
+  ) => Promise<Result>;
 }
 
 export type GuildSnapshotUpdate = {
@@ -52,27 +52,27 @@ export type GuildSnapshotUpdate = {
 };
 
 export interface GuildSnapshotModel {
-  updateOne(filter: { _id: string }, update: GuildSnapshotUpdate, options?: Record<string, unknown>): Promise<WriteCounts>;
+  updateOne: (filter: { _id: string }, update: GuildSnapshotUpdate, options?: Record<string, unknown>) => Promise<WriteCounts>;
 }
 
 export interface GuildFindModel<Document> {
-  find<Filter extends Condition>(filter: Filter & GuildFilter<Filter>, projection?: { [Field in GuildField]?: 1 } & { _id?: 1 }): { lean(): Promise<Document[]> };
+  find: <Filter extends Condition>(filter: Filter & GuildFilter<Filter>, projection?: { [Field in GuildField]?: 1 } & { _id?: 1 }) => { lean: () => Promise<Document[]> };
 }
 
 export interface GuildCountModel {
-  countDocuments<Filter extends Condition>(filter: Filter & GuildFilter<Filter>): Promise<number>;
+  countDocuments: <Filter extends Condition>(filter: Filter & GuildFilter<Filter>) => Promise<number>;
 }
 
 export interface GuildExistsModel<Found = PromiseLike<unknown>> {
-  exists<Filter extends Condition>(filter: Filter & GuildFilter<Filter>): Found;
+  exists: <Filter extends Condition>(filter: Filter & GuildFilter<Filter>) => Found;
 }
 
 export interface GuildReadWriteModel<Document, Result = WriteCounts> extends GuildWriteModel<Result> {
-  findOneAndUpdate<Filter extends Condition, Update extends Condition | Pipeline>(
+  findOneAndUpdate: <Filter extends Condition, Update extends Condition | Pipeline>(
     filter: Filter & GuildFilter<Filter>,
     update: Update & GuildUpdate<Update>,
     options?: Record<string, unknown>
-  ): Document;
+  ) => Document;
 }
 
 export function guildField<Field extends keyof GuildSettings>(field: Field, value: GuildSettings[Field]): Partial<GuildSettings> {

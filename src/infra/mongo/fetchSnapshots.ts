@@ -23,13 +23,13 @@ interface LoadedDealsFetchSnapshot extends LoadedFetchSnapshot {
 }
 
 interface FetchSnapshotModelLike {
-  updateOne(
+  updateOne: (
     filter: { _id: string },
     update: { $set: { payload: unknown; fetchedAt: Date } },
     options?: { upsert?: boolean }
-  ): Promise<unknown>;
-  findById(id: string): { lean(): Promise<unknown> };
-  find(filter: { _id: { $regex: string } }): { lean(): Promise<unknown> };
+  ) => Promise<unknown>;
+  findById: (id: string) => { lean: () => Promise<unknown> };
+  find: (filter: { _id: { $regex: string } }) => { lean: () => Promise<unknown> };
 }
 
 type SaveFetchSnapshot = (id: string, payload: unknown) => Promise<void>;

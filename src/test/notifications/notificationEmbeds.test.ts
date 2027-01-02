@@ -1,3 +1,4 @@
+import { COLORS } from "../../features/command-cache/runtimeLimits.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
@@ -31,7 +32,7 @@ class FakeEmbed {
 
 const embeds = createNotificationEmbeds({
   EmbedBuilder: FakeEmbed,
-  COLORS: { SUCCESS: 1, ERROR: 2, FREE: 3 },
+  COLORS: { ...COLORS, SUCCESS: 1, ERROR: 2, FREE: 3 },
   truncate: (value, maxLen) => textFrom(value).slice(0, maxLen),
   DEFAULT_CURRENCY: "EUR",
   formatPrice: (value, currencyCode) => `${describeValue(value)} ${describeValue(currencyCode)}`

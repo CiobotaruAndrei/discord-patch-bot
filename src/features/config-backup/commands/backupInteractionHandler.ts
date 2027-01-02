@@ -1,5 +1,6 @@
 "use strict";
 
+import { requiredId } from "../../../shared/knownIds.js";
 import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { dateNow, timeNow } from "../../../shared/clock.js";
@@ -26,7 +27,7 @@ import type { GuildAuditLogModelLike } from "../../admin-records/auditLogReposit
 
 import type { OperationJournalModelLike } from "../../../shared/operationJournalEngine.js";
 import type { TransactionRunner } from "../../../shared/transactionPort.js";
-import type { GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
+import type { GuildSnapshotModel, GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
 import {
   BACKUP_DELETE_KIND,
   BACKUP_LOAD_KIND,
@@ -61,7 +62,7 @@ type InteractionPayload = DiscordReplyPayload;
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption & BooleanOption, BackupDiscordGuild> & { user?: PartialInteractionUserRef | null };
 
 interface BackupInteractionDeps extends CommandReplies<InteractionPayload>, GuildSettingsReader {
-  GuildModel: GuildWriteModel;
+  GuildModel: GuildWriteModel & GuildSnapshotModel;
   GuildAuditLogModel: GuildAuditLogModelLike;
   GuildConfigBackupModel: ConfigBackupModelLike;
   OperationJournalModel: OperationJournalModelLike;
@@ -121,14 +122,14 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
     const settings = await getGuildSettings(guildId);
     const backup = {
       name: normalizedName,
-      createdBy: interaction.user?.id || "",
+      createdBy: requiredId(interaction.user?.id, "interaction.user"),
       createdAt: dateNow(),
       snapshot: buildConfigSnapshot(settings)
     };
     await operationJournal.runJournaled(operationKey(interaction, BACKUP_SAVE_KIND, backup.name), BACKUP_SAVE_KIND, {
       guildId,
       backup,
-      audit: { userId: interaction.user?.id || "", action: "backup_add", details: `Saved backup ${backup.name}` }
+      audit: { userId: requiredId(interaction.user?.id, "interaction.user"), action: "backup_add", details: `Saved backup ${backup.name}` }
     }, {
       schemaVersion: OPERATION_PAYLOAD_SCHEMA_VERSION,
       resourceKey: `guild-backup:${guildId}:${backup.name}`,
@@ -173,7 +174,7 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
     await operationJournal.runJournaled(operationKey(interaction, BACKUP_LOAD_KIND, backup.name), BACKUP_LOAD_KIND, {
       guildId,
       backup: remappedBackup,
-      audit: { userId: interaction.user?.id || "", action: "backup_load", details: `Loaded backup ${backup.name}` }
+      audit: { userId: requiredId(interaction.user?.id, "interaction.user"), action: "backup_load", details: `Loaded backup ${backup.name}` }
     }, {
       schemaVersion: OPERATION_PAYLOAD_SCHEMA_VERSION,
       resourceKey: `guild-config:${guildId}`,
@@ -192,7 +193,7 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
     await operationJournal.runJournaled(operationKey(interaction, BACKUP_DELETE_KIND, backup.name), BACKUP_DELETE_KIND, {
       guildId,
       name: backup.name,
-      audit: { userId: interaction.user?.id || "", action: "backup_delete", details: `Deleted backup ${backup.name}` }
+      audit: { userId: requiredId(interaction.user?.id, "interaction.user"), action: "backup_delete", details: `Deleted backup ${backup.name}` }
     }, {
       schemaVersion: OPERATION_PAYLOAD_SCHEMA_VERSION,
       resourceKey: `guild-backup:${guildId}:${backup.name}`,

@@ -23,8 +23,8 @@ export interface CircuitBreakerDoc {
 }
 
 export interface CircuitBreakerModelLike {
-  findOneAndUpdate(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<CircuitBreakerDoc | null>;
-  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
+  findOneAndUpdate: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<CircuitBreakerDoc | null>;
+  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
 }
 
 export interface UpdatesDeps {
@@ -52,7 +52,7 @@ export interface UpdatesDeps {
   normalizeUpdate: (data: PatchUpdate) => NormalizedUpdate;
   safeCheerioLoad: (html: unknown) => CheerioAPI;
   crypto: typeof import("crypto");
-  getHttpMetrics(): { fetchSuccess: number; fetchFail: number };
+  getHttpMetrics: () => { fetchSuccess: number; fetchFail: number };
 }
 
 

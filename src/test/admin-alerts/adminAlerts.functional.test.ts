@@ -1,3 +1,4 @@
+import { requiredDate } from "../requiredValues.js";
 import { createAdminAlerts } from "../../features/admin-alerts/adminAlerts.js";
 import { createOperatorWebhook } from "../../infra/http/operatorWebhook.js";
 import { createAdminAlertCooldowns } from "../../infra/mongo/adminAlertCooldowns.js";
@@ -10,8 +11,6 @@ import { requiredNumber } from "../requiredValues.js";
 
 
 type CooldownDoc = { _id: string; lastSentAt: Date };
-type CooldownFilter = { _id: string; lastSentAt?: { $lte: Date } };
-type CooldownUpdate = { $set: { lastSentAt: Date } };
 type AdminAlertsTarget = Omit<Parameters<typeof createAdminAlerts>[0], "cooldowns" | "webhook">
   & Parameters<typeof createAdminAlertCooldowns>[0]
   & { env: { ADMIN_WEBHOOK_URL: string }; axios: Parameters<typeof createOperatorWebhook>[0]["http"] };
@@ -39,14 +38,14 @@ function makeAdminAlertsContext(opts: {
   let cooldownState: CooldownDoc | null = opts.initialCooldown || null;
 
   const AdminAlertCooldownModel = {
-    async findOneAndUpdate(filter: CooldownFilter, update: CooldownUpdate) {
+    async findOneAndUpdate(filter: Record<string, unknown>, update: Record<string, unknown>) {
       if (opts.databaseDown) throw new Error("Mongo indisponibil");
 
       if (cooldownState && cooldownState._id === filter._id) {
-        const threshold = filter.lastSentAt?.$lte;
-        if (!threshold || cooldownState.lastSentAt <= threshold) {
+        const threshold = valueAt(filter, "lastSentAt", "$lte");
+        if (!threshold || cooldownState.lastSentAt <= requiredDate(threshold)) {
           const prior = { ...cooldownState };
-          cooldownState = { ...cooldownState, lastSentAt: update.$set.lastSentAt };
+          cooldownState = { ...cooldownState, lastSentAt: requiredDate(valueAt(update, "$set", "lastSentAt")) };
           return prior;
         }
         return null;
@@ -62,10 +61,10 @@ function makeAdminAlertsContext(opts: {
       creates.push({ ...doc });
       return doc;
     },
-    async updateOne(filter: Pick<CooldownDoc, "_id">, update: CooldownUpdate) {
+    async updateOne(filter: Record<string, unknown>, update: Record<string, unknown>) {
       updates.push({ filter, update });
       if (cooldownState && cooldownState._id === filter._id) {
-        cooldownState = { ...cooldownState, lastSentAt: update.$set.lastSentAt };
+        cooldownState = { ...cooldownState, lastSentAt: requiredDate(valueAt(update, "$set", "lastSentAt")) };
       }
       return { matchedCount: 1, modifiedCount: 1 };
     }

@@ -1,4 +1,6 @@
 {
+  "Driverul MongoDB nu are operatia {0}": "The MongoDB driver has no operation {0}",
+  "Lipseste id-ul {0}": "Missing id {0}",
   "Eroare la schimbarea paginii (prefix={0})": "Error while changing the page (prefix={0})",
   "Jocul {0} nu are appId Steam in config.json": "Game {0} has no Steam appId in config.json",
   "O sarcina periodica a esuat": "A periodic task failed",

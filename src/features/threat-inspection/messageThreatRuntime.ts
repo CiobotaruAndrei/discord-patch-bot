@@ -1,5 +1,6 @@
 "use strict";
 
+import { describeValue } from "../../shared/plainValues.js";
 import type { GuildSettingsReader } from "../guild-config/guildSettingsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { timeNow } from "../../shared/clock.js";
@@ -23,12 +24,12 @@ export interface MessageThreatRuntimeDeps extends GuildSettingsReader {
   reputationScan?: Parameters<typeof createThreatInspectionService>[0]["reputationScan"];
   metrics: SecurityMetricRecorder;
   now?: () => number;
-  observeBotMessage(
+  observeBotMessage: (
     guildId: string,
     botId: string,
     message: IncomingMessage,
     verdict: "safe" | "uncertain" | "policy-violation" | "risky-file" | "confirmed"
-  ): Promise<{ duplicate: boolean; burstStarted: boolean; recentCount: number }>;
+  ) => Promise<{ duplicate: boolean; burstStarted: boolean; recentCount: number }>;
 }
 
 export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
@@ -79,7 +80,7 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guildId, {
       userId: botId,
       action: "bot-confirmed-dangerous-activity",
-      details: `botId=${botId}; verdict=confirmed; channelId=${message.channelId ?? ""}`
+      details: `botId=${botId}; verdict=confirmed; channelId=${describeValue(message.channelId)}`
     }));
     await steps.attempt(async () => {
       const channel = await alertChannel(deps, channelId);
@@ -141,7 +142,7 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guildId, {
       userId: authorId,
       action: verdict === "confirmed" ? "confirmed-threat-message" : "security-message-reviewed",
-      details: `verdict=${verdict}; channelId=${message.channelId ?? ""}; result=${action}`
+      details: `verdict=${verdict}; channelId=${describeValue(message.channelId)}; result=${action}`
     }));
     const alertChannelId = settings.threatAlertChannelId;
     const notice = result.unreachableHosts?.length || verdict === "confirmed"
@@ -155,7 +156,7 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
           tr`Severitate: ${threatSeverityLabel(verdict)}.`,
           tr`Motiv: ${result.reason}${notice.detail}.`,
           tr`Utilizator: <@${authorId}>.`,
-          tr`Canal: <#${message.channelId ?? ""}>.`,
+          tr`Canal: <#${describeValue(message.channelId)}>.`,
           tr`Rezultat: ${action}.`,
           tr`Moment: ${discordMoment(new Date(message.createdAt ?? now()))}.`
         ].join("\n"),

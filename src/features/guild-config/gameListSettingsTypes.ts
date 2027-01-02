@@ -11,7 +11,7 @@ export interface FutureReleaseGameEntry {
   releaseDate?: string;
   manualReleaseDate?: string;
   preorderPrice?: string;
-  sourceAppId?: string;
+  sourceAppId?: string | undefined;
   baselineDone?: boolean;
   notifiedThresholdDays?: number[];
   preorderSeen?: boolean;

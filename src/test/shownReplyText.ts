@@ -11,7 +11,7 @@ export async function showingRefusal(command: unknown, show: (text: string) => u
     return await command;
   } catch (error: unknown) {
     if (!(error instanceof UserFacingError)) throw error;
-    show(failureText(error.message));
+    await show(failureText(error.message));
     return undefined;
   }
 }

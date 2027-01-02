@@ -22,7 +22,7 @@ export interface SimulatedGuild {
   channels: (Payload & { id: string; type: number })[];
   roles: (Payload & { id: string })[];
   members: SimulatedMember[];
-  payload(): Payload;
+  payload: () => Payload;
 }
 
 const EVERYONE_PERMISSIONS = "104320577";

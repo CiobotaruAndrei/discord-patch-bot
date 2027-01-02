@@ -7,9 +7,9 @@ export interface GuildAuditLogRecord {
   operationId?: string;
   guildId: string;
   kind: "bot" | "server";
-  userId?: string;
-  actorId?: string;
-  targetId?: string;
+  userId?: string | null | undefined;
+  actorId?: string | null | undefined;
+  targetId?: string | null | undefined;
   command?: string;
   action?: string;
   result?: string;
@@ -18,20 +18,20 @@ export interface GuildAuditLogRecord {
 }
 
 interface GuildAuditLogQueryLike {
-  sort(spec: Record<string, 1 | -1>): GuildAuditLogQueryLike;
-  skip(count: number): GuildAuditLogQueryLike;
-  limit(count: number): GuildAuditLogQueryLike;
-  lean(): Promise<GuildAuditLogRecord[]>;
+  sort: (spec: Record<string, 1 | -1>) => GuildAuditLogQueryLike;
+  skip: (count: number) => GuildAuditLogQueryLike;
+  limit: (count: number) => GuildAuditLogQueryLike;
+  lean: () => Promise<GuildAuditLogRecord[]>;
 }
 
 export interface GuildAuditLogModelLike {
-  create(doc: GuildAuditLogRecord, options?: Record<string, unknown>): Promise<unknown>;
-  updateOne?(
+  create: (doc: GuildAuditLogRecord, options?: Record<string, unknown>) => Promise<unknown>;
+  updateOne?: (
     filter: Record<string, unknown>,
     update: Record<string, unknown>,
     options?: Record<string, unknown>
-  ): Promise<unknown>;
-  find(filter: Record<string, unknown>): GuildAuditLogQueryLike;
+  ) => Promise<unknown>;
+  find: (filter: Record<string, unknown>) => GuildAuditLogQueryLike;
 }
 
 function toDate(value: Date | string | undefined): Date {

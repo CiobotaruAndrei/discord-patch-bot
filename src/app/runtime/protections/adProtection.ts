@@ -1,3 +1,4 @@
+import { idIfKnown } from "../../../shared/knownIds.js";
 import { createAdProtectionRuntime } from "../../../features/ad-protection/adProtectionRuntime.js";
 import { createAutomaticWarning } from "../../../features/moderation/automaticWarning.js";
 import { createAttachmentBytesReader } from "../../../infra/http/attachmentBytes.js";
@@ -21,7 +22,7 @@ export function startAdProtection(context: ProtectionContext): GatewayEventModul
       OperationJournalModel: mongo.OperationJournalModel,
       readGuild: guildOf,
       readUsers: () => fieldAt(client, "users"),
-      botUserId: () => client.user?.id ?? "",
+      botUserId: () => idIfKnown(client.user?.id),
       logger: mongo.logger
     }),
     publish: context.publishToAdChannel,

@@ -7,11 +7,11 @@ import type { GuildSettings } from "../../features/guild-config/guildSettingsTyp
 import type { GuildSettingsEventBus } from "./guildSettingsEventBus.js";
 
 interface GuildSettingsModelLike {
-  findById(id: string): { lean(): Promise<(GuildSettings & Record<string, unknown>) | null> };
+  findById: (id: string) => { lean: () => Promise<(GuildSettings & Record<string, unknown>) | null> };
 }
 
 interface GuildSliceModelLike {
-  findById(id: string): { lean(): Promise<Record<string, unknown> | null> };
+  findById: (id: string) => { lean: () => Promise<Record<string, unknown> | null> };
 }
 
 export interface GuildSliceSource {

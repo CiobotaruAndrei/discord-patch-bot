@@ -1,5 +1,6 @@
 "use strict";
 
+import { requiredId } from "../../shared/knownIds.js";
 import { createdDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 import { decodePermittedChanges, decodeRaidSnapshot, decodeRecoveryOperations, decodeRemaps } from "./raidSnapshotDecoder.js";
 import { baselineId, permittedChangesId } from "./raidBaselineSnapshot.js";
@@ -9,15 +10,14 @@ import type { RaidSnapshot, RecoveryOperation, RecoveryStatus } from "./raidSnap
 import type { BaselineRecord } from "./raidBaselineSnapshot.js";
 import type { PermittedChange } from "./permittedChanges.js";
 import type { ResourceRemap } from "./raidSnapshotTypes.js";
-import { textFrom } from "../../shared/plainValues.js";
 
 export interface RaidSnapshotModelLike {
-  findOne(filter: Record<string, unknown>): { lean(): Promise<Record<string, unknown> | null> };
-  updateOne(
+  findOne: (filter: Record<string, unknown>) => { lean: () => Promise<Record<string, unknown> | null> };
+  updateOne: (
     filter: Record<string, unknown>,
     update: Record<string, unknown>,
     options?: Record<string, unknown>
-  ): Promise<WriteCounts | null | undefined>;
+  ) => Promise<WriteCounts | null | undefined>;
 }
 
 const KEPT_PERMITTED_CHANGES = 500;
@@ -36,9 +36,9 @@ export function createRaidSnapshotRepository(model: RaidSnapshotModelLike) {
     const document = await model.findOne({ _id: incidentId }).lean();
     if (!document) return null;
     return {
-      _id: textFrom(document._id),
+      _id: requiredId(document._id, "snapshot._id"),
       incidentId,
-      guildId: textFrom(document.guildId),
+      guildId: requiredId(document.guildId, "snapshot.guildId"),
       snapshot: decodeRaidSnapshot(document.snapshot, new Date(0)),
       operations: decodeRecoveryOperations(document.operations),
       remaps: decodeRemaps(document.remaps)

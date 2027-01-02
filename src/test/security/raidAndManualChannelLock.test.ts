@@ -1,3 +1,4 @@
+import { requiredText } from "../requiredValues.js";
 import { inertRuntimeModels } from "../app/inertRuntimeModels.js";
 import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 import test from "node:test";
@@ -18,7 +19,7 @@ async function server() {
   const model = raidIncidentStore();
   const incidents = createRaidIncidentRepository(model);
   const incident = await incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" });
-  const id = incident?._id ?? "";
+  const id = requiredText(incident?._id);
   await incidents.lockChannel(id, "c1", null);
 
   let sendMessages: boolean | null = false;

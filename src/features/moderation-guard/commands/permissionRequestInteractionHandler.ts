@@ -1,3 +1,4 @@
+import { requiredId } from "../../../shared/knownIds.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
 import { MessageFlags } from "discord.js";
@@ -36,8 +37,8 @@ import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 
-type Channel = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
-type RequesterMember = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
+type Channel = { id: string; send?: (payload: DiscordReplyPayload) => Promise<unknown> };
+type RequesterMember = { id: string; send?: (payload: DiscordReplyPayload) => Promise<unknown> };
 type Guild = {
   id: string;
   ownerId?: string;
@@ -65,12 +66,12 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
     getInteger?: (name: string, required?: boolean) => number | null;
   };
   isButton?: () => boolean;
-  update?(payload: DiscordReplyPayload): Promise<unknown>;
-  deferUpdate?(): Promise<unknown>;
-  deferReply?(options: { flags: number }): Promise<unknown>;
-  editReply?(payload: DiscordReplyPayload): Promise<unknown>;
-  followUp?(payload: DiscordReplyPayload): Promise<unknown>;
-  showModal?(modal: APIModalInteractionResponseCallbackData): Promise<unknown>;
+  update?: (payload: DiscordReplyPayload) => Promise<unknown>;
+  deferUpdate?: () => Promise<unknown>;
+  deferReply?: (options: { flags: number }) => Promise<unknown>;
+  editReply?: (payload: DiscordReplyPayload) => Promise<unknown>;
+  followUp?: (payload: DiscordReplyPayload) => Promise<unknown>;
+  showModal?: (modal: APIModalInteractionResponseCallbackData) => Promise<unknown>;
   awaitModalSubmit?: (options: { time: number; filter: (submission: ModalSubmission) => boolean }) => Promise<ModalSubmission | null>;
 };
 
@@ -140,7 +141,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     if (!(await isOwner(interaction))) {
       return interaction.reply({ content: tr`Doar proprietarul serverului poate decide cererile de securitate.`, flags: MessageFlags.Ephemeral });
     }
-    const ownerId = interaction.user?.id ?? "";
+    const ownerId = requiredId(interaction.user?.id, "interaction.user");
     const pending = await repository.read(guild.id, requestId);
     if (!pending || pending.status !== "pending") {
       const notice = stalePermissionRequestMessage(pending);
@@ -265,7 +266,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       requestId,
       guildId: guild.id,
       type: typeOption,
-      requesterId: interaction.user?.id ?? "",
+      requesterId: requiredId(interaction.user?.id, "interaction.user"),
       target: validated.target,
       action: validated.action,
       amount: validated.amount,

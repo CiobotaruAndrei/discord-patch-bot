@@ -42,8 +42,8 @@ export function newAccountAlertStore(nowFn: () => number = () => FIXED_NOW, opts
         if (current && ["delivered", "sent-unconfirmed", "sending"].includes(current.status)) throw duplicateKey();
         if (current && current.leaseUntil.getTime() > now) throw duplicateKey();
         const row: Row = {
-          guildId: String(update.$set?.guildId ?? ""),
-          userId: String(update.$set?.userId ?? ""),
+          guildId: requiredText(update.$set?.guildId),
+          userId: requiredText(update.$set?.userId),
           status: requiredText(update.$set?.status),
           claimToken: requiredText(update.$set?.claimToken),
           leaseUntil: new Date(requiredText(update.$set?.leaseUntil))

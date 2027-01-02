@@ -12,7 +12,7 @@ import {
 } from "./elevatedRoleSanction.js";
 
 export interface GuardSituationReader {
-  readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
+  readSituation: (guildId: string) => Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
 }
 
 export type ReportRaidActor = (guildId: string, actorId: string, surface: string) => Promise<unknown>;

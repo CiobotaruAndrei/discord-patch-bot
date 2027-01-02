@@ -1,3 +1,5 @@
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
+import { recordOf } from "../../shared/unknownValues.js";
 import attachCommandUi from "../../features/command-presentation/commandPresentation.js";
 import { moduleContext } from "../moduleContextStub.js";
 import test from "node:test";
@@ -48,18 +50,18 @@ function makePresentationContext() {
 
 test("safeEdit: cand editReply esueaza, trimite un followUp ephemeral de fallback (nu lasa userul fara raspuns)", async () => {
   const { ui } = makePresentationContext();
-  const followUps: Array<Record<string, unknown>> = [];
+  const followUps: DiscordReplyPayload[] = [];
   const interaction = {
     deferred: true,
     replied: false,
     editReply: async () => { throw new Error("Invalid Form Body (mesaj prea lung)"); },
-    followUp: async (payload: Record<string, unknown>) => { followUps.push(payload); return {}; }
+    followUp: async (payload: DiscordReplyPayload) => { followUps.push(payload); return {}; }
   };
   const result = await ui.safeEdit(interaction, { content: "x".repeat(5000) });
   assert.equal(result, null, "safeEdit intoarce null la esec");
   assert.equal(followUps.length, 1, "s-a trimis un followUp de fallback");
-  assert.equal(itemAt(followUps, 0).flags, 64, "fallback-ul e ephemeral");
-  assert.match(requiredText(itemAt(followUps, 0).content), /nu am putut afisa/i);
+  assert.equal(recordOf(itemAt(followUps, 0)).flags, 64, "fallback-ul e ephemeral");
+  assert.match(requiredText(recordOf(itemAt(followUps, 0)).content), /nu am putut afisa/i);
 });
 
 test("safeEdit: daca si followUp-ul de fallback esueaza, nu arunca (best-effort)", async () => {

@@ -11,7 +11,7 @@ import { tr } from "../../shared/language/botLanguage.js";
 export interface BackupDiscordResource {
   id: string;
   name?: string;
-  delete(reason?: string): Promise<unknown>;
+  delete: (reason?: string) => Promise<unknown>;
 }
 
 interface ResourceOverwrite {
@@ -25,13 +25,13 @@ type PermissionName = "ViewChannel" | "SendMessages" | "EmbedLinks";
 const PRIVATE_CHANNEL_REFERENCES = new Set(["adminAlertChannelId"]);
 
 export interface BackupDiscordResourceManager {
-  cache: { values(): Iterable<BackupDiscordResource> };
-  create(options: {
+  cache: { values: () => Iterable<BackupDiscordResource> };
+  create: (options: {
     name: string;
     permissions?: never[];
     permissionOverwrites?: ResourceOverwrite[];
     reason: string;
-  }): Promise<BackupDiscordResource>;
+  }) => Promise<BackupDiscordResource>;
 }
 
 export interface BackupDiscordGuild {

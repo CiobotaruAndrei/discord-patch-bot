@@ -8,12 +8,12 @@ import { createScheduledTaskRunner } from "./scheduledTaskRunner.js";
 type ErrorFormatter = (err: unknown) => string;
 
 interface HousekeepingCommands {
-  cleanCache(): unknown;
+  cleanCache: () => void;
 }
 
 interface HousekeepingController {
-  start(): void;
-  stop(): Promise<void>;
+  start: () => void;
+  stop: () => Promise<void>;
 }
 
 interface CreateHousekeepingDeps {

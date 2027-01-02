@@ -1,3 +1,4 @@
+import { requiredId } from "../../shared/knownIds.js";
 import { createFailureLog, type FailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
@@ -20,17 +21,17 @@ import { msg, translated } from "../../shared/language/botLanguage.js";
 type ErrorFormatter = (err: unknown) => string;
 
 interface CommandsLike {
-  registerSlashCommands(token: string, clientId: string): Promise<unknown>;
-  handleInteraction(interaction: LifecycleDiscordInteraction, games: readonly GameConfig[]): Promise<unknown> | unknown;
-  canSendEmbeds(channel: LifecycleDiscordChannel, botId: string): boolean;
+  registerSlashCommands: (token: string, clientId: string) => Promise<unknown>;
+  handleInteraction: (interaction: LifecycleDiscordInteraction, games: readonly GameConfig[]) => Promise<unknown> | unknown;
+  canSendEmbeds: (channel: LifecycleDiscordChannel, botId: string) => boolean;
 }
 
 interface CryptoLike {
-  randomBytes(size: number): Buffer;
+  randomBytes: (size: number) => Buffer;
 }
 
 interface RequestContextLike {
-  run<T>(store: { requestId: string }, callback: () => T): T;
+  run: <T>(store: { requestId: string }, callback: () => T) => T;
 }
 
 interface RegisterDiscordEventsDeps {
@@ -56,8 +57,10 @@ interface RegisterDiscordEventsDeps {
 }
 
 interface MongoConnectionLike {
-  on(event: "connected" | "disconnected" | "reconnected", listener: () => unknown): unknown;
-  on(event: "error", listener: (err: unknown) => unknown): unknown;
+  on: {
+    (event: "connected" | "disconnected" | "reconnected", listener: () => void): void;
+    (event: "error", listener: (err: unknown) => void): void;
+  };
 }
 
 interface MongooseLike {
@@ -98,7 +101,7 @@ function registerDiscordEvents({
     logger("INFO", "DISCORD", `Conectat ca ${userTag} (rol: ${role})`);
     if (runsInteractions) {
       try {
-        await commands.registerSlashCommands(String(env.DISCORD_TOKEN || ""), String(env.DISCORD_CLIENT_ID || ""));
+        await commands.registerSlashCommands(String(env.DISCORD_TOKEN || ""), requiredId(env.DISCORD_CLIENT_ID, "DISCORD_CLIENT_ID"));
       } catch (err) {
         logger("ERROR", "DISCORD", "Esec inregistrare slash commands", errorMessage(err));
         adminAlert("slash:register-failed", "Slash commands nu au putut fi inregistrate", errorMessage(err)).catch(failures.instead("adminAlert", null));

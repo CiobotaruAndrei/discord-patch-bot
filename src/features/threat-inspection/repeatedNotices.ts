@@ -11,7 +11,7 @@ export interface RepeatedNotice {
 }
 
 export interface RepeatedNotices {
-  noticeFor(guildId: string, keys: readonly string[] | undefined): RepeatedNotice;
+  noticeFor: (guildId: string, keys: readonly string[] | undefined) => RepeatedNotice;
 }
 
 const NOTHING_TO_RELEASE = (): void => undefined;

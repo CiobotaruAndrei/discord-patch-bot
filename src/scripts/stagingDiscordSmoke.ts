@@ -1,3 +1,4 @@
+import { idIfKnown } from "../shared/knownIds.js";
 import { pathToFileURL as __pathToFileURL } from "node:url";
 import { Client, GatewayIntentBits, REST, Routes, EmbedBuilder, SlashCommandBuilder, PermissionsBitField } from "discord.js";
 import { buildSmokeResult, writeSmokeResult } from "./smokeResult.js";
@@ -69,9 +70,9 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
 
 async function runDiscordSmoke(): Promise<number> {
   const token = (process.env.STAGING_DISCORD_TOKEN || "").trim();
-  const clientId = (process.env.STAGING_DISCORD_CLIENT_ID || "").trim();
-  const guildId = (process.env.STAGING_TEST_GUILD_ID || "").trim();
-  const channelId = (process.env.STAGING_TEST_CHANNEL_ID || "").trim();
+  const clientId = idIfKnown(process.env.STAGING_DISCORD_CLIENT_ID);
+  const guildId = idIfKnown(process.env.STAGING_TEST_GUILD_ID);
+  const channelId = idIfKnown(process.env.STAGING_TEST_CHANNEL_ID);
   const sendTest = (process.env.STAGING_DISCORD_SEND_TEST || "").trim().toLowerCase() === "true";
 
   if (!token || !clientId || !guildId || !channelId) {

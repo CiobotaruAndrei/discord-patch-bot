@@ -1,10 +1,10 @@
 import type { GatewayMongoContext, SchedulerMongoContext } from "../../app/appRuntimeContracts.js";
 
 interface EmptyQuery {
-  sort(spec: Record<string, number>): EmptyQuery;
-  skip(count: number): EmptyQuery;
-  limit(count: number): EmptyQuery;
-  lean(): Promise<never[]>;
+  sort: (spec: Record<string, number>) => EmptyQuery;
+  skip: (count: number) => EmptyQuery;
+  limit: (count: number) => EmptyQuery;
+  lean: () => Promise<never[]>;
 }
 
 const emptyQuery: EmptyQuery = {

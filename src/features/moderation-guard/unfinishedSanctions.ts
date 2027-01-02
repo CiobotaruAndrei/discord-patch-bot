@@ -4,9 +4,9 @@ import { textOf } from "../../shared/unknownValues.js";
 export const SANCTION_RETRY_HOURS = 24;
 
 export interface UnfinishedSanctionModelLike {
-  find(filter: Record<string, unknown>): { lean(): Promise<ReadonlyArray<Record<string, unknown>>> };
-  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
-  deleteMany(filter: Record<string, unknown>): Promise<unknown>;
+  find: (filter: Record<string, unknown>) => { lean: () => Promise<ReadonlyArray<Record<string, unknown>>> };
+  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => Promise<unknown>;
+  deleteMany: (filter: Record<string, unknown>) => Promise<unknown>;
 }
 
 export interface UnfinishedSanction {

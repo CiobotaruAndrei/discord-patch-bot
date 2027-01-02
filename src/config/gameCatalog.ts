@@ -19,9 +19,9 @@ export interface GameCatalog<G extends CatalogGame = NormalizedGameConfig> {
   readonly schemaVersion: number;
   readonly contentVersion: string;
   readonly size: number;
-  has(key: string | null | undefined): boolean;
-  byKey(key: string | null | undefined): G | null;
-  byKeyOrAlias(value: string | null | undefined): G | null;
+  has: (key: string | null | undefined) => boolean;
+  byKey: (key: string | null | undefined) => G | null;
+  byKeyOrAlias: (value: string | null | undefined) => G | null;
 }
 function contentFingerprint(games: readonly CatalogGame[]): string {
   const hash = createHash("sha256");
