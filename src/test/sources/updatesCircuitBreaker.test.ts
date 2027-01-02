@@ -112,7 +112,7 @@ test("executeFetchWithCircuitBreaker: la pragul de esecuri seteaza cooldown si t
   assert.match(requiredText(result.error), /sursa moarta/);
   assert.equal(httpMetrics.fetchFail, 1);
   assert.ok(updates.some(u => "cooldownUntil" in u), "cooldown-ul a fost setat la prag");
-  assert.ok(deps.alerts.some(a => a.kind === "cb:g"), "alerta de circuit breaker trimisa");
+  assert.ok(deps.alerts.some(a => a.kind === "cb"), "alerta de circuit breaker trimisa");
 });
 
 test("executeFetchWithCircuitBreaker: SchemaDriftError la prag trimite alerta drift, nu cb", async () => {
@@ -121,8 +121,8 @@ test("executeFetchWithCircuitBreaker: SchemaDriftError la prag trimite alerta dr
   const { executeFetchWithCircuitBreaker } = createUpdatesCircuitBreaker(deps, async () => { throw new TestSchemaDriftError("0 rezultate", "steam"); });
   const result = await executeFetchWithCircuitBreaker(game);
   assert.equal(result.error, "0 rezultate");
-  assert.ok(deps.alerts.some(a => a.kind === "drift:g"), "alerta de schema drift trimisa");
-  assert.ok(!deps.alerts.some(a => a.kind === "cb:g"), "nu s-a trimis alerta de circuit breaker pe drift");
+  assert.ok(deps.alerts.some(a => a.kind === "drift"), "alerta de schema drift trimisa");
+  assert.ok(!deps.alerts.some(a => a.kind === "cb"), "nu s-a trimis alerta de circuit breaker pe drift");
 });
 
 test("createUpdatesSourceDispatch: fetchGameUpdate incearca fallback-urile si adauga esecurile lor la eroarea principala", async () => {
@@ -195,7 +195,7 @@ test("o alerta despre sursa picata care nu a fost livrata se reincearca la urmat
   const { model, doc } = makeCbModel({ fails: 2 });
   const attempts: string[] = [];
   const outcomes = [false, true];
-  const deps = makeDeps(model, { adminAlert: async kind => { attempts.push(kind); return outcomes.shift() ?? true; } });
+  const deps = makeDeps(model, { adminAlert: async (kind, _title, _body, _guildId, subject) => { attempts.push([kind, subject ?? "fara joc"].join(":")); return outcomes.shift() ?? true; } });
   const { executeFetchWithCircuitBreaker } = createUpdatesCircuitBreaker(deps, async () => { throw new Error("sursa moarta"); });
 
   for (let cycle = 0; cycle < 3; cycle++) {

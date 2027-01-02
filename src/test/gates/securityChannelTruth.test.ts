@@ -1,3 +1,4 @@
+import { PROTECTION_SUBCOMMANDS } from "../../features/command-catalog/securitySubcommands.js";
 import { silentFailures } from "../silentFailures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -15,7 +16,7 @@ type SecurityOverviewGuild = NonNullable<SecurityInteraction["guild"]>;
 const RESOLVER = "resolveProtectionChannel";
 
 test("fiecare protectie cu start/stop are o regula de canal declarata (F-43)", () => {
-  for (const key of Object.keys(START_STOP_TOGGLE_FIELDS)) {
+  for (const key of PROTECTION_SUBCOMMANDS) {
     assert.ok(
       PROTECTION_CHANNEL_FIELDS[key],
       `${key} nu are regula de canal, deci fiecare consumator si-ar inventa una`
@@ -24,8 +25,9 @@ test("fiecare protectie cu start/stop are o regula de canal declarata (F-43)", (
 });
 
 test("campul principal al fiecarei protectii e cel din definitia comenzii (F-43)", () => {
-  for (const [key, toggle] of Object.entries(START_STOP_TOGGLE_FIELDS)) {
-    const fields = PROTECTION_CHANNEL_FIELDS[key] ?? [];
+  for (const key of PROTECTION_SUBCOMMANDS) {
+    const toggle = START_STOP_TOGGLE_FIELDS[key];
+    const fields = PROTECTION_CHANNEL_FIELDS[key];
     assert.equal(
       fields[0],
       toggle.channel,

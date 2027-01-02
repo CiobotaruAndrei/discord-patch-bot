@@ -25,7 +25,7 @@ export interface SourceHealthSummary {
   degraded: number;
   coolingDown: number;
   schemaDrift: number;
-  unhealthy: Array<{ key: string; state: SourceHealthState }>;
+  unhealthy: Array<{ key: string; state: Exclude<SourceHealthState, "healthy"> }>;
 }
 
 export function summarizeSourceHealth(docs: SourceHealthDoc[], now: Date = dateNow()): SourceHealthSummary {

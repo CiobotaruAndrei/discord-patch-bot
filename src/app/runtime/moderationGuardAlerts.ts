@@ -1,5 +1,6 @@
 "use strict";
 
+import type { AdminAlertKind } from "../../shared/adminAlertKinds.js";
 import { type FailureLog } from "../../shared/failureLog.js";
 import type { RepeatedNotices } from "../../features/threat-inspection/repeatedNotices.js";
 import { shownText, type TextPerLanguage } from "../../shared/language/botLanguage.js";
@@ -9,7 +10,7 @@ interface ModerationGuardAlertsDeps {
   failures: FailureLog;
   readSettings: (guildId: string) => Promise<{ moderationGuardEnabled?: boolean; permissionRequestChannelId?: string | null } | null>;
   publish: (guildId: string, message: string) => Promise<unknown>;
-  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
+  adminAlert: (kind: AdminAlertKind, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
 }
 
 export function createModerationGuardAlerts(deps: ModerationGuardAlertsDeps): ModerationGuardAlertsDeps["adminAlert"] {

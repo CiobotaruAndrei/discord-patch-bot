@@ -1,10 +1,11 @@
+import type { AdminAlertKind } from "../../shared/adminAlertKinds.js";
 import { dateNow } from "../../shared/clock.js";
 import { inLanguage, shownText, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 import { operatorLanguage } from "../../shared/language/operatorText.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { OperatorActivityStore } from "../operator-report/operatorActivity.js";
 import type { OperatorReportPayload } from "../operator-report/weeklyOperatorReport.js";
-import { alertKindFamily, buildAdminAlertEmbed, getAlertGuidance } from "./adminAlertContent.js";
+import { buildAdminAlertEmbed, getAlertGuidance } from "./adminAlertContent.js";
 import {
   adminChannelsDestination, operatorWebhookDestination, type AdminAlertDiscordClient, type OperatorWebhook
 } from "./adminAlertDestinations.js";
@@ -22,13 +23,12 @@ interface AdminAlertsDeps extends Pick<Parameters<typeof adminChannelsDestinatio
 }
 
 export type AdminAlerts = {
-  adminAlert: (kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<boolean>;
+  adminAlert: (kind: AdminAlertKind, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<boolean>;
   sendOperatorReport: (buildPayload: () => OperatorReportPayload) => Promise<void>;
   setAdminAlertDiscordClient: (client: AdminAlertDiscordClient | null) => void;
 };
 
-const SOURCE_ALERT_FAMILIES: ReadonlySet<string> = new Set(["drift", "cb"]);
-const CONTROLLED_STOPS: ReadonlySet<string> = new Set(["process:SIGTERM", "process:SIGINT"]);
+const SOURCE_ALERTS: ReadonlySet<AdminAlertKind> = new Set<AdminAlertKind>(["drift", "cb"]);
 
 export function createAdminAlerts({ cooldowns, webhook, GuildModel, operatorActivity, logger }: AdminAlertsDeps): AdminAlerts {
   let discordClient: AdminAlertDiscordClient | null = null;
@@ -37,16 +37,16 @@ export function createAdminAlerts({ cooldowns, webhook, GuildModel, operatorActi
     adminChannelsDestination({ GuildModel, getClient: () => discordClient, logger })
   ];
 
-  async function countForOperatorReport(kind: string, title: TextPerLanguage, subject: string | undefined): Promise<void> {
-    if (CONTROLLED_STOPS.has(kind) || getAlertGuidance(kind).severity === "info") return;
+  async function countForOperatorReport(kind: AdminAlertKind, title: TextPerLanguage, subject: string | undefined): Promise<void> {
+    if (getAlertGuidance(kind).severity === "info") return;
     await operatorActivity.record({
-      kind: SOURCE_ALERT_FAMILIES.has(alertKindFamily(kind)) ? "source" : "problem",
+      kind: SOURCE_ALERTS.has(kind) ? "source" : "problem",
       name: [kind, subject].filter(Boolean).join(":"),
       title: inLanguage(operatorLanguage(), () => shownText(title))
     });
   }
 
-  async function adminAlert(kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string): Promise<boolean> {
+  async function adminAlert(kind: AdminAlertKind, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string): Promise<boolean> {
     if (!destinations.some(destination => destination.isReady())) return false;
     const now = dateNow();
     const cooldownId = [kind, guildId, subject].filter(Boolean).join(":");

@@ -1,3 +1,4 @@
+import type { AdminAlertKind } from "../../shared/adminAlertKinds.js";
 import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
@@ -18,7 +19,7 @@ interface ReturningMemberTimeoutDeps {
   GuildModel: GuildSliceModel;
   GuildModerationModel: GuildSliceModel;
   logger: LoggerFunction;
-  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
+  adminAlert: (kind: AdminAlertKind, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
   now?: () => number;
 }
 

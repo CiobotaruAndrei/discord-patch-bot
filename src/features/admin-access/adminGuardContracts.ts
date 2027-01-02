@@ -1,5 +1,6 @@
 "use strict";
 
+import type { AdminAlertKind } from "../../shared/adminAlertKinds.js";
 import type { APIModalInteractionResponseCallbackData, JSONEncodable } from "discord.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
@@ -97,7 +98,7 @@ export type AdminCommandGuardContext = {
   GuildModel: GuildModelLike;
   GuildAuditLogModel: AdminGuardAuditModel;
   env: SecurityEnvSlice;
-  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
+  adminAlert: (kind: AdminAlertKind, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
 };
 
 export type AccessCodeContext = AdminCommandGuardContext & { accessCodeAttempts: AccessCodeAttempts };

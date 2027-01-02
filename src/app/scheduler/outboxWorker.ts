@@ -1,3 +1,4 @@
+import type { AdminAlertKind } from "../../shared/adminAlertKinds.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
@@ -44,7 +45,7 @@ interface OutboxDrainResult {
   deadLetterFailures?: number;
 }
 
-type AdminAlert = (kind: string, title: string, body: string) => Promise<unknown>;
+type AdminAlert = (kind: AdminAlertKind, title: string, body: string) => Promise<unknown>;
 
 interface CreateOutboxWorkerDeps {
   mongoose: MongooseLike;

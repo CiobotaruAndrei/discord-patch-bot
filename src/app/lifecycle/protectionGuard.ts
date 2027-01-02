@@ -1,3 +1,4 @@
+import type { AdminAlertKind } from "../../shared/adminAlertKinds.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { GatewayEventContext } from "./gatewayEvents/gatewayEventModule.js";
@@ -6,7 +7,7 @@ interface GuardedReview {
   label: string;
   event: string;
   guildId: string;
-  alert: { kind: string; title: TextPerLanguage };
+  alert: { kind: AdminAlertKind; title: TextPerLanguage };
 }
 
 export function createProtectionGuard(

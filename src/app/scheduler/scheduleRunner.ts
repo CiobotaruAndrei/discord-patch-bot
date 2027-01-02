@@ -1,3 +1,4 @@
+import type { AdminAlertKind } from "../../shared/adminAlertKinds.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
@@ -13,7 +14,7 @@ import { createLockHeartbeat } from "./lockHeartbeat.js";
 import { createRearmingTimer } from "./rearmingTimer.js";
 
 type ErrorFormatter = (err: unknown) => string;
-type AdminAlert = (kind: string, title: string, body: string, guildId?: string, subject?: string) => Promise<unknown>;
+type AdminAlert = (kind: AdminAlertKind, title: string, body: string, guildId?: string, subject?: string) => Promise<unknown>;
 type AcquireDbLock = (jobName: string, ttlMs: number) => Promise<string | null>;
 type RenewDbLock = (jobName: string, token: string, ttlMs: number) => Promise<boolean>;
 type ReleaseDbLock = (jobName: string, token: string) => Promise<unknown>;

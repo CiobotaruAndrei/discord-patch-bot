@@ -9,7 +9,7 @@ export function permissionDelegationEvents(runtime: PermissionDelegationGatewayR
     register(context) {
       const { guildEvents } = context;
       const guard = createProtectionGuard("PERMISSION_DELEGATION", context);
-      const memberRoles = { alert: { kind: "security:member-role-update", title: () => tr`Protectia rolurilor membrilor a esuat` } };
+      const memberRoles = { alert: { kind: "security:member-role-update" as const, title: () => tr`Protectia rolurilor membrilor a esuat` } };
       guildEvents.on("roleUpdate", ({ guildId, previous, resource }) => guard({
         event: "roleUpdate", label: "handleRoleUpdate", guildId,
         alert: { kind: "security:role-update", title: () => tr`Protectia rolurilor a esuat` }

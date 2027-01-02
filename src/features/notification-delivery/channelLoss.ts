@@ -1,5 +1,6 @@
 "use strict";
 
+import type { AdminAlertKind } from "../../shared/adminAlertKinds.js";
 import { technicalText } from "../../shared/language/operatorText.js";
 import { matchedDocument, type WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
@@ -15,11 +16,11 @@ type StopAfterChannelLoss = (
 
 export interface ChannelLossSpec {
   stop: StopAfterChannelLoss;
-  alertKind: string;
+  alertKind: AdminAlertKind;
   alertTitle: string;
 }
 
-export type ChannelLossAlert = (kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<unknown>;
+export type ChannelLossAlert = (kind: AdminAlertKind, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<unknown>;
 
 interface ChannelLossDeps {
   GuildModel: GuildWriteModel;

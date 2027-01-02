@@ -37,7 +37,7 @@ interface ProtectedResourceGuardGate extends GuardSituationReader {
     guildId: string,
     requesterId: string,
     resourceId: string,
-    actions: readonly string[],
+    actions: readonly ResourceChangeAction[],
     change: ApprovedChange
   ) => Promise<{ _id: string }[] | null>;
 }
@@ -91,16 +91,16 @@ export type EnforcementOutcome =
   | { kind: "category-deleted" }
   | { kind: "allowed-owner" }
   | { kind: "allowed-approval"; requestId: string }
-  | { kind: "actor-unknown"; actions: readonly string[]; restored: boolean; recreatedId: string | null }
-  | { kind: "corrected"; actions: readonly string[]; restored: boolean; recreatedId: string | null };
+  | { kind: "actor-unknown"; actions: readonly ResourceChangeAction[]; restored: boolean; recreatedId: string | null }
+  | { kind: "corrected"; actions: readonly ResourceChangeAction[]; restored: boolean; recreatedId: string | null };
 
-const onlyRepositioned = (actions: readonly string[]): boolean => actions.length === 1 && actions[0] === "reposition";
+const onlyRepositioned = (actions: readonly ResourceChangeAction[]): boolean => actions.length === 1 && actions[0] === "reposition";
 
 function leftByDeletedCategory(
   guild: Pick<ProtectedResourceGuild, "hasChannel">,
   before: ProtectedResourceSnapshot,
   live: ProtectedResourceSnapshot,
-  actions: readonly string[]
+  actions: readonly ResourceChangeAction[]
 ): boolean {
   return before.parentId !== null && live.parentId === null
     && actions.every(action => action === "move" || action === "reposition")
@@ -129,12 +129,12 @@ interface RefusedByAuthor extends RefusedChange {
   author: FoundAuthor | null;
 }
 
-function approvalActions(actions: readonly string[]): readonly string[] {
+function approvalActions(actions: readonly ResourceChangeAction[]): readonly ResourceChangeAction[] {
   if (actions.length === 0) return ["permissions"];
   return actions.includes("move") ? actions.filter(action => action !== "reposition") : actions;
 }
 
-function resourceActions(actions: readonly string[]): ResourceChangeAction[] {
+function resourceActions(actions: readonly ResourceChangeAction[]): ResourceChangeAction[] {
   return actions.flatMap(action => {
     const known = memberOf(RESOURCE_CHANGE_ACTIONS, action);
     return known ? [known] : [];
@@ -189,7 +189,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
   async function authorize(
     guild: ProtectedResourceGuild,
     record: ProtectedResourceRecord,
-    actions: readonly string[],
+    actions: readonly ResourceChangeAction[],
     after?: ProtectedResourceSnapshot,
     before?: ProtectedResourceSnapshot | null
   ): Promise<{ outcome: EnforcementOutcome; byBot: boolean } | RefusedByAuthor> {
@@ -217,7 +217,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     guild: ProtectedResourceGuild,
     refusal: RefusedByAuthor,
     record: ProtectedResourceRecord,
-    actions: readonly string[]
+    actions: readonly ResourceChangeAction[]
   ): Promise<(restored: boolean, recreatedId: string | null) => Promise<void>> {
     const { actorId, author } = refusal;
     if (guild.reviewsMissedChange && (author ? author.settled : record.ownerInterventionAt)) return () => Promise.resolve();

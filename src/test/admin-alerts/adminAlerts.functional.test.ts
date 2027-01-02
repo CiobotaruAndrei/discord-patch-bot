@@ -158,7 +158,7 @@ test("adminAlert skip when ADMIN_WEBHOOK_URL is empty", async () => {
   };
   const runtime = adminAlertsOver(target);
 
-  await runtime.adminAlert("test", "test", "test");
+  await runtime.adminAlert("cron:fatal", "test", "test");
 });
 
 test("adminAlert trimite in canalul Discord configurat pentru guild-ul cerut", async () => {
@@ -180,7 +180,7 @@ test("adminAlert trimite in canalul Discord configurat pentru guild-ul cerut", a
     }
   });
 
-  await runtime.adminAlert("feedback:report", "Raport nou", "Detalii", "guild-1");
+  await runtime.adminAlert("report:bug", "Raport nou", "Detalii", "guild-1");
 
   assert.equal(sent.length, 1);
   assert.match(JSON.stringify(sent[0]), /Raport nou/);
@@ -201,9 +201,9 @@ test("doua subiecte diferite ale aceleiasi alerte nu isi consuma reciproc pauza;
 test("cand baza de date nu raspunde, alerta pleaca prin webhook si nu se repeta in pauza", async () => {
   const { adminAlert, posts } = makeAdminAlertsContext({ databaseDown: true });
 
-  await adminAlert("security:test", "Titlu", "corp", "g1");
-  await adminAlert("security:test", "Titlu", "corp", "g1");
-  await adminAlert("security:test", "Titlu", "corp", "g2");
+  await adminAlert("security:anti-raid", "Titlu", "corp", "g1");
+  await adminAlert("security:anti-raid", "Titlu", "corp", "g1");
+  await adminAlert("security:anti-raid", "Titlu", "corp", "g2");
 
   assert.equal(posts.length, 2);
 });
@@ -211,8 +211,8 @@ test("cand baza de date nu raspunde, alerta pleaca prin webhook si nu se repeta 
 test("cu baza de date cazuta, o alerta care nu a ajuns se poate retrimite", async () => {
   const { adminAlert, posts } = makeAdminAlertsContext({ databaseDown: true, axiosPostFails: true });
 
-  await adminAlert("security:test", "Titlu", "corp", "g1");
-  await adminAlert("security:test", "Titlu", "corp", "g1");
+  await adminAlert("security:anti-raid", "Titlu", "corp", "g1");
+  await adminAlert("security:anti-raid", "Titlu", "corp", "g1");
 
   assert.equal(posts.length, 2);
 });
@@ -246,7 +246,7 @@ test("webhook-ul operatorului urmeaza BOT_OPERATOR_LANGUAGE, chiar daca alerta p
   const before = process.env.BOT_OPERATOR_LANGUAGE;
   process.env.BOT_OPERATOR_LANGUAGE = "en";
   try {
-    assert.equal(await inLanguage("ro", () => adminAlert("security:roleUpdate", () => tr`Protectia ${"roleUpdate"} a esuat`, "Baza de date nu este conectata", "g1")), true);
+    assert.equal(await inLanguage("ro", () => adminAlert("security:role-update", () => tr`Protectia ${"roleUpdate"} a esuat`, "Baza de date nu este conectata", "g1")), true);
   } finally {
     if (before === undefined) delete process.env.BOT_OPERATOR_LANGUAGE;
     else process.env.BOT_OPERATOR_LANGUAGE = before;
@@ -255,14 +255,13 @@ test("webhook-ul operatorului urmeaza BOT_OPERATOR_LANGUAGE, chiar daca alerta p
   for (const text of ["The roleUpdate protection failed", "The database is not connected", "What to do"]) assert.ok(sent.includes(text), text);
 });
 
-test("raportul operatorului numara doar problemele globale, nu alertele unui server, rapoartele membrilor sau opririle controlate", async () => {
+test("raportul operatorului numara doar problemele globale, nu alertele unui server sau rapoartele membrilor", async () => {
   const { adminAlert, counted } = makeAdminAlertsContext({});
   await adminAlert("cron:fatal", "Cron a esuat", "Mongo down");
   await adminAlert("cron:fatal", "Cron a esuat", "din nou, in pauza alertei");
-  await adminAlert("drift:epic", "Sursa Epic nu mai raspunde", "0 rezultate");
+  await adminAlert("drift", "Sursa Epic nu mai raspunde", "0 rezultate", undefined, "epic");
   await adminAlert("security:role-update", "Rol schimbat", "detalii", "guild-1");
   await adminAlert("report:bug", "Bug nou", "detalii");
-  await adminAlert("process:SIGTERM", "Oprire", "deploy");
 
   assert.deepEqual(counted, ["problem|cron:fatal|Cron a esuat", "source|drift:epic|Sursa Epic nu mai raspunde"]);
 });

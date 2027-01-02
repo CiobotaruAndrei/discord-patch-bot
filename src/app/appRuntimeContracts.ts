@@ -1,3 +1,4 @@
+import type { AdminAlertKind } from "../shared/adminAlertKinds.js";
 import type { GuildSliceModel } from "../shared/guildDomainSliceStore.js";
 import type { GuildLanguageRunner } from "../shared/language/guildLanguage.js";
 import type { UntrustedContentInspection } from "../features/threat-inspection/untrustedContentInspection.js";
@@ -103,7 +104,7 @@ export interface MongoContextLike {
   cleanGuildCache: () => void;
   getGuildCacheSize: () => number;
   guildLanguages: GuildLanguageRunner;
-  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<boolean>;
+  adminAlert: (kind: AdminAlertKind, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<boolean>;
   guildSettingsBus: GuildSettingsEventBus;
   operatorActivity: OperatorActivityStore;
   setAdminAlertDiscordClient: (client: DiscordClientLike | null) => void;

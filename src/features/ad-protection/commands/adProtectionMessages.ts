@@ -6,10 +6,10 @@ import { APPROVAL_STATUS_LABELS } from "../../moderation-guard/approvalStatusLab
 import { AD_STRIKE_LIMIT } from "../adRequestTypes.js";
 
 import { escapeInlineText, quoteUntrusted } from "../../../shared/discordText.js";
-import type { AdAttemptRecord, AdRequestRecord } from "../adRequestTypes.js";
+import type { AdAttemptRecord, AdRequestRecord, AdRequestStatus } from "../adRequestTypes.js";
 import { type DeferredText, msg, tr } from "../../../shared/language/botLanguage.js";
 
-const STATUS_ORDER: Record<string, number> = {
+const STATUS_ORDER: Record<AdRequestStatus, number> = {
   pending: 0, approved: 1, rejected: 2, used: 3, expired: 4, cancelled: 5
 };
 
@@ -34,7 +34,7 @@ export function displayAdRequest(record: AdRequestRecord): string {
 
 export function orderAdRequests(records: readonly AdRequestRecord[]): AdRequestRecord[] {
   return [...records].sort((left, right) => {
-    const byStatus = (STATUS_ORDER[left.status] ?? 9) - (STATUS_ORDER[right.status] ?? 9);
+    const byStatus = STATUS_ORDER[left.status] - STATUS_ORDER[right.status];
     if (byStatus !== 0) return byStatus;
     return new Date(right.requestedAt).getTime() - new Date(left.requestedAt).getTime();
   });
@@ -67,7 +67,8 @@ export function adAttemptLines(userId: string, record: AdAttemptRecord | null): 
   return lines;
 }
 
-const CLOSED_REQUEST_LABELS: Record<string, DeferredText> = {
+const CLOSED_REQUEST_LABELS: Record<AdRequestStatus, DeferredText> = {
+  pending: msg("nu mai poate fi decisa"),
   approved: msg("a fost deja aprobata"),
   rejected: msg("a fost deja respinsa"),
   used: msg("a fost aprobata si folosita"),
@@ -102,7 +103,7 @@ export function adDecisionNotice(record: AdRequestRecord, guildName: string | un
 }
 
 export function staleAdRequestMessage(record: AdRequestRecord | null): string {
-  const reason = record ? CLOSED_REQUEST_LABELS[record.status] ?? tr`nu mai poate fi decisa` : tr`nu mai exista`;
+  const reason = record ? CLOSED_REQUEST_LABELS[record.status] : tr`nu mai exista`;
   const notice = tr`Cererea nu mai este in asteptare: ${reason}.`;
   return record ? tr`${notice} Solicitant: <@${record.requesterId}>.\n${quoteUntrusted(record.adText)}` : notice;
 }

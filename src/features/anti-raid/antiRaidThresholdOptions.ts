@@ -4,7 +4,7 @@ import { applyThresholdOverrides, readThresholds } from "./antiRaidThresholds.js
 
 import type { AntiRaidThresholds, ThresholdRejection } from "./antiRaidThresholds.js";
 
-export const THRESHOLD_OPTION_FIELDS: Readonly<Record<string, keyof AntiRaidThresholds>> = {
+export const THRESHOLD_OPTION_FIELDS = {
   "duplicate-message-count": "identicalMessages",
   "identical-window": "identicalWindowMs",
   "mention-count": "mentionCount",
@@ -21,9 +21,9 @@ export const THRESHOLD_OPTION_FIELDS: Readonly<Record<string, keyof AntiRaidThre
   "mute-duration": "muteDurationMs",
   "timeout-duration": "timeoutDurationMs",
   "max-lockdown": "maxLockdownMs"
-};
+} as const satisfies Record<string, keyof AntiRaidThresholds>;
 
-const THRESHOLD_OPTION_ALIASES: Readonly<Record<string, string>> = {
+const THRESHOLD_OPTION_ALIASES: Readonly<Record<string, keyof typeof THRESHOLD_OPTION_FIELDS>> = {
   "identical-messages": "duplicate-message-count",
   "invite-messages": "server-ad-count",
   "coordinated-window": "coordination-window",
