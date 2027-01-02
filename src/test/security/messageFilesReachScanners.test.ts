@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { deflateSync } from "node:zlib";
+
 import { inspectMagic, type DetectedKind } from "../../features/threat-inspection/contentTypeDetection.js";
 import { createThreatInspectionService } from "../../features/threat-inspection/threatInspectionService.js";
 import type { ThreatInspectionResult } from "../../features/threat-inspection/threatInspectionService.js";
-import { buildInspectionFixtures } from "../../scripts/inspectionBenchmark.js";
+import { buildInspectionFixtures, zipArchive } from "../../scripts/inspectionBenchmark.js";
 import { inspectContent } from "./inProcessInspection.js";
 import { QR_WITH_LINK } from "./qrSamples.js";
 
@@ -65,4 +67,18 @@ test("o imagine care nu poate fi citita nu este raportata drept scanata", async 
   assert.equal(report.status, "uncertain");
   assert.equal(report.reason, "imagine neinspectata vizual");
   assert.deepEqual(report.analysisBlindSpots, ["imagine neinspectata vizual"]);
+});
+
+test("o imagine sarita dintr-o arhiva sau dintr-un PDF este numarata ca neinspectata", async () => {
+  const album = zipArchive([{ name: "poza.png", data: QR_WITH_LINK.subarray(0, 200) }]);
+  const fluxPixels = deflateSync(Buffer.alloc(64));
+  const hugeImage = Buffer.concat([
+    Buffer.from(`%PDF-1.4\n1 0 obj << /Subtype /Image /Width 9000 /Height 9000 /BitsPerComponent 8 /ColorSpace /DeviceGray /Filter /FlateDecode /Length ${fluxPixels.length} >>\nstream\n`),
+    fluxPixels,
+    Buffer.from("\nendstream\nendobj\n%%EOF\n")
+  ]);
+  for (const [content, name, mode] of [[album, "album.zip", "archive"], [hugeImage, "act.pdf", "document"]] as const) {
+    const report = await inspectContent(content, name, "application/octet-stream", mode);
+    assert.ok(report.analysisBlindSpots?.includes("imagine neinspectata vizual"), `${name}: ${JSON.stringify(report)}`);
+  }
 });

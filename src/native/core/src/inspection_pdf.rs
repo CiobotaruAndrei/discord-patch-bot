@@ -154,7 +154,7 @@ pub(crate) fn pdf_image_indicators(dictionary: &[u8], samples: &[u8], budget: &m
     return Vec::new();
   };
   if u64::from(width) * u64::from(height) > PDF_MAX_RECONSTRUCTED_PIXELS {
-    return Vec::new();
+    return vec![format!("imagine neinspectata vizual: imaginea depaseste plafonul de {PDF_MAX_RECONSTRUCTED_PIXELS} pixeli")];
   }
   match png_from_samples(width, height, channels, samples) {
     Some(png) => visual_indicators(&png, budget),

@@ -188,6 +188,10 @@ pub(crate) fn iso_bmff_visual_indicators(bytes: &[u8]) -> Vec<String> {
 
 pub(crate) const IMAGE_NOT_READ: &str = "imagine neinspectata vizual";
 
+pub(crate) fn has_unread_image(indicators: &[String]) -> bool {
+  indicators.iter().any(|indicator| indicator.starts_with(IMAGE_NOT_READ))
+}
+
 pub(crate) fn visual_indicators(bytes: &[u8], budget: &mut Budget) -> Vec<String> {
   if !looks_like_image(bytes) && iso_bmff_image_brand(bytes).is_none() {
     return Vec::new();

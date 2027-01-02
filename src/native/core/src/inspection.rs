@@ -131,7 +131,6 @@ pub fn inspect_untrusted_content(
 ) -> InspectionReport {
   let started = Instant::now();
   let mut imagine_fara_cod = false;
-  let mut imagine_necitita = false;
   let mut decodor_nativ_esuat: Option<&str> = None;
   let mut budget = Budget { entries: 0, expanded_bytes: 0, started, visual_time: std::time::Duration::ZERO, limits };
   let finding = if mode == "document" {
@@ -154,7 +153,7 @@ pub fn inspect_untrusted_content(
     })
   } else if looks_like_image(bytes) {
     let indicators = dedupe(visual_indicators(bytes, &mut budget));
-    imagine_necitita = indicators.iter().any(|indicator| indicator.starts_with(IMAGE_NOT_READ));
+    let imagine_necitita = has_unread_image(&indicators);
     let reason = if imagine_necitita {
       IMAGE_NOT_READ.to_string()
     } else if indicators.is_empty() {
@@ -192,6 +191,7 @@ pub fn inspect_untrusted_content(
     Some(label) if finding.uncertain || label.starts_with("video") || iso_bmff_image_brand(bytes).is_some() => Some(label),
     _ => None
   };
+  let imagine_necitita = has_unread_image(&finding.indicators);
   InspectionReport {
     status: if finding.uncertain { "uncertain".to_string() } else { "inspected".to_string() },
     indicators: {
